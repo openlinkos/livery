@@ -179,7 +179,7 @@ Exceptions, with their reasons:
 
 ## 13. Known weaknesses and rejected alternatives
 
-**What Docket does badly.** An order across all groups is not possible in a list. A table with more than six columns has no room beside the slabs. The large planes of colour are tiring for somebody who looks at them for eight hours (assumed), and a page on which four states are present is loud. More than about four pages in one function do not fit in the head. Long names go down to the next smaller size, so that two matters can have titles of different height. Chinese text has less contrast between large and small, because its letters keep their width. There is no page for reading a document.
+**What Docket does badly.** A list keeps an order inside its groups. An application that needed one across all of them got many slabs of one row each, and that was its weakest page. A table with more than six columns has no room beside the slabs. The large planes of colour are tiring for somebody who looks at them for eight hours (assumed), and a page on which four states are present is loud. More than about four pages in one function do not fit in the head. Long names go down to the next smaller size, so that two matters can have titles of different height. Chinese text has less contrast between large and small, because its letters keep their width. There is no page for reading a document.
 
 **What was studied.** Public sites, help pages and texts about them. No code, asset or value was taken.
 

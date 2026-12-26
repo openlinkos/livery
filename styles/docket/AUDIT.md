@@ -50,7 +50,7 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | 15 | Lowest 3.5:1 in light and 4.5:1 in dark. The planes of "soon" and "well" have 1.6:1 to 1.7:1 against the page in light, with their word on them. The rationale gives the reason | Script |
 | 16 | Nothing found on 80 pictures of 20 screens | Script |
 | 17 | Passed | Script |
-| 18 | Passed at 390, at 1440 and at 200 per cent. A name of 61 characters breaks into two lines at 1440 and into three at 390 on its page, and is cut off in a list | Script, agent |
+| 18 | Failed at first between the two widths. At 768 pixels a list fell apart when its groups were folded, and at 1280 the names of the two parts of a chart were cut. On a phone the way to the next flight lay under the button of the menu, which no check saw until buttons were looked at too. Now passed at 390, 768, 1280 and 1440 pixels and at 200 per cent. A name of 61 characters breaks into two lines at 1440 and into three at 390 on its page, and is cut off in a list | Script, agent |
 | 19 | Nothing moves | Script |
 | 20 | 1.2:1 in light and 1.4:1 in dark, with the reason in section 12 of the rationale. When the system asks for more contrast, a line of ink goes around each field | Agent |
 
@@ -69,7 +69,7 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | 24 | Nothing found | Script |
 | 26 | Read through once | Agent |
 | 27 | Passed without an exception | Script |
-| 28 | A small application of bridge inspections was built with two lists and one matter. It looks as it should at both widths and in both modes, and `livery check` finds nothing. The agent that built it corrected two things in the style: the height of a short list, and the edge of names on a phone. Both corrections are in the style now | Agent |
+| 28 | A small application of bridge inspections was built with two lists and one matter. It looks as it should at both widths and in both modes, and `livery check` finds nothing. The agent that built it corrected two things in the style: the height of a short list, and the edge of names on a phone. Both corrections are in the style now. An application of eight pages was then given Docket in place of Ledger, and [its report](https://github.com/openlinkos/livery/blob/main/trials/loans.md) names what was lost and what had to be corrected | Another agent |
 
 ## Not checked
 

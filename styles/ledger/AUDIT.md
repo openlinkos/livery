@@ -1,6 +1,6 @@
 # Ledger: what the checks found
 
-Version 1.0.0, 26 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test` or `pnpm audit-styles`. "Agent" means the agent that made the style, looking at pictures. It judged its own work, and no person has judged anything yet.
+Version 1.1.0, 26 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test` or `pnpm audit-styles`. "Agent" means the agent that made the style, looking at pictures. It judged its own work, and no person has judged anything yet.
 
 ## Reasons
 
@@ -24,7 +24,7 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 | No. | Result | By |
 | --- | --- | --- |
 | 8 | With a list, an object, the overview and a dark list blurred by 8 pixels, the main action and what is red are found first, then the title. On the overview the blue chart is as strong as the red entries. | Agent |
-| 9 | Failed at first: in grey, amber bars of a heartbeat looked like green ones in light, and red ones like green ones in dark. The bars got colours of three lightnesses. Now passed in grey, and with simulated blindness to red and to green, in both modes. | Agent |
+| 9 | Failed twice. In grey the parts of a bar in a chart looked alike, and every second part is hollow now. Before that, amber bars of a heartbeat looked like green ones in light, and red ones like green ones in dark. The bars got colours of three lightnesses. Now passed in grey, and with simulated blindness to red and to green, in both modes. | Agent |
 | 10 | Passed on 80 pictures of 20 screens | Script |
 | 11 | Passed. Sizes 12, 13.5, 15, 16, 17, 20, 24 and the display size at 34 and 54; weights 400, 450, 500, 560; corners 2, 4, 6, 8, 10, 12, 14 | Script |
 | 12 | 14 rows, as promised | Script |
@@ -38,7 +38,7 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 | 15 | In light the green dot has 2.9:1 and the amber one 2.1:1, always beside a word. All others have at least 3:1. The rationale gives the reason, and the numbers for the bars of a heartbeat | Script |
 | 16 | Nothing found on 80 pictures of 20 screens | Script |
 | 17 | Passed | Script |
-| 18 | Passed at 390, at 1440 and at 200 per cent. A name of 60 characters breaks into lines on the page of an object and is cut off in a list at 1440 | Script, agent |
+| 18 | Failed at first between the two widths: six figures were a row of five and one at 768 pixels. Now passed at 390, 768, 1280 and 1440 pixels and at 200 per cent. A name of 60 characters breaks into lines on the page of an object and is cut off in a list at 1440 | Script, agent |
 | 19 | Nothing moves | Script |
 | 20 | 1.4:1 in light and 1.6:1 in dark, with the reason in section 12 of the rationale. 4.9:1 and more when the system asks for more contrast | Agent |
 
@@ -58,7 +58,7 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 | 25 | Nothing found in the application of check 28 | Script |
 | 26 | Read through once | Agent |
 | 27 | Failed at first: the policy refused the rules of the library that rolls the digits, and every count read 0123456789. Corrected, and now passed. The browser still reports the refusal unless the hash from the rules is allowed | Script |
-| 28 | A small application of a tree nursery was built with one list. It looks as it should at both widths and in both modes, and `livery check` finds nothing | Agent |
+| 28 | A small application of a tree nursery was built with one list. It looks as it should at both widths and in both modes, and `livery check` finds nothing. An application of eight pages was built as well, and given Ledger again after it had had Docket. [Its report](https://github.com/openlinkos/livery/blob/main/trials/loans.md) names what had to be corrected | Another agent |
 
 ## Not checked
 
@@ -66,4 +66,4 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 - On a real phone. The pictures at 390 pixels come from Chromium with a touch screen.
 - With more than a few hundred rows.
 - In a language that is written from right to left.
-- Replacing the style of a real project that had another one. The counting before and after is tested on small pages only.
+- Replacing an interface that is not a Livery style.
