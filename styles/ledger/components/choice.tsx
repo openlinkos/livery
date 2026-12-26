@@ -33,6 +33,7 @@ export function Checkbox({ checked, onChange, partly, label, help, hideLabel }: 
       indeterminate={partly}
       onCheckedChange={(next) => onChange(next)}
       aria-label={hideLabel ? label : undefined}
+      aria-labelledby={hideLabel ? undefined : `${id}-name`}
       className="ledger-tick"
     >
       <BaseCheckbox.Indicator keepMounted className="ledger-tick-mark">
@@ -45,7 +46,7 @@ export function Checkbox({ checked, onChange, partly, label, help, hideLabel }: 
     <label className="ledger-choice" htmlFor={id}>
       {box}
       <span>
-        {label}
+        <span id={`${id}-name`}>{label}</span>
         {help && <small>{help}</small>}
       </span>
     </label>
@@ -74,13 +75,14 @@ export function RadioGroup({ options, value, onChange, label }: RadioGroupProps)
           <Radio.Root
             id={`${id}-${option.value}`}
             value={option.value}
+            aria-labelledby={`${id}-${option.value}-name`}
             className="ledger-tick"
             data-round
           >
             <Radio.Indicator keepMounted className="ledger-tick-mark" />
           </Radio.Root>
           <span>
-            {option.label}
+            <span id={`${id}-${option.value}-name`}>{option.label}</span>
             {option.help && <small>{option.help}</small>}
           </span>
         </label>
@@ -105,12 +107,13 @@ export function Switch({ checked, onChange, label, help }: SwitchProps) {
         id={id}
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
+        aria-labelledby={`${id}-name`}
         className="ledger-switch"
       >
         <BaseSwitch.Thumb className="ledger-switch-thumb" />
       </BaseSwitch.Root>
       <span>
-        {label}
+        <span id={`${id}-name`}>{label}</span>
         {help && <small>{help}</small>}
       </span>
     </label>
@@ -133,6 +136,7 @@ export function SegmentedControl({
   label,
   small,
 }: SegmentedControlProps) {
+  const id = useId();
   return (
     <Glide
       className="ledger-segments"
@@ -151,9 +155,10 @@ export function SegmentedControl({
           value={option.value}
           className="ledger-segment"
           aria-label={option.iconOnly ? option.label : undefined}
+          aria-labelledby={option.iconOnly ? undefined : `${id}-${option.value}`}
         >
           {option.icon && <option.icon className="ledger-icon" aria-hidden />}
-          {!option.iconOnly && <span>{option.label}</span>}
+          {!option.iconOnly && <span id={`${id}-${option.value}`}>{option.label}</span>}
         </Radio.Root>
       ))}
     </Glide>

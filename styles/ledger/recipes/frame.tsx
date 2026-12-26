@@ -13,6 +13,7 @@ import { Kbd } from "../components/kbd";
 import { Link } from "../components/link";
 import { Popover } from "../components/popover";
 import { Tooltip } from "../components/tooltip";
+import { keepFocus } from "../lib/focus";
 
 export interface FramePage {
   path: string;
@@ -79,6 +80,7 @@ export function Frame({
     }
     return undefined;
   }, [hasObject]);
+  useEffect(() => keepFocus(() => over.current ?? sheet.current?.parentElement ?? null), []);
   // Another page begins at its top.
   useEffect(() => {
     sheet.current?.scrollTo({ top: 0 });
@@ -203,7 +205,8 @@ export interface AccountPanelProps {
   name: string;
   role: string;
   mode: { label: string; control: ReactNode };
-  children: ReactNode;
+  /** The way out, and other places that belong to the account: a `Link` or a `Button` for each. */
+  children?: ReactNode;
 }
 
 /** What opens from the disc in the bar: who is signed in, light or dark, and the way out. */

@@ -139,7 +139,8 @@
   }
 }
 @container sheet (max-width: 560px) {
-  .ledger-button[data-shrinks] {
+  .ledger-button[data-shrinks],
+  .ledger-button[data-shrinks]:has(> .ledger-icon:first-child) {
     width: var(--control);
     padding: 0;
   }

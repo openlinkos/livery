@@ -96,9 +96,19 @@ export interface NumberFieldProps {
   step?: number;
   /** Written after the number, inside the field. */
   unit?: string;
+  /** What the buttons for more and for less are called. */
+  steps?: { more: string; less: string };
 }
 
-export function NumberField({ value, onChange, min, max, step = 1, unit }: NumberFieldProps) {
+export function NumberField({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  unit,
+  steps = { more: "More", less: "Less" },
+}: NumberFieldProps) {
   return (
     <BaseNumber.Root
       value={value}
@@ -112,10 +122,10 @@ export function NumberField({ value, onChange, min, max, step = 1, unit }: Numbe
         <BaseNumber.Input className="ledger-input-bare ledger-digits" />
         {unit && <span className="ledger-input-unit">{unit}</span>}
         <span className="ledger-number-steps">
-          <BaseNumber.Increment className="ledger-number-step">
+          <BaseNumber.Increment aria-label={steps.more} className="ledger-number-step">
             <ChevronUp aria-hidden />
           </BaseNumber.Increment>
-          <BaseNumber.Decrement className="ledger-number-step">
+          <BaseNumber.Decrement aria-label={steps.less} className="ledger-number-step">
             <ChevronDown aria-hidden />
           </BaseNumber.Decrement>
         </span>

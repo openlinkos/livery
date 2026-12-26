@@ -270,6 +270,9 @@
   .ledger-dialog-head {
     padding: 16px 10px 10px var(--page-edge);
   }
+  .ledger-confirm .ledger-dialog-head {
+    padding: 20px var(--page-edge) 6px;
+  }
   .ledger-dialog-body {
     padding: 4px var(--page-edge) 20px;
   }

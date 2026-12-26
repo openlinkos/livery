@@ -31,6 +31,7 @@ export interface Column<Row> {
   sort?: (row: Row) => string | number | null;
   /** Numbers stand at the end of their column, under the end of its name. */
   align?: "end";
+  /** Such as "120px" or "18%". The columns without one share what is left. A heartbeat needs 6 pixels for each bar. */
   width?: string;
   /** The width of the sheet from which the column is shown. The first column is always shown. */
   from?: "narrow" | "medium" | "wide";
@@ -45,7 +46,10 @@ export interface TableProps<Row> {
   rowId: (row: Row) => string;
   /** The first column holds the name of the row. */
   columns: Column<Row>[];
+  /** What the rows are sorted by at first. */
   sorted?: { key: string; down?: boolean };
+  /** Called when the head of a column has changed the order, so that it can be kept in the address. */
+  onSort?: (sorted: { key: string; down: boolean } | null) => void;
   /** The place of the object that a row stands for. A press anywhere in the row goes there. */
   open?: (row: Row) => string;
   /** The rest of a record that has no page of its own. It unfolds under the row. */
@@ -66,6 +70,7 @@ export function Table<Row>({
   rowId,
   columns,
   sorted,
+  onSort,
   open,
   unfold,
   actions,
@@ -102,12 +107,11 @@ export function Table<Row>({
   const order = sorting[0];
   const span = columns.length + (chosen ? 1 : 0) + (unfold ? 1 : 0) + (actions ? 1 : 0);
 
-  const sortBy = (key: string) =>
-    setSorting((now) => {
-      const before = now[0];
-      if (before?.id !== key) return [{ id: key, desc: false }];
-      return before.desc ? [] : [{ id: key, desc: true }];
-    });
+  const sortBy = (key: string) => {
+    const next = order?.id !== key ? { key, down: false } : order.desc ? null : { key, down: true };
+    setSorting(next ? [{ id: next.key, desc: next.down }] : []);
+    onSort?.(next);
+  };
 
   const press = (event: MouseEvent, row: Row) => {
     if ((event.target as Element).closest("a, button, input, label, [role='checkbox']")) return;

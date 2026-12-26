@@ -75,7 +75,7 @@ export function ListPage({
                 trigger={
                   <Button icon={SlidersHorizontal} shrinks className="ledger-filters-button">
                     {filters.label}
-                    {filters.on > 0 && <small className="ledger-digits">{filters.on}</small>}
+                    {filters.on > 0 && <small className="ledger-digits"> {filters.on}</small>}
                   </Button>
                 }
               >

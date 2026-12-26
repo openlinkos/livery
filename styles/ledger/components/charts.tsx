@@ -338,9 +338,16 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
                   onPointerEnter={() => setAt(index)}
                 >
                   <i style={{ "--turn": index } as object}>
-                    {bar.values.map((value, part) => (
-                      <b key={parts[part]} style={{ height: y(value), background: colour(part) }} />
-                    ))}
+                    {bar.values.map(
+                      (value, part) =>
+                        // A value above zero is at least a line, and zero is nothing.
+                        value > 0 && (
+                          <b
+                            key={parts[part]}
+                            style={{ height: y(value), background: colour(part) }}
+                          />
+                        ),
+                    )}
                   </i>
                   {index % every === Math.floor(every / 2) && <small>{writeTick(bar.from)}</small>}
                 </span>

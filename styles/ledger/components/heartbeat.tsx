@@ -11,7 +11,7 @@ export interface Beat {
 }
 
 export interface HeartbeatProps {
-  /** The oldest first. The newest is at the right. */
+  /** The oldest first. The newest is at the right. Each needs 6 pixels, and where there is less room the oldest are left out. */
   beats: Beat[];
   /** The whole in a sentence, such as "Last 48 hours: 2 without readings". */
   label: string;

@@ -8,6 +8,16 @@ New parts. A project that uses 1.0.0 changes nothing.
 - The bar of `PublicPage` leads to other pages as well as to parts of the page: give a place `to` in place of `id`. On a phone such pages stand in a row of their own.
 - `PublicPage` takes `kind`, a line above the title, and `first`, the first thing to do, beside the title. With `words.skip` its bar begins with a link to the content for the keyboard.
 
+Corrected, after an application for the loans of a museum had been built with 1.0.0:
+
+- The focus is no longer lost when what was pressed is gone, such as a removed row or the last action of an object. A form opens with the focus in its first field. A field that is wrong shows its focus.
+- Ticks, switches and the words of a `SegmentedControl` keep their own names inside a `Field`.
+- `BarChart` draws nothing for zero. It drew a line.
+- The page of an object moves when it gives way to another function.
+- `DateField` opens in the month of the first day that can be chosen, says its days as the application writes them, and takes a `locale`.
+- `Table` has `onSort`, so that the order can be kept in the address. `NumberField` has `steps` for the names of its buttons.
+- The rules have a small router, and say what is left to the project: the key of the palette and the last address of a list.
+
 ## 1.0.0, 26 December 2026
 
 The first version, made to version 1 of the Livery style specification.
