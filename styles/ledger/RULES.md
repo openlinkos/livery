@@ -53,6 +53,12 @@ export const useAddress = () =>
 
 Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of an object leads to the list as it was, with its search and its order.
 
+Load the font before the first page is drawn, so that no word moves when it comes. With Vite this line in `index.html` is enough:
+
+```html
+<link rel="preload" href="/src/ledger/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+```
+
 Icons come from `lucide-react`.
 
 Ledger works under the content security policy `style-src 'self'`. The rolling digits come from a library that writes its rules into itself. Add their hash to `style-src` so that the browser does not report them: `'sha256-HR6/MuuYfB8aijiNP5MPm3YOR8WqVmL7UkE3Q8OslTs='`, for `number-flow` 0.6.2.

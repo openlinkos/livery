@@ -40,10 +40,13 @@ describe.each(styles)("$name", ({ id }) => {
     await page.context().close();
   });
 
-  it("begins the calendar and its days in the words of the application", async () => {
+  it("opens the calendar at the present day, which says that it is today", async () => {
     const page = await open("/experiments/new");
     await page.getByRole("button", { name: /^Starts/ }).click();
-    await page.getByRole("button", { name: "14 Nov 2026", exact: true }).last().waitFor();
+    await page
+      .getByRole("button", { name: /^Today, Saturday, November 14th, 2026/ })
+      .last()
+      .waitFor();
     await page.context().close();
   });
 });
