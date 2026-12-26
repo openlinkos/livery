@@ -8,13 +8,16 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | --- | --- |
 | `pnpm install` | Installs. Then once: `pnpm exec playwright install chromium` |
 | `pnpm dev` | Shows the example in every style on <http://127.0.0.1:4750> |
-| `pnpm build` | Builds the command and the preview |
+| `pnpm dev:site` | Shows the site on <http://127.0.0.1:4760>, made anew from the repository at every request |
+| `pnpm build` | Builds the command, the preview and the site |
 | `pnpm typecheck` | Checks the types of everything |
 | `pnpm lint` | Checks lint rules and formatting. `pnpm format` corrects them |
 | `pnpm test` | Builds, then runs all tests. `pnpm exec vitest run cli` runs those of one file |
 | `pnpm audit-styles` | Measures the styles and prints every result with its number |
 | `pnpm pictures --out <folder>` | Takes pictures of every screen at 1440 and 390 pixels, in light and dark. `--style` and `--screen` narrow it |
 | `node cli/bin/livery.js check styles/<name>` | Finds what a style lacks, and values and classes that nothing uses |
+| `pnpm --filter ./site run serve` | Serves the built site on <http://127.0.0.1:4761> under the headers of the server |
+| `pnpm --filter ./site run texts` | Lists the Chinese texts that are missing or older than the English ones |
 
 A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, and when you have looked at pictures of every screen that it touches, at both widths, in light and in dark.
 
@@ -39,9 +42,18 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 - Change it when a style shows that it is wrong or silent, together with that style. Names in `spec/vocabulary.md`, `spec/style.schema.json` and `style.json` change together, and a test compares them.
 - The numbers of checks and rules stay as they are. What is dropped leaves its number unused.
 
+**Site**
+
+- [site/README.md](site/README.md) says which pages there are and where their words come from. A page takes them from the specification and the styles. Correct them there.
+- It is built from the style Ledger and has no style sheet of its own. What it needs and Ledger lacks is added to Ledger, with a rule.
+- No code names a style, but for the one line that says in which style the site is built.
+- What is chosen above a stage moves nothing on the page. A test measures that.
+
 **Text**
 
 - English, plain and direct. One point in a sentence. A heading is a name. Say what the reader can do and why. No slogans, no jokes, no words of our own for things that have a name, and no list that is there for its sound.
+- Chinese is written from the facts for its own reader, and not from the English sentences. Read it aloud before you commit it.
+- What Livery is stands in the same words in `README.md`, `spec/README.md` and on the site.
 - Say what is missing or was not checked.
 - No absolute paths of your machine, no names of users or machines, no e-mail addresses, no secrets, no names of projects that are not public. Look at pictures and commit messages as well.
 
@@ -51,4 +63,4 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 
 ## Commits
 
-One purpose each. The subject is `type(scope): what changed` in English, for example `feat(ledger): add a slider`. Types: `feat`, `fix`, `docs`, `test`, `build`, `ci`, `chore`, `refactor`. Scopes: `spec`, `cli`, `preview`, `example`, the name of a style, or none. No trailers such as `Co-authored-by`.
+One purpose each. The subject is `type(scope): what changed` in English, for example `feat(ledger): add a slider`. Types: `feat`, `fix`, `docs`, `test`, `build`, `ci`, `chore`, `refactor`. Scopes: `spec`, `cli`, `preview`, `example`, `site`, the name of a style, or none. No trailers such as `Co-authored-by`.

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter ./preview run dev",
+    "dev:site": "pnpm --filter ./site run dev",
     "preview": "pnpm run build && pnpm --filter ./preview run preview",
     "build": "pnpm -r run build",
     "typecheck": "tsc -p tsconfig.json && tsc -p cli/tsconfig.json --noEmit",

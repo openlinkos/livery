@@ -15,6 +15,7 @@ Report vulnerabilities as [SECURITY.md](SECURITY.md) describes, and not as an is
 | Correct a style | Its `RATIONALE.md`: the look may have a reason. Then the value, the component or the recipe |
 | Make a style | [Contribute a style](spec/contribute.md). Open an issue first with the first two sections of its rationale |
 | Change the specification | An issue that shows which style or which project it stands in the way of |
+| Correct the site | [site/README.md](site/README.md), which says where each text comes from |
 | Change the command | `cli/src`, and a test in `test/cli.test.ts` |
 
 A pull request has one purpose, shows pictures of what it changes in light and in dark, and says what was not checked.
