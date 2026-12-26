@@ -16,6 +16,7 @@
     "format": "biome check --write .",
     "test": "pnpm run build && vitest run",
     "pictures": "pnpm run build && node preview/scripts/pictures.ts",
+    "pair": "pnpm run build && node preview/scripts/pair.ts",
     "audit-styles": "pnpm run build && node preview/scripts/audit.ts"
   },
   "devDependencies": {
