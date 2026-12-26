@@ -384,6 +384,13 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
           <Field label={text.form.interval}>
             <NumberField value={value} onChange={set} min={1} max={60} unit={text.form.minutes} />
           </Field>
+          <Held first={1200 as number | null}>
+            {(sum, setSum) => (
+              <Field label="Freight">
+                <NumberField value={sum} onChange={setSum} min={0} step={100} sign="€" />
+              </Field>
+            )}
+          </Held>
         </Grid>
       )}
     </Held>

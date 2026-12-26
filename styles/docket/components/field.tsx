@@ -107,6 +107,8 @@ export interface NumberFieldProps {
   max?: number;
   /** How much one press on a button changes. */
   step?: number;
+  /** Written before the number, such as the sign of a currency. */
+  sign?: string;
   /** Written after the number, inside the field. */
   unit?: string;
   /** What the buttons for more and for less are called. */
@@ -120,6 +122,7 @@ export function NumberField({
   min,
   max,
   step = 1,
+  sign,
   unit,
   steps = { more: "More", less: "Less" },
 }: NumberFieldProps) {
@@ -135,6 +138,11 @@ export function NumberField({
         <BaseNumber.Decrement aria-label={steps.less} className="docket-group-button">
           <MinusIcon weight="bold" className="docket-icon" aria-hidden />
         </BaseNumber.Decrement>
+        {sign && (
+          <span className="docket-group-unit" data-before>
+            {sign}
+          </span>
+        )}
         <BaseNumber.Input className="docket-digits" />
         {unit && <span className="docket-group-unit">{unit}</span>}
         <BaseNumber.Increment aria-label={steps.more} className="docket-group-button">
