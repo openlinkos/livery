@@ -69,7 +69,7 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | 24 | Nothing found | Script |
 | 26 | Read through once | Agent |
 | 27 | Passed without an exception | Script |
-| 28 | See the trial | |
+| 28 | A small application of bridge inspections was built with two lists and one matter. It looks as it should at both widths and in both modes, and `livery check` finds nothing. The agent that built it corrected two things in the style: the height of a short list, and the edge of names on a phone. Both corrections are in the style now | Agent |
 
 ## Not checked
 
