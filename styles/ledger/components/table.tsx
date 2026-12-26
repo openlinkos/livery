@@ -46,9 +46,12 @@ export interface TableProps<Row> {
   rowId: (row: Row) => string;
   /** The first column holds the name of the row. */
   columns: Column<Row>[];
-  /** What the rows are sorted by at first. */
-  sorted?: { key: string; down?: boolean };
-  /** Called when the head of a column has changed the order, so that it can be kept in the address. */
+  /** What the rows are sorted by. Without `onSort` it is the first order, and the list goes on by itself. */
+  sorted?: { key: string; down?: boolean } | null;
+  /**
+   * With this the page keeps the order, for example in the address. It is called with the next one when the
+   * head of a column is pressed. Null is the order in which the rows were given.
+   */
   onSort?: (sorted: { key: string; down: boolean } | null) => void;
   /** The place of the object that a row stands for. A press anywhere in the row goes there. */
   open?: (row: Row) => string;
@@ -76,9 +79,9 @@ export function Table<Row>({
   actions,
   chosen,
 }: TableProps<Row>) {
-  const [sorting, setSorting] = useState<SortingState>(
-    sorted ? [{ id: sorted.key, desc: sorted.down ?? false }] : [],
-  );
+  const given: SortingState = sorted ? [{ id: sorted.key, desc: sorted.down ?? false }] : [];
+  const [own, setOwn] = useState(given);
+  const sorting = onSort ? given : own;
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const definitions = useMemo<ColumnDef<typeof features, Row & object>[]>(
     () =>
@@ -109,7 +112,7 @@ export function Table<Row>({
 
   const sortBy = (key: string) => {
     const next = order?.id !== key ? { key, down: false } : order.desc ? null : { key, down: true };
-    setSorting(next ? [{ id: next.key, desc: next.down }] : []);
+    setOwn(next ? [{ id: next.key, desc: next.down }] : []);
     onSort?.(next);
   };
 

@@ -16,7 +16,11 @@
   gap: 28px;
   min-width: 0;
 }
+.ledger-overview-body > div {
+  grid-area: 1 / 1;
+}
 .ledger-overview-body > aside {
+  grid-area: 1 / 2;
   padding-left: calc(var(--page-edge) * 1.5);
   border-left: 1px solid var(--line);
 }
@@ -244,8 +248,10 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
+  .ledger-overview-body > :is(div, aside) {
+    grid-area: auto;
+  }
   .ledger-overview-body > aside {
-    order: -1;
     padding: 0;
     border: 0;
   }

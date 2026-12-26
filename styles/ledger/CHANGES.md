@@ -15,7 +15,7 @@ Corrected, after an application for the loans of a museum had been built with 1.
 - `BarChart` draws nothing for zero. It drew a line.
 - The page of an object moves when it gives way to another function.
 - `DateField` opens in the month of the first day that can be chosen, says its days as the application writes them, and takes a `locale`.
-- `Table` has `onSort`, so that the order can be kept in the address. `NumberField` has `steps` for the names of its buttons.
+- `Table` leaves its order to the page when it gets `onSort`, so that the address can keep it. In the overview, what needs somebody comes first in the document. `NumberField` has `steps` for the names of its buttons.
 - The rules have a small router, and say what is left to the project: the key of the palette and the last address of a list.
 
 ## 1.0.0, 26 December 2026

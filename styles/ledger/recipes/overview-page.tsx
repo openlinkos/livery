@@ -24,8 +24,9 @@ export function OverviewPage({ title, range, main, now, foot }: OverviewPageProp
         {range && <div className="ledger-page-tools">{range}</div>}
       </header>
       <div className="ledger-overview-body">
-        <div>{main}</div>
+        {/* What needs somebody comes first for the keyboard and for a screen reader, as it does on a phone. */}
         <aside>{now}</aside>
+        <div>{main}</div>
       </div>
       {foot && (
         <footer>
