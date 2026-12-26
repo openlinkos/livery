@@ -69,6 +69,8 @@ interface Wanted {
   address: string;
   options: BrowserContextOptions;
   card?: boolean;
+  /** The component of which the picture is a close one. */
+  part?: string;
 }
 const desktop = { viewport: { width: 1440, height: 900 } };
 const phone = {
@@ -77,7 +79,10 @@ const phone = {
   isMobile: true,
   hasTouch: true,
 };
-const small = { viewport: { width: 520, height: 325 }, deviceScaleFactor: 1.5 };
+const small = { viewport: { width: 520, height: 480 }, deviceScaleFactor: 2 };
+/** What a component has to have done to it before there is something to see. The names are the vocabulary's. */
+const pressed = ["menu", "popover", "select", "combobox", "date-field", "toast"];
+const pointedAt = ["tooltip"];
 const card = { viewport: { width: 1200, height: 630 } };
 
 function wantedOf(style: string): Wanted[] {
@@ -96,10 +101,12 @@ function wantedOf(style: string): Wanted[] {
         id: `part-${name}-desktop`,
         address: `/parts/${name}`,
         options: small,
+        part: name,
       })),
-    ].map(({ id, address, options }) => ({
+    ].map(({ id, address, options, ...one }) => ({
       id: `${id}-${mode}`,
       address,
+      ...("part" in one && { part: one.part }),
       options: { ...options, colorScheme: mode },
     })),
   );
@@ -134,6 +141,69 @@ async function still(page: Page) {
   await page.waitForTimeout(150);
 }
 
+/** Does to a component what a person does, so that the picture shows more than a button. */
+async function operate(page: Page, part: string) {
+  const control = page.locator("main button:visible, main input:visible").first();
+  if (pressed.includes(part)) await control.click();
+  else if (pointedAt.includes(part)) await control.hover();
+  else return;
+  await page.waitForTimeout(700);
+  await still(page);
+}
+
+/** The part of the window that the component fills, with some room, in the shape of the pictures of screens. */
+async function closeUp(page: Page) {
+  const { left, top, right, bottom, width, height } = await page.evaluate(() => {
+    const { innerWidth: width, innerHeight: height } = window;
+    const boxes: DOMRect[] = [];
+    for (const one of document.body.querySelectorAll("*")) {
+      if (!one.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const box = one.getBoundingClientRect();
+      // What is only for a screen reader is a pixel wide, and its text is not.
+      if (box.width <= 1 || box.height <= 1) continue;
+      const look = getComputedStyle(one);
+      const drawn =
+        one.matches("svg, img, iframe, input, textarea") ||
+        look.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        look.backgroundImage !== "none" ||
+        look.borderTopWidth !== "0px" ||
+        look.borderBottomWidth !== "0px" ||
+        look.boxShadow !== "none";
+      if (drawn && !(box.width >= width && box.height >= height)) boxes.push(box);
+      for (const node of one.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        boxes.push(...range.getClientRects());
+      }
+    }
+    const seen = boxes.filter((box) => box.right > 0 && box.bottom > 0 && box.left < width);
+    return {
+      left: Math.max(0, Math.min(...seen.map((box) => box.left))),
+      top: Math.max(0, Math.min(...seen.map((box) => box.top))),
+      right: Math.min(width, Math.max(...seen.map((box) => box.right))),
+      bottom: Math.min(height, Math.max(...seen.map((box) => box.bottom))),
+      width,
+      height,
+    };
+  });
+  const room = 28;
+  const wide = Math.min(
+    width,
+    Math.max(280, right - left + 2 * room, ((bottom - top + 2 * room) * 8) / 5),
+  );
+  const high = (wide * 5) / 8;
+  // What is higher than the picture is shown from its top.
+  const y = bottom - top + room > high ? top - room : (top + bottom - high) / 2;
+  return {
+    x: Math.max(0, Math.min(width - wide, (left + right - wide) / 2)),
+    y: Math.max(0, Math.min(height - high, y)),
+    width: wide,
+    height: high,
+    scale: 1,
+  };
+}
+
 /** Takes the pictures of the styles whose files have changed. `origin` serves the views. */
 export async function takePictures(origin: string, styles: string[]) {
   const index = indexOf();
@@ -156,10 +226,13 @@ export async function takePictures(origin: string, styles: string[]) {
             const page = await context.newPage();
             await page.goto(`${origin}/view/${style}${one.address}`);
             await still(page);
+            if (one.part) await operate(page, one.part);
+            const clip = one.part ? await closeUp(page) : undefined;
             const devtools = await context.newCDPSession(page);
             const { data } = await devtools.send("Page.captureScreenshot", {
               format: one.card ? "jpeg" : "webp",
               quality: 82,
+              ...(clip && { clip }),
             });
             const image = Buffer.from(data, "base64");
             const name = createHash("sha256").update(image).digest("hex").slice(0, 8);
@@ -168,8 +241,8 @@ export async function takePictures(origin: string, styles: string[]) {
             const { viewport, deviceScaleFactor = 1 } = one.options;
             pictures[one.id] = {
               file,
-              width: (viewport?.width ?? 0) * deviceScaleFactor,
-              height: (viewport?.height ?? 0) * deviceScaleFactor,
+              width: Math.round((clip?.width ?? viewport?.width ?? 0) * deviceScaleFactor),
+              height: Math.round((clip?.height ?? viewport?.height ?? 0) * deviceScaleFactor),
             };
             await context.close();
           }

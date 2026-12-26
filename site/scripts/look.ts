@@ -20,12 +20,14 @@ mkdirSync(out, { recursive: true });
 
 const site = await openSite();
 const { siteOf } = await import("../src/site.ts");
+const { place } = await import("../src/sources/links.ts");
 const { pages } = siteOf();
 /** The first page of each kind, and of a kind with parts the first component and the first recipe. */
 const kinds = new Map<string, string>();
 for (const [address, page] of pages) {
   const kind = [page.type, page.language, "what" in page ? page.what : ""].join(" ");
-  if (!kinds.has(kind)) kinds.set(kind, page.type === "lost" ? "/nothing-here" : address);
+  if (!kinds.has(kind))
+    kinds.set(kind, page.type === "lost" ? place("/nothing-here", page.language) : address);
 }
 const addresses = values.page ?? [...kinds.values()];
 

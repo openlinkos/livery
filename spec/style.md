@@ -5,7 +5,7 @@
 ```
 <style>/
   style.json        What the style is, and where each part of it is
-  RATIONALE.md      Why it is so
+  RATIONALE.md      The reasons for its decisions
   RULES.md          What an agent does and does not do in it
   CHANGES.md        What changed in each version, and what a project does about it
   AUDIT.md          What the checks found, with the date
