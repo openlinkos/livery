@@ -274,7 +274,9 @@ function values(id: string, language: Language): ValuesPage {
       title: titles[title]?.[0] ?? sentence(title),
       ...(text && { text: titles[title]?.[1] ?? `${sentence(text).replace(/\.$/, "")}.` }),
       values: group.values.map((one) => {
-        const what = one.job ? jobs.get(one.job) : words.values.usedBy(one.usedBy);
+        const note = language === "en" ? one.note : titles[one.name]?.[0];
+        const what =
+          note ?? (one.job ? jobs.get(one.job) : undefined) ?? words.values.usedBy(one.usedBy);
         return what ? { ...one, what } : one;
       }),
     })),

@@ -40,10 +40,15 @@ interface Declared {
   name: string;
   written: string;
   group: string;
+  /** The comment that stands over it alone. */
+  note?: string;
   file: string;
 }
 
-/** Every custom property that a style declares on the root, under the comment that stands over it. */
+/**
+ * Every custom property that a style declares on the root. A comment that begins with a line of strokes
+ * stands over a group, and any other belongs to the value below it.
+ */
 function declared(id: string): Declared[] {
   const found = new Map<string, Declared>();
   for (const file of files(`styles/${id}/values/*.css`)) {
@@ -51,18 +56,25 @@ function declared(id: string): Declared[] {
     const text = read(file).replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
     for (const block of text.matchAll(/:root\s*\{([^{}]*)\}/g)) {
       let group = "";
+      let note: string | undefined;
       for (const [, comment, name, value] of (block[1] ?? "").matchAll(
         /\/\*([\s\S]*?)\*\/|(--[\w-]+)\s*:\s*([^;]+);/g,
       )) {
-        if (comment !== undefined)
-          group = comment.replace(/^[\s-]+|\s+$/g, "").replace(/\s+/g, " ");
-        else if (name && value && !found.has(name))
-          found.set(name, {
-            name,
-            written: value.replace(/\s+/g, " ").trim(),
-            group,
-            file,
-          });
+        if (comment !== undefined) {
+          const words = comment.replace(/^[\s-]+|\s+$/g, "").replace(/\s+/g, " ");
+          if (/^\s*--/.test(comment)) group = words;
+          note = /^\s*--/.test(comment) ? undefined : words;
+        } else if (name && value) {
+          if (!found.has(name))
+            found.set(name, {
+              name,
+              written: value.replace(/\s+/g, " ").trim(),
+              group,
+              ...(note && { note }),
+              file,
+            });
+          note = undefined;
+        }
       }
     }
   }
@@ -116,6 +128,7 @@ export function valuesOf(id: string, jobs: Record<string, string>) {
       written: one.written,
       usedBy: job ? [] : usedBy(one.name),
       ...(job && { job }),
+      ...(one.note && { note: one.note }),
       ...(colour.test(light) && colour.test(dark) && { light, dark }),
     });
   }

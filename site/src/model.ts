@@ -127,6 +127,8 @@ export interface Value {
   name: string;
   /** Its name in the vocabulary, and the job that it has there. */
   job?: string;
+  /** What the style itself says about it. */
+  note?: string;
   what?: string;
   /** For a value that the vocabulary does not name: what in the style uses it. */
   usedBy: string[];
