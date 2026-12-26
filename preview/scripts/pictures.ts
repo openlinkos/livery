@@ -12,17 +12,29 @@ import { type Mode, settled, sizes, type Width, withPreview } from "./serve.ts";
  *
  * <style>-<screen>-<width>-<mode>.png is what the window shows. A page that is longer than its window has a
  * second picture of all of it in the folder "whole".
+ *
+ *   pnpm pictures --examples
+ *
+ * writes a few of them into example/pictures/ of each style. They go with the command, for a reader who cannot
+ * run the example.
  */
 const { values } = parseArgs({
   options: {
     out: { type: "string", default: "pictures" },
     style: { type: "string" },
     screen: { type: "string" },
+    examples: { type: "boolean" },
   },
   args: process.argv.slice(2).filter((one) => one !== "--"),
 });
 const out = resolve(process.env.INIT_CWD ?? ".", values.out);
-await mkdir(join(out, "whole"), { recursive: true });
+if (!values.examples) await mkdir(join(out, "whole"), { recursive: true });
+/** One page of each kind, and on a phone those that change most. */
+const chosen: Record<string, string[]> = {
+  "1440-light": ["overview", "experiments", "experiment", "experiment-form", "settings", "public"],
+  "1440-dark": ["experiments", "experiment"],
+  "390-light": ["overview", "experiments", "experiment"],
+};
 
 let taken = 0;
 await withPreview(async ({ origin, open }) => {
@@ -35,8 +47,24 @@ await withPreview(async ({ origin, open }) => {
       });
       for (const style of styles.filter((one) => !values.style || one.id === values.style))
         for (const screen of screens.filter((one) => !values.screen || one.id === values.screen)) {
+          if (values.examples && !chosen[`${width}-${mode}`]?.includes(screen.id)) continue;
           await page.goto(`${origin}/view/${style.id}${screen.address}`);
           await settled(page);
+          if (values.examples) {
+            const folder = resolve(
+              import.meta.dirname,
+              `../../styles/${style.id}/example/pictures`,
+            );
+            await mkdir(folder, { recursive: true });
+            await page.screenshot({
+              path: join(folder, `${screen.id}-${width}-${mode}.jpg`),
+              type: "jpeg",
+              quality: 72,
+              scale: "css",
+            });
+            taken += 1;
+            continue;
+          }
           const name = `${style.id}-${screen.id}-${width}-${mode}.png`;
           await page.screenshot({ path: join(out, name) });
           const longer = await page.evaluate(
@@ -49,4 +77,4 @@ await withPreview(async ({ origin, open }) => {
       await context.close();
     }
 });
-console.log(`${taken} pictures in ${out}`);
+console.log(`${taken} pictures in ${values.examples ? "the examples of the styles" : out}`);
