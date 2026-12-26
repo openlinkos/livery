@@ -45,4 +45,4 @@ Different values alone make a variant of a style, and a project can make that fo
 | Without colour and text | Both styles in grey, each text replaced by a bar, the same data | The same |
 | In words | Each style is described without colour, font or radius | The two descriptions share no sentence |
 
-The viewers may be people or a vision model that sees each pair in another order.
+The viewers may be people or a vision model that sees each pair in another order. `pnpm pair <new> <other> --out <folder>` takes the pictures of the first two tests, for every screen of the example and in one mode at a time.

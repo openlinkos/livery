@@ -14,6 +14,7 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | `pnpm test` | Builds, then runs all tests. `pnpm exec vitest run cli` runs those of one file |
 | `pnpm audit-styles` | Measures the styles and prints every result with its number |
 | `pnpm pictures --out <folder>` | Takes pictures of every screen at 1440 and 390 pixels, in light and dark. `--style` and `--screen` narrow it |
+| `pnpm pair <new> <other> --out <folder>` | Takes the pictures of the tests that compare two styles: values exchanged, and grey without text |
 | `node cli/bin/livery.js check styles/<name>` | Finds what a style lacks, and values and classes that nothing uses |
 
 A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, and when you have looked at pictures of every screen that it touches, at both widths, in light and in dark.
