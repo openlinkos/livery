@@ -234,7 +234,7 @@ export const en = {
     lead: "A coding agent works with Livery through files and one command. This page has the text to give it, and what it then reads and runs.",
     text: "Text for your agent",
     textMore:
-      "Put the name of another style in its place when you have chosen one. The agent clones the repository beside your project, and the command runs from the clone without an installation. It needs Git and Node 24.",
+      "Put the name of another style in its place when you have chosen one. The agent clones the repository beside your project, and the command runs from the clone without an installation. It needs Git and Node 24. To count the links and buttons of running pages, it also needs Playwright in your project.",
     reads: "What the agent reads",
     readsText: "In this order. The paths are those of the repository.",
     document: "Document",
@@ -266,7 +266,7 @@ export const en = {
     lead: "Your application works and should look and behave like one of the styles. An agent composes every page anew in that style, and you see from the counts whether a link, a field or a function was lost.",
     start: "Text for your agent",
     startText:
-      "The agent works on a branch of its own. It needs to be able to open your application, because it counts on running pages.",
+      "The agent works on a branch of its own. It needs to be able to open your application, because it counts on running pages. The count uses Playwright, which your project has to have installed.",
     stays: "What stays and what changes",
     kept: "Stays",
     changed: "Changes",
