@@ -44,6 +44,11 @@ export async function staged(page: Page) {
   const stage = page.locator(".ledger-stage");
   if ((await stage.count()) === 0) return;
   await stage.scrollIntoViewIfNeeded();
+  await running(page);
+}
+
+/** The same, where the page may not be scrolled. */
+export async function running(page: Page) {
   await page.waitForFunction(
     () => {
       const frames = [...document.querySelectorAll(".ledger-stage-page")];

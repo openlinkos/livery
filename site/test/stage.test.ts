@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type Mode, openSite, type Site, staged, type Width } from "../scripts/browser.ts";
+import { type Mode, openSite, running, type Site, staged, type Width } from "../scripts/browser.ts";
 import { siteOf } from "../src/site.ts";
 
 let site: Site;
@@ -45,6 +45,13 @@ const watch = (page: Page) =>
     note();
   });
 
+/** Scrolls as a person does who is going to press the controls: they and the stage are in sight. */
+const toControls = (page: Page) =>
+  page.evaluate(() => {
+    const top = document.querySelector(".ledger-stage-controls")?.getBoundingClientRect().top ?? 0;
+    window.scrollBy({ top: top - 72, behavior: "instant" });
+  });
+
 /** Chooses everything that can be chosen above the stage, one after the other, and waits for each. */
 async function chooseAll(page: Page) {
   const groups = page.locator(".ledger-stage-controls [role=radiogroup]");
@@ -54,7 +61,7 @@ async function chooseAll(page: Page) {
     for (let index = count - 1; index >= 0; index--) {
       await options.nth(index).click();
       await page.waitForTimeout(60);
-      await staged(page);
+      await running(page);
     }
   }
 }
@@ -85,12 +92,13 @@ describe("the stage", () => {
         for (let address = waiting.shift(); address; address = waiting.shift()) {
           await page.goto(address);
           await staged(page);
+          await toControls(page);
           await watch(page);
           const under = await covered(page);
           if (under.length > 0) moved.push(`${address}: the stage covers ${under}`);
           await chooseAll(page);
           const places = await page.evaluate(() => [...window.places]);
-          if (places.length !== 1) moved.push(`${address}: ${places.join(" | ")}`);
+          if (places.length !== 1) moved.push(`${address}: ${places.slice(0, 4).join(" | ")}`);
         }
         await context.close();
       };
@@ -107,6 +115,7 @@ describe("the stage", () => {
       const page = await context.newPage();
       await page.goto("/");
       await staged(page);
+      await toControls(page);
       await watch(page);
       // With the keyboard, because a click of Playwright scrolls to what it presses.
       const choice = page.locator(".ledger-stage-controls").getByRole("combobox");
@@ -121,7 +130,7 @@ describe("the stage", () => {
         await page.locator("[role=option][aria-selected=false]:focus").waitFor();
         await page.keyboard.press("Enter");
         await page.getByRole("listbox").waitFor({ state: "hidden" });
-        await staged(page);
+        await running(page);
         seen.add(await choice.textContent());
       }
       expect(seen.size).toBeGreaterThan(10);
