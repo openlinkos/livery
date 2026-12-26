@@ -3,11 +3,14 @@ import {
   completeOf,
   conditions,
   coursesOf,
+  day,
   experiments,
   flights,
   format,
+  hour,
   hoursOf,
   lastsOf,
+  minute,
   now,
   parties,
   people,
@@ -45,6 +48,11 @@ import {
 const words = text.overview;
 const everyWords = (every: number) => (every < 60 ? `${every} min` : `${every / 60} h`);
 
+/** A length of time in one unit, for the narrow plane beside a name. */
+const short = (time: number) =>
+  time < 90 * minute ? `${Math.round(time / minute)} min` : `${Math.round(time / hour)} h`;
+const days = (time: number) => `${Math.round(time / day)} d`;
+
 /** A number and what it says, over the shape it comes from. */
 const Evidence = ({
   value,
@@ -76,7 +84,7 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
       ...group,
       to,
       state: group.label,
-      measure: format.duration(now - (one.since ?? now)),
+      measure: short(now - (one.since ?? now)),
       facts: [
         {
           name: text.parties.columns.people,
@@ -87,7 +95,7 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
         { name: text.parties.columns.back, value: format.date(party.back) },
       ],
       evidence: (
-        <Evidence value={format.duration(now - (one.since ?? now))} what={text.parties.checks.late}>
+        <Evidence value={short(now - (one.since ?? now))} what={text.parties.columns.checks}>
           <Silhouette
             height={56}
             columns={checkColumns(party)}
@@ -157,7 +165,12 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
       ...group,
       to,
       state: group.label,
-      measure: item.amount === 0 ? "0" : `${Math.min(lastsOf(item), 99)} d`,
+      measure:
+        item.amount === 0
+          ? "0"
+          : stockStateOf(item) === "expiring" && item.expires
+            ? days(item.expires - now)
+            : days(lastsOf(item) * day),
       facts: [
         { name: text.stock.columns.place, value: item.place },
         {
@@ -189,7 +202,7 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
     ...base,
     ...group,
     state: group.label,
-    measure: format.duration(now - (one.since ?? now)),
+    measure: short(now - (one.since ?? now)),
     facts: [
       { name: text.experiments.place, value: experiment.place },
       { name: text.experiments.lead, value: personOf(experiment.lead).name },
@@ -257,7 +270,7 @@ export function Overview() {
     }))
     .sort((first, second) => second.perDay - first.perDay)
     .slice(0, 4);
-  const short = stock
+  const shortest = stock
     .filter((item) => item.amount > 0)
     .sort((first, second) => lastsOf(first) - lastsOf(second))
     .slice(0, 4);
@@ -273,7 +286,11 @@ export function Overview() {
           name: words.strip.temperature,
           value: `${format.number(conditions.temperature, 1)} °C`,
         },
-        { name: words.strip.wind, value: `${conditions.wind} kn`, with: `${conditions.gusts}` },
+        {
+          name: words.strip.wind,
+          value: `${conditions.wind} kn`,
+          with: `${text.weather.gusts.toLowerCase()} ${conditions.gusts}`,
+        },
         { name: words.strip.next, value: next ? format.time(next.departs) : "–", with: next?.to },
         {
           name: words.strip.people,
@@ -334,7 +351,7 @@ export function Overview() {
         <Plane span={4} ground="case" title={words.supplies} with={words.days.toLowerCase()}>
           <Ranking
             unit={words.days}
-            rows={short.map((item) => ({
+            rows={shortest.map((item) => ({
               key: item.id,
               name: item.name,
               to: `/stock?open=${item.id}`,

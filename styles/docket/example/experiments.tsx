@@ -29,7 +29,7 @@ import {
   useExperiments,
   useQueryOf,
 } from "@openlinkos/livery-example";
-import { DotsThreeIcon } from "@phosphor-icons/react";
+import { DotsThreeOutlineIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { Button, IconButton } from "../components/button";
 import { LineChart } from "../components/charts";
@@ -114,11 +114,7 @@ const columns: Column<Experiment>[] = [
     sort: (one) => completeOf(hoursOf(one)),
     cell: (one) => {
       const share = completeOf(hoursOf(one));
-      return (
-        <Large tone={share !== null && share < 0.95 ? "warning" : undefined}>
-          {percent(share, 0)}
-        </Large>
-      );
+      return <Large>{percent(share, 0)}</Large>;
     },
   },
 ];
@@ -184,36 +180,37 @@ export function Experiments() {
       <ListPage
         title={words.title}
         find={
-          <>
-            <Search
-              label={words.search}
-              value={typed}
-              onChange={(value) => setQuery({ q: value })}
-            />
-            <Select
-              before={words.field}
-              value={field ?? ""}
-              onChange={(value) => setQuery({ field: value })}
-              options={[
-                { value: "", label: text.all },
-                ...fields.map((value) => ({ value, label: words.fields[value] })),
-              ]}
-            />
-            <Select
-              before={words.lead}
-              value={lead ?? ""}
-              onChange={(value) => setQuery({ lead: value })}
-              options={[
-                { value: "", label: text.all },
-                ...leads.map((one) => ({ value: one.id, label: one.name })),
-              ]}
-            />
-          </>
+          <Search label={words.search} value={typed} onChange={(value) => setQuery({ q: value })} />
         }
+        filters={{
+          label: text.filters,
+          content: (
+            <>
+              <Select
+                before={words.field}
+                value={field ?? ""}
+                onChange={(value) => setQuery({ field: value })}
+                options={[
+                  { value: "", label: text.all },
+                  ...fields.map((value) => ({ value, label: words.fields[value] })),
+                ]}
+              />
+              <Select
+                before={words.lead}
+                value={lead ?? ""}
+                onChange={(value) => setQuery({ lead: value })}
+                options={[
+                  { value: "", label: text.all },
+                  ...leads.map((one) => ({ value: one.id, label: one.name })),
+                ]}
+              />
+            </>
+          ),
+        }}
         answers={
           <>
             <Menu
-              trigger={<IconButton label={text.more} icon={DotsThreeIcon} />}
+              trigger={<IconButton label={text.more} icon={DotsThreeOutlineIcon} />}
               groups={[
                 [
                   { label: words.import, onChoose: () => toast(words.import) },
@@ -359,7 +356,7 @@ function ExperimentPage({
       answers={
         <>
           <Menu
-            trigger={<IconButton label={text.more} icon={DotsThreeIcon} />}
+            trigger={<IconButton label={text.more} icon={DotsThreeOutlineIcon} />}
             groups={[
               [{ label: words.export, onChoose: () => toast(words.export) }],
               [{ label: words.remove, danger: true, onChoose: onRemove }],

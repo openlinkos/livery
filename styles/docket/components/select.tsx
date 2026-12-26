@@ -20,7 +20,7 @@ export interface SelectProps {
   placeholder?: string;
   /** The name, when no field gives it one. */
   label?: string;
-  /** Written before the value, for a filter in the foot, such as "Field". */
+  /** Written before the value, for a filter in the foot, such as "Field". It is the name as well. */
   before?: string;
 }
 
@@ -32,7 +32,7 @@ export function Select({ options, value, onChange, placeholder, label, before }:
       value={value}
       onValueChange={(next) => next !== null && onChange(next)}
     >
-      <Base.Trigger className="docket-input docket-select" aria-label={label}>
+      <Base.Trigger className="docket-input docket-select" aria-label={label ?? before}>
         {before && <small>{before}</small>}
         <Base.Value placeholder={placeholder}>
           {(chosen: string | null) => {

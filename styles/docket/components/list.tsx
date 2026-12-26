@@ -1,7 +1,16 @@
-import { CaretDownIcon, CaretUpIcon, XIcon } from "@phosphor-icons/react";
-import { type MouseEvent, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import {
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { join } from "../lib/join";
 import { hrefOf, navigate } from "../lib/route";
+import { CloseSign } from "../lib/sign";
 import type { Tone } from "../lib/tone";
 import { Button, IconButton } from "./button";
 import { Checkbox } from "./choice";
@@ -63,7 +72,8 @@ export function inOrder<Row>(rows: Row[], groups: Group[], groupOf: (row: Row) =
 
 /**
  * Rows under the plane of their state. The head of a group says the state as a word and the count as a
- * large number, and stays in sight while its rows go by.
+ * large number, and stays in sight while its rows go by. The rows share the height of the window: the fewer
+ * there are, the larger each one is.
  */
 export function List<Row>({
   label,
@@ -98,8 +108,16 @@ export function List<Row>({
     if (!window.getSelection()?.toString()) navigate(to(row));
   };
 
+  const there = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
+  const drawn = only === null ? rows.length : rows.filter((row) => groupOf(row) === only).length;
+
   return (
-    <div className="docket-list" data-docket-list>
+    <div
+      className="docket-list"
+      data-docket-list
+      data-few={drawn <= 6 || undefined}
+      style={{ "--rows": drawn } as CSSProperties}
+    >
       {/* A phone draws the rows as blocks, and some browsers then forget that this is a table. */}
       {/* biome-ignore lint/a11y/noRedundantRoles: see above. */}
       <table role="table" aria-label={label}>
@@ -140,9 +158,9 @@ export function List<Row>({
             })}
           </tr>
         </thead>
-        {groups.map((group) => {
+        {there.map((group, place) => {
           const own = sorted.filter((row) => groupOf(row) === group.key);
-          if (own.length === 0) return null;
+          const again = there[place - 1]?.tone === group.tone;
           const folded = only !== null && only !== group.key;
           const head = (
             <th
@@ -151,7 +169,7 @@ export function List<Row>({
               className="docket-list-head"
               data-plane="state"
               data-tone={group.tone}
-              data-docket-group={group.key}
+              data-again={again || undefined}
             >
               <button
                 type="button"
@@ -293,14 +311,15 @@ export function Queue<Row>({
     if (column.scrollTop > above) column.scrollTop = above;
     else if (column.scrollTop < below) column.scrollTop = below;
   }, [current]);
+  const there = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
   return (
     <nav className="docket-queue" aria-label={label} ref={place} data-docket-list>
-      {groups.map((group) => {
+      {there.map((group, place) => {
         const own = rows.filter((row) => groupOf(row) === group.key);
-        if (own.length === 0) return null;
+        const again = there[place - 1]?.tone === group.tone;
         return (
           <section key={group.key}>
-            <h2 data-plane="state" data-tone={group.tone}>
+            <h2 data-plane="state" data-tone={group.tone} data-again={again || undefined}>
               {group.label} <b>{own.length}</b>
             </h2>
             <ul>
@@ -350,7 +369,7 @@ export interface BulkBarProps {
 export function BulkBar({ count, words, clear, onClear, children }: BulkBarProps) {
   return (
     <div className="docket-bulk" role="toolbar" aria-label={`${count} ${words}`}>
-      <IconButton label={clear} icon={XIcon} onClick={onClear} />
+      <IconButton label={clear} icon={CloseSign} onClick={onClear} />
       <p>
         <b>{count}</b> {words}
       </p>

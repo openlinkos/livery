@@ -90,8 +90,9 @@
 }
 .docket-desk-waiting li {
   display: grid;
-  flex: 0 1 62px;
+  flex: 1 1 62px;
   min-height: 54px;
+  max-height: 88px;
 }
 .docket-desk-waiting li > button {
   display: grid;
@@ -190,9 +191,9 @@
   letter-spacing: 0;
 }
 .docket-course > header > p {
-  display: flex;
+  display: grid;
   overflow: hidden;
-  gap: 16px;
+  line-height: 1.25;
   margin-right: auto;
   color: var(--text-2);
   font-size: var(--size-note);
@@ -206,9 +207,6 @@
 }
 .docket-course[data-open] .docket-chart {
   padding: 0 0 8px;
-}
-.docket-course[data-open] .docket-chart-value {
-  right: 8px;
 }
 .docket-course > button {
   display: flex;
@@ -275,6 +273,8 @@
 }
 .docket-ranking th > :not(i) {
   position: relative;
+  display: block;
+  line-height: 30px;
 }
 .docket-ranking th[data-tone] > :not(i) {
   color: var(--on-state);
@@ -318,6 +318,9 @@
   }
   .docket-courses {
     flex-wrap: wrap;
+  }
+  .docket-course {
+    flex: 1 1 30%;
   }
   .docket-course[data-open] {
     order: -1;

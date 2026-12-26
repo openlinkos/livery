@@ -19,6 +19,7 @@ import {
   AirplaneTakeoffIcon,
   BirdIcon,
   CloudSunIcon,
+  DropIcon,
   FirstAidIcon,
   FlaskIcon,
   ForkKnifeIcon,
@@ -27,8 +28,7 @@ import {
   MagnetIcon,
   MountainsIcon,
   PlanetIcon,
-  PulseIcon,
-  WavesIcon,
+  VibrateIcon,
   WindIcon,
   WrenchIcon,
 } from "@phosphor-icons/react";
@@ -40,11 +40,11 @@ import type { Tone } from "../lib/tone";
 export const fieldSigns: Record<Field, Icon> = {
   glaciology: MountainsIcon,
   meteorology: CloudSunIcon,
-  seismology: PulseIcon,
+  seismology: VibrateIcon,
   atmosphere: WindIcon,
   astronomy: PlanetIcon,
   biology: BirdIcon,
-  oceanography: WavesIcon,
+  oceanography: DropIcon,
   magnetism: MagnetIcon,
 };
 export const craftSigns: Record<Craft, Icon> = {

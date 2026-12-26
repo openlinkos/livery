@@ -18,7 +18,7 @@ import {
   type WindowSpan,
   windowOf,
 } from "@openlinkos/livery-example";
-import { DotsThreeIcon, FileTextIcon } from "@phosphor-icons/react";
+import { DotsThreeOutlineIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button, IconButton } from "../components/button";
 import { Empty } from "../components/empty";
@@ -199,7 +199,11 @@ function FlightPage({ flight, order }: { flight: Flight; order: string[] }) {
       back={{ to: lastAddress("/flights"), label: words.title }}
       tone={group.tone}
       state={group.label}
-      since={format.relative(flight.departs)}
+      since={
+        isOver(flight)
+          ? format.relative(flight.departs)
+          : `${words.columns.departs.toLowerCase()} ${format.relative(flight.departs)}`
+      }
       name={`${flight.id} to ${flight.to}`}
       reason={flight.state === "holding" ? flight.reason : undefined}
       facts={[
@@ -222,7 +226,7 @@ function FlightPage({ flight, order }: { flight: Flight; order: string[] }) {
       answers={
         <>
           <Menu
-            trigger={<IconButton label={text.more} icon={DotsThreeIcon} />}
+            trigger={<IconButton label={text.more} icon={DotsThreeOutlineIcon} />}
             groups={[
               [
                 {

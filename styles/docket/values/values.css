@@ -19,12 +19,14 @@
   --evidence-2: light-dark(oklch(0.885 0.026 192), oklch(0.352 0.042 197));
   /* What lies over a page: a menu, a dialog, a message. */
   --over: light-dark(oklch(0.235 0.042 197), oklch(0.43 0.058 197));
+  /* What is read on the frame and on what lies over a page. Both are dark in light and in dark. */
+  --on-over: oklch(0.965 0.012 190);
 
   /* ---- States. Each is a plane, and never the colour of a word */
   /* It is wrong now. */
   --stop: light-dark(oklch(0.71 0.185 36), oklch(0.545 0.178 33));
   /* It needs somebody soon. */
-  --care: light-dark(oklch(0.83 0.148 74), oklch(0.585 0.122 66));
+  --care: light-dark(oklch(0.83 0.148 74), oklch(0.56 0.118 64));
   /* It is well. */
   --good: light-dark(oklch(0.79 0.098 188), oklch(0.475 0.082 190));
   /* It is under way. */
@@ -42,7 +44,7 @@
   /* What goes with it, and the names of fields and numbers. */
   --text-2: light-dark(oklch(0.4 0.04 197), oklch(0.815 0.024 192));
   /* What waits to be used: a placeholder, the other pages of a function. */
-  --text-3: light-dark(oklch(0.475 0.036 197), oklch(0.75 0.03 194));
+  --text-3: light-dark(oklch(0.418 0.04 197), oklch(0.75 0.03 194));
   /* The ground of something that can be pressed. */
   --press: light-dark(oklch(0.31 0.052 197 / 0.12), oklch(0.96 0.02 190 / 0.13));
   /* The same under the pointer. */
@@ -125,7 +127,7 @@
   --track-code: 0.035em;
   /* The height of a line: text, names, everything large. */
   --leading: 1.42;
-  --leading-name: 1.16;
+  --leading-name: 1.2;
   --leading-large: 0.96;
 
   /* ---- Shape: what is pressed or filled in has round ends, and nothing else is round */
@@ -138,6 +140,8 @@
   --control-small: 34px;
   /* A row of a list. */
   --row: 56px;
+  /* What a row grows to at most when only a few share the window. */
+  --row-few: 168px;
   /* The bar at the foot, where the answer is. */
   --foot: 72px;
   /* The column of functions. */

@@ -1,6 +1,7 @@
-/* Rows under the plane of their state. */
+/* Rows under the plane of their state. Few of them share the height that there is. */
 .docket-list table {
   width: 100%;
+  height: min(calc(100dvh - var(--foot) - 126px), calc(var(--rows) * var(--row-few)));
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -58,10 +59,18 @@
   text-align: left;
   vertical-align: top;
 }
+/* Two groups that touch have different planes, also when their states mean the same. */
+.docket-list-head[data-again],
+.docket-queue h2[data-again] {
+  background-image: linear-gradient(var(--hover), var(--hover));
+}
 /* The whole plane is pressed, and what is written on it stays in sight. */
 .docket-list-head > button {
   position: absolute;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   width: 100%;
   padding: 0;
   border: 0;
@@ -88,21 +97,21 @@
   justify-content: space-between;
   gap: 6px;
   min-height: 48px;
-  padding: 11px 14px 0 16px;
+  padding: 10px 14px 0 16px;
 }
 .docket-list-head i {
   font-size: var(--size-name);
   font-style: normal;
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
-  line-height: 1;
+  line-height: 0.75;
 }
 .docket-list-head b {
   font-size: var(--size-title);
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
   letter-spacing: var(--track-large);
-  line-height: 0.68;
+  line-height: 0.75;
   font-variant-numeric: tabular-nums;
 }
 
@@ -138,8 +147,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.docket-list tbody > tr {
+/* The groups come one after the other, and the slab of each one stretches from the side of the window. */
+.docket-list tbody > tr,
+.docket-list-head {
   animation: docket-plane-in var(--time-move) var(--ease) both;
+  animation-delay: calc(var(--turn, 0) * var(--time-step));
+}
+.docket-list-head {
+  animation-name: docket-sweep-right;
+  animation-timing-function: var(--ease-sweep);
+}
+.docket-list tbody:nth-of-type(2) {
+  --turn: 1;
+}
+.docket-list tbody:nth-of-type(3) {
+  --turn: 2;
+}
+.docket-list tbody:nth-of-type(4) {
+  --turn: 3;
+}
+.docket-list tbody:nth-of-type(n + 5) {
+  --turn: 4;
 }
 
 .docket-row-name {
@@ -198,6 +226,25 @@
   background: var(--tone);
 }
 
+.docket-list[data-few] .docket-name > b {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1.05;
+}
+.docket-list[data-few] .docket-name > b > small {
+  font-size: var(--size-note);
+  font-stretch: var(--width-read);
+  letter-spacing: 0;
+}
+.docket-list[data-few] .docket-name > span {
+  font-size: var(--size-body);
+}
+.docket-list[data-few] .docket-row :is(.docket-silhouette, .docket-meter-track) {
+  height: 44px;
+}
+
 @media (max-width: 1180px) {
   .docket-list [data-from="wide"] {
     display: none;
@@ -212,6 +259,17 @@
 @media (max-width: 760px) {
   .docket-list :is(table, tbody, thead) {
     display: block;
+    height: auto;
+  }
+  .docket-list .docket-name > b > small {
+    display: none;
+  }
+  .docket-list[data-few] .docket-name > b {
+    font-size: var(--size-name);
+    font-weight: var(--weight-name);
+    font-stretch: var(--width-name);
+    letter-spacing: 0;
+    line-height: var(--leading-name);
   }
   .docket-list :is(colgroup, thead) {
     display: none;
@@ -404,6 +462,5 @@
   line-height: 1.3;
 }
 .docket-lines tbody td {
-  padding: 0;
   font-variant-numeric: tabular-nums;
 }

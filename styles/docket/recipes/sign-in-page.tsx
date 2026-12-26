@@ -32,7 +32,7 @@ export function SignInPage({
   links,
 }: SignInPageProps) {
   return (
-    <div className="docket-door">
+    <main className="docket-door">
       <section className="docket-door-place" data-plane="frame">
         {mark}
         <p>{name}</p>
@@ -55,6 +55,6 @@ export function SignInPage({
           <div className="docket-foot-answers">{answers}</div>
         </footer>
       </form>
-    </div>
+    </main>
   );
 }

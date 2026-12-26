@@ -18,6 +18,7 @@ export function Weather() {
     write: (value: number) => format.number(value),
     moment: format.dateTime,
     tick: format.time,
+    now: { at: now, label: words.forecast },
   };
   return (
     <SinglePage title={words.title} end={`${words.source}, ${format.relative(conditions.at)}`}>

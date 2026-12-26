@@ -401,7 +401,29 @@
   .docket-foot-answers:only-child > .docket-button[data-kind="main"] {
     flex: 1;
   }
+  .docket-foot .docket-button:not([data-sign]) {
+    padding: 0 18px;
+  }
   .docket-turn > span {
+    display: none;
+  }
+  /* A search with other controls beside it is its sign until somebody types, and has the whole bar then. */
+  .docket-foot-place > .docket-group[data-search]:not(:only-child) {
+    flex: 0 0 var(--control);
+    padding: 0 13px;
+    transition: flex-grow var(--time-open) var(--ease);
+  }
+  .docket-foot-place > .docket-group[data-search]:not(:only-child) > input::placeholder {
+    color: transparent;
+  }
+  .docket-foot-place > .docket-group[data-search]:has(input:focus, input:not(:placeholder-shown)) {
+    flex: 1 1 0;
+  }
+  .docket-foot-place > .docket-group[data-search] > input:focus::placeholder {
+    color: var(--text-3);
+  }
+  .docket-foot:has([data-search] > input:focus) > .docket-foot-answers,
+  .docket-foot-place:has([data-search] > input:focus) > :not([data-search]) {
     display: none;
   }
 }

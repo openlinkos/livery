@@ -1,6 +1,6 @@
 import { Toast as Base } from "@base-ui/react/toast";
-import { XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { CloseSign } from "../lib/sign";
 import { Button, IconButton } from "./button";
 
 const manager = Base.createToastManager();
@@ -45,7 +45,7 @@ function Messages({ closeLabel }: { closeLabel: string }) {
       {one.actionProps && (
         <Base.Action render={<Button small>{one.actionProps.children}</Button>} />
       )}
-      <Base.Close render={<IconButton small quiet label={closeLabel} icon={XIcon} />} />
+      <Base.Close render={<IconButton small quiet label={closeLabel} icon={CloseSign} />} />
     </Base.Root>
   ));
 }

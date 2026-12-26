@@ -1,7 +1,7 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog as Base } from "@base-ui/react/dialog";
-import { XIcon } from "@phosphor-icons/react";
-import type { FormEvent, ReactNode } from "react";
+import { type FormEvent, type ReactNode, useRef } from "react";
+import { CloseSign } from "../lib/sign";
 import { Button, IconButton } from "./button";
 
 export interface DialogProps {
@@ -38,7 +38,7 @@ export function Dialog({
           <Base.Title className="docket-dialog-title">{title}</Base.Title>
           {note && <Base.Description className="docket-dialog-note">{note}</Base.Description>}
         </div>
-        <IconButton label={closeLabel} icon={XIcon} onClick={onClose} side="left" />
+        <IconButton label={closeLabel} icon={CloseSign} onClick={onClose} side="left" />
       </header>
       <div className="docket-dialog-body">{children}</div>
       {answers && <footer>{answers}</footer>}
@@ -90,12 +90,18 @@ export interface ConfirmProps {
  * where the pointer already is, so that a second press by mistake does no harm.
  */
 export function Confirm({ open, onClose, title, what, confirm, keep, onConfirm }: ConfirmProps) {
+  const safe = useRef<HTMLButtonElement>(null);
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="docket-veil" />
         <AlertDialog.Viewport className="docket-dialog-place">
-          <AlertDialog.Popup className="docket-dialog" data-plane="over" data-question>
+          <AlertDialog.Popup
+            className="docket-dialog"
+            data-plane="over"
+            data-question
+            initialFocus={safe}
+          >
             <div>
               <AlertDialog.Title className="docket-dialog-title">{title}</AlertDialog.Title>
               <AlertDialog.Description className="docket-dialog-note">
@@ -112,7 +118,9 @@ export function Confirm({ open, onClose, title, what, confirm, keep, onConfirm }
               >
                 {confirm}
               </Button>
-              <Button onClick={onClose}>{keep}</Button>
+              <Button ref={safe} onClick={onClose}>
+                {keep}
+              </Button>
             </footer>
           </AlertDialog.Popup>
         </AlertDialog.Viewport>

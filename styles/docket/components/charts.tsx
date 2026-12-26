@@ -13,6 +13,9 @@ interface TimeWords {
   tick: (at: number) => string;
 }
 
+/** The column at the end of a chart in which the values of its scale stand. */
+const scaleRoom = 44;
+
 /** An amount of the scale that fits, and the values at which the bands change. */
 function scaleOf(low: number, high: number, height: number, count: number) {
   const scale = scaleLinear().domain([low, high]).nice(count).range([height, 0]);
@@ -27,12 +30,14 @@ const momentsOf = (width: number) => {
 
 function Pointer({
   label,
+  width,
   count,
   at,
   words,
   onMove,
 }: {
   label: string;
+  width: number;
   count: number;
   at: number | null;
   words: (index: number) => string;
@@ -43,6 +48,7 @@ function Pointer({
     <input
       type="range"
       className="docket-chart-pointer"
+      style={{ width }}
       aria-label={label}
       aria-valuetext={words(at ?? count - 1)}
       min={0}
@@ -71,6 +77,8 @@ export interface LineChartProps extends TimeWords {
   unit?: string;
   /** The height of the drawing in pixels, without the numbers over it. */
   height?: number;
+  /** The moment that is now, when the values go on after it. What is only expected lies on a plane of its own. */
+  now?: { at: number; label: string };
   /** A value that must not be passed, and its words. */
   limit?: { value: number; label: string };
   /** At the end of the row of numbers, such as the choice of a range. */
@@ -88,6 +96,7 @@ export function LineChart({
   gaps = [],
   unit,
   height = 240,
+  now,
   limit,
   write,
   moment,
@@ -101,13 +110,15 @@ export function LineChart({
   if (limit) all.push(limit.value);
   const { scale, ticks } = scaleOf(Math.min(...all), Math.max(...all), height, 4);
   const [first = 0, last = 1] = [times[0], times.at(-1)];
-  const x = scaleLinear().domain([first, last]).range([0, width]);
+  const plot = Math.max(0, width - scaleRoom);
+  const x = scaleLinear().domain([first, last]).range([0, plot]);
   const path = line<number | null>()
     .defined((value) => value !== null)
     .x((_, index) => x(times[index] ?? first))
     .y((value) => scale(value ?? 0));
+  const present = now ? times.findLastIndex((time) => time <= now.at) : times.length - 1;
   const shown = (values: (number | null)[]) =>
-    at === null ? values.findLast((value) => value !== null) : values[at];
+    at === null ? values.slice(0, present + 1).findLast((value) => value !== null) : values[at];
   const say = (index: number) =>
     `${moment(times[index] ?? first)}: ${series
       .map((one) => {
@@ -132,7 +143,7 @@ export function LineChart({
             );
           })}
         </dl>
-        <time>{moment(at === null ? last : (times[at] ?? last))}</time>
+        <time>{moment(times[at ?? present] ?? last)}</time>
         {end}
       </figcaption>
       <div ref={ref} className="docket-chart-plot" style={{ height }}>
@@ -163,6 +174,14 @@ export function LineChart({
                 height={height}
               />
             ))}
+            {now && (
+              <rect
+                className="docket-chart-expected"
+                x={x(now.at)}
+                width={Math.max(0, plot - x(now.at))}
+                height={height}
+              />
+            )}
             {limit && (
               <rect
                 className="docket-chart-limit"
@@ -221,16 +240,28 @@ export function LineChart({
               {gap.label}
             </small>
           ))}
+        {now && (
+          <small className="docket-chart-expected-word" style={{ left: x(now.at) }}>
+            {now.label}
+          </small>
+        )}
         {limit && (
           <small className="docket-chart-limit-word" style={{ top: scale(limit.value) }}>
             {limit.label}
           </small>
         )}
-        <Pointer label={label} count={times.length} at={at} words={say} onMove={setAt} />
+        <Pointer
+          label={label}
+          width={plot}
+          count={times.length}
+          at={at}
+          words={say}
+          onMove={setAt}
+        />
       </div>
       <div className="docket-chart-moments" aria-hidden>
-        {momentsOf(width).map((share) => (
-          <small key={share} style={{ left: `${share * 100}%` }}>
+        {momentsOf(plot).map((share) => (
+          <small key={share} style={{ left: share * plot }}>
             {tick(first + share * (last - first))}
           </small>
         ))}
@@ -270,7 +301,8 @@ export function BarChart({
   const [at, setAt] = useState<number | null>(null);
   const totals = bars.map((bar) => bar.values.reduce((sum, value) => sum + value, 0));
   const { scale, ticks } = scaleOf(0, Math.max(...totals), height, bare ? 2 : 3);
-  const step = width / bars.length;
+  const plot = bare ? width : Math.max(0, width - scaleRoom);
+  const step = plot / bars.length;
   const point = (index: number | null) => {
     setAt(index);
     onPoint?.(index);
@@ -282,7 +314,7 @@ export function BarChart({
         const y = scale(bar.values.slice(0, upTo).reduce((sum, value) => sum + value, 0));
         return `L${index * step} ${y}L${(index + 1) * step} ${y}`;
       })
-      .join("")}L${width} ${height}Z`;
+      .join("")}L${plot} ${height}Z`;
   };
   return (
     <figure className="docket-chart" data-bare={bare || undefined}>
@@ -327,6 +359,7 @@ export function BarChart({
         {!bare && (
           <Pointer
             label={label}
+            width={plot}
             count={bars.length}
             at={at}
             words={(index) =>
@@ -340,8 +373,8 @@ export function BarChart({
       </div>
       {!bare && (
         <div className="docket-chart-moments" aria-hidden>
-          {momentsOf(width).map((share) => (
-            <small key={share} style={{ left: `${share * 100}%` }}>
+          {momentsOf(plot).map((share) => (
+            <small key={share} style={{ left: share * plot }}>
               {tick(bars[Math.floor(share * bars.length)]?.from ?? 0)}
             </small>
           ))}

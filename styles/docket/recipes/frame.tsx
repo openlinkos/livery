@@ -1,9 +1,9 @@
 import type { Icon } from "@phosphor-icons/react";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { createContext, type ReactElement, type ReactNode, use } from "react";
 import { Button, IconButton } from "../components/button";
 import { Link } from "../components/link";
 import { Popover } from "../components/popover";
+import { SearchSign } from "../lib/sign";
 
 /** One function of the application. It is one place in the column, whatever number of pages it has. */
 export interface FrameArea {
@@ -34,7 +34,7 @@ export interface FrameProps {
   children: ReactNode;
 }
 
-const Beside = createContext<{ label: string; to: string }[]>([]);
+const Pages = createContext<{ pages: FrameArea["pages"]; page?: string }>({ pages: [] });
 
 /**
  * The column of functions at the left edge, and the page in the rest of the window. On a phone the
@@ -42,9 +42,8 @@ const Beside = createContext<{ label: string; to: string }[]>([]);
  */
 export function Frame({ brand, areas, page, search, fact, account, words, children }: FrameProps) {
   const here = areas.find((area) => area.pages.some((one) => one.key === page));
-  const beside = here?.pages.filter((one) => one.key !== page) ?? [];
   return (
-    <Beside value={beside}>
+    <Pages value={{ pages: here?.pages ?? [], page }}>
       <div className="docket-frame">
         <a className="docket-skip" href="#docket-page">
           {words.skip}
@@ -69,7 +68,7 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
           </nav>
           <div className="docket-rail-end">
             <IconButton
-              icon={MagnifyingGlassIcon}
+              icon={SearchSign}
               label={search.label}
               side="right"
               onClick={search.onOpen}
@@ -79,7 +78,11 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
               label={account.name}
               align="end"
               trigger={
-                <button type="button" className="docket-rail-person" aria-label={account.name}>
+                <button
+                  type="button"
+                  className="docket-rail-person"
+                  aria-label={`${account.name}, ${account.initials}`}
+                >
                   {account.initials}
                 </button>
               }
@@ -90,7 +93,7 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
         </header>
         {children}
       </div>
-    </Beside>
+    </Pages>
   );
 }
 
@@ -101,22 +104,33 @@ export interface PageHeadProps {
   end?: ReactNode;
 }
 
-/** The title of a page. The other pages of the same function stand beside it as large as itself. */
+/**
+ * The title of a page. The other pages of the same function stand beside it as large as itself, and every
+ * one of them keeps its place.
+ */
 export function PageHead({ title, end }: PageHeadProps) {
-  const beside = use(Beside);
+  const { pages, page } = use(Pages);
+  const heading = (
+    <h1 key="title">
+      <span>{title}</span>
+    </h1>
+  );
   return (
     <header className="docket-head">
-      <h1>
-        <span>{title}</span>
-      </h1>
-      {beside.length > 0 && (
+      {pages.length > 1 ? (
         <nav aria-label={title}>
-          {beside.map((page) => (
-            <Link key={page.to} to={page.to} plain>
-              {page.label}
-            </Link>
-          ))}
+          {pages.map((one) =>
+            one.key === page ? (
+              heading
+            ) : (
+              <Link key={one.key} to={one.to} plain>
+                {one.label}
+              </Link>
+            ),
+          )}
         </nav>
+      ) : (
+        heading
       )}
       {end && <div>{end}</div>}
     </header>

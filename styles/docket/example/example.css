@@ -47,15 +47,29 @@
   width: 100%;
   height: 100%;
   inset: 0;
+  --ice: 56%;
+}
+.docket-door .station-horizon {
+  --ice: 36%;
 }
 .station-horizon > circle {
+  cx: 72%;
+  cy: var(--ice);
+  r: min(17vw, 34%);
   fill: var(--day);
-  animation: docket-rise var(--time-move) var(--ease) both;
+  animation: station-rise 900ms var(--ease) both;
 }
-.station-horizon > path {
+@keyframes station-rise {
+  from {
+    transform: translateY(40%);
+  }
+}
+.station-horizon > rect {
+  y: var(--ice);
   fill: light-dark(oklch(0.55 0.075 200), oklch(0.36 0.055 200));
 }
-.station-horizon > path:last-child {
+.station-horizon > rect:last-child {
+  y: calc(var(--ice) + 16%);
   fill: light-dark(oklch(0.42 0.062 199), oklch(0.27 0.045 199));
 }
 

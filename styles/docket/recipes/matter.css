@@ -67,4 +67,7 @@
     width: 100%;
     margin: 0;
   }
+  .docket-case-head .docket-slab-end > .docket-back {
+    margin-right: auto;
+  }
 }

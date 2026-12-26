@@ -75,7 +75,7 @@
 .docket-rail-area > b {
   position: absolute;
   top: 9px;
-  left: calc(50% + 9px);
+  left: calc(50% + 13px);
   min-width: 18px;
   padding: 0 4px;
   background: var(--stop);
@@ -140,7 +140,7 @@
   outline: 0;
   background: var(--case);
 }
-.docket-page > .docket-foot {
+.docket-page .docket-foot {
   grid-row: -2;
 }
 .docket-head {
@@ -195,8 +195,12 @@
   overflow-y: auto;
   height: calc(100dvh - var(--foot));
 }
-.docket-page[data-open] > .docket-foot {
+.docket-page[data-open] .docket-foot {
   grid-column: 1 / -1;
+}
+.docket-filters {
+  display: grid;
+  gap: 10px;
 }
 .docket-list-place {
   display: flex;
@@ -276,7 +280,7 @@
     min-height: calc(100dvh - 52px);
     padding-bottom: var(--tabs);
   }
-  .docket-page > .docket-foot {
+  .docket-page .docket-foot {
     bottom: var(--tabs);
   }
   .docket-head {

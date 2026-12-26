@@ -6,10 +6,12 @@ export interface BackLinkProps {
   to: string;
   /** The name of the list. */
   children: string;
+  /** In place of going there, for a form that has to ask first. */
+  onLeave?: () => void;
 }
 
 /** From a matter to its list. On a wide window the list is beside the matter, and this gives it the whole width again. */
-export function BackLink({ to, children }: BackLinkProps) {
+export function BackLink({ to, children, onLeave }: BackLinkProps) {
   return (
     <a
       href={hrefOf(to)}
@@ -19,7 +21,8 @@ export function BackLink({ to, children }: BackLinkProps) {
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        navigate(to);
+        if (onLeave) onLeave();
+        else navigate(to);
       }}
     >
       <CaretLeftIcon weight="bold" className="docket-icon" aria-hidden />

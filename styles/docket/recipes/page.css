@@ -181,6 +181,11 @@
   flex-wrap: wrap;
   gap: 8px 24px;
 }
+.docket-door-links > a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+}
 @media (max-width: 960px) {
   .docket-door {
     display: flex;
@@ -315,15 +320,16 @@
     min-height: 58dvh;
   }
   .docket-public > header > div {
-    flex-direction: row-reverse;
-    align-items: flex-start;
-    padding: 12px 12px 0 4px;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    padding: 12px 12px 0;
   }
   .docket-public nav {
-    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
   }
   .docket-public nav > a {
-    padding: 7px 14px;
+    padding: 7px 8px;
   }
   .docket-public-lead {
     padding: 26px var(--edge) 28px;

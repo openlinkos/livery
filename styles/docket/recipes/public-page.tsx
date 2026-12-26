@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "../components/link";
+import { useFit } from "../lib/fit";
 
 export interface PublicPageProps {
   /** The name of the place. It fills the width of the window. */
@@ -30,6 +31,7 @@ export function PublicPage({
   children,
   foot,
 }: PublicPageProps) {
+  const line = useFit<HTMLSpanElement>();
   return (
     <div className="docket-public">
       <header data-plane="frame">
@@ -45,7 +47,7 @@ export function PublicPage({
           {door}
         </div>
         <h1>
-          <span>{name}</span>
+          <span ref={line}>{name}</span>
         </h1>
       </header>
       <main>

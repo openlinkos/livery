@@ -6,7 +6,7 @@ import { Foot } from "../components/foot";
 export interface FormPageProps {
   /** The title of the page. */
   title: string;
-  /** Where the form was opened from. */
+  /** Where the form was opened from. `onLeave` asks first, when something was typed. */
   back: { to: string; label: string; onLeave?: () => void };
   /** The field that gives the matter its name: a Field with a TextField that has `matter`. */
   name: ReactNode;
@@ -48,13 +48,9 @@ export function FormPage({
         <header className="docket-form-head">
           <div>
             <h1>{title}</h1>
-            {back.onLeave ? (
-              <Button kind="quiet" small onClick={back.onLeave}>
-                {back.label}
-              </Button>
-            ) : (
-              <BackLink to={back.to}>{back.label}</BackLink>
-            )}
+            <BackLink to={back.to} onLeave={back.onLeave}>
+              {back.label}
+            </BackLink>
           </div>
           {name}
         </header>

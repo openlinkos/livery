@@ -123,10 +123,13 @@ export function StockPage() {
     <ListPage
       title={words.title}
       find={
-        <>
-          <Search label={words.search} value={typed} onChange={(value) => setQuery({ q: value })} />
+        <Search label={words.search} value={typed} onChange={(value) => setQuery({ q: value })} />
+      }
+      filters={{
+        label: text.filters,
+        content: (
           <Select
-            before={text.experiments.field}
+            before={words.columns.item}
             value={kind ?? ""}
             onChange={(value) => setQuery({ kind: value })}
             options={[
@@ -137,8 +140,8 @@ export function StockPage() {
               })),
             ]}
           />
-        </>
-      }
+        ),
+      }}
       answers={<Button kind="main">{words.add}</Button>}
       queue={
         <Queue

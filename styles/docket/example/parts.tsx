@@ -15,7 +15,7 @@ import {
 import {
   ArchiveIcon,
   CopyIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   MapPinLineIcon,
   PencilSimpleIcon,
   TestTubeIcon,
@@ -156,10 +156,10 @@ function Over({
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(alone), [alone]);
   return (
-    <>
+    <Row>
       <Button onClick={() => setOpen(true)}>{label}</Button>
       {children(open, () => setOpen(false))}
-    </>
+    </Row>
   );
 }
 
@@ -218,7 +218,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
   "icon-button": () => (
     <Row>
       <IconButton label={words.edit} icon={PencilSimpleIcon} />
-      <IconButton label={text.more} icon={DotsThreeIcon} />
+      <IconButton label={text.more} icon={DotsThreeOutlineIcon} />
       <IconButton label={words.edit} icon={PencilSimpleIcon} small />
       <IconButton label={text.frame.copy} icon={CopyIcon} small quiet />
       <IconButton label={words.remove} icon={TrashIcon} disabled />
@@ -925,8 +925,12 @@ function ToastPart({ alone }: { alone: boolean }) {
   const undone = { undo: { label: text.undo, onUndo: nothing } };
   useEffect(() => {
     if (!alone) return;
-    toast(words.removed, undone);
-    toast(words.failed, { wrong: true });
+    // The place of the messages listens only after the first picture.
+    const soon = setTimeout(() => {
+      toast(words.removed, undone);
+      toast(words.failed, { wrong: true });
+    });
+    return () => clearTimeout(soon);
   }, [alone]);
   return (
     <Row>
