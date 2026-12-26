@@ -141,11 +141,8 @@ const columns: Column<Experiment>[] = [
     sort: (one) => completeOf(hoursOf(one)),
     cell: (one) => {
       const share = completeOf(hoursOf(one));
-      return (
-        <span className={share !== null && share < 0.95 ? "ledger-low" : undefined}>
-          {percent(share)}
-        </span>
-      );
+      if (share === null) return <span className="ledger-none">–</span>;
+      return <span className={share < 0.95 ? "ledger-low" : undefined}>{percent(share)}</span>;
     },
   },
 ];
