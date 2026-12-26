@@ -48,7 +48,7 @@ function placeOf(address: string) {
 }
 
 /** Which movement leads from one address to another. */
-export function stepBetween(from: string, to: string): Step | null {
+function stepBetween(from: string, to: string): Step | null {
   const [before, after] = [placeOf(from), placeOf(to)];
   if (before.area !== after.area) return after.area > before.area ? "right" : "left";
   if (before.page !== after.page) return after.page > before.page ? "beside-right" : "beside-left";
@@ -58,9 +58,33 @@ export function stepBetween(from: string, to: string): Step | null {
   return "next";
 }
 
+/** The focus goes with the person: to the head of the matter that is open now, and back to its row. */
+function follow(from: string, step: Step | null) {
+  if (step === "open" || step === "next" || step === "previous") {
+    if (document.activeElement?.closest("[data-docket-case]")) return;
+    document
+      .querySelector<HTMLElement>("[data-docket-case] h1[tabindex]")
+      ?.focus({ preventScroll: true });
+  } else if (step === "close") {
+    const { matter } = placeOf(from);
+    [...document.querySelectorAll<HTMLElement>("[data-docket-list] a[href]")]
+      .find((one) => {
+        const [path = "", query] = (one.getAttribute("href") ?? "").split("?");
+        const open = new URLSearchParams(query).get(router.openName ?? "open");
+        return open ? open === matter : path.endsWith(`/${matter}`);
+      })
+      ?.focus();
+  }
+}
+
+/** Shows the way between two addresses, for a change that the project makes itself, such as "back". */
+export function travel(from: string, to: string, change: () => void, step?: Step) {
+  const way = step ?? stepBetween(from, to);
+  move(way, change, () => follow(from, way));
+}
+
 /** Goes to an address. `step` says another movement than the one that follows from the two places. */
 export function navigate(to: string, step?: Step) {
   const from = router.current();
-  if (from === to) return;
-  move(step ?? stepBetween(from, to), () => router.go(to));
+  if (from !== to) travel(from, to, () => router.go(to), step);
 }

@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from "react";
+import { type FormEvent, type ReactNode, useRef } from "react";
 import { BackLink } from "../components/back-link";
 import { Button } from "../components/button";
 import { Foot } from "../components/foot";
@@ -12,7 +12,8 @@ export interface FormPageProps {
   name: ReactNode;
   /** The other fields, in Bands. */
   children: ReactNode;
-  onSubmit: () => void;
+  /** Says whether everything was right. If not, the focus goes to the first field that is wrong. */
+  onSubmit: () => boolean;
   /** The words of the main action: the verb and the thing. */
   submit: string;
   cancel: string;
@@ -35,13 +36,25 @@ export function FormPage({
   onCancel,
   busy,
 }: FormPageProps) {
+  const form = useRef<HTMLFormElement>(null);
+  const send = () => {
+    if (onSubmit()) return;
+    requestAnimationFrame(() =>
+      form.current
+        ?.querySelector<HTMLElement>(
+          "[aria-invalid='true'], [data-invalid] :is(input, button, textarea)",
+        )
+        ?.focus(),
+    );
+  };
   return (
     <form
+      ref={form}
       noValidate
       className="docket-form"
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        onSubmit();
+        send();
       }}
     >
       <div className="docket-case" data-docket-case>

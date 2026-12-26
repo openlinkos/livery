@@ -1,0 +1,250 @@
+import type { Page } from "playwright";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  type Mode,
+  type Served,
+  servePreview,
+  settled,
+  type Width,
+} from "../preview/scripts/serve.ts";
+
+let served: Served;
+const pages: Page[] = [];
+beforeAll(async () => {
+  served = await servePreview();
+});
+afterAll(() => served.close());
+afterEach(async () => {
+  for (const page of pages.splice(0)) await page.context().close();
+});
+
+async function show(
+  address: string,
+  {
+    width = 1440,
+    mode = "light",
+    still = true,
+  }: { width?: Width; mode?: Mode; still?: boolean } = {},
+): Promise<Page> {
+  const context = await served.open(width, mode, still ? {} : { reducedMotion: "no-preference" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  pages.push(page);
+  await page.goto(`${served.origin}/view/docket${address}`);
+  await settled(page);
+  return page;
+}
+const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name }).waitFor();
+const names = async (page: Page) =>
+  (await page.locator("[data-docket-list] a[href*='/experiments/']").allInnerTexts()).map(
+    (one) => one.split("\n")[0] ?? "",
+  );
+const focused = (page: Page) =>
+  page.evaluate(() => {
+    const one = document.activeElement as HTMLElement | null;
+    return one && one !== document.body ? (one.textContent || one.tagName).trim() : "";
+  });
+
+describe("Docket: a list", () => {
+  it("folds the other groups away for the count that is pressed, and opens them again", async () => {
+    const page = await show("/experiments");
+    expect(await names(page)).toHaveLength(18);
+    const paused = page.getByRole("button", { name: /^Paused/ });
+    await paused.click();
+    expect(await paused.getAttribute("aria-pressed")).toBe("true");
+    expect(await names(page)).toHaveLength(2);
+    // The others are still there, each as a strip that opens it.
+    await page.getByRole("button", { name: /^Stopped/ }).click();
+    expect(await names(page)).toEqual(["Seismometer array"]);
+    await page.getByRole("button", { name: /^Stopped/ }).click();
+    expect(await names(page)).toHaveLength(18);
+  });
+
+  it("gives few rows the height of many", async () => {
+    const page = await show("/experiments");
+    const height = () =>
+      page
+        .locator(".docket-row")
+        .first()
+        .evaluate((row) => row.getBoundingClientRect().height);
+    const many = await height();
+    await page.keyboard.press("/");
+    await page.keyboard.type("weather");
+    await expect.poll(() => names(page)).toHaveLength(3);
+    expect(await height()).toBeGreaterThan(many * 2);
+  });
+
+  it("says when nothing matches, and brings everything back", async () => {
+    const page = await show("/experiments?q=whale");
+    await page.getByText("No experiments match").waitFor();
+    await page.getByRole("button", { name: "Clear" }).click();
+    expect(await names(page)).toHaveLength(18);
+  });
+
+  it("does something with the ticked rows in the place of the answer", async () => {
+    const page = await show("/experiments");
+    await page.getByRole("checkbox", { name: "Ozone column" }).click();
+    await page.getByRole("checkbox", { name: "Aerosol sampler" }).click();
+    const bar = page.getByRole("toolbar");
+    expect(await bar.innerText()).toContain("2");
+    await bar.getByRole("button", { name: "Pause" }).click();
+    await page.getByRole("button", { name: /^Paused\s*4/ }).waitFor();
+  });
+});
+
+describe("Docket: a matter", () => {
+  it("is opened, decided and followed by the next one, with one hand on the keyboard", async () => {
+    const page = await show("/experiments");
+    const order = await names(page);
+    await page.getByRole("link", { name: order[0] }).focus();
+    await page.keyboard.press("Enter");
+    await title(page, order[0] ?? "");
+    expect(await names(page)).toEqual(order);
+    await page.keyboard.press("j");
+    await title(page, order[1] ?? "");
+    await page.keyboard.press("j");
+    await title(page, order[2] ?? "");
+    await page.keyboard.press("k");
+    await title(page, order[1] ?? "");
+  });
+
+  it("keeps the search of its list beside it and after it", async () => {
+    const page = await show("/experiments?q=weather");
+    await page.getByRole("link", { name: "Station weather" }).click();
+    await title(page, "Station weather");
+    expect(await names(page)).toHaveLength(3);
+    await page.getByRole("link", { name: "Experiments" }).last().click();
+    await title(page, "Experiments");
+    expect(await page.getByRole("searchbox").inputValue()).toBe("weather");
+    await page.waitForTimeout(100);
+    expect(await focused(page)).toBe("Station weather");
+  });
+
+  it("covers its list on a phone, and has the way back at the head", async () => {
+    const page = await show("/experiments", { width: 390 });
+    await page.getByRole("link", { name: "Seismometer array" }).click();
+    await title(page, "Seismometer array");
+    expect(await page.locator("[data-docket-list]").isVisible()).toBe(false);
+    await page.getByRole("link", { name: "Experiments" }).first().click();
+    await title(page, "Experiments");
+  });
+
+  it("asks from the foot, with the safe answer where the hand already is", async () => {
+    const page = await show("/experiments/ozone-column");
+    const answer = await page.locator('.docket-button[data-kind="main"]').boundingBox();
+    await page.getByRole("button", { name: "More actions" }).last().click();
+    await page.getByRole("menuitem", { name: /Remove/ }).click();
+    const question = page.getByRole("alertdialog");
+    const keep = question.getByRole("button", { name: "Cancel" });
+    await expect.poll(() => focused(page)).toBe("Cancel");
+    const place = await keep.boundingBox();
+    expect(Math.abs((place?.y ?? 0) - (answer?.y ?? 0))).toBeLessThan(2);
+    expect((place?.x ?? 0) + (place?.width ?? 0)).toBeCloseTo(
+      (answer?.x ?? 0) + (answer?.width ?? 0),
+      0,
+    );
+    await keep.click();
+    await question.waitFor({ state: "hidden" });
+    await title(page, "Ozone column");
+  });
+});
+
+describe("Docket: a form", () => {
+  it("names what is wrong, adds the record and opens it", async () => {
+    const page = await show("/experiments/new");
+    const send = page.getByRole("button", { name: "Add experiment" });
+    await send.click();
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-invalid")))
+      .toBe("true");
+    await page.getByRole("textbox", { name: "Name" }).fill("Sea ice thickness");
+    await page.getByRole("textbox", { name: "Code" }).fill("OCE-09");
+    await page.getByRole("combobox", { name: "Lead" }).click();
+    await page.getByRole("option", { name: /Chloe Marchetti/ }).click();
+    await send.click();
+    await title(page, "Sea ice thickness");
+  });
+
+  it("does not throw away what was typed without asking", async () => {
+    const page = await show("/experiments/new");
+    await page.getByRole("textbox", { name: "Name" }).fill("Sea ice");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("alertdialog").waitFor();
+  });
+});
+
+describe("Docket: the frame", () => {
+  it("has the answer at the same point of the window on every page", async () => {
+    const page = await show("/");
+    const corner = async (address: string) => {
+      await page.goto(`${served.origin}/view/docket${address}`);
+      await settled(page);
+      const box = await page.locator('.docket-button[data-kind="main"]').last().boundingBox();
+      return box && [Math.round(box.x + box.width), Math.round(box.y + box.height / 2)];
+    };
+    const first = await corner("/");
+    for (const address of [
+      "/experiments",
+      "/experiments/new",
+      "/experiments/ozone-column",
+      "/flights/fs-214",
+      "/stock",
+      "/settings",
+      "/sign-in",
+    ])
+      expect(await corner(address)).toEqual(first);
+  });
+
+  it("finds an experiment from everywhere", async () => {
+    const page = await show("/stock");
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("role")))
+      .toBe("combobox");
+    await page.keyboard.type("tide");
+    await page
+      .locator('[role="option"][aria-selected="true"]', { hasText: "Tide gauge" })
+      .waitFor();
+    await page.keyboard.press("Enter");
+    await title(page, "Tide gauge");
+  });
+
+  it("follows the system until somebody chooses, and keeps the choice", async () => {
+    const page = await show("/", { mode: "dark" });
+    const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
+    expect(await mode()).toBeUndefined();
+    await page.getByRole("button", { name: /Ingrid Solheim/ }).click();
+    await page.getByRole("radio", { name: "Light" }).click();
+    expect(await mode()).toBe("light");
+    await page.reload();
+    expect(await mode()).toBe("light");
+  });
+
+  it("follows a second press while the first still moves", async () => {
+    const page = await show("/", { still: false });
+    const functions = page.getByRole("navigation").first();
+    await functions.getByRole("link", { name: /^Flights/ }).click();
+    await page.waitForTimeout(80);
+    await functions.getByRole("link", { name: /^Supplies/ }).click({ force: true });
+    await title(page, "Stock");
+    await page.waitForTimeout(600);
+    expect(await page.getByRole("heading", { level: 1 }).allTextContents()).toEqual(["Stock"]);
+  });
+
+  it("stretches the matter over the list, and draws the list together", async () => {
+    const page = await show("/experiments", { still: false });
+    await page.waitForTimeout(700);
+    await page.getByRole("link", { name: "Ozone column" }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document
+            .getAnimations()
+            .map((one) => (one.effect as KeyframeEffect | null)?.pseudoElement ?? "")
+            .join(" "),
+        ),
+      )
+      .toMatch(/docket-list.*docket-case|docket-case.*docket-list/);
+    await title(page, "Ozone column");
+  });
+});

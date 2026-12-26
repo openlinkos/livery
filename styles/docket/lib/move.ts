@@ -26,8 +26,11 @@ let inside = false;
 
 export const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Makes a change to the page and shows it as one of the steps. A second change ends the first at once. */
-export function move(step: Step | null, change: () => void) {
+/**
+ * Makes a change to the page and shows it as one of the steps. A second change ends the first at once.
+ * `then` is called when the page has been drawn anew.
+ */
+export function move(step: Step | null, change: () => void, then?: () => void) {
   if (inside) return change();
   const make = () => {
     inside = true;
@@ -36,6 +39,7 @@ export function move(step: Step | null, change: () => void) {
     } finally {
       inside = false;
     }
+    then?.();
   };
   running?.skipTransition();
   if (!step || still() || !document.startViewTransition || document.visibilityState !== "visible")

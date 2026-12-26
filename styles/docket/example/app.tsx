@@ -40,8 +40,7 @@ import { Empty } from "../components/empty";
 import { State } from "../components/state";
 import { Toasts } from "../components/toast";
 import { type Mode, restoreMode, setMode, useMode } from "../lib/mode";
-import { move } from "../lib/move";
-import { connect, navigate, stepBetween } from "../lib/route";
+import { connect, navigate, travel } from "../lib/route";
 import { AccountPanel, Frame, type FrameArea } from "../recipes/frame";
 import { SinglePage } from "../recipes/single-page";
 import { StationMark } from "./brand";
@@ -254,10 +253,7 @@ export function App() {
   useEffect(() => {
     shownAt = address;
   }, [address]);
-  useEffect(
-    () => onHistory((change) => move(stepBetween(shownAt || "/", currentAddress()), change)),
-    [],
-  );
+  useEffect(() => onHistory((change) => travel(shownAt || "/", currentAddress(), change)), []);
   return (
     // Without this Base UI writes style elements of its own into the page.
     <CSPProvider disableStyleElements>

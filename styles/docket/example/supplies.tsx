@@ -123,7 +123,12 @@ export function StockPage() {
     <ListPage
       title={words.title}
       find={
-        <Search label={words.search} value={typed} onChange={(value) => setQuery({ q: value })} />
+        <Search
+          hint="/"
+          label={words.search}
+          value={typed}
+          onChange={(value) => setQuery({ q: value })}
+        />
       }
       filters={{
         label: text.filters,
@@ -294,6 +299,7 @@ export function Orders() {
       title={orderWords.title}
       find={
         <Search
+          hint="/"
           label={orderWords.search}
           value={typed}
           onChange={(value) => setQuery({ q: value })}

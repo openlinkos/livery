@@ -98,7 +98,12 @@ export function Team() {
     <ListPage
       title={words.title}
       find={
-        <Search label={words.search} value={typed} onChange={(value) => setQuery({ q: value })} />
+        <Search
+          hint="/"
+          label={words.search}
+          value={typed}
+          onChange={(value) => setQuery({ q: value })}
+        />
       }
       answers={<Button kind="main">{words.add}</Button>}
       queue={
@@ -243,6 +248,7 @@ export function Parties() {
       title={partyWords.title}
       find={
         <Search
+          hint="/"
           label={partyWords.search}
           value={typed}
           onChange={(value) => setQuery({ q: value })}

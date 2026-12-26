@@ -67,7 +67,7 @@ export function ExperimentForm() {
         onCancel={leave}
         onSubmit={() => {
           setChecked(true);
-          if (Object.keys(wrong).length > 0) return;
+          if (Object.keys(wrong).length > 0) return false;
           const made = actions.addExperiment({
             name: values.name,
             code: values.code,
@@ -79,6 +79,7 @@ export function ExperimentForm() {
           });
           navigate(`/experiments/${made.id}`);
           toast(words.added);
+          return true;
         }}
         name={
           <Field label={words.name} error={shown.name}>

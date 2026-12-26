@@ -10,7 +10,7 @@ import {
   MinusIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import type { ComponentProps, ReactNode, Ref } from "react";
+import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef } from "react";
 import { join } from "../lib/join";
 import { Kbd } from "./kbd";
 
@@ -201,14 +201,26 @@ export interface SearchProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** The key that brings the focus here. */
+  /** The key that brings the focus here. A single character, such as "/", is listened for as well. */
   hint?: string;
   ref?: Ref<HTMLInputElement>;
 }
 
 export function Search({ label, value, onChange, hint, ref }: SearchProps) {
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hint?.length !== 1) return;
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== hint || event.metaKey || event.ctrlKey || event.altKey) return;
+      if ((event.target as Element).closest?.("input, textarea, select, [role=dialog]")) return;
+      event.preventDefault();
+      place.current?.querySelector("input")?.focus();
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [hint]);
   return (
-    <div className="docket-group" data-search>
+    <div className="docket-group" data-search ref={place}>
       <MagnifyingGlassIcon weight="bold" className="docket-icon" aria-hidden />
       <input
         ref={ref}

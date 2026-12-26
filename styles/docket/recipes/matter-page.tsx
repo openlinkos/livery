@@ -58,7 +58,7 @@ export function MatterPage({
           }
         >
           <div>
-            <h1 data-long={name.length > 28 || undefined}>
+            <h1 tabIndex={-1} data-long={name.length > 28 || undefined}>
               <span key={name}>{name}</span>
             </h1>
             {reason && <p className="docket-case-reason">{reason}</p>}
