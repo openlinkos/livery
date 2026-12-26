@@ -55,3 +55,20 @@ export function find(
     });
   });
 }
+
+/** Every custom property that the files declare. */
+export const declared = (files: Source[]) =>
+  new Set(
+    files.flatMap(({ text }) =>
+      [...withoutComments(text).matchAll(/(?<![\w-])(--[\w-]+)["']?\s*\]?\s*:/g)].map(
+        (match) => match[1] ?? "",
+      ),
+    ),
+  );
+
+export const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The texts as one pattern. The name of a value has to end where the text ends. */
+export const anyOf = (texts: string[]) =>
+  new RegExp(
+    texts.map((one) => `${escaped(one)}${one.startsWith("--") ? "(?![\\w-])" : ""}`).join("|"),
+  );

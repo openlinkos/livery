@@ -77,6 +77,36 @@ describe("livery add", () => {
     expect(livery("add", "ledger").said).toContain("exists");
   });
 
+  it("names what only the old style has, and the names that both styles use", () => {
+    livery("add", "ledger");
+    write(
+      "package.json",
+      JSON.stringify({ dependencies: { "lucide-react": "1.0.0", cmdk: "1.1.1" } }),
+    );
+    write("src/page.css", ".note { color: var(--text-2); background: var(--well); }\n");
+    const { said } = livery("add", "docket");
+    expect(said).toContain("src/page.css:1  --text-2");
+    expect(said).not.toContain("src/page.css:1  --well");
+    const record = JSON.parse(readFileSync(join(project, "livery.json"), "utf8"));
+    expect(record).toMatchObject({ style: "docket", path: "src/docket", old: "src/ledger" });
+    expect(record.replaces).toEqual(
+      expect.arrayContaining(["ledger/", "ledger-", "--well", '"lucide-react"']),
+    );
+    expect(record.replaces).not.toContain("--text-2");
+    expect(record.replaces).not.toContain('"cmdk"');
+    const counts = check();
+    expect(counts["folders of the old style"]).toEqual(["src/ledger:1 it is still there"]);
+    // What is in the folder of the old style is not counted line by line.
+    expect(counts["left of the old style"]).toEqual([
+      "src/page.css:1 --well",
+      'package.json:1 "lucide-react"',
+    ]);
+    rmSync(join(project, "src/ledger"), { recursive: true });
+    write("package.json", "{}");
+    write("src/page.css", ".note { color: var(--text-2); }\n");
+    expect(livery("check").status).toBe(0);
+  });
+
   it("works from a clone in which nothing was installed or built", () => {
     const clone = mkdtempSync(join(tmpdir(), "livery-clone-"));
     for (const path of ["cli/bin", "cli/src", "cli/package.json", "spec", "styles/ledger"])
@@ -99,6 +129,24 @@ describe("livery add", () => {
     const { status, said } = livery("add", "nothing");
     expect(status).toBe(2);
     expect(said).toContain("ledger");
+  });
+});
+
+describe("livery changes", () => {
+  it("shows what a project has changed in its copy of the style", () => {
+    livery("add", "ledger");
+    expect(livery("changes").said).toContain("is as Ledger");
+    const path = "src/ledger/components/kbd.tsx";
+    const old = readFileSync(join(project, path), "utf8");
+    write(path, old.replace("<kbd ", '<kbd data-loud="" '));
+    write("src/ledger/components/stamp.tsx", "export const Stamp = () => null;\n");
+    rmSync(join(project, "src/ledger/components/mark.tsx"));
+    const { status, said } = livery("changes");
+    expect(status).toBe(0);
+    expect(said).toContain("3 files are different");
+    expect(said).toMatch(/removed +components\/mark\.tsx/);
+    expect(said).toMatch(/added +components\/stamp\.tsx/);
+    expect(said).toContain('+    <kbd data-loud="" ');
   });
 });
 
@@ -211,10 +259,111 @@ describe("livery inventory and compare", () => {
       links: ["First → /orders/1"],
       fields: ["Name"],
       buttons: ["Add order", "Export"],
+      texts: ["Add order"],
     });
     const { status, stdout } = run("compare", before, after);
     expect(status).toBe(1);
-    expect(stdout).toBe("orders, buttons: 1 lost\n  Export\n");
+    expect(stdout).toBe(
+      "orders, buttons: 1 not there\n  Export\n1 are on no page any more, and 0 are on another one.\n",
+    );
+  });
+
+  it("takes every kind of step, says which page it could not reach, and goes on with the others", () => {
+    const many =
+      "<h1>Orders</h1><button role=\"tab\" onclick=\"document.body.insertAdjacentHTML('beforeend', '<label>Reason <input></label>')\">History</button><script>addEventListener('keydown', (event) => { if (event.key === 'F2') document.body.insertAdjacentHTML('beforeend', '<h2>' + document.querySelector('input').value + '</h2>') })</script>";
+    write(
+      "pages.json",
+      JSON.stringify([
+        { name: "no such button", url: page(many), press: ["Print"] },
+        {
+          name: "history",
+          url: page(many),
+          press: ["History", { fill: "Reason", with: "Broken seal" }, { key: "F2" }],
+        },
+      ]),
+    );
+    const out = join(project, "counted.json");
+    const { status, stderr } = spawnSync(
+      "node",
+      [
+        command,
+        "inventory",
+        "--pages",
+        join(project, "pages.json"),
+        "--source",
+        "example/none",
+        "--out",
+        out,
+        "--pictures",
+        join(project, "pictures"),
+      ],
+      { encoding: "utf8" },
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain(
+      'no such button, at 1440: nothing that can be pressed is named "Print"',
+    );
+    const counted = JSON.parse(readFileSync(out, "utf8"));
+    expect(counted.pages["no such button"].headings).toEqual(["Orders"]);
+    expect(counted.pages.history.headings).toEqual(["Orders", "Broken seal"]);
+    expect(counted.phone.history.fields).toEqual(["Reason"]);
+    expect(readdirSync(join(project, "pictures"))).toEqual(
+      expect.arrayContaining(["history-1440-dark.png", "history-390-light.png"]),
+    );
+    expect(readdirSync(join(project, "pictures"))).toHaveLength(8);
+  });
+
+  it("says where a thing is that has left its page, and which texts are on no page", () => {
+    const count = (one: object) => ({
+      links: [],
+      fields: [],
+      buttons: [],
+      headings: [],
+      texts: [],
+      ...one,
+    });
+    const phone = {};
+    write(
+      "before.json",
+      JSON.stringify({
+        pages: {
+          orders: count({
+            links: ["First → /orders/1"],
+            buttons: ["Export"],
+            texts: ["Nothing is late", "Add an order"],
+          }),
+        },
+        phone: { orders: count({ buttons: ["Export", "Filter"] }) },
+        handlers: [],
+        failed: [],
+      }),
+    );
+    write(
+      "after.json",
+      JSON.stringify({
+        pages: {
+          orders: count({ texts: ["add an order"] }),
+          "orders, more": count({ buttons: ["Export"], links: ["Order 1 → /orders/1"] }),
+        },
+        phone,
+        handlers: [],
+        failed: [],
+      }),
+    );
+    expect(livery("compare", "before.json", "after.json").said).toBe(
+      [
+        "orders, links: 1 not there",
+        "  First → /orders/1  (now on: orders, more)",
+        "orders, buttons: 1 not there",
+        "  Export  (now on: orders, more)",
+        "orders, at 390, buttons: 1 not there",
+        "  Filter",
+        "all pages, texts: 1 not there",
+        "  Nothing is late",
+        "2 are on no page any more, and 2 are on another one.",
+        "",
+      ].join("\n"),
+    );
   });
 
   it("follows a handler to its new name for a press", () => {
@@ -233,7 +382,7 @@ describe("livery inventory and compare", () => {
       "remove",
     ]);
     expect(livery("compare", "before.json", "after.json").said).toBe(
-      "source, handlers: 1 lost\n  highlight\n",
+      "source, handlers: 1 not there\n  highlight\n1 are on no page any more, and 0 are on another one.\n",
     );
   });
 });

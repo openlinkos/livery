@@ -1,7 +1,17 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type ProjectRecord, recordFile } from "./add.ts";
-import { type Finding, find, readJson, type Source, sources, withoutComments } from "./files.ts";
+import {
+  anyOf,
+  declared as declaredIn,
+  escaped,
+  type Finding,
+  find,
+  readJson,
+  type Source,
+  sources,
+  withoutComments,
+} from "./files.ts";
 import { type Manifest, styleAt } from "./styles.ts";
 
 export interface Count {
@@ -38,28 +48,36 @@ const names = (files: Source[], pattern: RegExp) =>
       [...withoutComments(text).matchAll(pattern)].map((match) => match[1] ?? ""),
     ),
   );
-const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** What a change of style left behind in a project, and what is not from the style. All of it has to be none. */
 export function checkProject(root: string): Count[] {
   const record = readJson<ProjectRecord>(join(root, recordFile));
   const { manifest } = styleAt(join(root, record.path));
-  const files = sources(root, record.source, [record.path]);
+  const files = sources(root, record.source, [record.path, ...(record.old ? [record.old] : [])]);
   const style = sources(root, [record.path]);
+  const packages = existsSync(join(root, "package.json"))
+    ? [{ path: "package.json", text: readFileSync(join(root, "package.json"), "utf8") }]
+    : [];
   const classes = names(style.filter(isCss), /\.([a-z][\w-]*)/g);
   const ids = names(style, /\bid="([a-z][\w-]*)"/g);
-  const properties = names([...style, ...files], /(--[\w-]+)["']?\s*\]?\s*:/g);
+  const properties = declaredIn([...style, ...files]);
   const prefixed = new RegExp(`(?<![\\w-])(${escaped(manifest.prefix)}[\\w-]*[\\w])`);
   return [
+    ...(record.old
+      ? [
+          {
+            what: "folders of the old style",
+            found: existsSync(join(root, record.old))
+              ? [{ path: record.old, line: 1, words: "it is still there" }]
+              : [],
+          },
+        ]
+      : []),
     ...(record.replaces.length > 0
       ? [
           {
             what: "left of the old style",
-            found: find(
-              files,
-              new RegExp(record.replaces.map(escaped).join("|")),
-              (match) => match[0],
-            ),
+            found: find([...files, ...packages], anyOf(record.replaces), (match) => match[0]),
           },
         ]
       : []),
