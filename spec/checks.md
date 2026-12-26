@@ -40,7 +40,7 @@ The scripts of this repository are `pnpm audit-styles` for the measurements, `li
 | 15 | Contrast of signs, chart lines, planes of a state and the focus (P) | 3:1, or a word beside it or on it says the same. A word on it has the contrast of number 14 | Script |
 | 16 | The rules of WCAG 2.2 AA that axe can check (P) | None broken | Script |
 | 17 | What is pressed (P) | At least 24 by 24 pixels with the room around it, and 34 high on a touch screen. What lies behind a bar that stays in the window is measured when it has been scrolled free | Script |
-| 18 | Width (P) | Nothing goes past the edge at 390, at 1440, and at 200% in a window of 1440. Repeat it with a name of 60 characters | Script, agent |
+| 18 | Width (P) | No words lie on other words, and nothing goes past the edge at 390, at 1440, and at 200% in a window of 1440. Repeat it with a name of 60 characters | Script, agent |
 | 19 | From loading to loaded (P) | Nothing that was in sight moves | Script |
 | 20 | Edges of fields | 3:1, or the rationale says what makes a field known as a field, and a person who asks the system for more contrast gets 3:1 | Agent |
 

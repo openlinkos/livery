@@ -12,4 +12,4 @@ Corrected on the same day, when the second style, [Docket](../styles/docket), wa
 - Check 15: a state may be a plane with its word on it, and not a sign beside a word.
 - Check 17: what lies behind a bar that stays in the window is measured when it has been scrolled free.
 
-Two checks were made stricter, because Docket had passed all scripts with these faults: grey is looked at in dark as well (9), and a long name is part of checking the width (18).
+Two checks were made stricter, because Docket had passed all scripts with these faults: grey is looked at in dark as well (9), and a long name is part of checking the width (18). That no words lie on other words was added to the same check, after a page of a project had fallen into itself on a phone and every script had passed.
