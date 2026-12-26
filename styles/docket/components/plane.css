@@ -415,6 +415,22 @@
   .docket-turn > span {
     display: none;
   }
+  /* The place, a menu, a second button and an answer of twenty letters fit in here. */
+  .docket-foot:has(> .docket-foot-place > .docket-turn) {
+    gap: 6px;
+    padding: 0 10px;
+    & :is(.docket-foot-answers, .docket-turn) {
+      gap: 6px;
+    }
+    & .docket-button {
+      padding: 0 14px;
+    }
+    & .docket-button[data-sign] {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+    }
+  }
   /* A search with other controls beside it is its sign until somebody types, and has the whole bar then. */
   .docket-foot-place > .docket-group[data-search]:not(:only-child) {
     flex: 0 0 var(--control);

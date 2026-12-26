@@ -501,7 +501,7 @@
   content: "";
 }
 .docket-lines tbody th {
-  padding: 0;
+  padding: 6px 0;
   font-weight: var(--weight-name);
   text-align: left;
 }

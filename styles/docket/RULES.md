@@ -74,7 +74,7 @@ Docket works under the content security policy `style-src 'self'`.
 ### Pages
 
 1. Every page MUST be composed from a recipe in `recipes/`, or from `Planes` in a `SinglePage` when none fits. *A page with its own layout leaves ground between its planes.*
-2. Everything that acts on the whole page MUST be in the bar at the foot, through `answers`, `find`, `filters` and `turn` of the recipe. The main action MUST be the last of the `answers`, and there MUST NOT be more than one. *The hand finds it at the same point of the window on every page.*
+2. Everything that acts on the whole page MUST be in the bar at the foot, through `answers`, `find`, `filters` and `turn` of the recipe. The main action MUST be the last of the `answers`, and there MUST NOT be more than one. On a phone the bar of a matter has room for the way to the next, the menu, one more button and a main action of about twenty letters. Put every other answer into the menu. *The hand finds it at the same point of the window on every page.*
 
    ```tsx
    // wrong

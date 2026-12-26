@@ -72,6 +72,24 @@
   .docket-figures > div:first-child {
     padding: 13px 6px 14px var(--edge);
   }
+  .docket-figures > div:not(:nth-child(3n + 1)) {
+    padding-left: 12px;
+  }
+}
+/* Two or four figures stand in rows of two, and leave no hole. */
+@media (max-width: 1260px) {
+  .docket-figures:has(> :last-child:is(:nth-child(2), :nth-child(4))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > div:nth-child(odd) {
+      padding-left: var(--edge);
+    }
+    & > div:nth-child(3) {
+      background: var(--evidence-2);
+    }
+    & > div:nth-child(4) {
+      background: var(--evidence);
+    }
+  }
 }
 /* A slab with several words goes over two lines where the figure is narrow. */
 @media (max-width: 1260px) {
@@ -191,6 +209,19 @@
 .docket-chart figcaption time {
   margin-left: auto;
   color: var(--text-2);
+}
+/* On a phone the time stands under the numbers at the edge, and the choice of the stretch opposite to it. */
+@media (max-width: 760px) {
+  .docket-chart figcaption {
+    align-items: center;
+    justify-content: space-between;
+  }
+  .docket-chart figcaption > dl {
+    flex: 1 0 100%;
+  }
+  .docket-chart figcaption time {
+    margin-left: 0;
+  }
 }
 .docket-chart dl > div {
   padding-left: 14px;
