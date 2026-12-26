@@ -35,7 +35,7 @@ It is what a program reads and what an agent opens first. [The schema](style.sch
 
 1. Every colour, size and weight of text, tracking, corner, shadow, duration and curve MUST be a custom property in `values/`, and MUST NOT be written anywhere else.
 2. Every colour MUST have a light and a dark value. The system decides which one is seen until the person chooses.
-3. A value is named for its job, such as `--text` or `--line`, and not for how it looks. A comment says the job when the name cannot.
+3. A value is named for its job, such as `--text` or `--line`, and not for how it looks. A comment says the job when the name cannot. A comment over a group begins with the name of the group and a colon, and the site shows the values under it.
 4. A distance is a value when several parts have to agree on it, such as the height of a row or the edge of a page. Every other distance is written where it is used.
 5. A style MUST NOT declare a value that nothing uses.
 

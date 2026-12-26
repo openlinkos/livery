@@ -6,6 +6,8 @@ export interface GalleryItem {
   name: string;
   /** One sentence that helps to choose. */
   what?: string;
+  /** What it is for, or another fact by which one chooses. */
+  note?: string;
   /** A picture or a drawing. All of a gallery show the same part of the same thing. */
   picture: ReactNode;
 }
@@ -26,6 +28,7 @@ export function Gallery({ items, size = "large" }: GalleryProps) {
             <span className="ledger-gallery-picture">{item.picture}</span>
             <strong>{item.name}</strong>
             {item.what && <span>{item.what}</span>}
+            {item.note && <small>{item.note}</small>}
           </Link>
         </li>
       ))}

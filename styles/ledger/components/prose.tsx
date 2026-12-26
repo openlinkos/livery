@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 
-/** A text that is read from its beginning: headings, paragraphs, lists, tables and code, as plain elements. */
-export function Prose({ children }: { children: ReactNode }) {
-  return <div className="ledger-prose">{children}</div>;
+/** A text that is read from its beginning: headings, paragraphs, lists, tables and code, as plain elements. A part in another language is a `Prose` of its own, with `lang`. */
+export function Prose({ lang, children }: { lang?: string; children: ReactNode }) {
+  return (
+    <div className="ledger-prose" lang={lang}>
+      {children}
+    </div>
+  );
 }
 
 export interface ProseHeadingProps {
@@ -23,11 +27,24 @@ export function ProseHeading({ level, id, children }: ProseHeadingProps) {
   );
 }
 
+export interface ProseTableProps {
+  /** What the table is about. */
+  label: string;
+  /** On a phone each row becomes a short list. Every cell then says its column in `data-label`. For more than three columns. */
+  stacks?: boolean;
+  children: ReactNode;
+}
+
 /** A table in a text. It is as wide as its text needs, and scrolls by itself when the page is narrower. */
-export function ProseTable({ label, children }: { label: string; children: ReactNode }) {
+export function ProseTable({ label, stacks, children }: ProseTableProps) {
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: The keyboard has to reach what is scrolled.
-    <section className="ledger-prose-table" aria-label={label} tabIndex={0}>
+    <section
+      className="ledger-prose-table"
+      data-stacks={stacks || undefined}
+      aria-label={label}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: The keyboard has to reach what is scrolled.
+      tabIndex={0}
+    >
       <table>{children}</table>
     </section>
   );

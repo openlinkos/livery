@@ -9,6 +9,7 @@
 .ledger-prose > * {
   max-width: 72ch;
   margin-block: 0 14px;
+  text-wrap: pretty;
 }
 .ledger-prose > :last-child {
   margin-bottom: 0;
@@ -16,6 +17,9 @@
 .ledger-prose > :is(.ledger-code, .ledger-prose-table) {
   max-width: none;
   margin-block: 4px 22px;
+}
+.ledger-prose > .ledger-prose {
+  max-width: none;
 }
 .ledger-prose > :is(h2, h3, h4) {
   color: var(--text);
@@ -60,7 +64,7 @@
 .ledger-prose strong {
   color: var(--text);
 }
-.ledger-prose :is(p, li, td, dd) a:not(.ledger-button) {
+:is(.ledger-prose :is(p, li), .ledger-prose-table) a:not(.ledger-button) {
   text-decoration: underline;
   text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
   text-decoration-thickness: 1px;
@@ -136,8 +140,15 @@
 .ledger-prose-table tbody th {
   color: var(--text);
 }
-.ledger-prose-table :is(td, th) > code {
+.ledger-prose-table :not(pre) > code {
   font-size: var(--size-note);
+  overflow-wrap: break-word;
+}
+.ledger-prose-table tbody th {
+  white-space: nowrap;
+}
+:is(.ledger-prose, .ledger-prose-table) a > code {
+  color: inherit;
 }
 .ledger-prose-table tr:target > * {
   background: var(--chosen-soft);
@@ -150,6 +161,31 @@
   .ledger-prose-table :is(td, th) {
     min-width: 108px;
   }
+  .ledger-prose-table[data-stacks] {
+    & :is(table, tbody, tr, th, td) {
+      display: block;
+      min-width: 0;
+    }
+    & :is(thead, td:empty) {
+      display: none;
+    }
+    & tr {
+      padding-block: 12px;
+      border-bottom: 1px solid var(--line-faint);
+    }
+    & :is(th, td) {
+      padding: 2px 0;
+      border: 0;
+      white-space: normal;
+    }
+    & [data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-top: 6px;
+      color: var(--text-3);
+      font-size: var(--size-note);
+    }
+  }
 }
 
 .ledger-code {
@@ -161,6 +197,7 @@
 .ledger-code > figcaption {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
   min-height: 38px;
   padding: 0 6px 0 16px;
@@ -168,8 +205,9 @@
   color: var(--text-3);
   font-size: var(--size-note);
 }
-.ledger-code > figcaption > span:first-child {
+.ledger-code > figcaption > span:first-child:not(.ledger-code-copy) {
   min-width: 0;
+  margin-right: auto;
   overflow-wrap: anywhere;
 }
 .ledger-code > figcaption > :last-child:not(:first-child),

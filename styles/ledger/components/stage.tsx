@@ -5,8 +5,15 @@ export interface StageProps {
   src: string | null;
   /** What runs in it, for a screen reader. */
   title: string;
-  /** The window that the page sees, in pixels. The stage shows it smaller when there is less room. */
-  window: { width: number; height: number };
+  /**
+   * The window that the page sees, in pixels. The stage shows it smaller when there is less room.
+   * Without one the page is as large as the stage.
+   */
+  window?: { width: number; height?: number };
+  /** What changes it. It stands above, in a row that keeps its height. */
+  controls?: ReactNode;
+  /** A stage for a part of a page is lower than one for a whole page. */
+  size?: "page" | "part";
   /** The page as a picture, until it runs. It fills the stage. */
   still?: ReactNode;
   /** The page stands still and can be seen now. */
@@ -46,11 +53,19 @@ async function drawn(frame: HTMLIFrameElement, still: () => boolean) {
  * A running page inside a page. The size of the stage follows from the room that it has and from nothing
  * else: another page, another window or a page that fails changes what is in it and moves nothing around it.
  */
-export function Stage({ src, title, window: seen, still, onReady }: StageProps) {
+export function Stage({
+  src,
+  title,
+  window: seen,
+  controls,
+  size = "page",
+  still,
+  onReady,
+}: StageProps) {
   const box = useRef<HTMLDivElement>(null);
   const [running, setRunning] = useState<Running[]>([]);
   const count = useRef(0);
-  const { width, height } = seen;
+  const { width, height } = seen ?? {};
 
   useEffect(() => {
     if (src === null) return;
@@ -65,17 +80,16 @@ export function Stage({ src, title, window: seen, still, onReady }: StageProps) 
     const place = box.current;
     if (!place) return;
     const fit = () => {
-      const narrow = place.clientWidth < 640;
+      const room = { width: place.clientWidth, height: place.clientHeight };
+      // A narrow page on a narrow stage takes all of it, as it would on a phone.
+      const whole = height === undefined || (room.width < 640 && (width ?? 0) < 640);
       const scale = Math.min(
         1,
-        place.clientWidth / width,
-        narrow && width < 640 ? 1 : place.clientHeight / height,
+        room.width / (width ?? room.width),
+        whole ? 1 : room.height / height,
       );
-      place.style.setProperty("--stage-width", `${width}px`);
-      place.style.setProperty(
-        "--stage-height",
-        `${narrow && width < 640 ? place.clientHeight / scale : height}px`,
-      );
+      place.style.setProperty("--stage-width", `${width ?? room.width}px`);
+      place.style.setProperty("--stage-height", `${whole ? room.height / scale : height}px`);
       place.style.setProperty("--stage-scale", String(scale));
     };
     fit();
@@ -91,8 +105,13 @@ export function Stage({ src, title, window: seen, still, onReady }: StageProps) 
     setRunning((now) => now.map((one) => (one.key === key ? { ...one, ready: true } : one)));
     window.setTimeout(() => setRunning((now) => now.filter((one) => one.key >= key)), 400);
   };
-  return (
-    <div ref={box} className="ledger-stage" data-window={width < 640 ? "phone" : "desktop"}>
+  const stage = (
+    <div
+      ref={box}
+      className="ledger-stage"
+      data-size={size}
+      data-window={(width ?? 1440) < 640 ? "phone" : "desktop"}
+    >
       <div className="ledger-stage-still" data-over={running.some((one) => one.ready) || undefined}>
         {still}
       </div>
@@ -106,6 +125,13 @@ export function Stage({ src, title, window: seen, still, onReady }: StageProps) 
           onLoad={(event) => void loaded(event.currentTarget, one.key)}
         />
       ))}
+    </div>
+  );
+  if (!controls) return stage;
+  return (
+    <div className="ledger-stage-with">
+      <div className="ledger-stage-controls">{controls}</div>
+      {stage}
     </div>
   );
 }

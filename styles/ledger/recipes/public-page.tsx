@@ -14,7 +14,7 @@ export interface PublicBarProps {
   parts: PublicPlace[];
   /** At the end of the bar, such as the way in for those who work here. */
   action?: ReactNode;
-  words: { parts: string };
+  words: { parts: string; skip?: string };
 }
 
 /** The bar of every public page. On a phone parts of the page are left out, and pages get a row of their own. */
@@ -30,6 +30,11 @@ export function PublicBar({ brand, parts, action, words }: PublicBarProps) {
       className="ledger-public-bar"
       data-pages={parts.some((one) => "to" in one) || undefined}
     >
+      {words.skip && (
+        <a className="ledger-skip" href="#content">
+          {words.skip}
+        </a>
+      )}
       {brand.to ? (
         <a className="ledger-public-brand" href={brand.to}>
           {name}
@@ -63,10 +68,11 @@ export function PublicBar({ brand, parts, action, words }: PublicBarProps) {
 export interface PublicPageProps extends PublicBarProps {
   /** Above the title: what kind of thing it is, in two or three words. */
   kind?: string;
-  title: string;
+  /** Large, and never broken inside a word. In a language without spaces, `<wbr>` says where it may break. */
+  title: ReactNode;
   /** What it is, in two or three sentences. */
   lead: ReactNode;
-  /** The one thing to do first, under the lead. */
+  /** The one thing to do first. It takes the place beside the title, and the lead stands under the title. */
   first?: ReactNode;
   children: ReactNode;
   foot: ReactNode;
@@ -80,16 +86,14 @@ export function PublicPage({ kind, title, lead, first, children, foot, ...bar }:
   return (
     <div className="ledger-public">
       <PublicBar {...bar} />
-      <main>
+      <main id="content">
         <header className="ledger-public-head">
           <div>
             {kind && <p className="ledger-public-kind">{kind}</p>}
             <h1>{title}</h1>
+            {first && <p>{lead}</p>}
           </div>
-          <div>
-            <p>{lead}</p>
-            {first && <div className="ledger-public-first">{first}</div>}
-          </div>
+          <div>{first ?? <p>{lead}</p>}</div>
         </header>
         {children}
       </main>
