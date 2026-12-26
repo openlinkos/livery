@@ -28,7 +28,7 @@ The packages are not on npm yet, so your agent works from a clone of this reposi
 
 > Build this project's interface in the Livery style Ledger. Clone https://github.com/openlinkos/livery into ../livery, read ../livery/spec/use.md and follow it. The command is `node ../livery/cli/bin/livery.js`.
 
-For a project that has an interface already, name `../livery/spec/replace.md` instead. It has the agent count links, fields and handlers before and after the change, so that you can see that nothing was lost.
+For a project that has an interface already, name `../livery/spec/replace.md` instead. It has the agent count links, fields and handlers before and after the change, so that you can see what was lost. [A style replaced in a small application, and back](trials/loans.md) shows what that came to: about an hour of an agent for each way, and which things were lost.
 
 ## What is where
 
@@ -40,6 +40,7 @@ For a project that has an interface already, name `../livery/spec/replace.md` in
 | [`preview`](preview) | The page that shows the example, and the scripts that take its pictures and measure it |
 | [`site`](site) | The site, [livery.openlinkos.com](https://livery.openlinkos.com) |
 | [`cli`](cli) | The `livery` command |
+| [`trials`](trials) | What happened when a style was replaced in an application |
 | [`test`](test) | The tests |
 
 To change something here, read [CONTRIBUTING.md](CONTRIBUTING.md). To make a style, read [Contribute a style](spec/contribute.md).
