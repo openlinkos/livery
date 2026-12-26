@@ -11,6 +11,7 @@ import { Lines } from "./code.tsx";
 import { useAround } from "./context.tsx";
 import { Line, Markdown } from "./markdown.tsx";
 import { Behind, Sheet, Showing } from "./shell.tsx";
+import { Without } from "./without.tsx";
 
 export function PartsView({ title, lead, style, groups, without, language }: PartsPage) {
   const { words, picture } = useAround();
@@ -42,27 +43,7 @@ export function PartsView({ title, lead, style, groups, without, language }: Par
       ))}
       {without.length > 0 && (
         <Prose>
-          <ProseHeading level={2} id="without">
-            {words.parts.without}
-          </ProseHeading>
-          <ProseTable label={words.parts.without}>
-            <thead>
-              <tr>
-                <th scope="col">{words.part.property}</th>
-                <th scope="col">{words.parts.instead}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {without.map((one) => (
-                <tr key={one.name}>
-                  <th scope="row">
-                    <code>{one.name}</code>
-                  </th>
-                  <td>{one.instead}</td>
-                </tr>
-              ))}
-            </tbody>
-          </ProseTable>
+          <Without of={without} title={words.parts.without} />
         </Prose>
       )}
     </Sheet>

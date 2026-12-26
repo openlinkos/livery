@@ -29,6 +29,7 @@ import {
   folderOf,
   questionsOf,
   rulesAbout,
+  trialOf,
 } from "./sources/documents.ts";
 import { leadFrom, place, type SpecDocument, specification, specPath } from "./sources/links.ts";
 import { sections, titled, withLinks } from "./sources/markdown.ts";
@@ -71,20 +72,33 @@ const agentText = (kind: "build" | "replace", style: string, words: Words): Code
 const counting = ({ agent }: Words): Code => ({
   name: agent.terminal,
   lines: `# ${agent.before}
-livery inventory --pages pages.json --source src --out before.json
+livery changes
+livery inventory --pages pages.json --out before.json --pictures before
 
 # ${agent.after}
-livery inventory --pages pages.json --source src --out after.json
+livery inventory --pages pages.json --out after.json --pictures after
 livery compare before.json after.json
 livery check`,
   syntax: "sh",
 });
 
+const trialPath = "/replace/loans";
+type Measured = keyof Words["replace"]["measured"];
+/** Rows of the record of the trial, under names that a reader understands without the rest of it. */
+function trialTable(language: Language, names: Measured[]) {
+  const { measured, language: written } = trialOf(language);
+  const text = wordsOf(language).replace;
+  return {
+    head: [text.measure, ...text.ways],
+    rows: names.map((name) => [text.measured[name], ...measured[name]]),
+    language: written,
+  };
+}
+
 function home(language: Language): HomePage {
   const words = wordsOf(language);
   const text = words.home;
   const folder = folderOf(language, first);
-  const complete = completeOf(language);
   return {
     type: "home",
     path: "/",
@@ -113,13 +127,11 @@ function home(language: Language): HomePage {
     replace: {
       title: text.replace,
       text: text.replaceText,
-      // The rows that the command counts. The rest of the table is in the specification.
-      counts: {
-        head: complete.head,
-        rows: complete.rows.filter((row) => row[1]?.includes("`livery") || row[2]?.startsWith("0")),
-      },
-      language: complete.language,
-      more: { to: place("/replace", language), label: text.replaceMore },
+      trial: trialTable(language, ["time", "files", "failed", "nowhere"]),
+      more: [
+        { to: place("/replace", language), label: text.replaceMore },
+        { to: place(trialPath, language), label: words.replace.record },
+      ],
     },
   };
 }
@@ -268,6 +280,7 @@ function values(id: string, language: Language): ValuesPage {
     style: summaryOf(id, language),
     lead: words.values.lead,
     titles: groups.every((one) => titles[one.title]) ? "zh" : "en",
+    without: withoutOf(id, "values", language),
     on: { light: page?.light ?? "#fff", dark: page?.dark ?? "#000" },
     groups: groups.map(({ title, text, ...group }) => ({
       ...group,
@@ -284,6 +297,23 @@ function values(id: string, language: Language): ValuesPage {
 }
 
 type What = "components" | "recipes";
+/** Names of one kind that a style does without. A name of the vocabulary says by its place which kind it is. */
+function withoutOf(id: string, kind: What | "values", language: Language) {
+  const { without = {} } = manifestOf(id);
+  const names = vocabularyOf("en");
+  const values = new Set(names.values.entries.map((one) => one.name));
+  const recipes = new Set(names.recipes.entries.map((one) => one.name));
+  const kindOf = (name: string) =>
+    values.has(name) ? "values" : recipes.has(name) ? "recipes" : "components";
+  const sentences = sentencesOf(id, language);
+  return Object.keys(without)
+    .filter((name) => kindOf(name) === kind)
+    .map((name) => ({
+      name,
+      instead: sentences.without[name] ?? without[name] ?? "",
+      language: sentences.language,
+    }));
+}
 interface Placed extends PartSummary {
   file: string;
 }
@@ -332,7 +362,7 @@ const shownOf = (name: string, what: What, language: Language): Shown[] => {
 
 function parts(id: string, what: What, language: Language): PartsPage {
   const words = wordsOf(language);
-  const { name, without = {} } = manifestOf(id);
+  const { name } = manifestOf(id);
   return {
     type: "parts",
     path: `/styles/${id}/${what}`,
@@ -351,10 +381,7 @@ function parts(id: string, what: What, language: Language): PartsPage {
         to: place(`/styles/${id}/${what}/${part.name}`, language),
       })),
     })),
-    without:
-      what === "components"
-        ? Object.entries(without).map(([one, instead]) => ({ name: one, instead }))
-        : [],
+    without: withoutOf(id, what, language),
   };
 }
 
@@ -561,6 +588,7 @@ function replace(language: Language): GuidePage {
   const complete = completeOf(language);
   const lead = leadFrom("spec/replace.md", language);
   const steps = `[${words.spec.pages.replace}](${place("/spec/replace", language)})`;
+  const trial = trialTable(language, ["time", "tokens", "files", "failed", "nowhere"]);
   return {
     type: "guide",
     path: "/replace",
@@ -604,9 +632,28 @@ function replace(language: Language): GuidePage {
         ],
       },
       { id: "result", title: text.receive, blocks: [text.receiveText, steps] },
+      {
+        id: "trial",
+        title: text.trial,
+        blocks: [
+          text.trialText,
+          trialPicture(language),
+          table(trial.head, trial.rows),
+          text.trialLost,
+          text.trialFaults,
+          `[${text.record}](${place(trialPath, language)})`,
+        ],
+      },
       { id: "limits", title: text.limits, blocks: [text.limitsText] },
     ],
   };
+}
+/** The first picture of the record with the sentences under it: the same pages in each of the three states. */
+function trialPicture(language: Language) {
+  const file = "trials/loans.md";
+  const found = /^!\[.+\n\n.+$/m.exec(textOf(file, language).markdown)?.[0];
+  if (!found) throw new Error(`${file} has no picture.`);
+  return withLinks(found, leadFrom(file, language));
 }
 /** The example of pages.json in spec/replace.md. */
 const samplePages = () =>
@@ -760,6 +807,7 @@ function pagesOf(language: Language): Page[] {
     ...spec,
     agents(language),
     replace(language),
+    document(trialPath, "trials/loans.md", language, words.replace.recordDescription),
     contribute(language),
     changes(language),
     lost(language),

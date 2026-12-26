@@ -24,6 +24,7 @@ export interface Manifest {
 /** The sentences of a style.json. A Chinese page takes them from site/content/zh when they are there. */
 type Sentences = Pick<Manifest, "summary" | "for" | "notFor" | "signature" | "decisions"> & {
   own: Record<string, string>;
+  without: Record<string, string>;
 };
 
 /** The official styles in the order of the preview, where a new one adds its line. */
@@ -40,6 +41,7 @@ export function sentencesOf(id: string, language: Language): Sentences & { langu
     signature: manifest.signature,
     decisions: manifest.decisions,
     own: Object.fromEntries(Object.entries(manifest.own).map(([name, one]) => [name, one.what])),
+    without: manifest.without ?? {},
   };
   if (language === "en") return { ...english, language: "en" };
   const chinese = chineseJson<Sentences>(`styles/${id}/style.json`);
@@ -48,6 +50,7 @@ export function sentencesOf(id: string, language: Language): Sentences & { langu
     ...chinese,
     decisions: { ...english.decisions, ...chinese.decisions },
     own: { ...english.own, ...chinese.own },
+    without: { ...english.without, ...chinese.without },
     language: chinese.summary ? "zh" : "en",
   };
 }

@@ -72,15 +72,21 @@ export function HomeView({ kind, title, lead, start, stage, contains, replace }:
         title={replace.title}
         what={
           <>
-            {replace.text} <a href={replace.more.to}>{replace.more.label}</a>
+            {replace.text}
+            {replace.more.map((one) => (
+              <Fragment key={one.to}>
+                {" "}
+                <a href={one.to}>{one.label}</a>
+              </Fragment>
+            ))}
           </>
         }
       >
-        <div lang={lang(replace.language)}>
+        <div lang={lang(replace.trial.language)}>
           <ProseTable label={replace.title}>
             <thead>
               <tr>
-                {replace.counts.head.map((one) => (
+                {replace.trial.head.map((one) => (
                   <th key={one} scope="col">
                     {one}
                   </th>
@@ -88,10 +94,10 @@ export function HomeView({ kind, title, lead, start, stage, contains, replace }:
               </tr>
             </thead>
             <tbody>
-              {replace.counts.rows.map((row) => (
+              {replace.trial.rows.map((row) => (
                 <tr key={row[0]}>
-                  {row.map((cell) => (
-                    <td key={cell}>
+                  {row.map((cell, index) => (
+                    <td key={`${index}-${cell}`}>
                       <Line>{cell}</Line>
                     </td>
                   ))}

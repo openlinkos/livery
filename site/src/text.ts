@@ -23,6 +23,10 @@ const file = (address: string) => `${origin}${address === "/" ? "/index" : addre
 function contentOf(page: Page, site: Site): (string | false | undefined)[] {
   const words = wordsOf(page.language);
   const link = ({ to, label }: { to: string; label: string }) => `[${label}](${to})`;
+  const withoutIn = (without: { name: string; instead: string }[], title: string) =>
+    without.length > 0
+      ? [`## ${title}`, list(without.map((one) => `\`${one.name}\`${words.colon}${one.instead}`))]
+      : [];
   const document = (text: { markdown: string; of: string }) =>
     withLinks(text.markdown, leadFrom(text.of, page.language));
   switch (page.type) {
@@ -55,8 +59,8 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         link(page.contains.more),
         `## ${page.replace.title}`,
         page.replace.text,
-        table(page.replace.counts.head, page.replace.counts.rows),
-        link(page.replace.more),
+        table(page.replace.trial.head, page.replace.trial.rows),
+        list(page.replace.more.map(link)),
       ];
     case "gallery":
       return [
@@ -130,6 +134,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
             group.values.map((one) => [`\`${one.name}\``, one.what ?? "", `\`${one.written}\``]),
           ),
         ]),
+        ...withoutIn(page.without, words.values.without),
       ];
     case "parts":
       return [
@@ -142,9 +147,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
             ),
           ),
         ]),
-        page.without.length > 0 && `## ${words.parts.without}`,
-        page.without.length > 0 &&
-          list(page.without.map((one) => `\`${one.name}\`${words.colon}${one.instead}`)),
+        ...withoutIn(page.without, words.parts.without),
       ];
     case "part":
       return [

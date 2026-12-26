@@ -73,10 +73,10 @@ export interface HomePage extends Base {
   replace: {
     title: string;
     text: string;
-    /** From the specification: what is counted, with what, and when it is complete. */
-    counts: { head: string[]; rows: string[][] };
-    language: Language;
-    more: Place;
+    /** What was measured when an application got another style and the first one again. */
+    trial: { head: string[]; rows: string[][]; language: Language };
+    /** The guide, and the record of the trial. */
+    more: Place[];
   };
 }
 
@@ -148,6 +148,8 @@ export interface ValuesPage extends Base {
   on: { light: string; dark: string };
   /** The language of the comments in the source, from which the titles come. */
   titles: Language;
+  /** Values of the vocabulary that the style does without. */
+  without: PartsPage["without"];
 }
 
 export interface PartSummary {
@@ -164,7 +166,7 @@ export interface PartsPage extends Base {
   what: "components" | "recipes";
   groups: { id: string; title: string; parts: (PartSummary & { shown: Shown; to: string })[] }[];
   /** Names of the vocabulary that the style does without, and what it uses in their place. */
-  without: { name: string; instead: string }[];
+  without: { name: string; instead: string; language: Language }[];
 }
 
 export interface Property {

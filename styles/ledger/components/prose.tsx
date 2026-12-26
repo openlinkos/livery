@@ -27,6 +27,24 @@ export function ProseHeading({ level, id, children }: ProseHeadingProps) {
   );
 }
 
+export interface ProsePictureProps {
+  src: string;
+  /** What the picture shows, for whoever does not see it. */
+  alt: string;
+  /** Its size in the file. The text then keeps its place while the picture loads. */
+  width: number;
+  height: number;
+}
+
+/** A picture in a text, as wide as the page. It leads to itself, because a phone shows it too small to be read. */
+export function ProsePicture({ src, alt, width, height }: ProsePictureProps) {
+  return (
+    <a href={src} className="ledger-prose-picture">
+      <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+    </a>
+  );
+}
+
 export interface ProseTableProps {
   /** What the table is about. */
   label: string;

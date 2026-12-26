@@ -76,7 +76,7 @@ export const en = {
     containsMore: "What a style is",
     replace: "Replacing a style",
     replaceText:
-      "A project that has an interface can get another style. The agent composes every page anew and keeps your data, addresses, behaviour and texts. The livery command counts links, fields, buttons and handlers before and after, so you can see whether something was lost.",
+      "A project that has an interface can get another style. The agent composes every page anew and leaves your data and addresses as they are. The livery command counts links, fields, buttons and handlers before and after, and names what is no longer there. The table shows a trial with an application of 3,700 lines, which changed from Ledger to Docket and back. An interface that was not made with a Livery style has not been replaced in a trial yet.",
     replaceMore: "Replace a style",
   },
   gallery: {
@@ -137,6 +137,7 @@ export const en = {
     name: "Value",
     job: "What it is for",
     written: "Written as",
+    without: "Values that this style does without",
     usedBy: (places: string[]) => {
       const some = places.slice(0, 3).map((one) => `\`${one}\``);
       const more = places.length - some.length;
@@ -262,8 +263,8 @@ export const en = {
   replace: {
     title: "Replace a style",
     description:
-      "Give a project that has an interface another style. The agent composes every page anew, and counts show that nothing was lost.",
-    lead: "Your application works and should look and behave like one of the styles. An agent composes every page anew in that style, and you see from the counts whether a link, a field or a function was lost.",
+      "Give a project that has an interface another style. The agent composes every page anew, and the counts name what was lost.",
+    lead: "Your application works and should look and behave like one of the styles. An agent composes every page anew in that style, and the counts name each link, field and function that is no longer where it was.",
     start: "Text for your agent",
     startText:
       "The agent works on a branch of its own. It needs to be able to open your application, because it counts on running pages. The count uses Playwright, which your project has to have installed.",
@@ -276,16 +277,35 @@ export const en = {
       "The composition of a page is part of a style: where the main action stands, how an object opens, what a number does. Colours and corners alone would leave the old style in place, so expect the code of every page to change.",
     counts: "What counts as complete",
     countsText:
-      "The agent counts before it changes anything and again when it is done. A button or a heading may move on purpose, for example when a filter becomes a count. The agent then says where it is now, and what has no such place is lost.",
+      "The agent counts before it changes anything and again when it is done. Some things move or get another name on purpose, for example when a filter becomes a count. The agent writes the new place beside each of them, and what has none is lost. Two styles do not have room for the same things, so expect some losses.",
     commands: "Commands",
     commandsText:
-      "The agent runs these. You can run them too, and pages.json lists the pages to count.",
+      'The agent runs these, and you can run them too. `livery changes` shows what your project has changed in its copy of a Livery style. pages.json lists the pages to count, with the steps that lead to each state: something to press, a field with its text, or a key. A state that exists at one width gets `"only": 390`.',
     receive: "The result",
     receiveText:
-      "The agent gives you the counts from before and after, a table with the recipe of every page, a table with the new part for every old one, and pictures of every page at two widths, in light and in dark.",
+      "The agent gives you the counts from before and after, a table with the recipe of every page, a table with the new part for every old one, the tests that it had to change, what is lost, and pictures of every page at two widths, in light and in dark.",
     limits: "Not tested yet",
+    trial: "A trial with one application",
+    trialText:
+      "On 26 December 2026 an agent replaced Ledger with Docket in the loan desk of a museum, an application of 3,700 lines. Another agent then replaced Docket with Ledger. Each worked alone. They had the steps for agents, what the command printed, and the files that it named.",
+    measure: "Measured",
+    ways: ["Ledger to Docket", "Docket to Ledger"],
+    measured: {
+      time: "Time",
+      tokens: "Tokens, as the tool of the agent reported them",
+      files: "Files and lines changed",
+      failed: "Browser tests that failed on the first run",
+      nowhere: "Things that were counted before and are nowhere afterwards",
+    },
+    trialLost:
+      "At the end all 97 tests passed, and no value, component or package of the old style was left. The count of what is lost did not reach 0. Of the 34 things that are nowhere after the first change, 24 are buttons that open a report, because Docket shows the reports in full. A few functions were really lost, such as ticking several loans on a phone after the change to Ledger.",
+    trialFaults:
+      "The commands missed several visible faults. They were found in pictures, in the code or by a script written for the purpose. One was still in the finished application with Docket: between 768 and 900 pixels, a list with folded groups hid the names of the open group. Look at your pages at such widths too.",
+    record: "The record of the trial",
+    recordDescription:
+      "What two changes of style in one application took, what was lost, and what the commands did not see.",
     limitsText:
-      "The counting has been tested on small pages. No large application has been given another style with it yet. Merge the branch when your own tests have passed and you have used the application.",
+      "An interface that was not made with a Livery style has not been replaced in a trial yet. The application was written by an agent for the trial, one agent wrote both styles, and no person has judged the result. Merge the branch when your own tests have passed and you have used the application.",
   },
   contribute: {
     title: "Make a style",

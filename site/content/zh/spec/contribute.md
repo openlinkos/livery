@@ -1,4 +1,4 @@
-<!-- English: 5a9973b01c -->
+<!-- English: 668e910177 -->
 
 # 提交一套风格
 
@@ -7,7 +7,7 @@
 3. **创建 `styles/<name>/`**，文件按[风格的内容](style.md)准备。名称是一个简单的单词，不能与现有产品重名。
 4. **变量、组件、页面模板和示例一起编写。** 用自己的模板在 `styles/<name>/example/` 里实现示例应用。内容来自仓库根目录的 `example/`，由所有风格共用，不要修改。全部组件展示在 `/parts`，单个组件展示在 `/parts/<name>`，见[风格的内容](style.md#示例)。
 5. **在 `preview/src/styles.ts` 里加一行**，然后用 `pnpm dev` 查看。
-6. **生成截图。** 运行 `pnpm pictures --style <name>`，两种宽度、浅色和深色的每一张都要看。
+6. **生成截图。** 运行 `pnpm pictures --style <name>`，两种宽度、浅色和深色的每一张都要看。`pnpm pair <name> <other> --out <folder>` 把你的风格和另一套风格放在一起，用于[风格之间的差异](difference.md#三项测试)里的测试。
 7. **最后编写 `RULES.md`**，内容来自制作过程中犯过并改正的错误。
 8. **完成[检查项](checks.md)**，把结果写进 `AUDIT.md`。脚本能判断的部分由 `pnpm test` 完成。
 

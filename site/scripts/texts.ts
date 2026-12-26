@@ -8,7 +8,7 @@ import { exists, files, nameOf, read, root } from "../src/sources/repository.ts"
  *   pnpm --filter ./site run texts                      lists them
  *   pnpm --filter ./site run texts spec/use.md          notes that this one is up to date now
  */
-const wanted = files("{spec,styles/*}/{*,}.md").filter((path) => !path.endsWith("LICENSES.md"));
+const wanted = files("{spec,styles/*,trials}/*.md").filter((path) => !path.endsWith("LICENSES.md"));
 const done = process.argv.slice(2);
 const mark = /^<!-- English: [0-9a-f]+ -->\n+/;
 

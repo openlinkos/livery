@@ -28,7 +28,7 @@ The packages are not on npm yet, so your agent works from a clone of this reposi
 
 > Build this project's interface in the Livery style Ledger. Clone https://github.com/openlinkos/livery into ../livery, read ../livery/spec/use.md and follow it. The command is `node ../livery/cli/bin/livery.js`.
 
-For a project that has an interface already, name `../livery/spec/replace.md` instead. It has the agent count links, fields and handlers before and after the change, so that you can see what was lost. [A style replaced in a small application, and back](trials/loans.md) shows what that came to: about an hour of an agent for each way, and which things were lost.
+For a project that has an interface already, name `../livery/spec/replace.md` instead. It has the agent count links, fields and handlers before and after the change, so that you can see what was lost. [A style replaced in a small application, and back](trials/loans.md) shows what that came to: 82 minutes of an agent for one way and 63 for the way back, and which things were lost.
 
 ## What is where
 

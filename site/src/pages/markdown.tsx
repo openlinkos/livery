@@ -1,12 +1,14 @@
 import {
   Prose,
   ProseHeading,
+  ProsePicture,
   ProseTable,
 } from "@openlinkos/livery-style-ledger/components/prose.tsx";
 import { Callout } from "@openlinkos/livery-style-ledger/components/record.tsx";
 import { lexer, type Token, type Tokens } from "marked";
 import { Fragment, type ReactNode } from "react";
 import type { Text } from "../model.ts";
+import { imageAt } from "../sources/images.ts";
 import { leadFrom } from "../sources/links.ts";
 import { anchor } from "../sources/markdown.ts";
 import { exists, onGitHub } from "../sources/repository.ts";
@@ -69,30 +71,42 @@ function inline(tokens: Token[] | undefined, way: Way): ReactNode {
 
 function Table({ token, way, label }: { token: Tokens.Table; way: Way; label: string }) {
   const stacks = token.header.length > 3;
+  // Without a word over it, the first column names the rows.
+  const named = token.header[0]?.text === "";
   return (
     <ProseTable label={label} stacks={stacks}>
       <thead>
         <tr>
-          {token.header.map((cell) => (
-            <th key={cell.text} scope="col">
-              {inline(cell.tokens, way)}
-            </th>
-          ))}
+          {token.header.map((cell) =>
+            cell.text ? (
+              <th key={cell.text} scope="col">
+                {inline(cell.tokens, way)}
+              </th>
+            ) : (
+              <td key="corner" />
+            ),
+          )}
         </tr>
       </thead>
       <tbody>
         {token.rows.map((row, index) => (
           <tr key={`${index}-${row[0]?.text}`}>
-            {row.map((cell, column) => (
-              <td
-                key={column}
-                data-label={
-                  (stacks && column > 1 && cell.text && token.header[column]?.text) || undefined
-                }
-              >
-                {inline(cell.tokens, way)}
-              </td>
-            ))}
+            {row.map((cell, column) =>
+              named && column === 0 ? (
+                <th key={column} scope="row">
+                  {inline(cell.tokens, way)}
+                </th>
+              ) : (
+                <td
+                  key={column}
+                  data-label={
+                    (stacks && column > 1 && cell.text && token.header[column]?.text) || undefined
+                  }
+                >
+                  {inline(cell.tokens, way)}
+                </td>
+              ),
+            )}
           </tr>
         ))}
       </tbody>
@@ -115,8 +129,22 @@ function blocks(tokens: Token[], way: Way, label: string): ReactNode {
           </ProseHeading>
         );
       }
-      case "paragraph":
+      case "paragraph": {
+        const [first, ...rest] = token.tokens ?? [];
+        const picture = first?.type === "image" && rest.length === 0 && (first as Tokens.Image);
+        const image = picture && imageAt.get(way.lead(picture.href));
+        if (image)
+          return (
+            <ProsePicture
+              key={key}
+              src={image.to}
+              alt={picture.text}
+              width={image.width}
+              height={image.height}
+            />
+          );
         return <p key={key}>{inline(token.tokens, way)}</p>;
+      }
       case "text":
         return <Fragment key={key}>{inline(token.tokens ?? [token], way)}</Fragment>;
       case "blockquote":

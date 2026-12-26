@@ -18,6 +18,19 @@
   max-width: none;
   margin-block: 4px 22px;
 }
+.ledger-prose > .ledger-prose-picture {
+  display: block;
+  max-width: none;
+  margin-block: 4px 22px;
+  border-radius: var(--radius-4);
+  overflow: hidden;
+  outline: 1px solid var(--line);
+}
+.ledger-prose-picture > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .ledger-prose > .ledger-prose {
   max-width: none;
 }

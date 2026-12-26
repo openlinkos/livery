@@ -10,6 +10,7 @@ import { Lines } from "./code.tsx";
 import { useAround } from "./context.tsx";
 import { Line } from "./markdown.tsx";
 import { Behind, Sheet, Showing } from "./shell.tsx";
+import { Without } from "./without.tsx";
 
 const Points = ({ of }: { of: string[] }) => (
   <ul>
@@ -95,7 +96,7 @@ export function StyleView({
   );
 }
 
-export function ValuesView({ title, lead, style, groups, on, titles }: ValuesPage) {
+export function ValuesView({ title, lead, style, groups, on, titles, without }: ValuesPage) {
   const { words, language } = useAround();
   const lang = titles === language ? undefined : titles;
   return (
@@ -154,6 +155,7 @@ export function ValuesView({ title, lead, style, groups, on, titles }: ValuesPag
             </ProseTable>,
           ];
         })}
+        <Without of={without} title={words.values.without} />
       </Prose>
     </Sheet>
   );

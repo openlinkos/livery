@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { picturesOf } from "./scripts/pictures.ts";
+import { imageAt } from "./src/sources/images.ts";
 
 type Render = typeof import("./src/render.tsx");
 
@@ -37,7 +38,7 @@ function pages(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
         const path = decodeURI((request.url ?? "/").split("?")[0] ?? "/");
-        const picture = picturesOf().files.get(path);
+        const picture = picturesOf().files.get(path) ?? imageAt.get(path)?.file;
         if (picture) {
           response.setHeader("Content-Type", path.endsWith(".jpg") ? "image/jpeg" : "image/webp");
           response.end(readFileSync(picture));

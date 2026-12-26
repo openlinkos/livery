@@ -11,9 +11,14 @@ import { useAround } from "./context.tsx";
 import { Document, Line, Markdown } from "./markdown.tsx";
 import { Behind, Sheet, useShell } from "./shell.tsx";
 
-export function DocumentView({ title, text, style }: DocumentPage) {
+export function DocumentView({ title, text, style, path }: DocumentPage) {
   return (
-    <Sheet title={title} style={style} spec={!style} contents={headings(text.markdown)}>
+    <Sheet
+      title={title}
+      style={style}
+      spec={path.startsWith("/spec")}
+      contents={headings(text.markdown)}
+    >
       <Document text={text} label={title} />
     </Sheet>
   );

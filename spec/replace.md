@@ -63,7 +63,7 @@ The change is complete when all of these hold:
 | Links, fields, buttons, headings and texts lost | `livery inventory` with the same pages, then `livery compare before.json after.json` | 0, or each one that is not there is named with its new place |
 | Handlers lost | The same command | 0, or each one is named with what does its work now |
 | Tests of the project | As before | The same result as before |
-| Changes that the project had made in the old style | The list from step 1.4 | Each reason is met, or named as lost |
+| Changes that the project had made in the old style | The list from `livery changes` | Each reason is met, or named as lost |
 | Pictures of every page at 1440 and 390, light and dark | Beside the pictures of the example and the rules | Each page is recognised as the style, and no rule is broken |
 | The checks for a project | [Checks](checks.md) | All passed |
 

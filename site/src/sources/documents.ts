@@ -41,6 +41,33 @@ export function completeOf(language: Language) {
   return { ...table, language: text.language };
 }
 
+/** What was measured when a style was replaced in an application, from the tables in trials/loans.md. */
+export function trialOf(language: Language) {
+  const path = "trials/loans.md";
+  const wanted = {
+    time: "Time from start to report",
+    tokens: "Tokens, as reported",
+    files: "Files and lines changed",
+    failed: "Tests in the browser that failed on the first run",
+    nowhere: "of these nowhere",
+  };
+  const rows = (markdown: string) => tables(markdown).flatMap((one) => one.rows);
+  const english = rows(read(path));
+  const text = textOf(path, language);
+  // An older text can have other rows.
+  const own = text.behind ? english : rows(text.markdown);
+  const at = (label: string) => {
+    const index = english.findIndex(([name]) => name?.startsWith(label));
+    const found = own[index]?.slice(1);
+    if (!found?.length) throw new Error(`${path} has no row "${label}".`);
+    return found;
+  };
+  const measured = Object.fromEntries(
+    Object.entries(wanted).map(([name, label]) => [name, at(label)]),
+  ) as Record<keyof typeof wanted, string[]>;
+  return { measured, language: text.behind ? ("en" as const) : text.language };
+}
+
 export interface Rule {
   number: number;
   markdown: string;

@@ -54,6 +54,10 @@ for (const [address, file] of pictures.files) cpSync(file, join(dist, address));
 const { render, fileOf, markdownOf, llmsOf, siteOf } = (await vite.ssrLoadModule(
   "/src/render.tsx",
 )) as typeof import("../src/render.tsx");
+const { images } = (await vite.ssrLoadModule(
+  "/src/sources/images.ts",
+)) as typeof import("../src/sources/images.ts");
+for (const { to, file } of images.values()) cpSync(file, join(dist, to));
 const client = manifest["src/client.tsx"];
 if (!client) throw new Error("The build has no client.");
 /** The styles of the client and of the chunks that it shares with the view. */

@@ -1,4 +1,4 @@
-<!-- English: f856e19aeb -->
+<!-- English: 4ff083cbd4 -->
 
 # Ledger：给 Agent 的规则
 
@@ -21,7 +21,45 @@ restoreMode();
 connect({ href, go, current, order: [["/"], ["/experiments", "/samples"], ["/flights", "/weather"]] });
 ```
 
-`go` 切换路由地址，`href` 生成链接地址，`current` 返回当前地址和查询参数。`order` 按框架里的顺序列出页面，每项功能一组，页面从哪一侧进入由它决定。应用外层包上 `<CSPProvider disableStyleElements>` 和 `<Toasts closeLabel="Close">`。应用内的跳转一律使用 Ledger 的 `Link` 和 `navigate`。
+`go` 切换路由地址，并在返回之前完成重新渲染，`href` 生成链接地址，`current` 返回当前地址和查询参数。`order` 按框架里的顺序列出页面，每项功能一组，页面从哪一侧进入由它决定。应用外层包上 `<CSPProvider disableStyleElements>` 和 `<Toasts closeLabel="Close">`。应用内的跳转一律使用 Ledger 的 `Link` 和 `navigate`。
+
+没有路由的项目，用下面这段代码就够了：
+
+```tsx
+import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+
+const listeners = new Set<() => void>();
+const current = () => location.pathname + location.search;
+const draw = () => flushSync(() => listeners.forEach((one) => one()));
+const go = (to: string) => {
+  history.pushState(null, "", to);
+  draw();
+};
+/** 用于地址里的搜索和筛选：返回时不会逐个字母后退。 */
+export const replace = (to: string) => {
+  history.replaceState(null, "", to);
+  draw();
+};
+addEventListener("popstate", draw);
+connect({ href: (to) => to, go, current, order });
+/** 当前地址，供地址变化时需要重新渲染的组件使用。 */
+export const useAddress = () =>
+  useSyncExternalStore((one) => {
+    listeners.add(one);
+    return () => listeners.delete(one);
+  }, current);
+```
+
+`Frame` 为全局搜索（`search`）和当前登录的用户（`account`）留有位置。应用没有的部分可以省略。
+
+有两件事由项目负责。一是按 `⌘K` 或 `Ctrl K` 时打开 `CommandPalette`，因为只有项目知道里面有什么。二是保存每个列表最后的地址，这样从详情返回时，列表的搜索和排序都还在。
+
+字体要在绘制第一个页面之前加载，否则字体加载完成时文字会移动。使用 Vite 时，在 `index.html` 里加上这一行即可：
+
+```html
+<link rel="preload" href="/src/ledger/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+```
 
 图标来自 `lucide-react`。
 
@@ -42,11 +80,11 @@ Ledger 可以在内容安全策略 `style-src 'self'` 下运行。数字滚动�
    // 正确
    <ListPage title="Experiments" action={…} counts={…}>
    ```
-5. 对象有状态、通常超过十行的列表必须有计数，并且每个计数都必须能筛选列表。不能筛选的数字属于指标，应该放在其他页面。
+5. 对象有状态、通常超过十行的列表必须有计数，并且每个计数都必须能筛选列表。不能筛选的数字属于指标，应该放在其他页面。一行最多放六个计数。状态更多时，选出最需要处理的六种，其余状态在筛选里提供。需要处理的状态不到六种时，才把剩下的合并成一个计数，例如“已结束”。
 6. 列表必须先显示异常的对象，再显示需要留意的，最后是其余的。
 7. 对象必须通过 `Frame` 的 `object` 属性打开，并有自己的地址。列表在下层保持挂载。把列表最后的地址传给 `back`，返回时搜索和筛选都还在。
 8. 详情必须以一个说明现状的面板开头：先是心跳条，再是最多六个指标。其他问题的面板放在后面。
-9. 最多十二个左右字段的表单必须使用 `FormDialog`，显示在列表或详情上方。更长的表单按设置页编排。
+9. 最多十二个左右字段的表单必须使用 `FormDialog`，显示在列表或详情上方。更长的表单按设置页编排。一个 `Field` 只放一个控件，一组复选框放在 `FormGroup` 里。
 10. 概览不得重复已有单独页面的列表，也不提供修改操作。
 
 ### 列表
@@ -60,11 +98,11 @@ Ledger 可以在内容安全策略 `style-src 'self'` 下运行。数字滚动�
     <Name name={one.name} state={<State tone={tone} label={word} dot={tone === "success"} />} />
     ```
 12. `dot` 只能用于完全正常的状态，其他状态都要显示文字。
-13. 心跳条的每根条必须代表相同的时长，最后一根代表现在。不得用高度表示数量，数量请用 `BarChart`。
-14. 对象有详情时，名称必须是链接。同时给表格传入 `open`，这样整行都可以点击。
+13. 心跳条的每根条必须代表相同的时长，最后一根代表现在。不得用高度表示数量，数量请用 `BarChart`。人员、地址这类没有时间过程的对象不使用心跳条。列较窄时会省略最早的几根条；列标题写明了条数时，例如“最近 26 周”，要设置 `whole`。
+14. 对象有详情时，名称必须是链接。同时给表格传入 `open`，这样整行都可以点击。手机上的行没有复选框，因为在手机上一次只处理一个对象。
 15. 数字必须右对齐（`align: "end"`）并带单位，列标题已经写明单位时除外。
 16. 从第三列开始，每列必须声明从多宽开始显示（`from`）、在手机上怎样处理（`phone`）。
-17. 行操作必须是图标按钮，最多两个，更多的放进菜单。
+17. 行操作必须是图标按钮，最多两个。更多的放进 `Menu`，触发按钮写成 `<IconButton edged label="More actions" icon={Ellipsis} />`。
 
 ### 颜色和变量
 
@@ -89,7 +127,7 @@ Ledger 可以在内容安全策略 `style-src 'self'` 下运行。数字滚动�
 ### 文案
 
 27. 按钮必须是动词，页面没有说明对象时加上对象。标题必须是名称。
-28. 缺少的数值必须显示为短横线。零就是零。
+28. 缺少的数值必须显示为短横线。零就是零。表格里的短横线要加上 `ledger-none` 类：手机上没有列标题，加上后它不会单独占一行。
 
 ### 文档、代码和展示
 
