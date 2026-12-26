@@ -153,6 +153,10 @@ export interface Course {
   unit: string;
   /** The whole amount over the range. */
   total: number;
+  /** What the amount was before, such as "8 last week". */
+  before?: string;
+  /** What the chart shows, when the name does not say it. */
+  label?: string;
   /** The names of the two or more parts of each bar. */
   parts: string[];
   bars: { from: number; values: number[] }[];
@@ -185,7 +189,7 @@ export function Courses({ courses, write, moment, tick, range }: CoursesProps) {
         const amount = bar ? bar.values.reduce((sum, value) => sum + value, 0) : course.total;
         const chart = (
           <BarChart
-            label={course.name}
+            label={course.label ?? course.name}
             bars={course.bars}
             parts={course.parts}
             height={open ? 132 : 60}
@@ -217,12 +221,16 @@ export function Courses({ courses, write, moment, tick, range }: CoursesProps) {
                         </span>
                       ))}
                 </p>
+                {!bar && course.before && (
+                  <small className="docket-course-before">{course.before}</small>
+                )}
                 {range}
               </header>
             ) : (
               <button type="button" onClick={() => setChosen(course.key)}>
                 <span>{course.name}</span>
                 {number}
+                {course.before && <small>{course.before}</small>}
               </button>
             )}
             {chart}

@@ -74,6 +74,12 @@ function follow(from: string, step: Step | null) {
         return open ? open === matter : path.endsWith(`/${matter}`);
       })
       ?.focus();
+  } else if (step && document.activeElement === document.body) {
+    // A link inside a matter can lead into another function, and it is gone then.
+    (
+      document.querySelector<HTMLElement>("[data-docket-case] h1[tabindex]") ??
+      document.getElementById("docket-page")
+    )?.focus({ preventScroll: true });
   }
 }
 

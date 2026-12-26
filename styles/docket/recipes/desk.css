@@ -245,6 +245,19 @@
   outline-offset: -4px;
 }
 
+/* A name has up to two lines, so that a longer one is not cut and the numbers still stand side by side. */
+.docket-course > header > .docket-course-before,
+.docket-course > button > small {
+  color: var(--text-2);
+}
+.docket-course > button > :is(span:first-child, small) {
+  max-width: 100%;
+  white-space: normal;
+}
+.docket-course > button > span:first-child {
+  min-height: 2.2em;
+}
+
 .docket-ranking {
   width: 100%;
   border-collapse: collapse;
@@ -276,6 +289,14 @@
   display: block;
   line-height: 30px;
 }
+@media (max-width: 760px) {
+  .docket-ranking tr {
+    height: 34px;
+  }
+  .docket-ranking th > :not(i) {
+    line-height: 34px;
+  }
+}
 .docket-ranking th[data-tone] > :not(i) {
   color: var(--on-state);
 }
@@ -294,6 +315,22 @@
     display: block;
   }
 }
+/* Below this width a number of six signs has no room beside the others. */
+@media (max-width: 960px) {
+  .docket-courses {
+    flex-wrap: wrap;
+  }
+  .docket-course {
+    flex: 1 1 30%;
+  }
+  .docket-course[data-open] {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .docket-desk .docket-planes {
+    display: block;
+  }
+}
 @media (max-width: 760px) {
   .docket-strip {
     justify-content: space-between;
@@ -301,9 +338,6 @@
   }
   .docket-strip dd {
     font-size: var(--size-name);
-  }
-  .docket-strip small {
-    display: none;
   }
   .docket-desk-matter {
     display: flex;
@@ -315,16 +349,6 @@
   .docket-desk-matter > div:not(.docket-desk-evidence) {
     align-self: stretch;
     margin-top: auto;
-  }
-  .docket-courses {
-    flex-wrap: wrap;
-  }
-  .docket-course {
-    flex: 1 1 30%;
-  }
-  .docket-course[data-open] {
-    order: -1;
-    flex: 1 0 100%;
   }
   .docket-course > header {
     flex-wrap: wrap;

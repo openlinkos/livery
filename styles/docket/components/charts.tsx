@@ -28,7 +28,11 @@ const momentsOf = (width: number) => {
   return Array.from({ length: count }, (_, index) => (index + 0.5) / count);
 };
 
-function Pointer({
+/**
+ * What lets a chart be read moment by moment, with the pointer or with the arrow keys. A graphic of your own
+ * can have it too: it lies over the graphic and says which moment is meant.
+ */
+export function Pointer({
   label,
   width,
   count,
@@ -37,7 +41,7 @@ function Pointer({
   onMove,
 }: {
   label: string;
-  width: number;
+  width: number | string;
   count: number;
   at: number | null;
   words: (index: number) => string;

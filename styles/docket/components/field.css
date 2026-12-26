@@ -69,8 +69,9 @@
   outline: 0;
   background: none;
 }
+/* An open field keeps its plane under the pointer. Its words are those of a chosen thing. */
 @media (hover: hover) {
-  .docket-input:hover:not(:disabled),
+  .docket-input:hover:not(:disabled, [data-popup-open]),
   .docket-group:hover {
     background-color: color-mix(in oklab, var(--field), var(--text) 6%);
   }
@@ -156,6 +157,10 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .docket-select > small {
   color: var(--text-2);
+}
+/* On the plane of a popover the quiet second ink is too weak. */
+.docket-popover .docket-select > small {
+  color: inherit;
 }
 .docket-select > span:not(.docket-select-sign) {
   flex: 1;

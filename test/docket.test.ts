@@ -69,6 +69,35 @@ describe("Docket: a list", () => {
     expect(Math.abs((list?.y ?? 0) + (list?.height ?? 0) - (foot?.y ?? 0))).toBeLessThan(2);
   });
 
+  it("keeps its columns when groups are folded and the window has no room for all of them", async () => {
+    const page = await show("/experiments?state=gaps");
+    for (const width of [1440, 1200, 900, 768]) {
+      await page.setViewportSize({ width, height: 900 });
+      const [list, row, name] = await Promise.all([
+        page.locator("[data-docket-list] table").boundingBox(),
+        page.locator(".docket-row").first().boundingBox(),
+        page.locator(".docket-name").first().boundingBox(),
+      ]);
+      expect((row?.x ?? 0) + (row?.width ?? 0), `the row at ${width}`).toBeCloseTo(
+        (list?.x ?? 0) + (list?.width ?? 0),
+        0,
+      );
+      expect(name?.width, `the name at ${width}`).toBeGreaterThan(130);
+    }
+  });
+
+  it("ticks all rows that are in view, and goes from name to name with the arrow keys", async () => {
+    const page = await show("/experiments?state=gaps");
+    await page.getByRole("checkbox", { name: "All experiments" }).click();
+    await page.getByRole("toolbar", { name: "2 selected" }).waitFor();
+    const order = await names(page);
+    await page.getByRole("link", { name: order[0] }).focus();
+    await page.keyboard.press("ArrowDown");
+    expect(await focused(page)).toBe(order[1]);
+    await page.keyboard.press("ArrowUp");
+    expect(await focused(page)).toBe(order[0]);
+  });
+
   it("gives few rows the height of many", async () => {
     const page = await show("/experiments");
     const height = () =>

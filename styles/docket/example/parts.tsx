@@ -614,7 +614,12 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
               to={addressOf}
               only={only}
               onOnly={setOnly}
-              ticked={{ ids: ticked, onChange: setTicked, label: (one) => one.name }}
+              ticked={{
+                ids: ticked,
+                onChange: setTicked,
+                label: (one) => one.name,
+                all: `${text.all} ${text.experiments.title.toLowerCase()}`,
+              }}
             />
           )}
         </Held>

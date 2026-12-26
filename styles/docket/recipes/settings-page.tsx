@@ -55,8 +55,9 @@ export interface SettingProps {
 export function Setting({ name, help, children }: SettingProps) {
   return (
     <div className="docket-setting">
-      <p aria-hidden>
-        <b>{name}</b>
+      {/* The name is read at the field. The help is read here. */}
+      <p>
+        <b aria-hidden>{name}</b>
         {help && <span>{help}</span>}
       </p>
       <div>{children}</div>

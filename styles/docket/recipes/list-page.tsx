@@ -1,6 +1,6 @@
 import { FunnelIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { IconButton } from "../components/button";
+import { Button, IconButton } from "../components/button";
 import { Foot } from "../components/foot";
 import { Popover } from "../components/popover";
 import { useNarrow } from "../lib/media";
@@ -12,8 +12,13 @@ export interface ListPageProps {
   children: ReactNode;
   /** The search. It stands at the beginning of the foot. */
   find?: ReactNode;
-  /** The filters beside it, as Selects with `before`. On a phone they lie behind one button. */
-  filters?: { label: string; content: ReactNode };
+  /** The filters beside it, as Selects with `before`. Where the window is narrow they lie behind one button. */
+  filters?: {
+    label: string;
+    content: ReactNode;
+    /** How many are on. The button says it where the filters are not in sight. */
+    on?: number;
+  };
   /** What can be done, the main action last. */
   answers?: ReactNode;
   /** In place of the search and the answers while rows are ticked: a BulkBar. */
@@ -35,7 +40,8 @@ export function ListPage({
   open,
   queue,
 }: ListPageProps) {
-  const narrow = useNarrow();
+  // Below this width the search has no room beside open filters.
+  const narrow = useNarrow(1180);
   if (open)
     return (
       <main id="docket-page" className="docket-page" data-open data-docket-page tabIndex={-1}>
@@ -57,7 +63,15 @@ export function ListPage({
               <Popover
                 label={filters.label}
                 align="start"
-                trigger={<IconButton label={filters.label} icon={FunnelIcon} />}
+                trigger={
+                  filters.on ? (
+                    <Button>
+                      {filters.label} {filters.on}
+                    </Button>
+                  ) : (
+                    <IconButton label={filters.label} icon={FunnelIcon} />
+                  )
+                }
               >
                 <div className="docket-filters">{filters.content}</div>
               </Popover>

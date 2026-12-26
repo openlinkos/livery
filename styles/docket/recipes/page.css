@@ -23,6 +23,19 @@
   font-weight: var(--weight-large);
   font-stretch: var(--width-name);
 }
+.docket-form-head:not([data-named]) {
+  min-height: 0;
+}
+.docket-form-head:not([data-named]) h1 {
+  padding: 26px 0 4px;
+  font-size: var(--size-matter);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1.05;
+}
+.docket-form-head:not([data-named]) > div:first-child {
+  align-items: flex-start;
+}
 .docket-input[data-matter] {
   height: calc(var(--size-matter) + 26px);
   padding: 0 28px;
@@ -33,7 +46,7 @@
   letter-spacing: var(--track-large);
 }
 .docket-input[data-matter]::placeholder {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .docket-form-row {
   display: grid;
@@ -46,6 +59,10 @@
 }
 .docket-case .docket-band {
   grid-template-columns: 208px minmax(0, 1fr);
+}
+/* Beside a form lies the column of what waits, and every second head would have its tone. */
+.docket-case .docket-band:nth-of-type(even) > header {
+  background: var(--case);
 }
 
 /* ---- Settings */

@@ -55,6 +55,12 @@
   color: var(--text-2);
   font-size: var(--size-note);
 }
+/* Six figures stand in one row or in two of three. With four in a row, planes of one tone would touch. */
+@media (max-width: 1260px) {
+  .docket-figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 760px) {
   .docket-figures {
     grid-template-columns: repeat(3, 1fr);
@@ -62,6 +68,23 @@
   .docket-figures > div,
   .docket-figures > div:first-child {
     padding: 13px 6px 14px var(--edge);
+  }
+}
+/* A slab with several words goes over two lines where the figure is narrow. */
+@media (max-width: 1260px) {
+  .docket-figures .docket-state {
+    height: auto;
+    min-height: 24px;
+    max-width: calc(100% - 6px);
+    padding-block: 3px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+}
+/* A long number fits when the window has 320 pixels. */
+@media (max-width: 359px) {
+  .docket-figures b {
+    font-size: var(--size-name);
   }
 }
 

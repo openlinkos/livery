@@ -23,8 +23,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: linear-gradient(var(--chosen), var(--chosen)) 0 0 / 0 100% no-repeat;
@@ -34,6 +34,15 @@
   transition:
     background-size var(--time-open) var(--ease),
     box-shadow var(--time-answer);
+}
+/* What is pressed is larger than what is drawn. */
+.docket-tick {
+  position: relative;
+}
+.docket-tick::after {
+  position: absolute;
+  inset: -5px;
+  content: "";
 }
 .docket-tick[data-round] {
   border-radius: 50%;
@@ -133,6 +142,12 @@
 }
 .docket-segments[data-small] .docket-segment {
   padding: 0 13px;
+}
+/* Three of them fit when the window has 320 pixels. */
+@media (max-width: 359px) {
+  .docket-segment {
+    padding: 0 10px;
+  }
 }
 .docket-segment[data-checked] {
   background-size: 100% 100%;

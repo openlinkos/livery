@@ -31,6 +31,8 @@ const listeners = new Set<() => void>();
 const current = () => location.pathname + location.search;
 const draw = () => flushSync(() => listeners.forEach((one) => one()));
 const go = (to: string) => {
+  // Another page or matter begins at its top. A filter leaves the window where it is.
+  if (to.split("?")[0] !== location.pathname) scrollTo(0, 0);
   history.pushState(null, "", to);
   draw();
 };
@@ -57,6 +59,12 @@ export const useAddress = () =>
 
 Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of a matter leads to the list as it was, with its search and its order.
 
+Load the font before the first page is drawn, so that no word moves when it comes. With Vite this line in `index.html` is enough:
+
+```html
+<link rel="preload" href="/src/docket/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+```
+
 Icons come from `@phosphor-icons/react`. Give the component itself (`icon={FlaskIcon}`), and Docket draws it solid.
 
 Docket works under the content security policy `style-src 'self'`.
@@ -79,14 +87,14 @@ Docket works under the content security policy `style-src 'self'`.
 5. A thing MUST open beside its list: give `ListPage` the `open` matter and the `queue`. A `Dialog` MUST NOT be used to look at a thing. *The list has to stay in sight, because the next matter is in it.*
 6. The page of a matter MUST begin with its slab: the state as a word, since when, the name, one sentence that says what is the matter, and up to five facts. The parts under it go from what the decision rests on to what is only worth knowing.
 7. A `MatterPage` MUST have a `Turn` whose `order` comes from `inOrder` with the same rows and groups as the list. *The next matter is then the one below in the list. When an answer moves the open matter to another group, the next one is still the one that was below it.*
-8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s. A `Field` holds one control. Several ticks stand in a `Band` and not in a `Field`.
+8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s. A thing without a name, such as a report, has no `name` in its form. A form has no `Turn`. A `Field` holds one control. Several ticks stand in a `Band` and not in a `Field`.
 9. A page MUST NOT have a subtitle or a sentence that explains it.
 10. A function MUST NOT have more than four pages. Their names stand beside each other in the head, so each of them is one or two short words.
 
 ### Lists
 
-11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Six groups fit. With more states, those that need nobody go into one group, such as "Closed", and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
-12. There MUST NOT be a column for the state. The slab says it.
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Six groups fit. With more states, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
+12. There MUST NOT be a column for the state. The slab says it. An order by a column MUST stay inside the groups, as `List` does it. *Across the groups each row would need a slab of its own, and the counts would be gone.*
 
     ```tsx
     // wrong
@@ -130,7 +138,7 @@ Docket works under the content security policy `style-src 'self'`.
 
 ### Words
 
-28. The sentence of a matter MUST say what happened and, when it is known, since when: "No power since 06:12". It MUST NOT repeat the word of the state.
+28. The sentence of a matter MUST say what happened and, when it is known, since when: "No power since 06:12". It MUST NOT repeat the word of the state. On the plane of "Late" it is "Due back 10 days ago".
 29. A button MUST be a verb, with its object when the page does not say it. A title MUST be a name.
 30. A missing value MUST be a dash. Zero means zero.
 

@@ -28,7 +28,8 @@
 .docket-list :is(th, td)[data-end] {
   text-align: right;
 }
-.docket-list thead button {
+.docket-list thead button,
+.docket-lines thead button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -40,14 +41,16 @@
   background: linear-gradient(var(--press), var(--press)) 0 0 / 0 100% no-repeat;
   transition: background-size var(--time-open) var(--ease);
 }
-.docket-list thead button:hover {
+.docket-list thead button:hover,
+.docket-lines thead button:hover {
   background-size: 100% 100%;
 }
 .docket-list thead [aria-sort] button {
   color: var(--text);
   font-weight: var(--weight-name);
 }
-.docket-list thead .docket-icon {
+.docket-list thead .docket-icon,
+.docket-lines thead .docket-icon {
   width: 10px;
   height: 10px;
 }
@@ -142,6 +145,13 @@
 .docket-list tbody[data-folded] tr {
   height: 48px;
 }
+/* The count of a folded group stands in the middle of its strip and is not cut. */
+.docket-list tbody[data-folded] .docket-list-head > button > span {
+  align-items: center;
+  height: 100%;
+  min-height: 0;
+  padding-block: 0;
+}
 .docket-list-folded {
   overflow: hidden;
   padding: 0 var(--edge) 0 24px;
@@ -180,18 +190,26 @@
 }
 .docket-name {
   display: block;
+  flex: 1;
   min-width: 0;
+  container: docket-name / inline-size;
 }
+/* The name has the whole line when it needs it. What stands beside it then falls into a second line, which is
+   not seen. */
 .docket-name > b {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 0 10px;
+  overflow: hidden;
+  height: 1lh;
   font-size: var(--size-name);
   font-stretch: var(--width-name);
   line-height: var(--leading-name);
 }
 .docket-name > b > a {
   overflow: hidden;
+  max-width: 100%;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -248,14 +266,14 @@
   height: 44px;
 }
 
-@media (max-width: 1180px) {
-  .docket-list [data-from="wide"] {
-    display: none;
-  }
-}
-@media (max-width: 960px) {
-  .docket-list [data-from] {
-    display: none;
+/* Where a column is narrow, the names of few rows are not set larger. */
+@container docket-name (max-width: 300px) {
+  .docket-list[data-few] .docket-name > b {
+    font-size: var(--size-name);
+    font-weight: var(--weight-name);
+    font-stretch: var(--width-name);
+    letter-spacing: 0;
+    line-height: var(--leading-name);
   }
 }
 /* On a phone the plane of a group lies across, and a row has its name, one large value and one line. */
@@ -264,15 +282,15 @@
     display: block;
     height: auto;
   }
-  .docket-list .docket-name > b > small {
-    display: none;
+  /* A name, its number and the line under it are not cut on a phone, and a cell with nothing in it takes no room. */
+  .docket-list .docket-name > b {
+    height: auto;
   }
-  .docket-list[data-few] .docket-name > b {
-    font-size: var(--size-name);
-    font-weight: var(--weight-name);
-    font-stretch: var(--width-name);
-    letter-spacing: 0;
-    line-height: var(--leading-name);
+  .docket-list .docket-name :is(b > a, span) {
+    white-space: normal;
+  }
+  .docket-list tbody > tr > td[data-phone]:empty {
+    display: none;
   }
   .docket-list :is(colgroup, thead) {
     display: none;
@@ -341,6 +359,10 @@
 /* ---- the same list as a column beside the open matter */
 .docket-queue {
   background: var(--waiting);
+}
+/* What stands in the column while it has no rows. */
+.docket-queue > .docket-plane-none {
+  padding: 20px 16px;
 }
 .docket-queue h2 {
   position: sticky;
@@ -419,6 +441,15 @@
   gap: 10px;
   margin-left: auto;
 }
+/* A phone has room for the number and two buttons. */
+@media (max-width: 760px) {
+  .docket-bulk {
+    gap: 12px;
+  }
+  .docket-bulk > p > span {
+    display: none;
+  }
+}
 .docket-pagination {
   display: flex;
   align-items: center;
@@ -450,6 +481,24 @@
 }
 .docket-lines tbody tr {
   height: 42px;
+}
+/* The name of a line is pressed anywhere in its cell. */
+.docket-lines thead [aria-sort] {
+  color: var(--text);
+  font-weight: var(--weight-name);
+}
+@media (max-width: 760px) {
+  .docket-lines thead button {
+    height: 34px;
+  }
+}
+.docket-lines tbody th {
+  position: relative;
+}
+.docket-lines tbody th a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
 }
 .docket-lines tbody th {
   padding: 0;

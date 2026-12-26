@@ -171,7 +171,12 @@ export function Experiments() {
         to={addressOf}
         only={state}
         onOnly={(key) => setQuery({ state: key })}
-        ticked={{ ids: ticked, onChange: setTicked, label: (one) => one.name }}
+        ticked={{
+          ids: ticked,
+          onChange: setTicked,
+          label: (one) => one.name,
+          all: `${text.all} ${text.experiments.title.toLowerCase()}`,
+        }}
       />
     );
 

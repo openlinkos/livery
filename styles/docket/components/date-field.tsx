@@ -15,7 +15,7 @@ export interface DateFieldProps {
   today?: Date;
   /** The first day that can be chosen. */
   from?: Date;
-  /** The language of the calendar, from `react-day-picker/locale`. Without it the calendar is in English. */
+  /** The language of the calendar and of the names of its days, from `react-day-picker/locale`. Without it both are in English. */
   locale?: ComponentProps<typeof DayPicker>["locale"];
 }
 
@@ -61,7 +61,6 @@ export function DateField({
               selected={value ?? undefined}
               defaultMonth={value ?? begin}
               locale={locale}
-              labels={{ labelDayButton: (day) => write(day) }}
               today={today}
               disabled={from && { before: from }}
               weekStartsOn={1}

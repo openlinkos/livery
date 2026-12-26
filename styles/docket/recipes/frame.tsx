@@ -158,7 +158,7 @@ export interface AccountPanelProps {
   /** Such as the choice of light and dark. */
   children?: ReactElement;
   /** The last lines: other addresses and the way out. */
-  links: { label: string; to?: string; onChoose?: () => void }[];
+  links?: { label: string; to?: string; onChoose?: () => void }[];
 }
 
 /** What opens at the initials of the person. */
@@ -170,13 +170,15 @@ export function AccountPanel({ name, role, children, links }: AccountPanelProps)
         <span>{role}</span>
       </p>
       {children}
-      <div>
-        {links.map((link) => (
-          <Button key={link.label} small to={link.to} onClick={link.onChoose}>
-            {link.label}
-          </Button>
-        ))}
-      </div>
+      {links && (
+        <div>
+          {links.map((link) => (
+            <Button key={link.label} small to={link.to} onClick={link.onChoose}>
+              {link.label}
+            </Button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
