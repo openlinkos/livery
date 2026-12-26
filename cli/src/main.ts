@@ -25,7 +25,8 @@ const help = `livery: brings a style into a project and counts what a change of 
       --pages <pages.json>          The pages to count: [{ "name", "url", "press": ["Add order"] }]. A step in
                                     "press" is the name of a button, a tab, a line of a menu, a box or a link,
                                     { "fill": "Name of a field", "with": "Text" } or { "key": "Escape" }
-      --pictures <dir>              Also takes a picture of each page at both widths, in light and in dark
+                                    It also names words that are cut off or lie on others, at 768 too
+      --pictures <dir>              Takes a picture of each page at both widths, in light and in dark
       --source <dir>                Where the source is. Default: src
   livery compare <before> <after>   What the first inventory has and the second has not, and where it is now
 
@@ -129,6 +130,10 @@ async function run() {
         );
         process.exitCode = 1;
       }
+      if (inventory.faults.length > 0)
+        console.error(
+          `Look at these places in the window:\n${inventory.faults.map((one) => `  ${one}`).join("\n")}`,
+        );
       return;
     }
     case "compare": {
@@ -138,21 +143,27 @@ async function run() {
       if (!before || !after)
         throw new Error("Name two inventories: livery compare <before> <after>.");
       const lost = compare(before, after);
-      const all = lost.flatMap((one) => one.names);
-      const moved = all.filter((one) => one.now.length > 0).length;
-      const places = (now: string[]) =>
-        now.length === 0
-          ? ""
-          : `  (now on: ${now.slice(0, 3).join("; ")}${now.length > 3 ? ` and ${now.length - 3} more` : ""})`;
+      const few = (names: string[]) =>
+        `${names.slice(0, 3).join("; ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
+      const kinds = [...new Set(lost.map((one) => one.kind))];
+      const moved = lost.filter((one) => one.now.length > 0).length;
       say(
         lost.length === 0
           ? "Nothing is lost."
           : [
-              ...lost.map(
-                (one) =>
-                  `${one.where}, ${one.kind}: ${one.names.length} not there\n${one.names.map(({ name, now }) => `  ${name}${places(now)}`).join("\n")}`,
-              ),
-              `${all.length - moved} are on no page any more, and ${moved} are on another one.`,
+              ...kinds.flatMap((kind) => {
+                const names = lost.filter((one) => one.kind === kind);
+                return [
+                  `${kind}: ${names.length}`,
+                  ...names.flatMap(({ name, on, now }) => [
+                    `  ${name}`,
+                    ...(on.length > 0 ? [`      was on: ${few(on)}`] : []),
+                    ...(now.length > 0 ? [`      is on: ${few(now)}`] : []),
+                  ]),
+                ];
+              }),
+              "",
+              `${lost.length} are not where they were. ${moved} of them are on another page now, and ${lost.length - moved} are on none.`,
             ].join("\n"),
         lost,
       );

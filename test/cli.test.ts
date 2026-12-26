@@ -264,7 +264,7 @@ describe("livery inventory and compare", () => {
     const { status, stdout } = run("compare", before, after);
     expect(status).toBe(1);
     expect(stdout).toBe(
-      "orders, buttons: 1 not there\n  Export\n1 are on no page any more, and 0 are on another one.\n",
+      "buttons: 1\n  Export\n      was on: orders\n\n1 are not where they were. 0 of them are on another page now, and 1 are on none.\n",
     );
   });
 
@@ -313,6 +313,35 @@ describe("livery inventory and compare", () => {
     expect(readdirSync(join(project, "pictures"))).toHaveLength(8);
   });
 
+  it("names words that are cut off or lie on others, and not those that a menu covers", () => {
+    const words =
+      "<div style=\"width:90px;overflow:hidden;white-space:nowrap\">Insured for 1,022k</div><p style='position:absolute;top:60px;left:10px'>Late loans</p><p style='position:absolute;top:62px;left:14px'>Reports</p><p style='position:absolute;top:160px;left:10px'>Under a menu</p><div style='position:absolute;top:150px;left:0;padding:9px;background:white'>Export</div><div style='width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>Cut with a sign</div>";
+    write("pages.json", JSON.stringify([{ name: "words", url: page(words) }]));
+    const out = join(project, "counted.json");
+    const { status, stderr } = spawnSync(
+      "node",
+      [
+        command,
+        "inventory",
+        "--pages",
+        join(project, "pages.json"),
+        "--source",
+        "none",
+        "--out",
+        out,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(status).toBe(0);
+    expect(JSON.parse(readFileSync(out, "utf8")).faults).toEqual(
+      [1440, 768, 390].flatMap((width) => [
+        `words, at ${width}: "Insured for 1,022k" is cut at its side`,
+        `words, at ${width}: "Late loans" lies on "Reports"`,
+      ]),
+    );
+    expect(stderr).toContain("Look at these places");
+  });
+
   it("says where a thing is that has left its page, and which texts are on no page", () => {
     const count = (one: object) => ({
       links: [],
@@ -352,17 +381,55 @@ describe("livery inventory and compare", () => {
     );
     expect(livery("compare", "before.json", "after.json").said).toBe(
       [
-        "orders, links: 1 not there",
-        "  First → /orders/1  (now on: orders, more)",
-        "orders, buttons: 1 not there",
-        "  Export  (now on: orders, more)",
-        "orders, at 390, buttons: 1 not there",
+        "links: 1",
+        "  First → /orders/1",
+        "      was on: orders",
+        "      is on: orders, more",
+        "buttons: 2",
+        "  Export",
+        "      was on: orders",
+        "      is on: orders, more",
         "  Filter",
-        "all pages, texts: 1 not there",
+        "      was on: orders, at 390",
+        "texts: 1",
         "  Nothing is late",
-        "2 are on no page any more, and 2 are on another one.",
+        "",
+        "4 are not where they were. 2 of them are on another page now, and 2 are on none.",
         "",
       ].join("\n"),
+    );
+  });
+
+  it("takes a name with another number, or with something beside it, for the same thing", () => {
+    const count = (one: object) => ({
+      links: [],
+      fields: [],
+      buttons: [],
+      headings: [],
+      texts: [],
+      ...one,
+    });
+    const inventory = (orders: object) =>
+      JSON.stringify({ pages: { orders: count(orders) }, phone: {}, handlers: [], failed: [] });
+    write(
+      "before.json",
+      inventory({
+        links: ["Oak 12 days → /orders/1", "All → /orders?state=late"],
+        buttons: ["Late 0", "Search ⌘K", "Remove", "Remove"],
+        texts: ["Sent by post"],
+      }),
+    );
+    write(
+      "after.json",
+      inventory({
+        links: ["Oak → /orders/1", "All → /orders"],
+        buttons: ["Late 2", "Search", "Remove all", "Remove"],
+        texts: ["To the yard, sent by post"],
+      }),
+    );
+    // A filter in the address is part of it.
+    expect(livery("compare", "before.json", "after.json").said).toMatch(
+      /^links: 1\n {2}All → \/orders\?state=late\n {6}was on: orders\n\n1 are/,
     );
   });
 
@@ -382,7 +449,7 @@ describe("livery inventory and compare", () => {
       "remove",
     ]);
     expect(livery("compare", "before.json", "after.json").said).toBe(
-      "source, handlers: 1 not there\n  highlight\n1 are on no page any more, and 0 are on another one.\n",
+      "handlers: 1\n  highlight\n\n1 are not where they were. 0 of them are on another page now, and 1 are on none.\n",
     );
   });
 });

@@ -3,15 +3,10 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { sources, withoutComments } from "./files.ts";
+import { countPage, faultsOfPage, type PageCount } from "./page.ts";
 
-export interface PageCount {
-  links: string[];
-  fields: string[];
-  buttons: string[];
-  headings: string[];
-  /** Labels and sentences of two words or more, without those that hold a number. */
-  texts: string[];
-}
+export type { PageCount } from "./page.ts";
+
 const kinds = ["links", "fields", "buttons", "headings"] as const;
 
 export interface Inventory {
@@ -21,6 +16,8 @@ export interface Inventory {
   phone: Record<string, PageCount>;
   /** Pages that could not be reached or not with every step, and why. They are counted as far as they came. */
   failed: string[];
+  /** Words that are cut off or lie on other words, at 1440, 768 and 390. */
+  faults: string[];
   /** What the handlers of the source call, by name. */
   handlers: string[];
 }
@@ -33,60 +30,6 @@ export interface PageToCount {
   url: string;
   /** What is done first, one after the other, such as pressing the button that opens a form. */
   press?: Step[];
-}
-
-/** Runs in the page: what a person can follow, fill in, press and read there. */
-function countPage(): PageCount {
-  const shown = (one: Element) =>
-    one.checkVisibility({ visibilityProperty: true, opacityProperty: false });
-  const text = (one: Element | null | undefined) =>
-    (one?.textContent ?? "").replace(/\s+/g, " ").trim();
-  const name = (one: Element) => {
-    const by = one.getAttribute("aria-labelledby");
-    const labels = (one as HTMLInputElement).labels;
-    return (
-      one.getAttribute("aria-label")?.trim() ||
-      (by
-        ? by
-            .split(" ")
-            .map((id) => text(document.getElementById(id)))
-            .join(" ")
-            .trim()
-        : "") ||
-      (labels?.length ? text(labels[0]) : "") ||
-      (one.matches("input, select, textarea") ? one.getAttribute("placeholder") : text(one)) ||
-      one.getAttribute("title") ||
-      text(one.querySelector("title")) ||
-      one.querySelector("img[alt]")?.getAttribute("alt") ||
-      one.getAttribute("name") ||
-      "without a name"
-    );
-  };
-  const all = (selector: string) => [...document.querySelectorAll(selector)].filter(shown);
-  const field =
-    "input:not([type=hidden], [type=submit], [type=button]), select, textarea, [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=spinbutton], [contenteditable=true]";
-  return {
-    links: all("a[href]").map(
-      (one) =>
-        `${name(one)} → ${new URL((one as HTMLAnchorElement).href).pathname}${new URL((one as HTMLAnchorElement).href).search}`,
-    ),
-    fields: all(field).map(name),
-    buttons: all(
-      "button, [role=button], [role=tab], [role=menuitem], input[type=submit], input[type=button]",
-    )
-      .filter((one) => !one.matches(field))
-      .map(name),
-    headings: all("h1, h2, h3, h4, [role=heading]").map(text),
-    texts: [
-      ...new Set(
-        all("body *:not(script, style)")
-          .flatMap((one) => [...one.childNodes])
-          .filter((node) => node.nodeType === Node.TEXT_NODE)
-          .map((node) => (node.nodeValue ?? "").replace(/\s+/g, " ").trim())
-          .filter((line) => /\p{L}\P{L}+\p{L}/u.test(line) && !/\d/.test(line)),
-      ),
-    ],
-  };
 }
 
 type Found = {
@@ -170,7 +113,7 @@ async function take(page: Page, step: Step) {
   await page.waitForTimeout(300);
 }
 
-const widths = { 1440: 900, 390: 844 };
+const widths = { 1440: 900, 768: 1024, 390: 844 };
 /** The name of a page as the name of a file. */
 const asFile = (name: string) => name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 
@@ -180,12 +123,16 @@ export async function countPages(
   root: string,
   pictures?: string,
 ): Promise<Omit<Inventory, "handlers">> {
-  const counted: Omit<Inventory, "handlers"> = { pages: {}, phone: {}, failed: [] };
+  const counted: Omit<Inventory, "handlers"> = { pages: {}, phone: {}, failed: [], faults: [] };
   if (pages.length === 0) return counted;
   if (pictures) mkdirSync(pictures, { recursive: true });
   const jobs = pages.flatMap((page) =>
-    ([1440, 390] as const).flatMap((width) =>
-      (pictures ? ["light", "dark"] : ["light"]).map((mode) => ({ page, width, mode })),
+    ([1440, 768, 390] as const).flatMap((width) =>
+      (pictures && width !== 768 ? ["light", "dark"] : ["light"]).map((mode) => ({
+        page,
+        width,
+        mode,
+      })),
     ),
   );
   // Every page has its place in the result before the first one is ready.
@@ -193,6 +140,7 @@ export async function countPages(
     for (const all of [counted.pages, counted.phone])
       all[name] = { links: [], fields: [], buttons: [], headings: [], texts: [] };
   const failed = new Map<number, string>();
+  const faults = new Map<number, string[]>();
   const browser = await (await browserOf(root)).launch();
   let next = 0;
   const work = async () => {
@@ -201,7 +149,7 @@ export async function countPages(
       const page = await browser.newPage({
         viewport: { width, height: widths[width] },
         colorScheme: mode,
-        hasTouch: width === 390,
+        hasTouch: width !== 1440,
         reducedMotion: "reduce",
       });
       page.setDefaultTimeout(5000);
@@ -212,10 +160,17 @@ export async function countPages(
         if (mode === "light")
           failed.set(at, `${wanted.name}, at ${width}: ${(error as Error).message.split("\n")[0]}`);
       }
-      if (mode === "light")
-        (width === 390 ? counted.phone : counted.pages)[wanted.name] =
-          await page.evaluate(countPage);
-      if (pictures)
+      if (mode === "light") {
+        if (width !== 768)
+          (width === 390 ? counted.phone : counted.pages)[wanted.name] =
+            await page.evaluate(countPage);
+        const found = await page.evaluate(faultsOfPage);
+        faults.set(
+          at,
+          found.map((one) => `${wanted.name}, at ${width}: ${one}`),
+        );
+      }
+      if (pictures && width !== 768)
         await page.screenshot({
           path: join(pictures, `${asFile(wanted.name)}-${width}-${mode}.png`),
         });
@@ -227,7 +182,10 @@ export async function countPages(
   } finally {
     await browser.close();
   }
-  counted.failed = [...failed].sort(([one], [other]) => one - other).map(([, words]) => words);
+  const inOrder = <Value>(found: Map<number, Value>) =>
+    [...found].sort(([one], [other]) => one - other).map(([, words]) => words);
+  counted.failed = inOrder(failed);
+  counted.faults = inOrder(faults).flat();
   return counted;
 }
 
@@ -292,76 +250,90 @@ export function countHandlers(root: string, folders: string[], without: string[]
 }
 
 export interface Lost {
-  where: string;
-  kind: string;
-  names: {
-    name: string;
-    /** Other pages on which the name is now, or on which a link leads to the same address. */
-    now: string[];
-  }[];
+  kind: (typeof kinds)[number] | "texts" | "handlers";
+  name: string;
+  /** The pages on which it was and is not. None for a text or a handler. */
+  on: string[];
+  /** Other pages on which it is now. */
+  now: string[];
 }
 
-/** What was there before and is not there after. A name that was there twice has to be there twice. */
+const address = (link: string) => link.split(" → ").at(-1) ?? link;
+/** The words of a name, without its numbers and signs: "Late 2" and "late" are one name. */
+const plain = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^\p{L}\s]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+/** Whether it is the same thing: a link by its address, anything else by its name or the beginning of it. */
+const isSame = (kind: Lost["kind"], one: string, other: string) => {
+  if (kind === "links") return address(one) === address(other);
+  const [a, b] = [plain(one), plain(other)];
+  // A name of numbers and signs alone has no words to go by.
+  if (!a || !b) return one === other;
+  return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
+};
+
+/**
+ * What was there before and is not there after. Five buttons "Remove" have to be five afterwards. Texts are
+ * looked for on all pages, because they go where the new style has them.
+ */
 export function compare(before: Inventory, after: Inventory): Lost[] {
-  const missing = (old: string[], now: string[]) => {
-    const rest = [...now];
-    return old.filter((one) => {
-      const at = rest.indexOf(one);
-      if (at >= 0) rest.splice(at, 1);
-      return at < 0;
-    });
+  const lost = new Map<string, Lost>();
+  const add = (kind: Lost["kind"], name: string, on?: string) => {
+    const key = `${kind} ${kind === "links" ? address(name) : plain(name) || name}`;
+    const known = lost.get(key) ?? { kind, name, on: [], now: [] };
+    if (on && !known.on.includes(on)) known.on.push(on);
+    lost.set(key, known);
   };
-  const address = (link: string) => link.split(" → ").at(-1) ?? link;
-  /** Where the name is after the change, as whatever it is there. */
-  const nowOn = (name: string, kind: string) =>
-    Object.entries(after.pages).flatMap(([page, count]) =>
-      kinds.some((one) =>
-        kind === "links" && one === "links"
-          ? count.links.some((link) => address(link) === address(name))
-          : count[one].includes(name),
+  /** Exact names find each other first, so that "Remove" is not taken for "Remove all". */
+  const missing = (kind: Lost["kind"], old: string[], now: string[]) => {
+    const rest = [...now];
+    const take = (at: number) => at >= 0 && rest.splice(at, 1).length > 0;
+    return old
+      .filter((name) => !take(rest.indexOf(name)))
+      .filter((name) => !take(rest.findIndex((one) => isSame(kind, name, one))));
+  };
+  for (const [old, now, at] of [
+    [before.pages, after.pages, ""],
+    [before.phone, after.phone, ", at 390"],
+  ] as const)
+    for (const [page, count] of Object.entries(old))
+      for (const kind of kinds) {
+        const there = now[page]?.[kind] ?? [];
+        // An address needs one link, however many there were.
+        const names =
+          kind === "links"
+            ? count.links.filter((name) => !there.some((one) => isSame(kind, name, one)))
+            : missing(kind, count[kind], there);
+        // What is missing at both widths is named once.
+        for (const name of names)
+          if (![...lost.values()].some((one) => one.name === name && one.on.includes(page)))
+            add(kind, name, `${page}${at}`);
+      }
+  for (const one of lost.values())
+    one.now = Object.entries(after.pages).flatMap(([page, count]) =>
+      kinds.some(
+        (kind) =>
+          (kind === "links") === (one.kind === "links") &&
+          count[kind].some((name) => isSame(one.kind, one.name, name)),
       )
         ? [page]
         : [],
     );
-  const pagesOf = (
-    old: Record<string, PageCount>,
-    now: Record<string, PageCount>,
-    at = "",
-    known = new Set<string>(),
-  ) =>
-    Object.entries(old).flatMap(([page, count]) =>
-      kinds.map((kind) => ({
-        where: `${page}${at}`,
-        kind: kind as string,
-        names: missing(count[kind], now[page]?.[kind] ?? [])
-          .filter((name) => !known.has(`${page}, ${kind}, ${name}`))
-          .map((name) => ({ name, now: nowOn(name, kind) })),
-      })),
-    );
-  const wide = pagesOf(before.pages, after.pages);
-  const known = new Set(
-    wide.flatMap(({ where, kind, names }) => names.map(({ name }) => `${where}, ${kind}, ${name}`)),
-  );
-  const textsOf = (all: Record<string, PageCount>) => [
-    ...new Set(Object.values(all).flatMap((one) => [...one.texts, ...one.headings])),
-  ];
-  // The case of letters can come from the style.
-  const lower = (text: string) => text.toLowerCase();
-  const said = new Set([...textsOf(after.pages), ...textsOf(after.phone)].map(lower));
-  const nowhere = (names: string[]) => names.map((name) => ({ name, now: [] }));
-  return [
-    ...wide,
-    // What is missing at both widths is named once.
-    ...pagesOf(before.phone, after.phone, ", at 390", known),
-    {
-      where: "all pages",
-      kind: "texts",
-      names: nowhere(textsOf(before.pages).filter((text) => !said.has(lower(text)))),
-    },
-    {
-      where: "source",
-      kind: "handlers",
-      names: nowhere(missing(before.handlers, after.handlers)),
-    },
-  ].filter((one) => one.names.length > 0);
+  const textsOf = ({ pages, phone }: Inventory) =>
+    [...Object.values(pages), ...Object.values(phone)].flatMap((one) => [
+      ...one.texts,
+      ...one.headings,
+      ...one.buttons,
+      ...one.fields,
+      ...one.links.map((link) => link.split(" → ")[0] ?? ""),
+    ]);
+  // A style can put two texts into one line.
+  const said = textsOf(after).map(plain).join("\n");
+  const texts = Object.values(before.pages).flatMap((one) => one.texts);
+  for (const text of new Set(texts)) if (!said.includes(plain(text))) add("texts", text);
+  for (const name of before.handlers) if (!after.handlers.includes(name)) add("handlers", name);
+  return [...lost.values()];
 }
