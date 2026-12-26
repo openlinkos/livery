@@ -29,6 +29,7 @@ export function Checkbox({ checked, onChange, partly, label, help, hideLabel }: 
       indeterminate={partly}
       onCheckedChange={(next) => onChange(next)}
       aria-label={hideLabel ? label : undefined}
+      aria-labelledby={hideLabel ? undefined : `${id}-name`}
       className="docket-tick"
     >
       <BaseCheckbox.Indicator keepMounted className="docket-tick-sign">
@@ -41,7 +42,7 @@ export function Checkbox({ checked, onChange, partly, label, help, hideLabel }: 
     <label className="docket-choice" htmlFor={id}>
       {box}
       <span>
-        {label}
+        <span id={`${id}-name`}>{label}</span>
         {help && <small>{help}</small>}
       </span>
     </label>
@@ -71,13 +72,14 @@ export function RadioGroup({ options, value, onChange, label }: RadioGroupProps)
           <Radio.Root
             id={`${id}-${option.value}`}
             value={option.value}
+            aria-labelledby={`${id}-${option.value}-name`}
             className="docket-tick"
             data-round
           >
             <Radio.Indicator keepMounted className="docket-tick-sign" />
           </Radio.Root>
           <span>
-            {option.label}
+            <span id={`${id}-${option.value}-name`}>{option.label}</span>
             {option.help && <small>{option.help}</small>}
           </span>
         </label>
@@ -100,13 +102,14 @@ export function Switch({ checked, onChange, label, help }: SwitchProps) {
   return (
     <label className="docket-choice" data-end htmlFor={id}>
       <span>
-        {label}
+        <span id={`${id}-name`}>{label}</span>
         {help && <small>{help}</small>}
       </span>
       <BaseSwitch.Root
         id={id}
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
+        aria-labelledby={`${id}-name`}
         className="docket-switch"
       >
         <BaseSwitch.Thumb className="docket-switch-knob" />
@@ -134,6 +137,7 @@ export function SegmentedControl({
   label,
   small,
 }: SegmentedControlProps) {
+  const id = useId();
   return (
     <BaseRadioGroup
       value={value}
@@ -148,9 +152,10 @@ export function SegmentedControl({
           value={option.value}
           className="docket-segment"
           aria-label={option.iconOnly ? option.label : undefined}
+          aria-labelledby={option.iconOnly ? undefined : `${id}-${option.value}`}
         >
           {option.icon && <option.icon weight="fill" className="docket-icon" aria-hidden />}
-          {!option.iconOnly && <span>{option.label}</span>}
+          {!option.iconOnly && <span id={`${id}-${option.value}`}>{option.label}</span>}
         </Radio.Root>
       ))}
     </BaseRadioGroup>

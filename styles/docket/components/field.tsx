@@ -109,10 +109,20 @@ export interface NumberFieldProps {
   step?: number;
   /** Written after the number, inside the field. */
   unit?: string;
+  /** What the buttons for more and for less are called. */
+  steps?: { more: string; less: string };
 }
 
 /** A number between the button that takes away and the one that adds. */
-export function NumberField({ value, onChange, min, max, step = 1, unit }: NumberFieldProps) {
+export function NumberField({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  unit,
+  steps = { more: "More", less: "Less" },
+}: NumberFieldProps) {
   return (
     <BaseNumber.Root
       value={value}
@@ -122,12 +132,12 @@ export function NumberField({ value, onChange, min, max, step = 1, unit }: Numbe
       step={step}
     >
       <BaseNumber.Group className="docket-group" data-number>
-        <BaseNumber.Decrement className="docket-group-button">
+        <BaseNumber.Decrement aria-label={steps.less} className="docket-group-button">
           <MinusIcon weight="bold" className="docket-icon" aria-hidden />
         </BaseNumber.Decrement>
         <BaseNumber.Input className="docket-digits" />
         {unit && <span className="docket-group-unit">{unit}</span>}
-        <BaseNumber.Increment className="docket-group-button">
+        <BaseNumber.Increment aria-label={steps.more} className="docket-group-button">
           <PlusIcon weight="bold" className="docket-icon" aria-hidden />
         </BaseNumber.Increment>
       </BaseNumber.Group>

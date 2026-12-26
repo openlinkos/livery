@@ -1,8 +1,9 @@
 import type { Icon } from "@phosphor-icons/react";
-import { createContext, type ReactElement, type ReactNode, use } from "react";
+import { createContext, type ReactElement, type ReactNode, use, useEffect } from "react";
 import { Button, IconButton } from "../components/button";
 import { Link } from "../components/link";
 import { Popover } from "../components/popover";
+import { keepFocus } from "../lib/focus";
 import { SearchSign } from "../lib/sign";
 
 /** One function of the application. It is one place in the column, whatever number of pages it has. */
@@ -42,6 +43,15 @@ const Pages = createContext<{ pages: FrameArea["pages"]; page?: string }>({ page
  */
 export function Frame({ brand, areas, page, search, fact, account, words, children }: FrameProps) {
   const here = areas.find((area) => area.pages.some((one) => one.key === page));
+  useEffect(
+    () =>
+      keepFocus(
+        () =>
+          document.querySelector<HTMLElement>("[data-docket-case] h1[tabindex]") ??
+          document.querySelector<HTMLElement>("main"),
+      ),
+    [],
+  );
   return (
     <Pages value={{ pages: here?.pages ?? [], page }}>
       <div className="docket-frame">

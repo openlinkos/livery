@@ -53,6 +53,10 @@ export interface ListProps<Row> {
   columns: Column<Row>[];
   /** The address at which a row is open. */
   to: (row: Row) => string;
+  /** What the rows of each group are put in order by at first. */
+  sorted?: { key: string; down?: boolean };
+  /** Called when the head of a column has changed the order, so that it can be kept in the address. */
+  onSort?: (sorted: { key: string; down: boolean } | null) => void;
   /** The one group that is shown. The others are folded to a strip with their count. */
   only?: string | null;
   /** Called with a group when its head is pressed, and with null when it is the only one already. */
@@ -83,11 +87,15 @@ export function List<Row>({
   groupOf,
   columns,
   to,
+  sorted: first,
+  onSort,
   only = null,
   onOnly,
   ticked,
 }: ListProps<Row>) {
-  const [order, setOrder] = useState<{ key: string; down: boolean } | null>(null);
+  const [order, setOrder] = useState<{ key: string; down: boolean } | null>(
+    first ? { key: first.key, down: first.down ?? false } : null,
+  );
   const sorted = useMemo(() => {
     const by = columns.find((column) => column.key === order?.key)?.sort;
     if (!by || !order) return rows;
@@ -98,11 +106,12 @@ export function List<Row>({
       return order.down ? -way : way;
     });
   }, [rows, columns, order]);
-  const turn = (key: string) =>
-    setOrder((now) => {
-      if (now?.key !== key) return { key, down: false };
-      return now.down ? null : { key, down: true };
-    });
+  const turn = (key: string) => {
+    const next =
+      order?.key !== key ? { key, down: false } : order.down ? null : { key, down: true };
+    setOrder(next);
+    onSort?.(next);
+  };
   const press = (event: MouseEvent, row: Row) => {
     if ((event.target as Element).closest("a, button, input, label, [role=checkbox]")) return;
     if (!window.getSelection()?.toString()) navigate(to(row));

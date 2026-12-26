@@ -1,7 +1,7 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import { Popover } from "@base-ui/react/popover";
 import { CalendarDotsIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
 
 export interface DateFieldProps {
@@ -15,13 +15,25 @@ export interface DateFieldProps {
   today?: Date;
   /** The first day that can be chosen. */
   from?: Date;
+  /** The language of the calendar, from `react-day-picker/locale`. Without it the calendar is in English. */
+  locale?: ComponentProps<typeof DayPicker>["locale"];
 }
 
 const names = getDefaultClassNames();
 
 /** A day, chosen in a calendar that opens at the field. */
-export function DateField({ value, onChange, write, placeholder, today, from }: DateFieldProps) {
+export function DateField({
+  value,
+  onChange,
+  write,
+  placeholder,
+  today,
+  from,
+  locale,
+}: DateFieldProps) {
   const [open, setOpen] = useState(false);
+  // It opens where the first day is that can be chosen.
+  const begin = from && (!today || from > today) ? from : today;
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <BaseField.Control
@@ -47,7 +59,9 @@ export function DateField({ value, onChange, write, placeholder, today, from }: 
             <DayPicker
               mode="single"
               selected={value ?? undefined}
-              defaultMonth={value ?? today}
+              defaultMonth={value ?? begin}
+              locale={locale}
+              labels={{ labelDayButton: (day) => write(day) }}
               today={today}
               disabled={from && { before: from }}
               weekStartsOn={1}

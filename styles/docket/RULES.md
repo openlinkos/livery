@@ -21,6 +21,36 @@ connect({ href, go, current, order: [["/"], ["/claims", "/letters"], ["/people"]
 
 `go` changes the address of your router and draws the page anew before it returns (with `flushSync` when the router does not). `href` makes the address of a link, `current` returns the present one with its query. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. When the browser goes back or forward, call `travel(from, to, change)` from the same file. Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts closeLabel="Close">`. Use `Link` and `navigate` of Docket for every step inside the application.
 
+A project without a router needs no more than this:
+
+```tsx
+const listeners = new Set<() => void>();
+const current = () => location.pathname + location.search;
+const draw = () => flushSync(() => listeners.forEach((one) => one()));
+const go = (to: string) => {
+  history.pushState(null, "", to);
+  draw();
+};
+/** For a search or a filter in the address: the way back does not go through every letter. */
+export const replace = (to: string) => {
+  history.replaceState(null, "", to);
+  draw();
+};
+let last = current();
+listeners.add(() => {
+  last = current();
+});
+addEventListener("popstate", () => travel(last, current(), draw));
+/** The address, for a component that is drawn anew when it changes. */
+export const useAddress = () =>
+  useSyncExternalStore((one) => {
+    listeners.add(one);
+    return () => listeners.delete(one);
+  }, current);
+```
+
+Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of a matter leads to the list as it was, with its search and its order.
+
 Icons come from `@phosphor-icons/react`. Give the component itself (`icon={FlaskIcon}`), and Docket draws it solid.
 
 Docket works under the content security policy `style-src 'self'`.
@@ -43,13 +73,13 @@ Docket works under the content security policy `style-src 'self'`.
 5. A thing MUST open beside its list: give `ListPage` the `open` matter and the `queue`. A `Dialog` MUST NOT be used to look at a thing. *The list has to stay in sight, because the next matter is in it.*
 6. The page of a matter MUST begin with its slab: the state as a word, since when, the name, one sentence that says what is the matter, and up to five facts. The parts under it go from what the decision rests on to what is only worth knowing.
 7. A `MatterPage` MUST have a `Turn` whose `order` comes from `inOrder` with the same rows and groups as the list. *The next matter is then the one below in the list.*
-8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s.
+8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s. A `Field` holds one control. Several ticks stand in a `Band` and not in a `Field`.
 9. A page MUST NOT have a subtitle or a sentence that explains it.
 10. A function MUST NOT have more than four pages. Their names stand beside each other in the head, so each of them is one or two short words.
 
 ### Lists
 
-11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`.
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Six groups fit. With more states, those that need nobody go into one group, such as "Closed", and the sentence under the name says which it is.
 12. There MUST NOT be a column for the state. The slab says it.
 
     ```tsx
