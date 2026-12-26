@@ -4,7 +4,7 @@ import { move } from "./move";
 /** What the person chose: light, dark, or whatever the system has. */
 export type Mode = "light" | "dark" | "system";
 
-const place = "docket-mode";
+const place = "livery-mode";
 const told = new Set<() => void>();
 
 const now = (): Mode => {
