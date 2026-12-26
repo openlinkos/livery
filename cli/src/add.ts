@@ -27,7 +27,7 @@ export function add(name: string, to: string | undefined, root: string): string 
   if (relative(root, target).startsWith("..")) throw new Error(`${path} lies outside the project.`);
   if (existsSync(target))
     throw new Error(`${path} exists. Remove it first, or name another folder with --to.`);
-  const left = new Set(["node_modules", "example", "package.json", "AUDIT.md"]);
+  const left = new Set(["node_modules", "example", "package.json", "AUDIT.md", "audit"]);
   cpSync(folder, target, {
     recursive: true,
     filter: (from) => !(left.has(basename(from)) && resolve(from, "..") === resolve(folder)),
