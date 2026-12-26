@@ -119,12 +119,9 @@ export const en = {
     folder: "Folder",
     needs: "Needs",
     fonts: "Fonts",
-    licences: "Licences",
     counted: (components: number, recipes: number) =>
       `${components} components and ${recipes} recipes`,
     holds: "Holds",
-    sizes: "Sizes of text",
-    pixels: "pixels",
     descriptions: {
       rationale: (name: string) =>
         `Why ${name} looks and behaves as it does: who it is for, its principles, and the reason for each decision.`,
@@ -170,7 +167,6 @@ export const en = {
     decision: "What a recipe has to answer",
     answer: "What this style answers",
     use: "Use",
-    remark: "Comment in the source",
     properties: "Properties",
     arguments: "Arguments",
     property: "Name",

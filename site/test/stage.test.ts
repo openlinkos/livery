@@ -59,6 +59,15 @@ async function chooseAll(page: Page) {
   }
 }
 
+/** What stands above the stage and reaches into it. */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const top = document.querySelector(".ledger-stage")?.getBoundingClientRect().top ?? 0;
+    return [...document.querySelectorAll(".ledger-stage-controls > *")]
+      .filter((one) => one.getBoundingClientRect().bottom > top)
+      .map((one) => one.textContent);
+  });
+
 describe("the stage", () => {
   it("stands on the first page, on the page of every style and on that of every part", () => {
     expect(addresses.length).toBeGreaterThan(100);
@@ -77,6 +86,8 @@ describe("the stage", () => {
           await page.goto(address);
           await staged(page);
           await watch(page);
+          const under = await covered(page);
+          if (under.length > 0) moved.push(`${address}: the stage covers ${under}`);
           await chooseAll(page);
           const places = await page.evaluate(() => [...window.places]);
           if (places.length !== 1) moved.push(`${address}: ${places.join(" | ")}`);

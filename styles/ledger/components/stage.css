@@ -65,12 +65,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-/* One row, and on a phone two. No width in it follows from what is chosen, so nothing on the page moves. */
+/* As many rows as they need. No width in it follows from what is chosen, so nothing on the page moves. */
 .ledger-stage-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  height: var(--control);
   white-space: nowrap;
 }
 .ledger-stage-controls > .ledger-select {
@@ -80,11 +80,6 @@
   margin-left: auto;
 }
 @media (max-width: 760px) {
-  .ledger-stage-controls {
-    flex-wrap: wrap;
-    align-content: start;
-    height: calc(var(--field-height) + var(--control) + 8px);
-  }
   .ledger-stage-controls > .ledger-select {
     width: 100%;
   }

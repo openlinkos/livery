@@ -162,8 +162,13 @@ export function auditOf(id: string, language: Language) {
     const results = new Map<number, { result: string; by: string }>();
     let rest = "";
     for (const part of parts) {
+      // A section with the numbers of the checks fills the table of the page. Another one stands as it is.
       const rows = tables(part.markdown).flatMap((one) => one.rows);
-      if (rows.length === 0) rest += `## ${part.title}\n\n${part.markdown}\n\n`;
+      const numbered = rows.length > 0 && rows.every(([number]) => /^\d+$/.test(number ?? ""));
+      if (!numbered) {
+        rest += `## ${part.title}\n\n${part.markdown}\n\n`;
+        continue;
+      }
       for (const [number, result = "", by = ""] of rows)
         results.set(Number(number), { result, by });
     }

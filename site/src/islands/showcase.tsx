@@ -127,8 +127,16 @@ export function Showcase({ styles, shown, size, stills, words }: ShowcaseProps) 
         }}
         controls={
           <>
-            {styles.length > 1 && (
+            {styles.length > 1 && styles.length < 5 && (
               <SegmentedControl
+                label={words.style}
+                value={style}
+                onChange={(next) => show(next, address)}
+                options={styles.map((one) => ({ value: one.id, label: one.name }))}
+              />
+            )}
+            {styles.length > 4 && (
+              <Select
                 label={words.style}
                 value={style}
                 onChange={(next) => show(next, address)}
