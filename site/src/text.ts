@@ -2,7 +2,7 @@ import type { Code, Language, Page } from "./model.ts";
 import { languages, type Site, wordsOf } from "./site.ts";
 import { leadFrom, place } from "./sources/links.ts";
 import { withLinks } from "./sources/markdown.ts";
-import { origin, repository } from "./sources/repository.ts";
+import { onGitHub, origin, repository } from "./sources/repository.ts";
 
 /** Every page as Markdown, for an agent that reads the site without a browser, and llms.txt. */
 
@@ -61,8 +61,9 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
     case "gallery":
       return [
         page.lead,
+        `## ${words.gallery.all}`,
         ...page.styles.flatMap((style) => [
-          `## ${link({ to: place(`/styles/${style.id}`, page.language), label: style.name })}`,
+          `### ${link({ to: place(`/styles/${style.id}`, page.language), label: style.name })}`,
           style.summary,
           `${words.gallery.for}${words.colon}`,
           list(style.for),
@@ -170,6 +171,11 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         ...page.rules.map(
           (rule) => `${rule.number}. ${rule.markdown.replace(/\n(?=.)/g, "\n   ")}`,
         ),
+        page.usedBy.length > 0 && `## ${words.part.usedBy}`,
+        page.usedBy.length > 0 &&
+          list(
+            page.usedBy.map((one) => `[\`${one}\`](${onGitHub(`styles/${page.style.id}/${one}`)})`),
+          ),
         `## ${words.stage.alone}`,
         list(
           page.shown.map((one) => `[${one.title}](${origin}/view/${page.style.id}${one.address})`),

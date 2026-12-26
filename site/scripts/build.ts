@@ -63,7 +63,9 @@ const stylesOf = (key: string, seen = new Set<string>()): string[] => {
   const chunk = manifest[key];
   return [...(chunk?.imports ?? []).flatMap((one) => stylesOf(one, seen)), ...(chunk?.css ?? [])];
 };
-const font = Object.values(manifest).find((one) => /geist-latin-[^.]+\.woff2$/.test(one.file));
+const font = Object.values(manifest).find((one) =>
+  /geist-latin-(?!ext)[^.]+\.woff2$/.test(one.file),
+);
 const site = siteOf();
 for (const [address, page] of site.pages) {
   const file = fileOf(address);

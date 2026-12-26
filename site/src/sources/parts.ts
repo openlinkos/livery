@@ -106,18 +106,14 @@ export function partAt(folder: string, place: string) {
       properties:
         properties.length > 0
           ? [...new Map(properties.map((one) => [one.name, one])).values()]
-          : ((work.params ?? []) as Node[]).map((one) => ({
-              name: String(one.name ?? one.left?.name ?? "options"),
-              type: one.typeAnnotation
-                ? source
-                    .slice(
-                      one.typeAnnotation.typeAnnotation.start,
-                      one.typeAnnotation.typeAnnotation.end,
-                    )
-                    .replace(/\s+/g, " ")
-                : "",
-              optional: Boolean(one.optional) || one.type === "AssignmentPattern",
-            })),
+          : ((work.params ?? []) as Node[]).map((one) => {
+              const type = (one.left ?? one).typeAnnotation?.typeAnnotation as Node | undefined;
+              return {
+                name: String(one.name ?? one.left?.name ?? "options"),
+                type: type ? source.slice(type.start, type.end).replace(/\s+/g, " ") : "",
+                optional: Boolean(one.optional) || one.type === "AssignmentPattern",
+              };
+            }),
     };
   }
   return { file, path, name, source, remark: undefined, takes: "properties", properties: [] };

@@ -6,7 +6,12 @@ import { createRoot } from "react-dom/client";
 import { islands } from "./islands/index.ts";
 
 /** In a long menu the present page is in sight. */
-const menu = document.querySelector(".ledger-document-menu");
+const menu = document.querySelector<HTMLDetailsElement>(".ledger-document-menu");
+// Beside the text the menu is always open, and says so to a screen reader. Above it, it is closed.
+const above = window.matchMedia("(max-width: 860px)");
+const follow = () => menu?.toggleAttribute("open", !above.matches);
+follow();
+above.addEventListener("change", follow);
 const here = menu?.querySelector<HTMLElement>("[aria-current]");
 if (menu && here) menu.scrollTop = here.offsetTop - menu.clientHeight / 2;
 
