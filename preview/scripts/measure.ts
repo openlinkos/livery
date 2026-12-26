@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { screens } from "@openlinkos/livery-example";
 import type { Page } from "playwright";
+import { faultsOfPage } from "../../cli/src/page.ts";
 import { type Mode, settled, sizes, type Width, withPreview } from "./serve.ts";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -102,56 +103,6 @@ function inspect({ main, coarse }: { main: string; coarse: boolean }) {
         !one.closest("[role=dialog], [role=alertdialog]"),
     ).length,
   };
-}
-
-/**
- * Words that lie on other words. Nothing goes past the window then, and no rule of axe is broken. What stays
- * in place while the page scrolls under it is left out, and so is what a part cuts off at its edge.
- */
-function overlaps() {
-  const seen: { one: HTMLElement; box: DOMRect; words: string }[] = [];
-  for (const one of document.querySelectorAll<HTMLElement>("body *")) {
-    const words = [...one.childNodes].filter(
-      (node) => node.nodeType === 3 && node.nodeValue?.trim(),
-    );
-    if (words.length === 0 || one.closest("svg, script, style, [aria-hidden=true]")) continue;
-    if (!one.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-    const range = document.createRange();
-    range.setStartBefore(words[0] as Node);
-    range.setEndAfter(words.at(-1) as Node);
-    let { left, top, right, bottom } = range.getBoundingClientRect();
-    // The box of a line has room over and under its letters, and large type shares that room.
-    const letters = Number.parseFloat(getComputedStyle(one).fontSize) * 0.72;
-    const room = Math.max(0, ((range.getClientRects()[0]?.height ?? 0) - letters) / 2);
-    top += room;
-    bottom -= room;
-    let stays = false;
-    for (let up: HTMLElement | null = one; up; up = up.parentElement) {
-      const style = getComputedStyle(up);
-      stays ||= style.position === "fixed" || style.position === "sticky";
-      if (style.overflow === "visible" && style.clipPath === "none") continue;
-      const box = up.getBoundingClientRect();
-      if (up === document.body || up === document.documentElement) continue;
-      [left, top] = [Math.max(left, box.left), Math.max(top, box.top)];
-      [right, bottom] = [Math.min(right, box.right), Math.min(bottom, box.bottom)];
-    }
-    if (stays || right - left < 4 || bottom - top < 4) continue;
-    seen.push({
-      one,
-      box: new DOMRect(left, top, right - left, bottom - top),
-      words: (one.textContent ?? "").trim().slice(0, 24),
-    });
-  }
-  const found: string[] = [];
-  seen.forEach(({ one, box, words }, index) => {
-    for (const other of seen.slice(index + 1)) {
-      const wide = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
-      const high = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
-      if (wide > 4 && high > 6 && !one.contains(other.one) && !other.one.contains(one))
-        found.push(`"${words}" lies on "${other.words}"`);
-    }
-  });
-  return found.slice(0, 5);
 }
 
 /** Contrast of the text and the marks on every ground, by both formulas. Runs in the page, which knows the colours. */
@@ -367,9 +318,9 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
           );
           note(
             "overlap",
-            "No words lie on other words",
+            "No words lie on other words or are cut off without a sign of it",
             "",
-            (await page.evaluate(overlaps)).map((one) => `${place}: ${one}`),
+            (await page.evaluate(faultsOfPage)).map((one) => `${place}: ${one}`),
           );
           note(
             "main-action",
@@ -420,6 +371,22 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
               .filter((one) => !/^(success|warning)-mark/.test(one.pair))
               .map((one) => `${one.pair}: ${one.ratio.toFixed(2)}`),
           );
+        }
+
+        if (width === 1440 && mode === "light") {
+          // A width between the two, where columns go and planes move under each other.
+          await page.setViewportSize({ width: 768, height: 1024 });
+          for (const screen of screens) {
+            await page.goto(at(screen.address));
+            await settled(page);
+            note(
+              "overlap",
+              "No words lie on other words or are cut off without a sign of it",
+              "",
+              (await page.evaluate(faultsOfPage)).map((one) => `${screen.id} at 768: ${one}`),
+            );
+          }
+          await page.setViewportSize(sizes[width]);
         }
 
         if (width === 1440 && mode === "light") {
