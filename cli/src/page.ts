@@ -77,7 +77,7 @@ export function countPage(): PageCount {
 }
 
 /**
- * Words that lie on other words, and words that are cut off without a sign of it. Nothing goes past the window
+ * Words that lie on other words, words that are cut off without a sign of it, and buttons on buttons. Nothing goes past the window
  * then, and no rule for accessibility is broken. What stays in place while the page scrolls under it is left
  * out, and so is what can be scrolled into view.
  */
@@ -163,6 +163,39 @@ export function faultsOfPage(): string[] {
       );
       if (isOn && !one.contains(other.one) && !other.one.contains(one))
         found.push(`"${words}" lies on "${other.words}"`);
+    }
+  });
+  // Two things to press can lie on each other where no words do, such as two signs.
+  const pressed = [...document.querySelectorAll<HTMLElement>("a[href], button, [role=button]")]
+    .filter((one) => one.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+    .map((one) => {
+      const over = one.closest(
+        "[role=menu], [role=listbox], [role=dialog], [role=alertdialog], [data-side]",
+      );
+      let fixed: HTMLElement | null = one;
+      while (fixed && !/fixed|sticky/.test(getComputedStyle(fixed).position))
+        fixed = fixed.parentElement;
+      const name = one.getAttribute("aria-label") ?? one.textContent ?? "";
+      return {
+        one,
+        over,
+        fixed,
+        box: one.getBoundingClientRect(),
+        name: name.replace(/\s+/g, " ").trim().slice(0, 32),
+      };
+    })
+    .filter(({ box }) => box.width > 4 && box.height > 4);
+  pressed.forEach((first, index) => {
+    for (const other of pressed.slice(index + 1)) {
+      if (first.over !== other.over || first.fixed !== other.fixed) continue;
+      if (first.one.contains(other.one) || other.one.contains(first.one)) continue;
+      const [a, b] = [first.box, other.box];
+      const wide = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const high = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      // The place to press may be larger than the thing, so the edges of two may meet.
+      if (wide <= 4 || high <= 4) continue;
+      if (wide * high > 0.2 * Math.min(a.width * a.height, b.width * b.height))
+        found.push(`"${other.name}" lies on "${first.name}"`);
     }
   });
   return [...new Set(found)].slice(0, 8);

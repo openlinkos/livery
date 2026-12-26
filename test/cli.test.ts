@@ -360,7 +360,7 @@ describe("livery inventory and compare", () => {
 
   it("names words that are cut off or lie on others, and not those that a menu covers", () => {
     const words =
-      "<div style=\"width:90px;overflow:hidden;white-space:nowrap\">Insured for 1,022k</div><p style='position:absolute;top:60px;left:10px'>Late loans</p><p style='position:absolute;top:62px;left:14px'>Reports</p><p style='position:absolute;top:160px;left:10px'>Under a menu</p><div style='position:absolute;top:150px;left:0;padding:9px;background:white'>Export</div><div style='width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>Cut with a sign</div><div style='position:absolute;top:220px;left:10px;width:200px;line-height:20px'><small>2026-029</small> <span>Humidity 63 % since the morning, and it goes on</span></div>";
+      "<div style=\"width:90px;overflow:hidden;white-space:nowrap\">Insured for 1,022k</div><p style='position:absolute;top:60px;left:10px'>Late loans</p><p style='position:absolute;top:62px;left:14px'>Reports</p><p style='position:absolute;top:160px;left:10px'>Under a menu</p><div style='position:absolute;top:150px;left:0;padding:9px;background:white'>Export</div><div style='width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>Cut with a sign</div><div style='position:absolute;top:220px;left:10px;width:200px;line-height:20px'><small>2026-029</small> <span>Humidity 63 % since the morning, and it goes on</span></div><div style='position:absolute;top:300px;left:10px'><button aria-label=Next style='position:absolute;left:0;width:44px;height:44px'></button><button aria-label=More style='position:absolute;left:26px;width:44px;height:44px'></button><button aria-label=Edit style='position:absolute;left:72px;width:44px;height:44px'></button></div>";
     write("pages.json", JSON.stringify([{ name: "words", url: page(words) }]));
     const out = join(project, "counted.json");
     const { status, stderr } = spawnSync(
@@ -382,6 +382,7 @@ describe("livery inventory and compare", () => {
       [1440, 1280, 768, 390].flatMap((width) => [
         `words, at ${width}: "Insured for 1,022k" is cut at its side`,
         `words, at ${width}: "Late loans" lies on "Reports"`,
+        `words, at ${width}: "More" lies on "Next"`,
       ]),
     );
     expect(stderr).toContain("Look at these places");

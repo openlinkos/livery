@@ -28,7 +28,8 @@ const help = `livery: brings a style into a project and counts what a change of 
                                     a link, { "press": "Name", "number": 2 } when several have that name,
                                     { "fill": "Name of a field", "with": "Text" } or { "key": "Escape" }.
                                     "only": 390 is for a state that exists at one width
-                                    It also names words that are cut off or lie on others, at 1280 and 768 too
+                                    It also names words that are cut off or lie on others, and buttons on
+                                    buttons, at 1280 and 768 too
       --pictures <dir>              Takes a picture of each page at both widths, in light and in dark
       --source <dir>                Where the source is. Default: src
   livery compare <before> <after>   What the first inventory has and the second has not, and where it is now
