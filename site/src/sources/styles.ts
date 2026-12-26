@@ -1,0 +1,69 @@
+import { styles as shown } from "@openlinkos/livery-preview/styles";
+import type { Language, StyleSummary } from "../model.ts";
+import { chineseJson, readJson } from "./repository.ts";
+
+export interface Manifest {
+  spec: number;
+  id: string;
+  name: string;
+  version: string;
+  summary: string;
+  for: string[];
+  notFor: string[];
+  signature: string;
+  decisions: Record<string, string>;
+  css: string;
+  values: Record<string, string>;
+  components: Record<string, string>;
+  own: Record<string, { file: string; what: string }>;
+  without?: Record<string, string>;
+  recipes: Record<string, string>;
+  fonts: { family: string; licence: string; files: string[] }[];
+}
+
+/** The sentences of a style.json. A Chinese page takes them from site/content/zh when they are there. */
+type Sentences = Pick<Manifest, "summary" | "for" | "notFor" | "signature" | "decisions"> & {
+  own: Record<string, string>;
+  without: Record<string, string>;
+};
+
+/** The official styles in the order of the preview, where a new one adds its line. */
+export const ids = shown.map((one) => one.id);
+
+export const manifestOf = (id: string) => readJson<Manifest>(`styles/${id}/style.json`);
+
+export function sentencesOf(id: string, language: Language): Sentences & { language: Language } {
+  const manifest = manifestOf(id);
+  const english: Sentences = {
+    summary: manifest.summary,
+    for: manifest.for,
+    notFor: manifest.notFor,
+    signature: manifest.signature,
+    decisions: manifest.decisions,
+    own: Object.fromEntries(Object.entries(manifest.own).map(([name, one]) => [name, one.what])),
+    without: manifest.without ?? {},
+  };
+  if (language === "en") return { ...english, language: "en" };
+  const chinese = chineseJson<Sentences>(`styles/${id}/style.json`);
+  return {
+    ...english,
+    ...chinese,
+    decisions: { ...english.decisions, ...chinese.decisions },
+    own: { ...english.own, ...chinese.own },
+    without: { ...english.without, ...chinese.without },
+    language: chinese.summary ? "zh" : "en",
+  };
+}
+
+export function summaryOf(id: string, language: Language): StyleSummary {
+  const { name, version } = manifestOf(id);
+  const sentences = sentencesOf(id, language);
+  return {
+    id,
+    name,
+    version,
+    summary: sentences.summary,
+    for: sentences.for,
+    language: sentences.language,
+  };
+}

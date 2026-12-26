@@ -1,0 +1,114 @@
+/* What a thing is and how it stands. All of it is square, because none of it is pressed. */
+.docket-slab {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: 16px var(--edge) 20px;
+  background: var(--tone);
+}
+.docket-slab-plane {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--tone);
+  animation: docket-sweep-left var(--time-move) var(--ease-sweep) both;
+}
+.docket-slab-state {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.docket-slab-state > b {
+  font-weight: var(--weight-large);
+}
+.docket-slab-state > span {
+  color: var(--text-2);
+}
+.docket-slab-end {
+  margin-left: auto;
+}
+
+.docket-state {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  background: var(--tone);
+  color: var(--text);
+  font-size: var(--size-note);
+  font-weight: var(--weight-name);
+  line-height: 1;
+  white-space: nowrap;
+}
+.docket-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  background: var(--evidence-2);
+  font-size: var(--size-note);
+  line-height: 1;
+  white-space: nowrap;
+}
+.docket-mark {
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+.docket-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.docket-person > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-person small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+}
+.docket-person > i,
+.docket-people > i {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  background: var(--evidence-2);
+  color: var(--text);
+  font-size: var(--size-note);
+  font-style: normal;
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: 1;
+}
+.docket-people {
+  display: inline-flex;
+  gap: 2px;
+}
+.docket-people-none {
+  color: var(--text-2);
+}
+.docket-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  background: var(--press);
+  font: inherit;
+  font-size: var(--size-note);
+  font-weight: var(--weight-name);
+  line-height: 1;
+}

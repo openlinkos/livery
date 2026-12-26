@@ -1,0 +1,487 @@
+import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { join } from "../lib/join";
+import { useNarrow } from "../lib/media";
+import { hrefOf, navigate } from "../lib/route";
+import { CloseSign } from "../lib/sign";
+import type { Tone } from "../lib/tone";
+import { Button, IconButton } from "./button";
+import { Checkbox } from "./choice";
+import { Link } from "./link";
+
+/** What puts the rows of a list together, and in which order the groups stand. */
+export interface Group {
+  key: string;
+  /** The state in a word. */
+  label: string;
+  tone: Tone;
+}
+
+export interface Column<Row> {
+  key: string;
+  /** Read aloud, and shown over the list. */
+  label: string;
+  cell: (row: Row) => ReactNode;
+  /** What the rows are put in order by, within their group. Without it the name cannot be pressed. */
+  sort?: (row: Row) => string | number | null;
+  /** Numbers stand at the end of their column. */
+  end?: boolean;
+  /** Such as "140px" or "22%". Without it the columns share what is left. Under 1101 pixels it is a fifth less. */
+  width?: string;
+  /** The window from which the column is there: 961 pixels, or 1281. The first one always is. */
+  from?: "medium" | "wide";
+  /** On a phone: at the end of the first line, in the second line, or not at all. */
+  phone?: "end" | "under" | "no";
+}
+
+export interface ListProps<Row> {
+  /** What the rows are, for a screen reader. */
+  label: string;
+  rows: Row[];
+  rowId: (row: Row) => string;
+  /** In the order in which they need somebody. A group without rows is not shown. */
+  groups: Group[];
+  groupOf: (row: Row) => string;
+  /** The first column holds the name of the row. */
+  columns: Column<Row>[];
+  /** The address at which a row is open. Without it the rows are only read. */
+  to?: (row: Row) => string;
+  /** What the rows of each group are put in order by. Without `onSort` it is the first order, and the list goes on by itself. */
+  sorted?: { key: string; down?: boolean } | null;
+  /**
+   * With this the page keeps the order, for example in the address. It is called with the next one when the
+   * head of a column is pressed. Null is the order in which the rows were given.
+   */
+  onSort?: (sorted: { key: string; down: boolean } | null) => void;
+  /** The one group that is shown. The others are folded to a strip with their count. */
+  only?: string | null;
+  /** Called with a group when its head is pressed, and with null when it is the only one already. */
+  onOnly?: (group: string | null) => void;
+  /** The rows that are ticked, for something that is done to several at once. */
+  ticked?: {
+    ids: string[];
+    onChange: (ids: string[]) => void;
+    label: (row: Row) => string;
+    /** The name of the tick over the list, for all rows that are in view. */
+    all: string;
+  };
+}
+
+/** The arrow keys go from the name of a row to the next. */
+function step(event: KeyboardEvent<HTMLElement>) {
+  const way = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  const from = (event.target as Element).closest<HTMLElement>("a[href]");
+  if (!way || !from) return;
+  event.preventDefault();
+  const all = [...event.currentTarget.querySelectorAll<HTMLElement>("a[href]")];
+  all[all.indexOf(from) + way]?.focus();
+}
+
+/**
+ * The rows in the order of a column, for the list and for what goes through it beside an open matter. What has
+ * no value stands last.
+ */
+export function sortedBy<Row>(
+  rows: Row[],
+  columns: Column<Row>[],
+  order: { key: string; down?: boolean } | null,
+): Row[] {
+  const by = columns.find((column) => column.key === order?.key)?.sort;
+  if (!by || !order) return rows;
+  return rows.toSorted((one, other) => {
+    const [a, b] = [by(one), by(other)];
+    if (a === null || b === null) return Number(a === null) - Number(b === null);
+    const way = typeof a === "string" ? a.localeCompare(String(b)) : a - Number(b);
+    return order.down ? -way : way;
+  });
+}
+
+/** Between a phone and a desk the other columns give way to the names. */
+const less = (width?: string) => width?.replace(/^[\d.]+/, (size) => String(Number(size) * 0.8));
+
+/** The rows in the order of their groups, which is the order in which they are taken. */
+export function inOrder<Row>(rows: Row[], groups: Group[], groupOf: (row: Row) => string): Row[] {
+  return groups.flatMap((group) => rows.filter((row) => groupOf(row) === group.key));
+}
+
+/**
+ * Rows under the plane of their state. The head of a group says the state as a word and the count as a
+ * large number, and stays in sight while its rows go by. The rows share the height of the window: the fewer
+ * there are, the larger each one is.
+ */
+export function List<Row>({
+  label,
+  rows,
+  rowId,
+  groups,
+  groupOf,
+  columns: every,
+  to,
+  sorted: given = null,
+  onSort,
+  only = null,
+  onOnly,
+  ticked,
+}: ListProps<Row>) {
+  // The cell of a folded group goes over all columns, so their number has to be that of the window.
+  const [isPhone, isMedium, isSmall] = [useNarrow(), useNarrow(960), useNarrow(1280)];
+  const isTight = useNarrow(1100);
+  const columns = useMemo(
+    () =>
+      every.filter(({ from }) => isPhone || !from || (from === "medium" ? !isMedium : !isSmall)),
+    [every, isPhone, isMedium, isSmall],
+  );
+  const [kept, setKept] = useState(given);
+  const order = onSort ? given : kept;
+  const sorted = useMemo(() => sortedBy(rows, every, order), [rows, every, order]);
+  const turn = (key: string) => {
+    const next =
+      order?.key !== key ? { key, down: false } : order.down ? null : { key, down: true };
+    setKept(next);
+    onSort?.(next);
+  };
+  const press = (event: MouseEvent, row: Row) => {
+    if ((event.target as Element).closest("a, button, input, label, [role=checkbox]")) return;
+    if (to && !window.getSelection()?.toString()) navigate(to(row));
+  };
+
+  const there = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
+  const inView = only === null ? rows : rows.filter((row) => groupOf(row) === only);
+  const drawn = inView.length;
+  const allTicked = drawn > 0 && inView.every((row) => ticked?.ids.includes(rowId(row)));
+
+  return (
+    <div
+      className="docket-list"
+      data-docket-list
+      data-few={drawn <= 6 || undefined}
+      style={{ "--rows": drawn } as CSSProperties}
+    >
+      {/* A phone draws the rows as blocks, and some browsers then forget that this is a table. */}
+      {/* biome-ignore lint/a11y/noRedundantRoles: see above. */}
+      <table role="table" aria-label={label} onKeyDown={step}>
+        <colgroup>
+          <col className="docket-list-head-width" />
+          {columns.map((column) => (
+            <col key={column.key} style={{ width: isTight ? less(column.width) : column.width }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr>
+            <td />
+            {columns.map((column, place) => {
+              const way = order?.key === column.key ? order.down : null;
+              const Sign = way ? CaretDownIcon : CaretUpIcon;
+              const name = column.sort ? (
+                <button type="button" onClick={() => turn(column.key)}>
+                  {column.label}
+                  {way !== null && <Sign weight="fill" className="docket-icon" aria-hidden />}
+                </button>
+              ) : (
+                column.label
+              );
+              return (
+                <th
+                  key={column.key}
+                  scope="col"
+                  data-end={column.end || undefined}
+                  aria-sort={way === null ? undefined : way ? "descending" : "ascending"}
+                >
+                  {ticked && place === 0 ? (
+                    <div className="docket-row-name">
+                      <Checkbox
+                        hideLabel
+                        label={ticked.all}
+                        checked={allTicked}
+                        partly={!allTicked && ticked.ids.length > 0}
+                        onChange={(on) => ticked.onChange(on ? inView.map(rowId) : [])}
+                      />
+                      {name}
+                    </div>
+                  ) : (
+                    name
+                  )}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        {there.map((group, place) => {
+          const own = sorted.filter((row) => groupOf(row) === group.key);
+          const again = there[place - 1]?.tone === group.tone;
+          const folded = only !== null && only !== group.key;
+          const head = (
+            <th
+              scope="rowgroup"
+              rowSpan={folded ? 1 : own.length}
+              className="docket-list-head"
+              data-plane="state"
+              data-tone={group.tone}
+              data-again={again || undefined}
+            >
+              <button
+                type="button"
+                aria-pressed={onOnly ? only === group.key : undefined}
+                disabled={!onOnly}
+                onClick={() => onOnly?.(only === group.key ? null : group.key)}
+              >
+                <span>
+                  <i>{group.label}</i> <b>{own.length}</b>
+                </span>
+              </button>
+            </th>
+          );
+          return (
+            <tbody key={group.key} data-folded={folded || undefined}>
+              {folded ? (
+                <tr>
+                  {head}
+                  <td colSpan={columns.length} className="docket-list-folded">
+                    {own.map((row) => columns[0]?.sort?.(row) ?? rowId(row)).join(", ")}
+                  </td>
+                </tr>
+              ) : (
+                own.map((row, index) => {
+                  const id = rowId(row);
+                  return (
+                    // The link in the first cell does the same for the keyboard.
+                    <tr
+                      key={id}
+                      className="docket-row"
+                      data-opens={to ? true : undefined}
+                      data-ticked={ticked?.ids.includes(id) || undefined}
+                      onClick={(event) => press(event, row)}
+                    >
+                      {index === 0 && head}
+                      {columns.map((column, place) => (
+                        <td
+                          key={column.key}
+                          data-end={column.end || undefined}
+                          data-phone={place === 0 ? "name" : (column.phone ?? "no")}
+                        >
+                          {place === 0 ? (
+                            <div className="docket-row-name" data-ticks={ticked ? true : undefined}>
+                              {ticked && (
+                                <Checkbox
+                                  hideLabel
+                                  label={ticked.label(row)}
+                                  checked={ticked.ids.includes(id)}
+                                  onChange={(on) =>
+                                    ticked.onChange(
+                                      on
+                                        ? [...ticked.ids, id]
+                                        : ticked.ids.filter((other) => other !== id),
+                                    )
+                                  }
+                                />
+                              )}
+                              {column.cell(row)}
+                            </div>
+                          ) : (
+                            column.cell(row)
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          );
+        })}
+      </table>
+    </div>
+  );
+}
+
+export interface RowNameProps {
+  /** The address at which the row is open. Without it the name is no link. */
+  to?: string;
+  /** Beside the name, such as a code. */
+  with?: ReactNode;
+  /** Under it: what is the matter, or where the thing is. */
+  note?: ReactNode;
+  /** The name. */
+  children: ReactNode;
+}
+
+/** The first cell of a row: the name as a link, and a line under it. */
+export function RowName({ to, with: beside, note, children }: RowNameProps) {
+  return (
+    <span className="docket-name">
+      <b>
+        {to ? (
+          <Link to={to} plain>
+            {children}
+          </Link>
+        ) : (
+          children
+        )}
+        {beside && <small>{beside}</small>}
+      </b>
+      {note && <span>{note}</span>}
+    </span>
+  );
+}
+
+export interface QueueProps<Row> {
+  /** What the rows are, for a screen reader. */
+  label: string;
+  rows: Row[];
+  rowId: (row: Row) => string;
+  groups: Group[];
+  groupOf: (row: Row) => string;
+  to: (row: Row) => string;
+  /** The open row. */
+  current: string;
+  /** Its name. */
+  name: (row: Row) => string;
+  /** One line under the name: what is the matter with it, or where it is. */
+  brief?: (row: Row) => ReactNode;
+  /** Said while there are no rows, such as beside a form that was opened from an empty list. */
+  none?: string;
+}
+
+/** A list drawn together to a column, beside the matter that is open. It goes on in the order of the groups. */
+export function Queue<Row>({
+  label,
+  rows,
+  rowId,
+  groups,
+  groupOf,
+  to,
+  current,
+  name,
+  brief,
+  none,
+}: QueueProps<Row>) {
+  const place = useRef<HTMLElement>(null);
+  // Another open row has to be brought into sight.
+  useLayoutEffect(() => {
+    const column = place.current;
+    const row = column?.querySelector<HTMLElement>("[aria-current]");
+    if (!column || !row) return;
+    const above = row.offsetTop - 80;
+    const below = row.offsetTop + row.offsetHeight + 80 - column.clientHeight;
+    if (column.scrollTop > above) column.scrollTop = above;
+    else if (column.scrollTop < below) column.scrollTop = below;
+  }, [current]);
+  const there = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
+  return (
+    <nav className="docket-queue" aria-label={label} ref={place} data-docket-list onKeyDown={step}>
+      {rows.length === 0 && none && <p className="docket-plane-none">{none}</p>}
+      {there.map((group, place) => {
+        const own = rows.filter((row) => groupOf(row) === group.key);
+        const again = there[place - 1]?.tone === group.tone;
+        return (
+          <section key={group.key}>
+            <h2 data-plane="state" data-tone={group.tone} data-again={again || undefined}>
+              {group.label} <b>{own.length}</b>
+            </h2>
+            <ul>
+              {own.map((row) => {
+                const here = rowId(row) === current;
+                return (
+                  <li key={rowId(row)}>
+                    <a
+                      href={hrefOf(to(row))}
+                      aria-current={here ? "true" : undefined}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                          return;
+                        event.preventDefault();
+                        const all = inOrder(rows, groups, groupOf).map(rowId);
+                        const back = all.indexOf(rowId(row)) < all.indexOf(current);
+                        navigate(to(row), back ? "previous" : "next");
+                      }}
+                    >
+                      <b>{name(row)}</b>
+                      {brief && <span>{brief(row)}</span>}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </nav>
+  );
+}
+
+export interface BulkBarProps {
+  /** How many rows are ticked. */
+  count: number;
+  /** The words after the number, such as "selected". */
+  words: string;
+  /** The name of the button that takes all ticks away. */
+  clear: string;
+  onClear: () => void;
+  /** Buttons for all ticked rows, the main one last. */
+  children: ReactNode;
+}
+
+/** What can be done with the ticked rows. It takes the place of what is in the foot otherwise. */
+export function BulkBar({ count, words, clear, onClear, children }: BulkBarProps) {
+  return (
+    <div className="docket-bulk" role="toolbar" aria-label={`${count} ${words}`}>
+      <IconButton label={clear} icon={CloseSign} onClick={onClear} />
+      <p>
+        <b>{count}</b> <span>{words}</span>
+      </p>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export interface PaginationProps {
+  /** The first and the last row in view, and how many there are, in words, such as "1 to 50 of 1,204". */
+  words: string;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  previousLabel: string;
+  nextLabel: string;
+}
+
+/** Goes through a list that is sent in parts. Without a handler a button is off. */
+export function Pagination({
+  words,
+  onPrevious,
+  onNext,
+  previousLabel,
+  nextLabel,
+}: PaginationProps) {
+  return (
+    <div className="docket-pagination">
+      <span className="docket-digits">{words}</span>
+      <Button small disabled={!onPrevious} onClick={onPrevious}>
+        {previousLabel}
+      </Button>
+      <Button small disabled={!onNext} onClick={onNext}>
+        {nextLabel}
+      </Button>
+    </div>
+  );
+}
+
+/** A number in a row that is read before the words around it. */
+export function Large({ children, tone }: { children: ReactNode; tone?: Tone }) {
+  return (
+    <b
+      className={join("docket-large", "docket-digits")}
+      data-plane={tone && "state"}
+      data-tone={tone}
+    >
+      {children}
+    </b>
+  );
+}

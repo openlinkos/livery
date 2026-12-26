@@ -12,9 +12,16 @@
     "indentStyle": "space",
     "lineWidth": 100
   },
+  "linter": {
+    "rules": {
+      "style": {
+        "noDescendingSpecificity": "off"
+      }
+    }
+  },
   "overrides": [
     {
-      "includes": ["packages/livery/css/reset.css"],
+      "includes": ["styles/*/values/motion.css"],
       "linter": {
         "rules": {
           "complexity": {

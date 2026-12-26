@@ -1,0 +1,244 @@
+/* A list and an object: the two pages that most of an application is made of. */
+.ledger-page-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 0 var(--page-edge);
+}
+.ledger-page-head > h1 {
+  flex: none;
+  font-size: var(--size-title);
+  line-height: 1.25;
+  letter-spacing: var(--track-title);
+  white-space: nowrap;
+}
+.ledger-page-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ledger-page-tools {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.ledger-page-tools > .ledger-search {
+  flex: 0 1 270px;
+  transition: flex-basis var(--time-move) var(--ease-sheet);
+}
+.ledger-page-tools > .ledger-search:focus-within {
+  flex-basis: 340px;
+}
+.ledger-filters-button small {
+  margin-left: 6px;
+  color: var(--link);
+  font-weight: var(--weight-strong);
+}
+/* How many filters are on is seen on a phone as well. */
+@container sheet (max-width: 560px) {
+  .ledger-filters-button[data-on]::before {
+    content: attr(data-on);
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 16px;
+    border-radius: var(--radius-2);
+    background: var(--chosen);
+    color: var(--on-chosen);
+    font-size: var(--size-note);
+    font-weight: var(--weight-strong);
+    line-height: 16px;
+  }
+}
+.ledger-page-body {
+  display: grid;
+  gap: 16px;
+  padding: 0 var(--page-edge) var(--page-edge);
+}
+
+/* ---- a list keeps to the window, and its rows scroll under their heads */
+.ledger-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.ledger-list > .ledger-counts {
+  margin: 0 var(--page-edge) 16px;
+}
+.ledger-list > :is(.ledger-table, .ledger-skeleton, .ledger-empty) {
+  flex: 1 1 0;
+  min-height: 260px;
+  border-top: 1px solid var(--line);
+  overflow-y: auto;
+}
+.ledger-list > .ledger-empty {
+  justify-content: center;
+  padding-block: 24px 14vh;
+}
+.ledger-list > .ledger-table:has(~ .ledger-bulk) {
+  padding-bottom: 64px;
+}
+.ledger-list > .ledger-callout {
+  margin: 0 var(--page-edge) 16px;
+}
+
+/* ---- an object */
+.ledger-object {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px var(--page-edge) calc(var(--page-edge) + 8px);
+}
+.ledger-object > .ledger-back {
+  margin-bottom: -8px;
+}
+.ledger-object-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.ledger-object-copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.ledger-object-copy > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+.ledger-object-copy h1 {
+  width: fit-content;
+  font-size: var(--size-name);
+  line-height: 1.3;
+  letter-spacing: var(--track-name);
+  overflow-wrap: anywhere;
+}
+.ledger-object-copy > p {
+  color: var(--text-3);
+}
+.ledger-object-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ledger-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+@container sheet (max-width: 860px) {
+  .ledger-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- the parts of an object that are not needed at the same time */
+.ledger-tabs {
+  min-width: 0;
+}
+.ledger-tabs-row {
+  display: flex;
+  gap: 2px;
+  margin: 0 calc(var(--page-edge) * -1);
+  padding: 0 calc(var(--page-edge) - 10px);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ledger-tabs-row > .ledger-glide-mark {
+  border-radius: 0;
+  background: linear-gradient(var(--text), var(--text)) 50% 100% / calc(100% - 20px) 2px no-repeat;
+}
+.ledger-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition: color var(--time-touch) ease;
+}
+.ledger-tab:is(:hover, [aria-selected="true"]) {
+  color: var(--text);
+}
+.ledger-tab[aria-selected="true"] {
+  font-weight: var(--weight-strong);
+}
+.ledger-tab:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-2);
+}
+.ledger-tab > small {
+  color: var(--text-3);
+  font-weight: var(--weight-text);
+}
+.ledger-tab-panel {
+  outline: 0;
+  animation: ledger-rise var(--time-move) var(--ease-out) both;
+}
+.ledger-tab-panel > .ledger-table {
+  margin: 0 calc(var(--page-edge) * -1);
+}
+
+@media (max-width: 760px) {
+  .ledger-list {
+    height: auto;
+    min-height: 100%;
+  }
+  .ledger-list > :is(.ledger-table, .ledger-skeleton) {
+    flex: none;
+    overflow: visible;
+  }
+  .ledger-page-head {
+    flex-wrap: wrap;
+    gap: 10px 8px;
+    min-height: 0;
+    padding-block: 12px;
+  }
+  /* A title is at the same height with an action beside it and without one. */
+  .ledger-page-head > h1 {
+    display: grid;
+    align-items: center;
+    min-height: var(--control);
+  }
+  .ledger-page-actions {
+    margin-left: auto;
+  }
+  .ledger-page-head:has(> .ledger-page-actions) > .ledger-page-tools,
+  .ledger-page-tools:has(> .ledger-search) {
+    flex: 1 1 100%;
+  }
+  .ledger-page-tools > .ledger-search,
+  .ledger-page-tools > .ledger-search:focus-within {
+    flex: 1 1 auto;
+  }
+  .ledger-object-actions {
+    width: 100%;
+  }
+  .ledger-object-actions > .ledger-button {
+    flex: 1 1 0;
+  }
+}
+/* In the narrowest window two actions and the menu still have one line. */
+@container sheet (max-width: 350px) {
+  .ledger-object-actions > .ledger-button {
+    padding-inline: 8px;
+  }
+  .ledger-object-actions > .ledger-button:not(:only-child) > .ledger-icon {
+    display: none;
+  }
+}

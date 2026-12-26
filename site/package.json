@@ -1,35 +1,30 @@
 {
   "name": "@openlinkos/livery-site",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "The site: https://livery.openlinkos.com",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/values.ts && node scripts/shots.ts",
-    "build": "vite build",
     "dev": "vite",
-    "shots": "node scripts/shots.ts --force",
-    "measure": "node scripts/measure.ts",
-    "preview": "vite preview"
+    "build": "node scripts/build.ts",
+    "serve": "node scripts/serve.ts",
+    "pictures": "node scripts/look.ts",
+    "texts": "node scripts/texts.ts"
   },
   "dependencies": {
-    "@openlinkos/livery": "workspace:*",
-    "@openlinkos/livery-pages": "workspace:*",
-    "@openlinkos/livery-spec": "workspace:*",
+    "@base-ui/react": "catalog:",
+    "@openlinkos/livery-example": "workspace:*",
+    "@openlinkos/livery-preview": "workspace:*",
+    "@openlinkos/livery-style-ledger": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
     "@openlinkos/livery-cli": "workspace:*",
-    "@types/node": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "marked": "catalog:",
     "playwright": "catalog:",
-    "postcss": "catalog:",
-    "vite": "catalog:",
-    "vitest": "catalog:"
+    "vite": "catalog:"
   }
 }

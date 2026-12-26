@@ -1,5 +1,0 @@
-@layer livery.style {
-  [data-livery="code.text"] {
-    color: var(--nacre-quiet);
-  }
-}

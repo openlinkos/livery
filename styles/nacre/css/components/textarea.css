@@ -1,6 +1,0 @@
-@layer livery.style {
-  [data-livery="textarea.control"] {
-    scrollbar-color: var(--lv-color-border-control) transparent;
-    scrollbar-width: thin;
-  }
-}

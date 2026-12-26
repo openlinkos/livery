@@ -1,0 +1,225 @@
+{
+  "$schema": "../../spec/style.schema.json",
+  "spec": 1,
+  "id": "ledger",
+  "name": "Ledger",
+  "version": "1.1.0",
+  "summary": "Records stand in long lists on one sheet, and each row shows the state of an object and its last hours.",
+  "for": [
+    "Consoles and back offices in which people look after hundreds of objects",
+    "Work that begins with the question what is wrong now",
+    "Laptops and large screens, with pointer and keyboard; phones for looking and answering"
+  ],
+  "notFor": [
+    "Reading long texts",
+    "Shops, campaigns and other pages that persuade",
+    "Applications with fewer than ten objects"
+  ],
+  "signature": "Every object carries a row of bars of one height, one bar for each stretch of its recent time.",
+  "decisions": {
+    "work": "Finding what is wrong among many objects comes first, reading one of them second, changing one third.",
+    "shell": "Functions stand as words in a bar at the top. The pages of a function stand at the side, and only when it has more than one.",
+    "main-action": "Directly after the title of the page. Search and filters stand at the other end of the same row.",
+    "containment": "One sheet on a ground, divided by lines. A list runs to the edges of the sheet.",
+    "opening": "The page of an object takes the place of its list, which stays as it was underneath.",
+    "numbers": "A count filters the list below it. A figure on the page of an object only says what is.",
+    "state": "A dot at the name. Any state that is not well has its word beside the dot.",
+    "density": "Rows of 46 pixels with two lines, 14 in view at 1440 by 900.",
+    "hierarchy": "Weight and the lightness of the ink, in two sizes of text within a list.",
+    "type": "One family. Names are heavier, and a code is set in the monospaced companion.",
+    "hue": "State, the kind of a thing, and a person. Nothing else has a hue of its own.",
+    "action-colour": "Ink. Blue is left to links, to what is chosen and to the focus.",
+    "separation": "Lines of thinned ink. Only what lies over something else has a shadow.",
+    "shape": "Seven radii by the size of the part, and a part inside another follows its corner.",
+    "icons": "Outlines of one weight that name the kind of a thing or an action. No illustrations.",
+    "motion": "Pages move in the direction in which they lie. The name of an object travels to its page. Light and dark spread from the button.",
+    "touch": "The ground of a control darkens by one step under the pointer, and the control shrinks a little when it is pressed.",
+    "voice": "Short, factual, in the words of the trade. No jokes and no praise."
+  },
+  "prefix": "ledger-",
+  "css": "style.css",
+  "promises": {
+    "sizes": [12, 13.5, 15, 16, 17, 20, 24, [34, 54]],
+    "weights": [400, 450, 500, 560],
+    "radii": [2, 4, 6, 8, 10, 12, 14],
+    "rows": { "screen": "experiments", "selector": ".ledger-table tbody > tr", "count": 14 },
+    "mainAction": ".ledger-button[data-kind=\"main\"]",
+    "longest": 900
+  },
+  "values": {
+    "ground": "--ground",
+    "page": "--page",
+    "raised": "--raised",
+    "text": "--text",
+    "text-with": "--text-2",
+    "text-naming": "--text-3",
+    "text-waiting": "--text-4",
+    "line": "--line",
+    "line-between-rows": "--line-faint",
+    "line-strong": "--line-strong",
+    "field-edge": "--field-edge",
+    "hover": "--hover",
+    "well": "--well",
+    "action": "--action",
+    "on-action": "--on-action",
+    "link": "--link",
+    "chosen": "--chosen",
+    "on-chosen": "--on-chosen",
+    "focus": "--focus",
+    "success": "--success",
+    "warning": "--warning",
+    "danger": "--danger",
+    "info": "--info",
+    "success-mark": "--success-mark",
+    "warning-mark": "--warning-mark",
+    "danger-mark": "--danger-mark",
+    "info-mark": "--info-mark",
+    "neutral-mark": "--neutral-mark",
+    "data-1": "--data-1",
+    "data-2": "--data-2",
+    "data-3": "--data-3",
+    "data-4": "--data-4",
+    "data-5": "--data-5",
+    "data-6": "--data-6",
+    "font-text": "--font-text",
+    "font-code": "--font-code",
+    "size-note": "--size-note",
+    "size-body": "--size-body",
+    "size-title": "--size-title",
+    "radius-control": "--radius-2",
+    "radius-surface": "--radius-3",
+    "radius-floating": "--radius-4",
+    "height-control": "--control",
+    "height-field": "--field-height",
+    "height-row": "--row",
+    "shadow-floating": "--shadow-menu",
+    "shadow-dialog": "--shadow-dialog",
+    "time-answer": "--time-touch",
+    "time-open": "--time-open",
+    "time-move": "--time-move",
+    "ease": "--ease-out"
+  },
+  "components": {
+    "link": "components/link.tsx#Link",
+    "button": "components/button.tsx#Button",
+    "icon-button": "components/button.tsx#IconButton",
+    "menu": "components/menu.tsx#Menu",
+    "popover": "components/popover.tsx#Popover",
+    "tooltip": "components/tooltip.tsx#Tooltip",
+    "dialog": "components/dialog.tsx#Dialog",
+    "confirm": "components/dialog.tsx#Confirm",
+    "toast": "components/toast.tsx#toast",
+    "command-palette": "components/command-palette.tsx#CommandPalette",
+    "kbd": "components/kbd.tsx#Kbd",
+    "field": "components/field.tsx#Field",
+    "text-field": "components/field.tsx#TextField",
+    "text-area": "components/field.tsx#TextArea",
+    "number-field": "components/field.tsx#NumberField",
+    "password-field": "components/field.tsx#PasswordField",
+    "code-field": "components/field.tsx#CodeField",
+    "date-field": "components/date-field.tsx#DateField",
+    "file-field": "components/file-field.tsx#FileField",
+    "search": "components/field.tsx#Search",
+    "select": "components/select.tsx#Select",
+    "combobox": "components/select.tsx#Combobox",
+    "checkbox": "components/choice.tsx#Checkbox",
+    "radio-group": "components/choice.tsx#RadioGroup",
+    "switch": "components/choice.tsx#Switch",
+    "slider": "components/choice.tsx#Slider",
+    "segmented-control": "components/choice.tsx#SegmentedControl",
+    "tabs": "components/tabs.tsx#Tabs",
+    "table": "components/table.tsx#Table",
+    "bulk-bar": "components/table.tsx#BulkBar",
+    "pagination": "components/table.tsx#Pagination",
+    "mark": "components/mark.tsx#Mark",
+    "person": "components/person.tsx#Person",
+    "people": "components/person.tsx#People",
+    "state": "components/state.tsx#State",
+    "tag": "components/tag.tsx#Tag",
+    "counts": "components/numbers.tsx#Counts",
+    "figures": "components/numbers.tsx#Figures",
+    "meter": "components/meter.tsx#Meter",
+    "progress": "components/meter.tsx#Progress",
+    "line-chart": "components/charts.tsx#LineChart",
+    "bar-chart": "components/charts.tsx#BarChart",
+    "panel": "components/record.tsx#Panel",
+    "facts": "components/record.tsx#Facts",
+    "timeline": "components/record.tsx#Timeline",
+    "disclosure": "components/record.tsx#Disclosure",
+    "callout": "components/record.tsx#Callout",
+    "empty-state": "components/record.tsx#Empty",
+    "skeleton": "components/record.tsx#Skeleton",
+    "back-link": "components/record.tsx#BackLink",
+    "copy": "components/record.tsx#Copy"
+  },
+  "own": {
+    "heartbeat": {
+      "file": "components/heartbeat.tsx#Heartbeat",
+      "what": "One bar of one height for each stretch of an object's recent time. The colour says how the stretch went."
+    },
+    "band": {
+      "file": "components/band.tsx#Band",
+      "what": "A long time as one strip, coloured by amount. For a public page."
+    },
+    "glide": {
+      "file": "components/glide.tsx#Glide",
+      "what": "The mark behind the chosen one in a row of choices. It slides to the next."
+    },
+    "document-page": {
+      "file": "recipes/document-page.tsx#DocumentPage",
+      "what": "A page that is read and looked up: its neighbours at the left, the text in one column, its headings at the right."
+    },
+    "prose": {
+      "file": "components/prose.tsx#Prose",
+      "what": "A text that is read from its beginning, with headings, lists, tables and code."
+    },
+    "code-block": {
+      "file": "components/code.tsx#CodeBlock",
+      "what": "Lines of code, a command or what a program prints, with the button that copies them."
+    },
+    "stage": {
+      "file": "components/stage.tsx#Stage",
+      "what": "A running page inside a page, in a box whose size nothing in it can change."
+    },
+    "gallery": {
+      "file": "components/gallery.tsx#Gallery",
+      "what": "Things that are chosen by how they look, side by side, each with its name and one sentence."
+    },
+    "swatch": {
+      "file": "components/swatch.tsx#Swatch",
+      "what": "A colour in light and in dark, each on the ground of its mode."
+    }
+  },
+  "without": {
+    "on-raised": "What is raised has the ink of the page: --text and the values after it.",
+    "on-mark": "No word stands on the mark of a state. The word is beside it, in the colour of that state."
+  },
+  "recipes": {
+    "frame": "recipes/frame.tsx#Frame",
+    "overview": "recipes/overview-page.tsx#OverviewPage",
+    "list": "recipes/list-page.tsx#ListPage",
+    "object": "recipes/object-page.tsx#ObjectPage",
+    "single": "recipes/single-page.tsx#SinglePage",
+    "form": "recipes/form-dialog.tsx#FormDialog",
+    "settings": "recipes/settings-page.tsx#SettingsPage",
+    "sign-in": "recipes/sign-in-page.tsx#SignInPage",
+    "public": "recipes/public-page.tsx#PublicPage",
+    "empty": "recipes/states.tsx#Nothing",
+    "no-match": "recipes/states.tsx#NoMatch",
+    "loading": "recipes/states.tsx#Loading",
+    "error": "recipes/states.tsx#Failed"
+  },
+  "fonts": [
+    {
+      "family": "Geist",
+      "licence": "OFL-1.1",
+      "files": ["fonts/geist-latin.woff2", "fonts/geist-latin-ext.woff2"]
+    },
+    {
+      "family": "Geist Mono",
+      "licence": "OFL-1.1",
+      "files": ["fonts/geist-mono-latin.woff2", "fonts/geist-mono-latin-ext.woff2"]
+    }
+  ],
+  "example": "example/index.tsx"
+}

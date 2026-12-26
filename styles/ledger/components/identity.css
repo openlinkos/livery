@@ -1,0 +1,141 @@
+/* What a thing is, who someone is, and how something stands. */
+.ledger-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-2);
+  background: var(--well);
+  color: var(--text-2);
+}
+.ledger-mark[data-hue] {
+  background: var(--hue-ground);
+  color: var(--hue-text);
+}
+.ledger-mark[data-size="small"] {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-1);
+}
+.ledger-mark[data-size="large"] {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-3);
+}
+.ledger-mark[data-size="large"] > .ledger-icon {
+  width: 20px;
+  height: 20px;
+}
+.ledger-mark[data-bare] {
+  width: 18px;
+  height: 18px;
+  background: none;
+}
+
+.ledger-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.ledger-person-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-disc {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--person-ground);
+  color: var(--person-text);
+  font-size: var(--size-note);
+  font-weight: var(--weight-strong);
+  line-height: 1;
+}
+.ledger-disc[data-size="large"] {
+  width: 32px;
+  height: 32px;
+  font-size: var(--size-lead);
+}
+.ledger-disc[data-program] {
+  border-radius: var(--radius-1);
+  background: var(--well);
+  color: var(--text-2);
+}
+.ledger-people {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+.ledger-people > small {
+  margin-left: 2px;
+  color: var(--text-3);
+}
+
+.ledger-state {
+  --mark: var(--neutral-mark);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  color: var(--text-2);
+  line-height: 20px;
+  white-space: nowrap;
+}
+.ledger-state::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.ledger-state[data-tone="success"] {
+  --mark: var(--success-mark);
+}
+.ledger-state[data-tone="warning"] {
+  --mark: var(--warning-mark);
+}
+.ledger-state[data-tone="info"] {
+  --mark: var(--info-mark);
+}
+.ledger-state[data-tone="danger"] {
+  --mark: var(--danger-mark);
+  color: var(--danger);
+  font-weight: var(--weight-strong);
+}
+.ledger-state[data-live]::before {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mark) 22%, transparent);
+  animation: ledger-lit var(--time-lit) ease-in-out infinite;
+}
+/* What is paused is a ring, so that it is told from a state without its colour. */
+.ledger-state[data-tone="neutral"]::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--text-4);
+}
+
+.ledger-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 7px;
+  border-radius: var(--radius-1);
+  background: var(--well);
+  color: var(--text-2);
+  font-size: var(--size-note);
+  line-height: 20px;
+  white-space: nowrap;
+}
+.ledger-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

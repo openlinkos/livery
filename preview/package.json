@@ -1,0 +1,28 @@
+{
+  "name": "@openlinkos/livery-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shows the example application in every style of this repository, on this machine.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./styles": "./src/styles.ts",
+    "./view": "./src/view.tsx"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@openlinkos/livery-example": "workspace:*",
+    "@openlinkos/livery-style-docket": "workspace:*",
+    "@openlinkos/livery-style-ledger": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "catalog:",
+    "vite": "catalog:"
+  }
+}

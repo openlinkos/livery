@@ -1,57 +1,136 @@
-import { counts } from "virtual:counts";
-import { Button } from "@openlinkos/livery";
-import "../home/home.css";
-import { AskAgent, Checked, Finished, Meanings, Name, Styles } from "../home/sections.tsx";
-import { Workbench } from "../home/Workbench.tsx";
-import type { PageProps } from "../routes.ts";
-import { useTitle } from "../title.ts";
-import { copy, useWords } from "../words.ts";
+import { Gallery } from "@openlinkos/livery-style-ledger/components/gallery.tsx";
+import { ProseTable } from "@openlinkos/livery-style-ledger/components/prose.tsx";
+import { PublicPage, PublicPart } from "@openlinkos/livery-style-ledger/recipes/public-page.tsx";
+import { Fragment } from "react";
+import { StillPicture } from "../islands/showcase.tsx";
+import type { GalleryPage, HomePage } from "../model.ts";
+import { Lines } from "./code.tsx";
+import { useAround } from "./context.tsx";
+import { Line } from "./markdown.tsx";
+import { Showing, useShell } from "./shell.tsx";
 
-const words = copy(
-  {
-    is: "UI layer for projects written by coding agents",
-    first: "Restyle a whole project",
-    rest: "without touching its pages",
-    lead: `Your agent builds pages from ${counts.components} components whose code says what a thing is: the main action, a failed check, a table of machines. The style you install decides what all of it looks like. Changing the style means changing one file.`,
-    look: "Open the console",
-    agents: "For your agent",
-  },
-  {
-    is: "编码 Agent 所写项目的界面层",
-    first: "整个项目换一套样子",
-    rest: "页面代码一行不动",
-    lead: `Agent 用 ${counts.components} 个组件写页面，代码里只写这是什么：主要操作、一次失败的检查、一张机器列表。长什么样，全由你装的风格决定。换风格，只改一个文件。`,
-    look: "打开整套控制台",
-    agents: "交给你的 Agent",
-  },
-);
+/** Says where a large title may break, which a browser does not know of Chinese words. */
+function Title({ children }: { children: string }) {
+  const words = [...new Intl.Segmenter("zh", { granularity: "word" }).segment(children)];
+  return words.map(({ segment, index }) => (
+    <Fragment key={index}>
+      {segment}
+      <wbr />
+    </Fragment>
+  ));
+}
 
-/** What one can do with Livery, and the thing itself doing it. */
-export default function HomePage(_: PageProps) {
-  useTitle("Livery");
-  const { is, first, rest, lead, look, agents } = useWords(words);
+export function HomeView({ kind, title, lead, start, stage, contains, replace }: HomePage) {
+  const { language } = useAround();
+  const lang = (of: string) => (of === language ? undefined : of);
   return (
-    <div className="band">
-      <header className="say">
-        <p className="say-is">{is}</p>
-        <h1 className="huge">
-          <span className="quiet">{first}</span> <span className="say-line">{rest}</span>
-        </h1>
-        <p className="lead">{lead}</p>
-        <div className="say-act">
-          <Button intent="primary" href="/pages/console/overview">
-            {look}
-          </Button>
-          <Button href="/agents">{agents}</Button>
+    <PublicPage
+      {...useShell()}
+      kind={kind}
+      title={language === "zh" ? <Title>{title}</Title> : title}
+      lead={lead}
+      first={
+        <>
+          <Lines {...start.code} />
+          <p>{start.note}</p>
+        </>
+      }
+    >
+      <PublicPart id="example" title={stage.title} what={stage.text} wide>
+        <Showing styles={stage.styles} shown={stage.screens} size="page" />
+      </PublicPart>
+      <PublicPart
+        id="contents"
+        title={contains.title}
+        what={
+          <>
+            {contains.text} <a href={contains.more.to}>{contains.more.label}</a>
+          </>
+        }
+      >
+        <ProseTable label={contains.title}>
+          <tbody>
+            {contains.parts.map((one) => (
+              <tr key={one.file}>
+                <th scope="row">
+                  {one.to ? (
+                    <a href={one.to}>
+                      <code>{one.file}</code>
+                    </a>
+                  ) : (
+                    <code>{one.file}</code>
+                  )}
+                </th>
+                <td lang={lang(one.language)}>{one.what}</td>
+              </tr>
+            ))}
+          </tbody>
+        </ProseTable>
+      </PublicPart>
+      <PublicPart
+        id="replace"
+        title={replace.title}
+        what={
+          <>
+            {replace.text} <a href={replace.more.to}>{replace.more.label}</a>
+          </>
+        }
+      >
+        <div lang={lang(replace.trial.language)}>
+          <ProseTable label={replace.title}>
+            <thead>
+              <tr>
+                {replace.trial.head.map((one) => (
+                  <th key={one} scope="col">
+                    {one}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {replace.trial.rows.map((row) => (
+                <tr key={row[0]}>
+                  {row.map((cell, index) => (
+                    <td key={`${index}-${cell}`}>
+                      <Line>{cell}</Line>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </ProseTable>
         </div>
-      </header>
-      <Workbench />
-      <Checked />
-      <Meanings />
-      <Finished />
-      <Styles />
-      <AskAgent />
-      <Name />
-    </div>
+        <p>
+          <a href={replace.trial.record.to}>{replace.trial.record.label}</a>
+        </p>
+      </PublicPart>
+    </PublicPage>
+  );
+}
+
+export function GalleryView({ title, lead, styles, screen, make }: GalleryPage) {
+  const { words, picture, to } = useAround();
+  return (
+    <PublicPage {...useShell()} title={title} lead={lead}>
+      <PublicPart id="official" title={words.gallery.all} wide>
+        <Gallery
+          items={styles.map((style) => {
+            const still = picture(style.id, screen.id, "desktop");
+            return {
+              to: to(`/styles/${style.id}`),
+              name: style.name,
+              what: style.summary,
+              note: `${words.gallery.for}${words.colon}${style.for[0]}`,
+              picture: still && <StillPicture desktop={still} />,
+            };
+          })}
+        />
+      </PublicPart>
+      <PublicPart id="make" title={words.gallery.make}>
+        <p>
+          {make.text} <a href={make.more.to}>{make.more.label}</a>
+        </p>
+      </PublicPart>
+    </PublicPage>
   );
 }

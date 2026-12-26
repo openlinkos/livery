@@ -1,0 +1,60 @@
+import { existsSync } from "node:fs";
+import { type BrowserContextOptions, chromium, type Page } from "playwright";
+import { serveSite } from "./serve.ts";
+
+export const sizes = {
+  1440: { width: 1440, height: 900 },
+  390: { width: 390, height: 844 },
+};
+export type Width = keyof typeof sizes;
+export type Mode = "light" | "dark";
+
+/** The built site, on this machine or at the address in LIVERY_SITE, and a browser that goes there. */
+export async function openSite() {
+  const built = new URL("../dist/lost.html", import.meta.url);
+  const elsewhere = process.env.LIVERY_SITE?.replace(/\/$/, "");
+  if (!elsewhere && !existsSync(built)) throw new Error("Build the site first: pnpm run build");
+  const server = elsewhere ? undefined : await serveSite();
+  const origin = elsewhere ?? server?.origin ?? "";
+  const browser = await chromium.launch();
+  return {
+    origin,
+    /** A new visitor. */
+    visit: (width: Width, mode: Mode, options?: BrowserContextOptions) =>
+      browser.newContext({
+        baseURL: origin,
+        viewport: sizes[width],
+        colorScheme: mode,
+        reducedMotion: "reduce",
+        locale: "en-GB",
+        isMobile: width === 390,
+        hasTouch: width === 390,
+        ...options,
+      }),
+    close: async () => {
+      await browser.close();
+      await server?.close();
+    },
+  };
+}
+export type Site = Awaited<ReturnType<typeof openSite>>;
+
+/** Waits until the application in the stage can be seen, when the page has one. */
+export async function staged(page: Page) {
+  const stage = page.locator(".ledger-stage");
+  if ((await stage.count()) === 0) return;
+  await stage.scrollIntoViewIfNeeded();
+  await running(page);
+}
+
+/** The same, where the page may not be scrolled. */
+export async function running(page: Page) {
+  await page.waitForFunction(
+    () => {
+      const frames = [...document.querySelectorAll(".ledger-stage-page")];
+      return frames.length === 1 && frames[0]?.matches("[data-ready]");
+    },
+    null,
+    { timeout: 20_000 },
+  );
+}

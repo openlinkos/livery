@@ -1,93 +1,75 @@
-import { globSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Rolldown } from "vite";
-import { codeSplitting, withoutHelpers } from "./build/chunks.ts";
-import { used, writeStills } from "./build/stills.ts";
-import { counts } from "./plugins/counts.ts";
-import { documents } from "./plugins/documents.ts";
-import { examples } from "./plugins/examples.ts";
-import { pages } from "./plugins/pages.ts";
-import { stamp } from "./plugins/stamp.ts";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+import { picturesOf } from "./scripts/pictures.ts";
+import { imageAt } from "./src/sources/images.ts";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const site = fileURLToPath(new URL(".", import.meta.url));
+type Render = typeof import("./src/render.tsx");
 
-/** The headers that are the same on every answer of the server. */
-const headers = Object.fromEntries(
-  [
-    ...readFileSync(new URL("server/nginx.conf", import.meta.url), "utf8").matchAll(
-      /^ *add_header (\S+) "([^"$]+)" always;$/gm,
-    ),
-  ].map(([, name, value]) => [name, value]),
-);
-
-export default defineConfig({
-  plugins: [
-    react(),
-    documents(root, [
-      ...globSync("docs/{components,spec}/*.md", { cwd: root }),
-      "site/src/content/agents.en.md",
-      "site/src/content/agents.zh-CN.md",
-    ]),
-    examples(site),
-    counts(root),
-    stamp(),
-    pages(),
-    used(),
-    withoutHelpers(),
-  ],
-  environments: {
-    client: {
-      build: {
-        rolldownOptions: {
-          input: { app: `${site}index.html`, asleep: `${site}src/delivery/asleep.ts` },
-          output: { codeSplitting },
-        },
-      },
-    },
-    // Renders the pages while the site is built, and is not part of it.
-    ssr: {
-      resolve: {
-        noExternal: true,
-        external: ["react", "react-dom", "react/jsx-runtime", "react-dom/static"],
-      },
-      build: {
-        ssr: true,
-        write: false,
-        emitAssets: true,
-        cssMinify: true,
-        rolldownOptions: {
-          input: `${site}src/delivery/server.tsx`,
-          output: { format: "cjs", codeSplitting: false },
-        },
-      },
-    },
-  },
-  builder: {
-    async buildApp({ build, environments: { client, ssr }, config }) {
-      if (!client || !ssr) throw new Error("there is nothing to build");
-      const made = (await build(client)) as Rolldown.RolldownOutput;
-      const server = (await build(ssr)) as Rolldown.RolldownOutput;
-      await writeStills({
-        client: made.output,
-        server: server.output,
-        dist: resolve(config.root, client.config.build.outDir),
+/** While one writes, a page is made anew from the repository each time it is asked for. */
+function pages(): Plugin {
+  const answer = async (server: ViteDevServer, path: string) => {
+    if (path.startsWith("/view/")) {
+      const html = readFileSync(new URL("view.html", import.meta.url), "utf8");
+      return { type: "text/html", body: await server.transformIndexHtml(path, html) };
+    }
+    const { render, markdownOf, llmsOf, siteOf } = (await server.ssrLoadModule(
+      "/src/render.tsx",
+    )) as Render;
+    const site = siteOf();
+    if (path === "/llms.txt") return { type: "text/plain", body: llmsOf(site) };
+    if (path.endsWith(".md")) {
+      const page = site.pages.get(path === "/index.md" ? "/" : path.slice(0, -3));
+      return page && { type: "text/markdown", body: markdownOf(page, site) };
+    }
+    const address = path.replace(/(?<=.)\/$/, "");
+    const page =
+      site.pages.get(address) ?? site.pages.get(address.startsWith("/zh") ? "/zh/lost" : "/lost");
+    if (!page) return undefined;
+    const html = render(page, site, {
+      script: "/src/client.tsx",
+      styles: ["/src/style.css"],
+      pictures: picturesOf().addresses,
+    });
+    return { type: "text/html", body: await server.transformIndexHtml(path, html) };
+  };
+  return {
+    name: "livery-site",
+    configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        const path = decodeURI((request.url ?? "/").split("?")[0] ?? "/");
+        const picture = picturesOf().files.get(path) ?? imageAt.get(path)?.file;
+        if (picture) {
+          response.setHeader("Content-Type", path.endsWith(".jpg") ? "image/jpeg" : "image/webp");
+          response.end(readFileSync(picture));
+          return;
+        }
+        const wanted = /\.(md|txt)$/.test(path) || !/^\/(src|@|node_modules)|\.\w+$/.test(path);
+        if (!wanted) return next();
+        try {
+          const found = await answer(server, path);
+          if (!found) return next();
+          response.setHeader("Content-Type", `${found.type}; charset=utf-8`);
+          response.end(found.body);
+        } catch (error) {
+          next(error);
+        }
       });
     },
-  },
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), pages()],
+  appType: "custom",
+  server: { port: 4760, strictPort: true, host: "127.0.0.1" },
+  ssr: { noExternal: [/^@openlinkos\//] },
   build: {
-    // As a file, because the policy allows no address that holds its content.
+    manifest: true,
+    // Nothing is written into the CSS or the page: the policy allows files of the site and nothing else.
     assetsInlineLimit: 0,
-    // One sheet, see build/stills.ts.
-    cssCodeSplit: false,
-    // Every browser that has what the styles need has this too.
+    chunkSizeWarningLimit: 1500,
     modulePreload: { polyfill: false },
-    // The engine of the terminal, which is only loaded with one.
-    chunkSizeWarningLimit: 500,
+    rolldownOptions: { input: { client: "src/client.tsx", view: "view.html" } },
   },
-  // The built site runs under the policy that Livery promises to work under. The development server
-  // cannot: it replaces style sheets in place.
-  preview: { headers },
 });

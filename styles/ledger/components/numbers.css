@@ -1,0 +1,177 @@
+/* Numbers that are read before anything else. */
+.ledger-rolling {
+  --number-flow-mask-height: 0.1em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ledger-counts {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  border-radius: var(--radius-3);
+  background: var(--line);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: clip;
+}
+.ledger-count {
+  --mark: var(--text-4);
+  position: relative;
+  flex: 1 1 108px;
+  display: grid;
+  gap: 3px;
+  min-width: max-content;
+  padding: 12px 16px 13px;
+  border: 0;
+  background: var(--page);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--time-touch) ease;
+}
+.ledger-count[data-tone="success"] {
+  --mark: var(--success-mark);
+}
+.ledger-count[data-tone="warning"] {
+  --mark: var(--warning-mark);
+}
+.ledger-count[data-tone="danger"] {
+  --mark: var(--danger-mark);
+}
+.ledger-count[data-tone="info"] {
+  --mark: var(--info-mark);
+}
+.ledger-count[data-none] {
+  --mark: var(--line-strong);
+}
+.ledger-count > :first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.ledger-count > :first-child::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.ledger-count[data-tone="neutral"] > :first-child::after {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--mark);
+}
+.ledger-count > strong {
+  font-size: var(--size-number);
+  line-height: 30px;
+  letter-spacing: var(--track-number);
+}
+.ledger-count[data-none] > strong {
+  color: var(--text-4);
+  font-weight: var(--weight-text);
+}
+.ledger-count[data-tone="danger"]:not([data-none]) > strong {
+  color: var(--danger);
+}
+/* The number is on its way, and its place is already as high as it will be. */
+.ledger-count > i {
+  width: 34px;
+  height: 14px;
+  margin: 8px 0;
+  border-radius: var(--radius-tick);
+  background:
+    linear-gradient(90deg, var(--well), var(--line-strong), var(--well)) 100% 0 / 260% 100%;
+  animation: ledger-shine var(--time-wait) ease-in-out infinite;
+}
+.ledger-count:disabled {
+  cursor: default;
+}
+.ledger-count:not(:disabled):hover {
+  background: color-mix(in oklab, var(--page), var(--text) 2.5%);
+}
+.ledger-count[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--page), var(--text) 4%);
+  box-shadow: inset 0 -2px 0 var(--text);
+}
+.ledger-count[aria-pressed="true"] > :first-child {
+  color: var(--text);
+}
+.ledger-count:focus-visible {
+  z-index: 1;
+  outline-offset: -2px;
+  border-radius: var(--radius-3);
+}
+
+.ledger-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 1px;
+  background: var(--line);
+}
+.ledger-figures > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 13px 18px 14px;
+  background: var(--page);
+}
+.ledger-figures dt {
+  color: var(--text-3);
+  font-weight: var(--weight-text);
+}
+.ledger-figures dd {
+  display: grid;
+  gap: 3px;
+}
+.ledger-figures dd > span {
+  font-size: var(--size-number);
+  font-weight: var(--weight-number);
+  line-height: 30px;
+  letter-spacing: var(--track-number);
+  white-space: nowrap;
+}
+.ledger-figures dd small {
+  color: var(--text-3);
+  font-size: var(--size-body);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.ledger-figures em {
+  color: var(--text-3);
+  font-size: var(--size-note);
+  font-style: normal;
+}
+.ledger-figures [data-tone="danger"] dd > span {
+  color: var(--danger);
+}
+.ledger-figures [data-tone="warning"] dd > span {
+  color: var(--warning);
+}
+/* Six figures are one row or two of three, and never five and one. */
+@container sheet (min-width: 641px) and (max-width: 900px) {
+  .ledger-figures:has(> :last-child:nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container sheet (max-width: 640px) {
+  .ledger-counts,
+  .ledger-figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ledger-counts > :last-child:nth-child(odd),
+  .ledger-figures > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .ledger-count {
+    min-width: 0;
+    padding: 10px 14px 11px;
+  }
+  .ledger-figures > div {
+    padding: 11px 14px 12px;
+  }
+}

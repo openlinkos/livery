@@ -1,8 +1,0 @@
-@layer livery.components {
-  [data-livery="time"] {
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    border-radius: var(--lv-radius-mark);
-    font-variant-numeric: tabular-nums;
-  }
-}

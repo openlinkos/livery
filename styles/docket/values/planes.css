@@ -1,0 +1,50 @@
+/* What stands on a plane, on the planes that are not light in light mode or dark in dark mode. A component
+   never asks where it is: it uses the names on the left, and the plane says what they are. */
+
+[data-plane="frame"],
+[data-plane="over"] {
+  /* The frame and what lies over a page are dark in both modes. */
+  --text: var(--on-over);
+  --text-2: oklch(0.86 0.028 192);
+  --text-3: oklch(0.82 0.032 192);
+  --press: oklch(0.96 0.02 190 / 0.13);
+  --press-2: oklch(0.96 0.02 190 / 0.13);
+  --field: oklch(0.96 0.02 190 / 0.12);
+  --hover: oklch(0.96 0.02 190 / 0.1);
+  --chosen: oklch(0.95 0.018 190);
+  --on-chosen: oklch(0.21 0.036 197);
+  --focus: oklch(0.93 0.17 110);
+  --evidence: oklch(0.96 0.02 190 / 0.08);
+  --evidence-2: oklch(0.96 0.02 190 / 0.14);
+  color: var(--text);
+}
+
+[data-plane="state"] {
+  --text: var(--on-state);
+  --text-2: var(--on-state-2);
+  --text-3: var(--on-state-2);
+  --press: light-dark(oklch(0.2 0.04 197 / 0.13), oklch(0.99 0.005 190 / 0.18));
+  --press-2: light-dark(oklch(0.2 0.04 197 / 0.14), oklch(0.99 0.005 190 / 0.16));
+  --hover: light-dark(oklch(0.2 0.04 197 / 0.09), oklch(0.99 0.005 190 / 0.12));
+  --focus: var(--on-state);
+  --chosen: var(--on-state);
+  --on-chosen: light-dark(oklch(0.98 0.01 190), oklch(0.2 0.035 197));
+  color: var(--text);
+}
+
+/* The plane of a state, wherever one is said. */
+[data-tone="danger"] {
+  --tone: var(--stop);
+}
+[data-tone="warning"] {
+  --tone: var(--care);
+}
+[data-tone="success"] {
+  --tone: var(--good);
+}
+[data-tone="info"] {
+  --tone: var(--moving);
+}
+[data-tone="neutral"] {
+  --tone: var(--still);
+}

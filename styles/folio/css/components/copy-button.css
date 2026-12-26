@@ -1,9 +1,0 @@
-@layer livery.style {
-  [data-livery="copy-button.problem"] {
-    margin-inline-start: 6px;
-  }
-
-  [data-livery="copy-button.problem"][data-starting-style] {
-    translate: 0 -3px;
-  }
-}

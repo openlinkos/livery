@@ -1,0 +1,77 @@
+.docket-case {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--case);
+}
+.docket-case-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 26px;
+  min-height: 292px;
+  padding: 18px var(--edge) 24px;
+}
+.docket-case-head > .docket-slab-state {
+  align-items: center;
+  min-height: var(--control-small);
+}
+.docket-case-head .docket-slab-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.docket-case-head > div {
+  margin-top: auto;
+}
+.docket-case-head h1,
+.docket-desk-name {
+  overflow: clip;
+  overflow-clip-margin: 0.1em;
+  font-size: var(--size-matter);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 0.93;
+  text-wrap: balance;
+}
+.docket-case-head h1[data-long] {
+  font-size: var(--size-title);
+}
+.docket-case-head h1:focus {
+  /* The focus is led here so that a screen reader begins at the name. Nothing can be pressed. */
+  outline: 0;
+}
+.docket-case-head h1 > span,
+.docket-desk-name > span {
+  display: inline-block;
+  animation: docket-come-up var(--time-move) var(--ease) both;
+}
+.docket-case-reason {
+  margin-top: 12px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
+@media (max-width: 760px) {
+  .docket-case-head {
+    gap: 20px;
+    min-height: 236px;
+    padding: 12px var(--edge) 18px;
+  }
+  .docket-case-head > .docket-slab-state {
+    flex-wrap: wrap;
+  }
+  /* The way back is the first thing on a phone, because the list is not in sight. */
+  .docket-case-head .docket-slab-end {
+    order: -1;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    width: 100%;
+    margin: 0;
+  }
+  .docket-case-head .docket-slab-end > .docket-back {
+    margin-right: auto;
+  }
+}

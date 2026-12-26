@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
-    url: https://github.com/openlinkos/livery/blob/main/SECURITY.md
-    about: Please report security issues privately, by email, not as public issues.
-  - name: Documentation
-    url: https://livery.openlinkos.com
-    about: The components, the pages, the styles and the specification.
+  - name: Report a vulnerability
+    url: https://github.com/openlinkos/livery/security/advisories/new
+    about: Only the maintainers see it.
+  - name: Propose a style
+    url: https://github.com/openlinkos/livery/blob/main/spec/contribute.md
+    about: What a style needs, and how it is checked.

@@ -1,10 +1,11 @@
 ## What and why
 
-<!-- What it changes, and the problem it solves. Link related issues. For a change of the look: pictures, light and dark. -->
+<!-- What it changes and the problem it solves. For what can be seen: pictures in light and dark, at the widths that it touches. -->
 
 ## Checklist
 
 - [ ] `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, or this says what does not and why.
-- [ ] What a user of a package can notice has a changeset (`pnpm changeset`).
-- [ ] A new requirement is a check in the conformance suite, with a broken example that it refuses.
-- [ ] Nothing internal: no secrets, no real names or addresses, nothing copied from another design system.
+- [ ] I looked at every screen that it changes, at 1440 and 390 pixels, in light and in dark.
+- [ ] A decision that changed is changed in `RATIONALE.md` too, and `CHANGES.md` of the style says what a project does about it.
+- [ ] No secrets, no real names or addresses, nothing copied from another design system.
+- [ ] This says what I have not checked.

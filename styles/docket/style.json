@@ -1,0 +1,220 @@
+{
+  "$schema": "../../spec/style.schema.json",
+  "spec": 1,
+  "id": "docket",
+  "name": "Docket",
+  "version": "1.0.0",
+  "summary": "One matter at a time, large, with its state as the plane it stands on. What waits stands beside it, and the answer is always at the foot.",
+  "for": [
+    "Desks where matters are taken one after the other: approvals, incidents, cases, requests, bookings",
+    "Work that ends with a decision and goes on to the next",
+    "Laptops, large screens and phones, used in a hurry or from a distance"
+  ],
+  "notFor": [
+    "Comparing hundreds of records by many columns at once",
+    "Reading long texts",
+    "Writing, drawing and other work that has no next matter"
+  ],
+  "signature": "Things are grouped under a slab that carries their state as one large word and a count; opening one stretches the slab across the page, and it becomes the head of that thing.",
+  "decisions": {
+    "work": "Taking in one matter and deciding it comes first, seeing what waits second, comparing many third.",
+    "shell": "Functions stand as signs with words in a column at the left edge. The pages of a function are the large words at the head of the page, side by side.",
+    "main-action": "At the end of the bar at the foot, at the same point of the window on every page.",
+    "containment": "Planes that touch each other and fill the window. There is no sheet, no card and nothing around a part.",
+    "opening": "The list draws together to a column at the side, and the matter takes the rest of the window.",
+    "numbers": "A count is the head of its group, and a press on it folds the other groups away. A figure on a matter is evidence and is set large.",
+    "state": "The plane that a matter stands on, with the word on it.",
+    "density": "The open matter has about two thirds of the window. Rows of 56 pixels share the height that is there, so that few rows are large rows.",
+    "hierarchy": "Size, in seven steps from 13 pixels to a word as wide as the window.",
+    "type": "One family whose letters become narrower as they become larger. A code is set wider in place of a second family.",
+    "hue": "State, and the courses of a chart. A kind and a person have none.",
+    "action-colour": "One bright yellow-green that no state, chart or picture has.",
+    "separation": "The tone of the plane alone. No lines, no shadows, no gaps.",
+    "shape": "What is pressed or filled in has round ends. Everything else is square.",
+    "icons": "Solid signs with a word beside or below them. Drawn large, they fill the plane of a page that has nothing to show.",
+    "motion": "Planes cross the page, stretch from their edge or push the last one out. A number comes up from behind an edge. Light and dark come down like a blind.",
+    "touch": "A second tone runs through the control from its beginning to its end.",
+    "voice": "Whole short sentences that say what happened and since when."
+  },
+  "prefix": "docket-",
+  "css": "style.css",
+  "promises": {
+    "sizes": [13, 15, 20, 32, 40, 56, [44, 88], [68, 480]],
+    "weights": [470, 650, 780],
+    "radii": [22],
+    "rows": {
+      "screen": "experiments",
+      "selector": ".docket-list tbody > tr",
+      "count": 13
+    },
+    "mainAction": ".docket-button[data-kind=\"main\"]",
+    "longest": 900
+  },
+  "values": {
+    "ground": "--waiting",
+    "page": "--case",
+    "raised": "--over",
+    "on-raised": "--on-over",
+    "text": "--text",
+    "text-with": "--text-2",
+    "text-naming": "--text-2",
+    "text-waiting": "--text-3",
+    "hover": "--hover",
+    "well": "--evidence",
+    "action": "--act",
+    "on-action": "--on-act",
+    "link": "--text",
+    "chosen": "--chosen",
+    "on-chosen": "--on-chosen",
+    "focus": "--focus",
+    "success-mark": "--good",
+    "warning-mark": "--care",
+    "danger-mark": "--stop",
+    "info-mark": "--moving",
+    "neutral-mark": "--still",
+    "on-mark": "--on-state",
+    "data-1": "--data-1",
+    "data-2": "--data-2",
+    "data-3": "--data-3",
+    "data-4": "--data-4",
+    "data-5": "--data-5",
+    "data-6": "--data-6",
+    "font-text": "--font-text",
+    "size-note": "--size-note",
+    "size-body": "--size-body",
+    "size-title": "--size-title",
+    "radius-control": "--round",
+    "height-control": "--control",
+    "height-field": "--control",
+    "height-row": "--row",
+    "time-answer": "--time-answer",
+    "time-open": "--time-open",
+    "time-move": "--time-move",
+    "ease": "--ease"
+  },
+  "components": {
+    "link": "components/link.tsx#Link",
+    "button": "components/button.tsx#Button",
+    "icon-button": "components/button.tsx#IconButton",
+    "menu": "components/menu.tsx#Menu",
+    "popover": "components/popover.tsx#Popover",
+    "tooltip": "components/tooltip.tsx#Tooltip",
+    "dialog": "components/dialog.tsx#Dialog",
+    "confirm": "components/dialog.tsx#Confirm",
+    "toast": "components/toast.tsx#toast",
+    "command-palette": "components/command-palette.tsx#CommandPalette",
+    "kbd": "components/kbd.tsx#Kbd",
+    "field": "components/field.tsx#Field",
+    "text-field": "components/field.tsx#TextField",
+    "text-area": "components/field.tsx#TextArea",
+    "number-field": "components/field.tsx#NumberField",
+    "password-field": "components/field.tsx#PasswordField",
+    "code-field": "components/field.tsx#CodeField",
+    "date-field": "components/date-field.tsx#DateField",
+    "file-field": "components/file-field.tsx#FileField",
+    "search": "components/field.tsx#Search",
+    "select": "components/select.tsx#Select",
+    "combobox": "components/select.tsx#Combobox",
+    "checkbox": "components/choice.tsx#Checkbox",
+    "radio-group": "components/choice.tsx#RadioGroup",
+    "switch": "components/choice.tsx#Switch",
+    "slider": "components/choice.tsx#Slider",
+    "segmented-control": "components/choice.tsx#SegmentedControl",
+    "tabs": "components/tabs.tsx#Tabs",
+    "table": "components/list.tsx#List",
+    "bulk-bar": "components/list.tsx#BulkBar",
+    "pagination": "components/list.tsx#Pagination",
+    "mark": "components/mark.tsx#Mark",
+    "person": "components/person.tsx#Person",
+    "people": "components/person.tsx#People",
+    "state": "components/state.tsx#State",
+    "tag": "components/tag.tsx#Tag",
+    "counts": "components/counts.tsx#Counts",
+    "figures": "components/number.tsx#Figures",
+    "meter": "components/meter.tsx#Meter",
+    "progress": "components/meter.tsx#Progress",
+    "line-chart": "components/charts.tsx#LineChart",
+    "bar-chart": "components/charts.tsx#BarChart",
+    "panel": "components/plane.tsx#Plane",
+    "facts": "components/facts.tsx#Facts",
+    "timeline": "components/timeline.tsx#Timeline",
+    "disclosure": "components/disclosure.tsx#Disclosure",
+    "callout": "components/callout.tsx#Callout",
+    "empty-state": "components/empty.tsx#Empty",
+    "skeleton": "components/skeleton.tsx#Skeleton",
+    "back-link": "components/back-link.tsx#BackLink",
+    "copy": "components/copy.tsx#Copy"
+  },
+  "own": {
+    "slab": {
+      "file": "components/slab.tsx#Slab",
+      "what": "The plane of a state with its word on it, small at the head of a group and as wide as the page at the head of a matter."
+    },
+    "silhouette": {
+      "file": "components/silhouette.tsx#Silhouette",
+      "what": "The recent time of a thing as one solid shape. What is missing is cut out of it from above."
+    },
+    "queue": {
+      "file": "components/list.tsx#Queue",
+      "what": "The list drawn together to a column: what waits, beside the matter that is open."
+    },
+    "lines": {
+      "file": "components/lines.tsx#Lines",
+      "what": "A small table inside a matter, for people, items or papers."
+    },
+    "band": {
+      "file": "components/plane.tsx#Band",
+      "what": "A part of a form or of the settings: its name on one plane, its fields on the next."
+    },
+    "foot": {
+      "file": "components/foot.tsx#Foot",
+      "what": "The bar at the foot of every page, with what can be done and the main action at its end."
+    },
+    "turn": {
+      "file": "components/foot.tsx#Turn",
+      "what": "Goes to the next matter and to the one before, and says which of how many this is."
+    }
+  },
+  "without": {
+    "line": "Two planes of different tone meet. Use --evidence and --evidence-2.",
+    "line-between-rows": "Rows of a group share one plane, and the room between them tells them apart.",
+    "line-strong": "An edge that has to be seen is a plane of another tone.",
+    "field-edge": "A field is a plane with round ends. Its tone is --field.",
+    "success": "A state colours no words. Its word stands on --good.",
+    "warning": "A state colours no words. Its word stands on --care.",
+    "danger": "A state colours no words. Its word stands on --stop.",
+    "info": "A state colours no words. Its word stands on --moving.",
+    "font-code": "A code is set in the one family: --width-code and --track-code.",
+    "radius-surface": "A surface is square.",
+    "radius-floating": "What lies over a page is square as well.",
+    "shadow-floating": "A menu is told apart by its tone, --over.",
+    "shadow-dialog": "A dialog is told apart by its tone, --over, and by the plane that covers the page."
+  },
+  "recipes": {
+    "frame": "recipes/frame.tsx#Frame",
+    "overview": "recipes/desk-page.tsx#DeskPage",
+    "list": "recipes/list-page.tsx#ListPage",
+    "object": "recipes/matter-page.tsx#MatterPage",
+    "single": "recipes/single-page.tsx#SinglePage",
+    "form": "recipes/form-page.tsx#FormPage",
+    "settings": "recipes/settings-page.tsx#SettingsPage",
+    "sign-in": "recipes/sign-in-page.tsx#SignInPage",
+    "public": "recipes/public-page.tsx#PublicPage",
+    "empty": "recipes/states.tsx#Nothing",
+    "no-match": "recipes/states.tsx#NoMatch",
+    "loading": "recipes/states.tsx#Loading",
+    "error": "recipes/states.tsx#Failed"
+  },
+  "fonts": [
+    {
+      "family": "Archivo",
+      "licence": "OFL-1.1",
+      "files": [
+        "fonts/archivo-latin-ext.woff2",
+        "fonts/archivo-latin.woff2",
+        "fonts/archivo-signs.woff2"
+      ]
+    }
+  ],
+  "example": "example/index.tsx"
+}
