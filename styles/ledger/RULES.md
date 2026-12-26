@@ -24,6 +24,9 @@ connect({ href, go, current, order: [["/"], ["/experiments", "/samples"], ["/fli
 A project without a router needs no more than this:
 
 ```tsx
+import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+
 const listeners = new Set<() => void>();
 const current = () => location.pathname + location.search;
 const draw = () => flushSync(() => listeners.forEach((one) => one()));
@@ -37,6 +40,7 @@ export const replace = (to: string) => {
   draw();
 };
 addEventListener("popstate", draw);
+connect({ href: (to) => to, go, current, order });
 /** The address, for a component that is drawn anew when it changes. */
 export const useAddress = () =>
   useSyncExternalStore((one) => {
@@ -44,6 +48,8 @@ export const useAddress = () =>
     return () => listeners.delete(one);
   }, current);
 ```
+
+`Frame` has places for the search over everything (`search`) and for the person who is signed in (`account`). Leave out what the application does not have.
 
 Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of an object leads to the list as it was, with its search and its order.
 

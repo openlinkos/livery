@@ -36,10 +36,10 @@ export interface FrameProps {
   areas: FrameArea[];
   /** The page that is shown, also while an object of it is open. */
   page: string | undefined;
-  search: { label: string; hint: string; onOpen: () => void };
+  search?: { label: string; hint: string; onOpen: () => void };
   /** A short fact that everybody works by, such as the time at the place. */
   fact?: ReactNode;
-  account: { name: string; label: string; content: ReactNode };
+  account?: { name: string; label: string; content: ReactNode };
   words: { skip: string; functions: string; fold: string; unfold: string };
   children: ReactNode;
   /** The page of an object. It lies over its list, and the list keeps its place under it. */
@@ -120,23 +120,27 @@ export function Frame({
             })}
           </Glide>
         </nav>
-        <button type="button" className="ledger-bar-search" onClick={search.onOpen}>
-          <Search className="ledger-icon" aria-hidden />
-          <span>{search.label}</span>
-          <Kbd>{search.hint}</Kbd>
-        </button>
+        {search && (
+          <button type="button" className="ledger-bar-search" onClick={search.onOpen}>
+            <Search className="ledger-icon" aria-hidden />
+            <span>{search.label}</span>
+            <Kbd>{search.hint}</Kbd>
+          </button>
+        )}
         {fact && <span className="ledger-bar-fact">{fact}</span>}
-        <Popover
-          label={account.label}
-          className="ledger-account-panel"
-          trigger={
-            <button type="button" className="ledger-account" aria-label={account.label}>
-              {[...account.name][0]}
-            </button>
-          }
-        >
-          {account.content}
-        </Popover>
+        {account && (
+          <Popover
+            label={account.label}
+            className="ledger-account-panel"
+            trigger={
+              <button type="button" className="ledger-account" aria-label={account.label}>
+                {[...account.name][0]}
+              </button>
+            }
+          >
+            {account.content}
+          </Popover>
+        )}
       </header>
       <div className="ledger-body">
         {area && area.pages.length > 1 && (
