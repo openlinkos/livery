@@ -487,8 +487,10 @@ function agents(language: Language): GuidePage {
   const { name, id } = manifestOf(first);
   const to = (path: string, label: string) => `[${label}](${place(path, language)})`;
   const onGitHub = (path: string) => `[\`${path}\`](${repository}/blob/main/${path})`;
-  const note =
+  const found =
     /```markdown\n([\s\S]*?)```/.exec(textOf("spec/use.md", language).markdown)?.[1] ?? "";
+  // It stands in a list, so its lines are set in. A sentence that goes on in the next line is one again.
+  const note = found.replace(/^ +/gm, "").replace(/\n(?=[a-z])/g, " ");
   return {
     type: "guide",
     path: "/agents",
@@ -543,9 +545,9 @@ function agents(language: Language): GuidePage {
         blocks: [
           text.webText,
           [
-            `- ${text.index}: [\`/llms.txt\`](/llms.txt)`,
-            `- ${text.example}: [\`${place("/agents", language)}.md\`](${place("/agents", language)}.md)`,
-            `- ${text.schema}: ${onGitHub("spec/style.schema.json")}`,
+            `- ${text.index}${words.colon}[\`/llms.txt\`](/llms.txt)`,
+            `- ${text.example}${words.colon}[\`${place("/agents", language)}.md\`](${place("/agents", language)}.md)`,
+            `- ${text.schema}${words.colon}${onGitHub("spec/style.schema.json")}`,
           ].join("\n"),
         ],
       },

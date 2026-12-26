@@ -28,7 +28,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
   switch (page.type) {
     case "home":
       return [
-        words.definition,
+        page.kind,
         page.lead,
         fence(page.start.code),
         page.start.note,

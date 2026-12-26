@@ -106,7 +106,7 @@ export const en = {
     startText: "Copy the text that fits your project, and give it to your agent there.",
     suits: "What it is made for",
     notFor: "Choose another style for",
-    signature: "How it is recognised",
+    signature: "Signature",
     decisions: "Decisions",
     decisionsText:
       "Every style answers the same eighteen questions of the specification. The answers show how two styles differ apart from their colours.",
@@ -274,13 +274,13 @@ export const en = {
     changedWhat: "Values, components, the composition of every page, movement",
     staysText:
       "The composition of a page is part of a style: where the main action stands, how an object opens, what a number does. Colours and corners alone would leave the old style in place, so expect the code of every page to change.",
-    counts: "How complete is counted",
+    counts: "What counts as complete",
     countsText:
       "The agent counts before it changes anything and again when it is done. A button or a heading may move on purpose, for example when a filter becomes a count. The agent then says where it is now, and what has no such place is lost.",
     commands: "Commands",
     commandsText:
       "The agent runs these. You can run them too, and pages.json lists the pages to count.",
-    receive: "What you get",
+    receive: "The result",
     receiveText:
       "The agent gives you the counts from before and after, a table with the recipe of every page, a table with the new part for every old one, and pictures of every page at two widths, in light and in dark.",
     limits: "Not tested yet",
@@ -295,19 +295,19 @@ export const en = {
     first: "Before you begin",
     firstText:
       "Open an issue with two texts: who the style is for, and its three to five principles. Whether a style is needed can be judged from these, before anything has been drawn.",
-    deliver: "What you deliver",
+    deliver: "The folder",
     deliverText: "One folder, styles/<name>, with these files:",
     file: "File",
     holds: "What it holds",
-    differ: "How it has to differ",
-    verify: "How it is checked",
+    differ: "Difference from other styles",
+    verify: "Checks",
     verifyText:
       "The first command finds what is missing in the folder. The second measures every screen at two widths, in light and in dark. The third takes the pictures that you look at and send along.",
     all: "All twenty-eight checks",
     licences: "Licences and origin",
     licencesText:
       "Your work is published under the MIT licence. Fonts and everything else that others made need a licence that allows them to be passed on, and LICENSES.md names each of them. Look at other products to learn what they cover, and take no code, assets or values from them.",
-    send: "How you send it",
+    send: "The pull request",
     sendText:
       "Send a pull request with four pictures: a list and an object, in light and in dark. Say what you have not checked.",
     steps: "The steps in the specification",
