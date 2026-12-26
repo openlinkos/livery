@@ -42,8 +42,8 @@
   display: grid;
   gap: 20px;
 }
-.ledger-document-menu h2,
-.ledger-document-contents > h2 {
+.ledger-document-menu p,
+.ledger-document-contents > p {
   padding: 0 10px 4px;
   color: var(--text-3);
   font-weight: var(--weight-text);

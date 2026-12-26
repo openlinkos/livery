@@ -38,7 +38,7 @@ export interface ProseTableProps {
 /** A table in a text. It is as wide as its text needs, and scrolls by itself when the page is narrower. */
 export function ProseTable({ label, stacks, children }: ProseTableProps) {
   return (
-    <section
+    <figure
       className="ledger-prose-table"
       data-stacks={stacks || undefined}
       aria-label={label}
@@ -46,6 +46,6 @@ export function ProseTable({ label, stacks, children }: ProseTableProps) {
       tabIndex={0}
     >
       <table>{children}</table>
-    </section>
+    </figure>
   );
 }

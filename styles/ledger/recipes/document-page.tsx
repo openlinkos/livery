@@ -51,8 +51,8 @@ export function DocumentPage({
             <nav aria-label={menu.title}>
               {menu.groups.map((group, index) => (
                 <div key={group.title ?? index}>
-                  {group.title && <h2>{group.title}</h2>}
-                  <ul>
+                  {group.title && <p>{group.title}</p>}
+                  <ul aria-label={group.title}>
                     {group.places.map((place) => (
                       <li key={place.to}>
                         <a href={place.to} aria-current={place.here ? "page" : undefined}>
@@ -94,7 +94,7 @@ export function DocumentPage({
         </main>
         {contents && contents.places.length > 0 && (
           <nav className="ledger-document-contents" aria-label={contents.title}>
-            <h2>{contents.title}</h2>
+            <p>{contents.title}</p>
             <ul>
               {contents.places.map((place) => (
                 <li key={place.id}>

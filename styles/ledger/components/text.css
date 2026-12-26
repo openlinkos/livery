@@ -64,7 +64,8 @@
 .ledger-prose strong {
   color: var(--text);
 }
-:is(.ledger-prose :is(p, li), .ledger-prose-table) a:not(.ledger-button) {
+:is(.ledger-prose :is(p, li), .ledger-prose-table, .ledger-public-head p, .ledger-public-part p)
+  a:not(.ledger-button) {
   text-decoration: underline;
   text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
   text-decoration-thickness: 1px;

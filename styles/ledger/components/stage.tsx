@@ -49,6 +49,49 @@ async function drawn(frame: HTMLIFrameElement, still: () => boolean) {
   await Promise.race([Promise.all(ending), new Promise((done) => window.setTimeout(done, 1200))]);
 }
 
+/** A page can put the focus on something when it opens. In a stage that would take it from the control that was pressed. */
+function holdFocus(frame: HTMLIFrameElement) {
+  let last: EventTarget | null = document.activeElement;
+  const note = ({ target }: FocusEvent) => {
+    if (target !== frame) last = target;
+  };
+  const giveBack = () => {
+    if (document.activeElement !== frame) return;
+    if (last instanceof HTMLElement && last !== document.body) last.focus({ preventScroll: true });
+    else frame.blur();
+  };
+  // The change of focus has to be over before it can be turned back.
+  const later = () => window.setTimeout(giveBack);
+  document.addEventListener("focusin", note);
+  window.addEventListener("blur", later);
+  return () => {
+    giveBack();
+    document.removeEventListener("focusin", note);
+    window.removeEventListener("blur", later);
+  };
+}
+
+interface PageProps extends Omit<Running, "key"> {
+  title: string;
+  onLoad: (frame: HTMLIFrameElement) => void;
+}
+
+function StagePage({ src, title, ready, onLoad }: PageProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => (ready || !frame.current ? undefined : holdFocus(frame.current)), [ready]);
+  return (
+    <iframe
+      ref={frame}
+      src={src}
+      title={title}
+      className="ledger-stage-page"
+      data-ready={ready || undefined}
+      inert={!ready}
+      onLoad={(event) => onLoad(event.currentTarget)}
+    />
+  );
+}
+
 /**
  * A running page inside a page. The size of the stage follows from the room that it has and from nothing
  * else: another page, another window or a page that fails changes what is in it and moves nothing around it.
@@ -115,15 +158,8 @@ export function Stage({
       <div className="ledger-stage-still" data-over={running.some((one) => one.ready) || undefined}>
         {still}
       </div>
-      {running.map((one) => (
-        <iframe
-          key={one.key}
-          src={one.src}
-          title={title}
-          className="ledger-stage-page"
-          data-ready={one.ready || undefined}
-          onLoad={(event) => void loaded(event.currentTarget, one.key)}
-        />
+      {running.map(({ key, ...one }) => (
+        <StagePage key={key} {...one} title={title} onLoad={(frame) => void loaded(frame, key)} />
       ))}
     </div>
   );
