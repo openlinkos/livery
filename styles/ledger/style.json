@@ -3,7 +3,7 @@
   "spec": 1,
   "id": "ledger",
   "name": "Ledger",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "summary": "Lists of records on one sheet: many objects in view, their state at the name, their last hours in the row.",
   "for": [
     "Consoles and back offices in which people look after hundreds of objects",
@@ -164,6 +164,30 @@
     "glide": {
       "file": "components/glide.tsx#Glide",
       "what": "The mark behind the chosen one in a row of choices. It slides to the next."
+    },
+    "document-page": {
+      "file": "recipes/document-page.tsx#DocumentPage",
+      "what": "A page that is read and looked up: its neighbours at the left, the text in one column, its headings at the right."
+    },
+    "prose": {
+      "file": "components/prose.tsx#Prose",
+      "what": "A text that is read from its beginning, with headings, lists, tables and code."
+    },
+    "code-block": {
+      "file": "components/code.tsx#CodeBlock",
+      "what": "Lines of code, a command or what a program prints, with the button that copies them."
+    },
+    "stage": {
+      "file": "components/stage.tsx#Stage",
+      "what": "A running page inside a page, in a box whose size nothing in it can change."
+    },
+    "gallery": {
+      "file": "components/gallery.tsx#Gallery",
+      "what": "Things that are chosen by how they look, side by side, each with its name and one sentence."
+    },
+    "swatch": {
+      "file": "components/swatch.tsx#Swatch",
+      "what": "A colour in light and in dark, each on the ground of its mode."
     }
   },
   "recipes": {

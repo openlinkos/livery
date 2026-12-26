@@ -1,15 +1,73 @@
 import type { ReactNode } from "react";
 
-export interface PublicPageProps {
-  brand: { name: string; mark: ReactNode };
-  /** The parts of the page, in the order in which they stand. The bar leads to them. */
-  parts: { id: string; label: string }[];
-  /** At the end of the bar, for those who work here. */
-  action: ReactNode;
+/** A part of this page, or another page. */
+export type PublicPlace = { label: string } & ({ id: string } | { to: string; here?: boolean });
+
+export interface PublicBarProps {
+  brand: {
+    name: string;
+    mark: ReactNode;
+    /** The first page, when this is not the only one. */
+    to?: string;
+  };
+  /** The parts of the page in the order in which they stand, or the pages of the site. The bar leads to them. */
+  parts: PublicPlace[];
+  /** At the end of the bar, such as the way in for those who work here. */
+  action?: ReactNode;
+  words: { parts: string };
+}
+
+/** The bar of every public page. On a phone parts of the page are left out, and pages get a row of their own. */
+export function PublicBar({ brand, parts, action, words }: PublicBarProps) {
+  const name = (
+    <>
+      {brand.mark}
+      {brand.name}
+    </>
+  );
+  return (
+    <header
+      className="ledger-public-bar"
+      data-pages={parts.some((one) => "to" in one) || undefined}
+    >
+      {brand.to ? (
+        <a className="ledger-public-brand" href={brand.to}>
+          {name}
+        </a>
+      ) : (
+        <span className="ledger-public-brand">{name}</span>
+      )}
+      <nav aria-label={words.parts}>
+        {parts.map((part) =>
+          "to" in part ? (
+            <a
+              key={part.to}
+              href={part.to}
+              className="ledger-function"
+              aria-current={part.here ? "page" : undefined}
+            >
+              {part.label}
+            </a>
+          ) : (
+            <a key={part.id} href={`#${part.id}`} className="ledger-function">
+              {part.label}
+            </a>
+          ),
+        )}
+      </nav>
+      {action}
+    </header>
+  );
+}
+
+export interface PublicPageProps extends PublicBarProps {
+  /** Above the title: what kind of thing it is, in two or three words. */
+  kind?: string;
   title: string;
   /** What it is, in two or three sentences. */
-  lead: string;
-  words: { parts: string };
+  lead: ReactNode;
+  /** The one thing to do first, under the lead. */
+  first?: ReactNode;
   children: ReactNode;
   foot: ReactNode;
 }
@@ -18,36 +76,20 @@ export interface PublicPageProps {
  * A page for people who do not use the application. It has the same bar, sheet and lines as the inside, and
  * says what the place is with what it measures.
  */
-export function PublicPage({
-  brand,
-  parts,
-  action,
-  title,
-  lead,
-  words,
-  children,
-  foot,
-}: PublicPageProps) {
+export function PublicPage({ kind, title, lead, first, children, foot, ...bar }: PublicPageProps) {
   return (
     <div className="ledger-public">
-      <header className="ledger-public-bar">
-        <span className="ledger-public-brand">
-          {brand.mark}
-          {brand.name}
-        </span>
-        <nav aria-label={words.parts}>
-          {parts.map((part) => (
-            <a key={part.id} href={`#${part.id}`} className="ledger-function">
-              {part.label}
-            </a>
-          ))}
-        </nav>
-        {action}
-      </header>
+      <PublicBar {...bar} />
       <main>
         <header className="ledger-public-head">
-          <h1>{title}</h1>
-          <p>{lead}</p>
+          <div>
+            {kind && <p className="ledger-public-kind">{kind}</p>}
+            <h1>{title}</h1>
+          </div>
+          <div>
+            <p>{lead}</p>
+            {first && <div className="ledger-public-first">{first}</div>}
+          </div>
         </header>
         {children}
       </main>

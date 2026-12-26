@@ -49,3 +49,49 @@
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 18px;
 }
+.ledger-parts-page > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.ledger-parts-page > section > h2 {
+  color: var(--text-3);
+  font-weight: var(--weight-text);
+}
+/* Something that lies over a part of a page needs that part. */
+.ledger-parts-under {
+  position: relative;
+  min-height: 120px;
+}
+.ledger-parts-picture {
+  display: grid;
+  place-items: center;
+}
+/* One component alone stands in the middle of the window. */
+.ledger-part-page {
+  container: sheet / inline-size;
+  display: grid;
+  place-content: safe center;
+  grid-template-columns: minmax(0, 880px);
+  min-height: 100dvh;
+  padding: 24px var(--page-edge);
+  background: var(--page);
+}
+.ledger-part-page > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ledger-part-page > div > :is(p, .ledger-parts, .ledger-back, .ledger-copy, .ledger-kbd),
+.ledger-part-page > div > :is(.ledger-people, .ledger-tags, .ledger-choices, .ledger-field),
+.ledger-part-page > div > [data-press]:not(:has(.ledger-disclosure)) {
+  justify-self: center;
+}
+.ledger-part-page .ledger-parts {
+  justify-content: center;
+}
+.ledger-part-page .ledger-parts-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 340px));
+  justify-content: center;
+}

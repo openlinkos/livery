@@ -89,6 +89,13 @@ Ledger works under the content security policy `style-src 'self'`. The rolling d
 27. A button MUST be a verb, with its object when the page does not say it. A title MUST be a name.
 28. A missing value MUST be a dash. Zero means zero.
 
+### Documents, code and things that are shown
+
+31. A text of more than a few paragraphs MUST be `Prose` on a `DocumentPage`. A list or an object MUST NOT hold one.
+32. Code, a command and what a program prints MUST be a `CodeBlock`, with the path of the file or what it is as its name, and with `CopyCode` when the reader needs it elsewhere. Words in it are marked with `CodeWord` and never with a hue.
+33. A running page inside a page MUST be a `Stage`. What changes it MUST stand above or beside it and never below. *The box keeps its size, so nothing that is pressed moves away.*
+34. The pictures of a `Gallery` MUST show the same part of the same thing, in light and in dark. *Only then is the difference seen that one chooses by.*
+
 ### Changing Ledger itself
 
 29. A change that every page needs MUST be made in the value, the component or the recipe. A class of Ledger MUST NOT be overridden from a page.

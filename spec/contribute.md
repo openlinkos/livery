@@ -3,7 +3,7 @@
 1. **Begin with people and their work.** Write "Who it is for" and "Principles" of the rationale first. Then answer the eighteen questions of [How styles differ](difference.md) and compare the answers with every official style. When they are too close, begin again from another first task.
 2. **Draw the pages without colour**: frame, list, object and form. Everything else follows from them.
 3. **Create `styles/<name>/`** with the files that [What a style is](style.md) names. The name is one plain word that is not the name of a product.
-4. **Write values, components and recipes together with the example.** Compose the example application in `styles/<name>/example/` from your recipes. Its content comes from `example/` at the root of the repository, which every style shares and no style changes.
+4. **Write values, components and recipes together with the example.** Compose the example application in `styles/<name>/example/` from your recipes. Its content comes from `example/` at the root of the repository, which every style shares and no style changes. Show every component under `/parts` and alone under `/parts/<name>`, as [What a style is](style.md#the-example) says.
 5. **Add one line to `preview/src/styles.ts`**, and look at your style with `pnpm dev`.
 6. **Take pictures** with `pnpm pictures --style <name>` and look at every one of them, at both widths, in light and dark.
 7. **Write `RULES.md`** last, from the mistakes that you made and corrected on the way.

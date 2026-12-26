@@ -127,7 +127,7 @@
     "recipes": { "$ref": "#/$defs/places" },
     "own": {
       "type": "object",
-      "description": "Components that only this style has.",
+      "description": "Components and recipes that only this style has.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,

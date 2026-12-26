@@ -56,6 +56,8 @@ When there is little room, columns go in the order that each list declares. On a
 
 **Public page.** The same bar, sheet and lines, with larger text and one column for names beside one for content. It shows what the place measures, with the same components as inside.
 
+**Document.** Instructions and reference stand beside many applications, and people look something up in them more often than they read them through (assumed). So the pages that belong together stand in a menu at the left and the headings of the page at the right, both in sight while the text is scrolled. The text has one column of at most 72 characters, because a longer line is hard to follow back. On a phone the menu is closed above the text, since the text is what somebody came for.
+
 **Empty, no match, loading, error.** An empty list says what will be here. The action that adds the first one stays after the title and is not repeated in the middle. When a search finds nothing, the counts show zeros and one button brings everything back. While loading, title, actions and counts are already in their places and the rows are drawn as high as they will be. An error stands at the top of the page and says what failed, what was last known and offers one try.
 
 ## 4. Interaction
@@ -86,6 +88,8 @@ Blue is also what is chosen, what is a link and what has the focus. The main act
 
 A heartbeat has three colours of its own. The green is paler than that of the dot, because a list has several hundred bars, and in full green they would be stronger than a red dot. All bars have one height, since they are stretches of time and not amounts. Their state is therefore told twice by colour: green, amber and red differ in lightness as much as in hue, and stay apart in grey and for people who do not see red or green.
 
+Code has no hue. None of its words is a state, a kind or a person, and a page with coloured code beside a red dot has two things that call. Remarks are lighter, words of the language are heavier.
+
 Dark is a second design with its own values. Surfaces get lighter the higher they lie, text is slightly less than white, and hues are lighter and less saturated. Six colours for charts are ordered so that neighbours stay apart with every kind of colour blindness.
 
 ## 7. Space and density
@@ -108,6 +112,8 @@ Icons are outlines from one set, 16 pixels, with one weight of line. They name t
 
 There are no illustrations and no photographs. The picture of an object is its data. On the public page of the example it is the light of a year as 365 bars.
 
+Where a running page is itself what is shown, it stands on a stage: a box whose size follows from the window and from nothing in it, with everything that changes it above or beside it. What is pressed then never moves away from the pointer.
+
 ## 10. Motion
 
 Movement is used freely, and each one explains something. It takes about a third of a second, gives way to the next press at once, and does not happen for what is done with the keyboard, because a person who types is faster than any movement. What arrives starts fast and comes to rest slowly. What slides between two places starts gently. Only small things spring: a tick, a switch, a message.
@@ -127,6 +133,7 @@ Movement is used freely, and each one explains something. It takes about a third
 | A dot breathes while something is live, the rows of a list on its way shimmer, a busy button turns | That it goes on | 0.8 to 2 s, repeated |
 | A row unfolds and pushes down what is below it | Whose details these are | 200 ms |
 | A button shrinks to 96.5 per cent while it is pressed | That the press arrived | 140 ms |
+| One page on a stage fades into the next | That the place is the same and what is in it has changed | 200 ms |
 
 With less movement asked for, all of this changes at once. Direction is then told by the marked place in the frame and by the way back at the head of an object.
 
@@ -152,7 +159,7 @@ Exceptions, with their reasons:
 
 ## 13. Known weaknesses and rejected alternatives
 
-**What Ledger does badly.** It looks bare with fewer than ten objects. The two rows of the frame take 100 pixels of a phone. Long texts have no recipe. Counts work for up to about six states. The bar at the top holds about eight functions before it needs another answer. The table draws all rows that it is given, so a list of more than a few hundred has to come in parts, with `Pagination`.
+**What Ledger does badly.** It looks bare with fewer than ten objects. The two rows of the frame take 100 pixels of a phone. A document page has no search and does not mark the heading that is being read. Counts work for up to about six states. The bar at the top holds about eight functions before it needs another answer. The table draws all rows that it is given, so a list of more than a few hundred has to come in parts, with `Pagination`.
 
 **What was changed from Beacon.**
 
@@ -203,3 +210,6 @@ Exceptions, with their reasons:
 | 18 | No subtitle, no explanation on a page | 2 | `recipes/list-page.tsx` |
 | 19 | Counts, title and actions stay in place while a list loads | 3 | `components/numbers.tsx`, `recipes/states.tsx` |
 | 20 | Geist, 13.5 pixels | taste, within what section 5 asks | `values/fonts.css` |
+| 21 | A document has its neighbours at the left and its headings at the right, both in sight | 3 | `recipes/document-page.tsx` |
+| 22 | Code has no hue | 1, 4 | `components/text.css` |
+| 23 | A stage has a size that nothing on it changes | 3 | `components/stage.tsx`, `components/stage.css` |

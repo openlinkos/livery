@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -64,6 +64,24 @@ describe("livery add", () => {
     );
     expect(copied).not.toContain("example");
     expect(livery("add", "ledger").said).toContain("exists");
+  });
+
+  it("works from a clone in which nothing was installed or built", () => {
+    const clone = mkdtempSync(join(tmpdir(), "livery-clone-"));
+    for (const path of ["cli/bin", "cli/src", "cli/package.json", "spec", "styles/ledger"])
+      cpSync(resolve(path), join(clone, path), {
+        recursive: true,
+        filter: (from) => !from.includes("node_modules"),
+      });
+    const { status, stdout, stderr } = spawnSync(
+      "node",
+      [join(clone, "cli/bin/livery.js"), "add", "ledger"],
+      { cwd: project, encoding: "utf8" },
+    );
+    rmSync(clone, { recursive: true });
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    expect(stdout).toContain("src/ledger/RULES.md");
   });
 
   it("names the styles there are when it does not know one", () => {

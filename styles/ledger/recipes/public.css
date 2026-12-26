@@ -28,7 +28,10 @@ html:has(.ledger-public) {
   gap: 10px;
   font-weight: var(--weight-strong);
 }
-.ledger-public-brand > svg {
+a.ledger-public-brand {
+  color: inherit;
+}
+.ledger-public-brand > :is(svg, img) {
   width: 24px;
   height: 24px;
 }
@@ -36,6 +39,9 @@ html:has(.ledger-public) {
   flex: 1;
   display: flex;
   min-width: 0;
+}
+.ledger-public-bar .ledger-function[aria-current] {
+  background: var(--under);
 }
 .ledger-public > main {
   container: sheet / inline-size;
@@ -53,18 +59,26 @@ html:has(.ledger-public) {
   padding: clamp(40px, 7vw, 88px) var(--page-edge) clamp(32px, 4vw, 48px);
   animation: ledger-rise var(--time-settle) var(--ease-out) both;
 }
-.ledger-public-head > h1 {
+.ledger-public-kind {
+  margin-bottom: 14px;
+  color: var(--text-3);
+  font-size: var(--size-lead);
+}
+.ledger-public-head h1 {
   font-size: var(--size-display);
   line-height: 1.04;
   letter-spacing: var(--track-display);
   text-wrap: balance;
 }
-.ledger-public-head > p {
+.ledger-public-head > div > p:not(.ledger-public-kind) {
   max-width: 58ch;
   color: var(--text-2);
   font-size: var(--size-title);
   line-height: 1.55;
   text-wrap: pretty;
+}
+.ledger-public-first {
+  margin-top: 22px;
 }
 .ledger-public-part {
   display: grid;
@@ -161,11 +175,26 @@ html:has(.ledger-public) {
   }
 }
 @media (max-width: 760px) {
-  .ledger-public-bar > nav {
+  .ledger-public-bar:not([data-pages]) > nav {
     display: none;
   }
-  .ledger-public-bar > .ledger-button {
+  .ledger-public-bar > :last-child:not(nav) {
     margin-left: auto;
+  }
+  /* The pages of the site get a row of their own, which scrolls sideways like that of the frame. */
+  .ledger-public-bar[data-pages] {
+    position: static;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    height: auto;
+    padding-block: 10px 6px;
+  }
+  .ledger-public-bar[data-pages] > nav {
+    order: 5;
+    flex: 1 1 100%;
+    margin: 0 -11px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .ledger-public-part {
     padding-block: 28px 32px;

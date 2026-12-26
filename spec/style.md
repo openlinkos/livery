@@ -54,6 +54,15 @@ A recipe is a page as source: a component that takes the content of a page and d
 
 A project composes its pages from the recipes. Where a page of the project fits no recipe, the agent composes it from the components, following the rationale.
 
+## The example
+
+`example/` composes every screen of the example application from the recipes. It answers two addresses more, from which the site takes its live examples:
+
+- `/parts` shows every component under `components` and `own` in `style.json`, each in its states.
+- `/parts/<name>` shows one of them alone, under the name that it has in `style.json`. What lies over a page, such as a dialog, is open there.
+
+The words and the data of these examples are those of the example application.
+
 ## The rationale
 
 `RATIONALE.md` has these fourteen sections, in this order:

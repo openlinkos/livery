@@ -54,7 +54,7 @@ import { ExperimentPage, Experiments } from "./experiments";
 import { FlightPage, Flights } from "./flights";
 import { fieldKinds } from "./kinds";
 import { Overview } from "./overview";
-import { Parts } from "./parts";
+import { Part, Parts } from "./parts";
 import { Parties, Team } from "./people";
 import { Public } from "./public";
 import { Samples } from "./samples";
@@ -253,6 +253,7 @@ function Screen() {
   if (path === "/sign-in") return <Door />;
   if (path === "/about") return <Public />;
   if (path === "/parts") return <Parts />;
+  if (path.startsWith("/parts/")) return <Part key={path} name={path.slice(7)} />;
   return <Desk />;
 }
 
