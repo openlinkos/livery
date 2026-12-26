@@ -1,0 +1,30 @@
+{
+  "name": "@openlinkos/livery-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The site: https://livery.openlinkos.com",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.ts",
+    "serve": "node scripts/serve.ts",
+    "pictures": "node scripts/look.ts",
+    "texts": "node scripts/texts.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "catalog:",
+    "@openlinkos/livery-example": "workspace:*",
+    "@openlinkos/livery-preview": "workspace:*",
+    "@openlinkos/livery-style-ledger": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@openlinkos/livery-cli": "workspace:*",
+    "@vitejs/plugin-react": "catalog:",
+    "marked": "catalog:",
+    "playwright": "catalog:",
+    "vite": "catalog:"
+  }
+}

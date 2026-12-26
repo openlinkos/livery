@@ -55,6 +55,7 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 | No. | Result | By |
 | --- | --- | --- |
 | 24 | Nothing found | Script |
+| 25 | Nothing found in the application of check 28 | Script |
 | 26 | Read through once | Agent |
 | 27 | Failed at first: the policy refused the rules of the library that rolls the digits, and every count read 0123456789. Corrected, and now passed. The browser still reports the refusal unless the hash from the rules is allowed | Script |
 | 28 | A small application of a tree nursery was built with one list. It looks as it should at both widths and in both modes, and `livery check` finds nothing | Agent |

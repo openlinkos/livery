@@ -8,8 +8,8 @@ export interface DocumentPlace {
 }
 
 export interface DocumentPageProps extends PublicBarProps {
-  /** The pages that belong together, in groups. The menu holds them. */
-  menu: { title: string; groups: { title?: string; places: DocumentPlace[] }[] };
+  /** The pages that belong together, in groups. A page that has no neighbours has no menu. */
+  menu?: { title: string; groups: { title?: string; places: DocumentPlace[] }[] };
   /** The headings of this page, for a page that is longer than a window. */
   contents?: { title: string; places: { id: string; label: string }[] };
   title: string;
@@ -40,27 +40,33 @@ export function DocumentPage({
   return (
     <div className="ledger-public ledger-document">
       <PublicBar {...bar} />
-      <div className="ledger-document-sheet">
-        <details className="ledger-document-menu">
-          <summary>{menu.title}</summary>
-          <nav aria-label={menu.title}>
-            {menu.groups.map((group, index) => (
-              <div key={group.title ?? index}>
-                {group.title && <h2>{group.title}</h2>}
-                <ul>
-                  {group.places.map((place) => (
-                    <li key={place.to}>
-                      <a href={place.to} aria-current={place.here ? "page" : undefined}>
-                        {place.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-        </details>
-        <main className="ledger-document-main">
+      <div
+        className="ledger-document-sheet"
+        data-menu={menu !== undefined || undefined}
+        data-contents={(contents && contents.places.length > 0) || undefined}
+      >
+        {menu && (
+          <details className="ledger-document-menu">
+            <summary>{menu.title}</summary>
+            <nav aria-label={menu.title}>
+              {menu.groups.map((group, index) => (
+                <div key={group.title ?? index}>
+                  {group.title && <h2>{group.title}</h2>}
+                  <ul>
+                    {group.places.map((place) => (
+                      <li key={place.to}>
+                        <a href={place.to} aria-current={place.here ? "page" : undefined}>
+                          {place.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </details>
+        )}
+        <main id="content" className="ledger-document-main">
           <header className="ledger-document-head">
             <h1>{title}</h1>
             {lead && <p>{lead}</p>}

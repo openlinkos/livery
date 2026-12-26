@@ -24,11 +24,11 @@ Open <http://127.0.0.1:4750>. It shows one example application, the operations d
 
 ## Give a style to your agent
 
-The packages are not on npm yet. Until then your agent works with a clone of this repository. After `pnpm install && pnpm build` in the clone, tell it in your project:
+The packages are not on npm yet, so your agent works from a clone of this repository. The command runs from the clone as it is and needs Node 24 and nothing else. Tell your agent, in your project:
 
-> Build this project's interface in the Livery style Ledger. Livery is cloned in ../livery. Start with ../livery/spec/use.md, and run its command as `node ../livery/cli/bin/livery.js`.
+> Build this project's interface in the Livery style Ledger. Clone https://github.com/openlinkos/livery into ../livery, read ../livery/spec/use.md and follow it. The command is `node ../livery/cli/bin/livery.js`.
 
-For a project that has an interface already, name `../livery/spec/replace.md`. It has the agent count links, fields and handlers before and after the change, so that you can see that nothing was lost.
+For a project that has an interface already, name `../livery/spec/replace.md` instead. It has the agent count links, fields and handlers before and after the change, so that you can see that nothing was lost.
 
 ## What is where
 
@@ -38,6 +38,7 @@ For a project that has an interface already, name `../livery/spec/replace.md`. I
 | [`styles`](styles) | The official styles |
 | [`example`](example) | Content and data of the example application, which every style composes in its own way |
 | [`preview`](preview) | The page that shows the example, and the scripts that take its pictures and measure it |
+| [`site`](site) | The site, [livery.openlinkos.com](https://livery.openlinkos.com) |
 | [`cli`](cli) | The `livery` command |
 | [`test`](test) | The tests |
 

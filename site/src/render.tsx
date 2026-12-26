@@ -1,0 +1,139 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import type { Still } from "./islands/showcase.tsx";
+import type { Page } from "./model.ts";
+import { AroundPage } from "./pages/context.tsx";
+import { PageView } from "./pages/page.tsx";
+import { languages, type Site, siteOf, wordsOf } from "./site.ts";
+import { place } from "./sources/links.ts";
+import { origin } from "./sources/repository.ts";
+import { manifestOf } from "./sources/styles.ts";
+import { valuesOf } from "./sources/values.ts";
+import { llmsOf, markdownOf } from "./text.ts";
+
+export { llmsOf, markdownOf, siteOf };
+
+/** The style that the site itself is built in. It is the only place that names one. */
+const look = "ledger";
+
+export interface Assets {
+  /** Addresses of the files that every page loads. */
+  script: string;
+  styles: string[];
+  font?: string;
+  /** Addresses of the pictures, by style, id, device and mode. */
+  pictures: Record<string, { to: string; width: number; height: number }>;
+}
+
+const escaped = (text: string) =>
+  text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+
+let grounds: { light: string; dark: string } | undefined;
+function groundOf() {
+  if (!grounds) {
+    const { values } = manifestOf(look);
+    const found = valuesOf(look, values)
+      .flatMap((one) => one.values)
+      .find((one) => one.name === values.ground);
+    grounds = { light: found?.light ?? "", dark: found?.dark ?? "" };
+  }
+  return grounds;
+}
+
+/** The file of a page, without the ending: /index, /zh, /styles/x. */
+export const fileOf = (address: string) => (address === "/" ? "/index" : address);
+
+export function render(page: Page, site: Site, assets: Assets): string {
+  const words = wordsOf(page.language);
+  const picture = (style: string, id: string, device: "desktop" | "phone"): Still | undefined => {
+    const [light, dark] = (["light", "dark"] as const).map(
+      (mode) => assets.pictures[`${style}/${id}-${device}-${mode}`],
+    );
+    return light && dark
+      ? { light: light.to, dark: dark.to, width: light.width, height: light.height }
+      : undefined;
+  };
+  const body = renderToStaticMarkup(
+    <AroundPage value={{ site, page, picture }}>
+      <PageView page={page} />
+    </AroundPage>,
+  );
+  const address = place(page.path, page.language);
+  const title = page.path === "/" ? `Livery: ${page.title}` : titleOf(page, site);
+  const lost = page.type === "lost";
+  const ground = groundOf();
+  const head = [
+    `<meta charset="utf-8">`,
+    `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`,
+    `<meta name="color-scheme" content="light dark">`,
+    `<title>${escaped(title)}</title>`,
+    `<meta name="description" content="${escaped(page.description)}">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${ground.light}">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${ground.dark}">`,
+    ...(lost
+      ? []
+      : [
+          `<link rel="canonical" href="${origin}${address}">`,
+          ...languages.map(
+            (one) =>
+              `<link rel="alternate" hreflang="${one}" href="${origin}${place(page.path, one)}">`,
+          ),
+          `<link rel="alternate" hreflang="x-default" href="${origin}${page.path}">`,
+          `<link rel="alternate" type="text/markdown" href="${fileOf(address)}.md">`,
+          `<meta property="og:type" content="website">`,
+          `<meta property="og:site_name" content="Livery">`,
+          `<meta property="og:title" content="${escaped(title)}">`,
+          `<meta property="og:description" content="${escaped(page.description)}">`,
+          `<meta property="og:url" content="${origin}${address}">`,
+          `<meta property="og:locale" content="${words.locale}">`,
+        ]),
+    ...cardOf(page, assets),
+    `<link rel="icon" href="/favicon.ico" sizes="32x32">`,
+    `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`,
+    `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
+    `<link rel="manifest" href="/site.webmanifest">`,
+    ...(assets.font
+      ? [`<link rel="preload" href="${assets.font}" as="font" type="font/woff2" crossorigin>`]
+      : []),
+    ...assets.styles.map((one) => `<link rel="stylesheet" href="${one}">`),
+    `<script type="module" src="${assets.script}"></script>`,
+  ];
+  return `<!doctype html>
+<html lang="${page.language === "zh" ? "zh-CN" : "en"}">
+<head>
+${head.join("\n")}
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
+}
+
+/** The picture that another site shows beside a link: the first screen of the style, or of the first style. */
+function cardOf(page: Page, assets: Assets): string[] {
+  const style = "style" in page && page.style ? page.style.id : undefined;
+  const key = Object.keys(assets.pictures).find((one) =>
+    style ? one.startsWith(`${style}/`) : true,
+  );
+  const id = key?.split("/")[0];
+  const picture = id && assets.pictures[`${id}/card`];
+  return picture
+    ? [
+        `<meta property="og:image" content="${origin}${picture.to}">`,
+        `<meta property="og:image:width" content="${picture.width}">`,
+        `<meta property="og:image:height" content="${picture.height}">`,
+        `<meta name="twitter:card" content="summary_large_image">`,
+      ]
+    : [];
+}
+
+/** The name of the page, what it belongs to, and Livery. */
+function titleOf(page: Page, site: Site) {
+  const above =
+    "style" in page && page.style && page.type !== "style"
+      ? page.style.name
+      : page.path.startsWith("/spec/")
+        ? site.pages.get(place("/spec", page.language)) && wordsOf(page.language).nav.spec
+        : undefined;
+  return [page.title, above, "Livery"].filter(Boolean).join(" · ");
+}

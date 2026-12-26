@@ -9,6 +9,10 @@
   overflow: clip;
   isolation: isolate;
 }
+.ledger-stage[data-size="part"] {
+  aspect-ratio: auto;
+  height: 460px;
+}
 .ledger-stage::after {
   content: "";
   position: absolute;
@@ -56,8 +60,35 @@
 .ledger-stage[data-window="phone"] .ledger-stage-page {
   box-shadow: 0 0 0 1px var(--line);
 }
+.ledger-stage-with {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+/* One row, and on a phone two. No width in it follows from what is chosen, so nothing on the page moves. */
+.ledger-stage-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--control);
+  white-space: nowrap;
+}
+.ledger-stage-controls > .ledger-select {
+  width: 216px;
+}
+.ledger-stage-controls > a:last-child {
+  margin-left: auto;
+}
 @media (max-width: 760px) {
-  .ledger-stage {
+  .ledger-stage-controls {
+    flex-wrap: wrap;
+    align-content: start;
+    height: calc(var(--field-height) + var(--control) + 8px);
+  }
+  .ledger-stage-controls > .ledger-select {
+    width: 100%;
+  }
+  .ledger-stage:not([data-size="part"]) {
     aspect-ratio: auto;
     height: 580px;
   }
@@ -75,6 +106,9 @@
 .ledger-gallery[data-size="small"] {
   grid-template-columns: repeat(auto-fill, minmax(min(210px, 46%), 1fr));
   gap: 24px 16px;
+}
+.ledger-prose + .ledger-gallery {
+  margin-top: 16px;
 }
 .ledger-gallery-item {
   display: grid;
@@ -106,6 +140,10 @@
 }
 .ledger-gallery-item:hover > .ledger-gallery-picture {
   box-shadow: 0 0 0 1px var(--field-edge-hover);
+}
+.ledger-gallery-item > small {
+  color: var(--text-3);
+  font-size: var(--size-note);
 }
 .ledger-gallery-item > strong {
   color: var(--text);

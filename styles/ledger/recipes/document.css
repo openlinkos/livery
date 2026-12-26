@@ -2,7 +2,7 @@
 .ledger-document-sheet {
   container: sheet / inline-size;
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr) 216px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   max-width: 1360px;
   min-height: calc(100dvh - 130px);
@@ -10,6 +10,15 @@
   border-radius: var(--radius-4);
   background: var(--page);
   box-shadow: var(--shadow-page);
+}
+.ledger-document-sheet[data-menu] {
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+.ledger-document-sheet[data-contents] {
+  grid-template-columns: minmax(0, 1fr) 216px;
+}
+.ledger-document-sheet[data-menu][data-contents] {
+  grid-template-columns: 252px minmax(0, 1fr) 216px;
 }
 .ledger-document {
   --page-edge: clamp(20px, 3.6vw, 48px);
@@ -20,7 +29,6 @@
   align-self: stretch;
   max-height: calc(100dvh - 58px);
   padding: 28px 14px 28px 16px;
-  border-right: 1px solid var(--line);
   overflow-y: auto;
 }
 .ledger-document-menu > summary {
@@ -58,12 +66,18 @@
   font-weight: var(--weight-strong);
 }
 .ledger-document-main {
-  min-width: 0;
+  align-self: stretch;
+  align-content: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
   padding: 40px var(--page-edge) 56px;
+}
+.ledger-document-sheet[data-menu] > .ledger-document-main {
+  border-left: 1px solid var(--line);
 }
 .ledger-document-head {
   max-width: 72ch;
-  margin-bottom: 32px;
 }
 .ledger-document-head > h1 {
   font-size: var(--size-number);
@@ -99,7 +113,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 56px;
+  margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
@@ -116,7 +130,11 @@
   font-weight: var(--weight-text);
 }
 @media (max-width: 1180px) {
-  .ledger-document-sheet {
+  .ledger-document-sheet[data-contents] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger-document-sheet[data-menu],
+  .ledger-document-sheet[data-menu][data-contents] {
     grid-template-columns: 232px minmax(0, 1fr);
   }
   .ledger-document-contents {
@@ -124,15 +142,18 @@
   }
 }
 @media (max-width: 860px) {
-  .ledger-document-sheet {
+  .ledger-document-sheet[data-menu],
+  .ledger-document-sheet[data-menu][data-contents] {
     grid-template-columns: minmax(0, 1fr);
   }
   .ledger-document-menu {
     position: static;
     max-height: none;
     padding: 0;
-    border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+  .ledger-document-sheet[data-menu] > .ledger-document-main {
+    border-left: 0;
   }
   .ledger-document-menu > summary {
     display: list-item;

@@ -69,16 +69,27 @@ a.ledger-public-brand {
   line-height: 1.04;
   letter-spacing: var(--track-display);
   text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-.ledger-public-head > div > p:not(.ledger-public-kind) {
+.ledger-public-head > div > .ledger-code + p {
+  max-width: 62ch;
+  color: var(--text-3);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.ledger-public-head > div > p:not(.ledger-public-kind, .ledger-code + p) {
   max-width: 58ch;
   color: var(--text-2);
   font-size: var(--size-title);
   line-height: 1.55;
   text-wrap: pretty;
 }
-.ledger-public-first {
+.ledger-public-head h1 + p {
   margin-top: 22px;
+}
+.ledger-public-head .ledger-code + p {
+  margin-top: 12px;
 }
 .ledger-public-part {
   display: grid;
@@ -163,6 +174,9 @@ a.ledger-public-brand {
   justify-self: start;
 }
 .ledger-public-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
   max-width: 1360px;
   margin: 0 auto;
   padding: 20px var(--page-edge) 14px;

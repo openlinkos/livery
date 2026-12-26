@@ -5,6 +5,10 @@
   "description": "Shows the example application in every style of this repository, on this machine.",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    "./styles": "./src/styles.ts",
+    "./view": "./src/view.tsx"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

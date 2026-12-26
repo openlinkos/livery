@@ -2,6 +2,7 @@ packages:
   - cli
   - example
   - preview
+  - site
   - styles/*
 
 # Every version is exact. A style writes its own into its package.json, because an agent copies that
@@ -24,6 +25,7 @@ catalog:
   d3-scale: 4.0.3
   d3-shape: 3.2.1
   lucide-react: 1.95.0
+  marked: 18.4.4
   number-flow: 0.6.2
   playwright: 1.66.1
   react: 19.3.1
