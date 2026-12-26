@@ -1,7 +1,8 @@
 /* Rows under the plane of their state. Few of them share the height that there is. */
 .docket-list table {
   width: 100%;
-  height: min(calc(100dvh - var(--foot) - 126px), calc(var(--rows) * var(--row-few)));
+  /* The height of a table holds that of its column heads. Over it is the head of the page. */
+  height: min(calc(100dvh - var(--foot) - 92px), calc(var(--rows) * var(--row-few) + 34px));
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -118,7 +119,6 @@
 .docket-row {
   height: var(--row);
   background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat var(--evidence);
-  cursor: pointer;
   transition: background-size var(--time-open) var(--ease);
 }
 .docket-list tbody:nth-of-type(even) .docket-row {
@@ -128,9 +128,12 @@
   padding: 0 12px;
 }
 @media (hover: hover) {
-  .docket-row:hover {
+  .docket-row[data-opens]:hover {
     background-size: 100% 100%;
   }
+}
+.docket-row[data-opens] {
+  cursor: pointer;
 }
 .docket-row[data-ticked] {
   background-size: 100% 100%;
@@ -315,15 +318,18 @@
   .docket-list tbody > tr > td[data-phone="name"] {
     display: block;
     grid-column: 1;
+    padding-left: 0;
   }
   .docket-list tbody > tr > td[data-phone="end"] {
     display: block;
+    padding-right: 0;
     grid-column: 2;
     grid-row: 1;
     text-align: right;
   }
   .docket-list tbody > tr > td[data-phone="under"] {
     display: block;
+    padding-right: 0;
     grid-column: 1 / -1;
     padding-top: 7px;
   }

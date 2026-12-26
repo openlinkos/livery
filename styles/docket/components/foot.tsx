@@ -37,11 +37,18 @@ export interface TurnProps {
   onTurn?: (to: string) => void;
 }
 
-/** Goes to the matter before or after the open one: by its buttons, or with the keys J and K. */
+/**
+ * Goes to the matter before or after the open one: by its buttons, or with the keys J and K. An answer can
+ * give the open matter another state, and with it another place in the list. The next one is still the one
+ * that followed it when it was opened.
+ */
 export function Turn({ order, current, previousLabel, nextLabel, of, onTurn }: TurnProps) {
-  const at = order.indexOf(current);
+  const opened = useRef({ current, order });
+  if (opened.current.current !== current) opened.current = { current, order };
+  const taken = opened.current.order.filter((one) => one === current || order.includes(one));
+  const at = taken.indexOf(current);
   const turn = (way: 1 | -1) => {
-    const to = order[at + way];
+    const to = taken[at + way];
     if (to === undefined) return;
     if (onTurn) onTurn(to);
     else navigate(to, way === 1 ? "next" : "previous");
@@ -74,12 +81,12 @@ export function Turn({ order, current, previousLabel, nextLabel, of, onTurn }: T
       <IconButton
         icon={CaretRightIcon}
         label={nextLabel}
-        disabled={at === order.length - 1}
+        disabled={at === taken.length - 1}
         aria-keyshortcuts="J"
         onClick={() => turn(1)}
       />
       <span className="docket-digits">
-        <b>{at + 1}</b> {of} {order.length}
+        <b>{at + 1}</b> {of} {taken.length}
       </span>
     </div>
   );

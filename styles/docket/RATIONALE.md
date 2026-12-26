@@ -59,7 +59,7 @@ A shop would choose the opposite of the first, because there people compare befo
 ## 4. Interaction
 
 - A press anywhere in a row opens it. The name is a link, so that it can be opened in another tab and read by a screen reader. A row without an address of its own is open at `?open=`, so that it can be sent to somebody.
-- `J` goes to the next matter and `K` to the one before, in the order of the list. They do nothing while something is typed.
+- `J` goes to the next matter and `K` to the one before, in the order of the list. They do nothing while something is typed. An answer can move the open matter to another group. The next one is still the one that followed it, so that a person can go through a group and decide each of its matters.
 - A press on the head of a group folds the others to strips of one line. They keep their word and their count, and a press on a strip opens that group in place of the first. Nothing disappears.
 - `/` goes to the search of a list, `⌘K` finds every page and matter, `Escape` closes what lies on top.
 - When a matter opens, the focus goes to its name. When it closes, the focus returns to its row.

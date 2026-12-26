@@ -24,12 +24,12 @@ export interface FrameProps {
   areas: FrameArea[];
   /** The key of the page that is shown. */
   page?: string;
-  /** Opens the command palette. */
-  search: { label: string; onOpen: () => void };
+  /** Opens the command palette, when there is one. */
+  search?: { label: string; onOpen: () => void };
   /** One fact that is always worth knowing, such as the time at the place of work. */
   fact?: ReactNode;
-  /** The person who is signed in: the initials, and what opens at them. */
-  account: { name: string; initials: string; content: ReactNode };
+  /** The person who is signed in: the initials, and what opens at them. An application without persons has none. */
+  account?: { name: string; initials: string; content: ReactNode };
   words: { skip: string; functions: string };
   /** The page: one of the recipes. */
   children: ReactNode;
@@ -77,28 +77,32 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
             ))}
           </nav>
           <div className="docket-rail-end">
-            <IconButton
-              icon={SearchSign}
-              label={search.label}
-              side="right"
-              onClick={search.onOpen}
-            />
+            {search && (
+              <IconButton
+                icon={SearchSign}
+                label={search.label}
+                side="right"
+                onClick={search.onOpen}
+              />
+            )}
             {fact && <p className="docket-digits">{fact}</p>}
-            <Popover
-              label={account.name}
-              align="end"
-              trigger={
-                <button
-                  type="button"
-                  className="docket-rail-person"
-                  aria-label={`${account.name}, ${account.initials}`}
-                >
-                  {account.initials}
-                </button>
-              }
-            >
-              {account.content}
-            </Popover>
+            {account && (
+              <Popover
+                label={account.name}
+                align="end"
+                trigger={
+                  <button
+                    type="button"
+                    className="docket-rail-person"
+                    aria-label={`${account.name}, ${account.initials}`}
+                  >
+                    {account.initials}
+                  </button>
+                }
+              >
+                {account.content}
+              </Popover>
+            )}
           </div>
         </header>
         {children}

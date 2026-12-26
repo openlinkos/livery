@@ -24,6 +24,9 @@ connect({ href, go, current, order: [["/"], ["/claims", "/letters"], ["/people"]
 A project without a router needs no more than this:
 
 ```tsx
+import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+
 const listeners = new Set<() => void>();
 const current = () => location.pathname + location.search;
 const draw = () => flushSync(() => listeners.forEach((one) => one()));
@@ -41,6 +44,7 @@ listeners.add(() => {
   last = current();
 });
 addEventListener("popstate", () => travel(last, current(), draw));
+connect({ href: (to) => to, go, current, order });
 /** The address, for a component that is drawn anew when it changes. */
 export const useAddress = () =>
   useSyncExternalStore((one) => {
@@ -48,6 +52,8 @@ export const useAddress = () =>
     return () => listeners.delete(one);
   }, current);
 ```
+
+`Frame` has places for the search over everything (`search`) and for the person who is signed in (`account`). Leave out what the application does not have. The bar at the foot is part of the frame and stays when a page has nothing to put into it.
 
 Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of a matter leads to the list as it was, with its search and its order.
 
@@ -72,14 +78,14 @@ Docket works under the content security policy `style-src 'self'`.
 4. The first page MUST be a `DeskPage` when matters of several kinds wait. The most pressing one is open on it, and its answers are those of the matter.
 5. A thing MUST open beside its list: give `ListPage` the `open` matter and the `queue`. A `Dialog` MUST NOT be used to look at a thing. *The list has to stay in sight, because the next matter is in it.*
 6. The page of a matter MUST begin with its slab: the state as a word, since when, the name, one sentence that says what is the matter, and up to five facts. The parts under it go from what the decision rests on to what is only worth knowing.
-7. A `MatterPage` MUST have a `Turn` whose `order` comes from `inOrder` with the same rows and groups as the list. *The next matter is then the one below in the list.*
+7. A `MatterPage` MUST have a `Turn` whose `order` comes from `inOrder` with the same rows and groups as the list. *The next matter is then the one below in the list. When an answer moves the open matter to another group, the next one is still the one that was below it.*
 8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s. A `Field` holds one control. Several ticks stand in a `Band` and not in a `Field`.
 9. A page MUST NOT have a subtitle or a sentence that explains it.
 10. A function MUST NOT have more than four pages. Their names stand beside each other in the head, so each of them is one or two short words.
 
 ### Lists
 
-11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Six groups fit. With more states, those that need nobody go into one group, such as "Closed", and the sentence under the name says which it is.
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Six groups fit. With more states, those that need nobody go into one group, such as "Closed", and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
 12. There MUST NOT be a column for the state. The slab says it.
 
     ```tsx

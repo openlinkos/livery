@@ -60,6 +60,15 @@ describe("Docket: a list", () => {
     expect(await names(page)).toHaveLength(18);
   });
 
+  it("fills the window down to the bar at the foot, and nothing more", async () => {
+    const page = await show("/flights");
+    const [list, foot] = await Promise.all([
+      page.locator("[data-docket-list]").boundingBox(),
+      page.locator("footer").first().boundingBox(),
+    ]);
+    expect(Math.abs((list?.y ?? 0) + (list?.height ?? 0) - (foot?.y ?? 0))).toBeLessThan(2);
+  });
+
   it("gives few rows the height of many", async () => {
     const page = await show("/experiments");
     const height = () =>
@@ -108,6 +117,18 @@ describe("Docket: a matter", () => {
     await title(page, order[1] ?? "");
   });
 
+  it("goes on with the matter that was next, when an answer has moved the open one", async () => {
+    const page = await show("/experiments");
+    const order = await names(page);
+    const at = order.indexOf("Ozone column");
+    await page.getByRole("link", { name: "Ozone column" }).click();
+    await title(page, "Ozone column");
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await page.getByRole("button", { name: "Resume", exact: true }).waitFor();
+    await page.keyboard.press("j");
+    await title(page, order[at + 1] ?? "");
+  });
+
   it("keeps the search of its list beside it and after it", async () => {
     const page = await show("/experiments?q=weather");
     await page.getByRole("link", { name: "Station weather" }).click();
@@ -118,6 +139,26 @@ describe("Docket: a matter", () => {
     expect(await page.getByRole("searchbox").inputValue()).toBe("weather");
     await page.waitForTimeout(100);
     expect(await focused(page)).toBe("Station weather");
+  });
+
+  it("keeps one edge on a phone: names, large values and the planes of the groups", async () => {
+    const page = await show("/flights", { width: 390 });
+    const edges = await page.evaluate(() => {
+      const words = (selector: string, side: "left" | "right") => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(selector) as Element);
+        return Math.round(range.getBoundingClientRect()[side]);
+      };
+      return {
+        left: [words(".docket-list-head > button > span", "left"), words(".docket-name a", "left")],
+        right: [
+          words(".docket-list-head b", "right"),
+          words(".docket-row > [data-phone=end]", "right"),
+        ],
+      };
+    });
+    expect(new Set(edges.left).size).toBe(1);
+    expect(Math.abs((edges.right[0] ?? 0) - (edges.right[1] ?? 0))).toBeLessThan(3);
   });
 
   it("covers its list on a phone, and has the way back at the head", async () => {

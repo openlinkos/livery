@@ -51,8 +51,8 @@ export interface ListProps<Row> {
   groupOf: (row: Row) => string;
   /** The first column holds the name of the row. */
   columns: Column<Row>[];
-  /** The address at which a row is open. */
-  to: (row: Row) => string;
+  /** The address at which a row is open. Without it the rows are only read. */
+  to?: (row: Row) => string;
   /** What the rows of each group are put in order by. Without `onSort` it is the first order, and the list goes on by itself. */
   sorted?: { key: string; down?: boolean } | null;
   /**
@@ -116,7 +116,7 @@ export function List<Row>({
   };
   const press = (event: MouseEvent, row: Row) => {
     if ((event.target as Element).closest("a, button, input, label, [role=checkbox]")) return;
-    if (!window.getSelection()?.toString()) navigate(to(row));
+    if (to && !window.getSelection()?.toString()) navigate(to(row));
   };
 
   const there = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
@@ -211,6 +211,7 @@ export function List<Row>({
                     <tr
                       key={id}
                       className="docket-row"
+                      data-opens={to ? true : undefined}
                       data-ticked={ticked?.ids.includes(id) || undefined}
                       onClick={(event) => press(event, row)}
                     >
@@ -258,8 +259,8 @@ export function List<Row>({
 }
 
 export interface RowNameProps {
-  /** The address at which the row is open. */
-  to: string;
+  /** The address at which the row is open. Without it the name is no link. */
+  to?: string;
   /** Beside the name, such as a code. */
   with?: ReactNode;
   /** Under it: what is the matter, or where the thing is. */
@@ -273,9 +274,13 @@ export function RowName({ to, with: beside, note, children }: RowNameProps) {
   return (
     <span className="docket-name">
       <b>
-        <Link to={to} plain>
-          {children}
-        </Link>
+        {to ? (
+          <Link to={to} plain>
+            {children}
+          </Link>
+        ) : (
+          children
+        )}
         {beside && <small>{beside}</small>}
       </b>
       {note && <span>{note}</span>}
