@@ -87,8 +87,18 @@
       "properties": {
         "sizes": {
           "type": "array",
-          "items": { "type": "number" },
-          "description": "Every size of text in pixels."
+          "items": {
+            "anyOf": [
+              { "type": "number" },
+              {
+                "type": "array",
+                "items": { "type": "number" },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ]
+          },
+          "description": "Every size of text in pixels. A size that follows the width of the window is a pair: its smallest and its largest."
         },
         "weights": { "type": "array", "items": { "type": "number" } },
         "radii": {

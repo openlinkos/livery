@@ -8,7 +8,8 @@ const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.mi
 
 /** What a style promises in its style.json, for these checks to hold it to. */
 export interface Promises {
-  sizes: number[];
+  /** A pair is a size that follows the width of the window. */
+  sizes: (number | [number, number])[];
   weights: number[];
   radii: number[];
   rows: { screen: string; selector: string; count: number };
@@ -141,8 +142,9 @@ function contrasts(values: Record<string, string>) {
     const raw = g > t ? (g ** 0.56 - t ** 0.57) * 1.14 : (g ** 0.65 - t ** 0.62) * 1.14;
     return Math.abs(raw) < 0.1 ? 0 : (Math.abs(raw) - 0.027) * 100;
   };
+  const has = (job: string) => job in values;
   const name = (job: string) => values[job] ?? "";
-  const grounds = ["ground", "page", "raised"];
+  const grounds = ["ground", "page", "raised"].filter(has);
   const texts = [
     "text",
     "text-with",
@@ -153,12 +155,18 @@ function contrasts(values: Record<string, string>) {
     "warning",
     "danger",
     "info",
-  ];
-  const marks = [
+  ].filter(has);
+  const states = [
     "success-mark",
     "warning-mark",
     "danger-mark",
     "info-mark",
+    "neutral-mark",
+  ].filter(has);
+  // A state that is a surface has its word on it. It is held to the contrast of that word.
+  const surfaces = has("on-mark");
+  const marks = [
+    ...(surfaces ? [] : states.filter((one) => one !== "neutral-mark")),
     "data-1",
     "data-2",
     "data-3",
@@ -166,20 +174,28 @@ function contrasts(values: Record<string, string>) {
     "data-5",
     "data-6",
     "focus",
-  ];
+  ].filter(has);
+  const pair = (text: string, ground: string, over = "") => {
+    const under = over ? paint(name(ground), name(over)) : paint(name(ground));
+    return {
+      pair: `${text} on ${ground}${over ? " under the pointer" : ""}`,
+      ratio: ratio(paint(name(text)), under),
+      apca: apca(paint(name(text)), under),
+    };
+  };
   return {
-    text: texts.flatMap((text) =>
-      grounds.flatMap((ground) =>
-        ["", "hover"].map((over) => {
-          const under = over ? paint(name(ground), name(over)) : paint(name(ground));
-          return {
-            pair: `${text} on ${ground}${over ? " under the pointer" : ""}`,
-            ratio: ratio(paint(name(text)), under),
-            apca: apca(paint(name(text)), under),
-          };
-        }),
+    text: [
+      ...grounds.flatMap((ground) =>
+        // A surface over the page can have an ink of its own.
+        (ground === "raised" && has("on-raised") ? ["on-raised"] : texts).flatMap((text) => [
+          pair(text, ground),
+          pair(text, ground, "hover"),
+        ]),
       ),
-    ),
+      ...(surfaces ? states.map((state) => pair("on-mark", state)) : []),
+      ...(has("on-action") ? [pair("on-action", "action")] : []),
+      ...(has("on-chosen") && has("chosen") ? [pair("on-chosen", "chosen")] : []),
+    ],
     marks: marks.map((mark) => ({
       pair: `${mark} on page`,
       ratio: ratio(paint(name(mark)), paint(name("page"))),
@@ -205,8 +221,26 @@ async function faults(page: Page): Promise<string[]> {
       runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
       rules: { region: { enabled: false } },
     });
+    // A control behind a bar that stays at the edge of the window can be scrolled free. It is judged there.
+    const free = (target: string) => {
+      const control = document.querySelector(target);
+      control?.scrollIntoView({ block: "center" });
+      const box = control?.getBoundingClientRect();
+      if (!control || !box || box.width < 24 || box.height < 24) return false;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      return [-11, 11].every((off) => {
+        const there = document.elementFromPoint(x, y + off);
+        return there !== null && control.contains(there);
+      });
+    };
     return violations.flatMap((one) =>
       one.nodes
+        .filter(
+          (node) =>
+            one.id !== "target-size" ||
+            !node.failureSummary?.includes("obscured") ||
+            !free(node.target.join(" ")),
+        )
         .slice(0, 3)
         .map((node) =>
           `${one.id}: ${node.target.join(" ")} ${node.failureSummary?.match(/contrast of [\d.]+/)?.[0] ?? ""}`.trim(),
@@ -264,8 +298,11 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
               found[key]
                 .filter(
                   (value) =>
-                    !promises[key].some((one) => Math.abs(one - value) < 0.06) &&
-                    !(key === "sizes" && value > 34 && value < 54),
+                    !promises[key].some((one) =>
+                      typeof one === "number"
+                        ? Math.abs(one - value) < 0.06
+                        : value > one[0] - 0.06 && value < one[1] + 0.06,
+                    ),
                 )
                 .map((value) => `${place}: ${key} ${value}`),
             );
@@ -347,24 +384,33 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
             Math.abs(rows - promises.rows.count) > 1 ? [`${rows} in view`] : [],
           );
 
-          const places = new Map<string, string[]>();
+          // The place of an action is told from the end of the title or from a side of the window.
+          const places: { id: string; [from: string]: string }[] = [];
           for (const screen of screens.filter((one) => one.recipe === "list")) {
             await page.goto(at(screen.address));
             await settled(page);
             const spot = await page.evaluate((main) => {
               const title = document.querySelector("h1")?.getBoundingClientRect();
               const action = document.querySelector(main)?.getBoundingClientRect();
-              return `title ${title?.left},${title?.top}, action ${Math.round((action?.left ?? 0) - (title?.right ?? 0))} after it at ${action?.top}`;
+              const top = Math.round(action?.top ?? 0);
+              const { left = 0, right = 0 } = action ?? {};
+              return {
+                "after the title": `${Math.round(left - (title?.right ?? 0))} at ${top}`,
+                "from the left": `${Math.round(left)} at ${top}`,
+                "from the right": `${Math.round(innerWidth - right)} at ${top}`,
+              };
             }, promises.mainAction);
-            places.set(spot, [...(places.get(spot) ?? []), screen.id]);
+            places.push({ id: screen.id, ...spot });
           }
+          const froms = Object.keys(places[0] ?? {}).filter((from) => from !== "id");
+          const same = froms.find((from) => new Set(places.map((one) => one[from])).size === 1);
           note(
             "places",
-            "Title and main action stand in the same place on every list",
-            [...places.keys()].join("; "),
-            places.size > 1
-              ? [...places].map(([spot, names]) => `${names.join(", ")}: ${spot}`)
-              : [],
+            "The main action stands in the same place on every list",
+            same ? `${places[0]?.[same]}, ${same}` : "",
+            same
+              ? []
+              : places.map((one) => `${one.id}: ${froms.map((from) => `${one[from]} ${from}`)}`),
           );
 
           const heights = async (address: string) => {

@@ -114,6 +114,7 @@ A state is always said in a word as well. Its colour alone never says it.
 | `ground` | Behind everything |
 | `page` | The surface that is read |
 | `raised` | A surface that lies over the page |
+| `on-raised` | What is read on it, in a style whose raised surfaces have an ink of their own |
 | `text` | What is read first |
 | `text-with` | What goes with it |
 | `text-naming` | Names of fields, columns and numbers |
@@ -139,6 +140,7 @@ A state is always said in a word as well. Its colour alone never says it.
 | `danger-mark` | The sign of this state |
 | `info-mark` | The sign of this state |
 | `neutral-mark` | The sign of this state |
+| `on-mark` | The words on the sign of a state, in a style whose sign is a surface with the word on it |
 | `data-1` | The first line of a chart |
 | `data-2` | The second |
 | `data-3` | The third |

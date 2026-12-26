@@ -39,7 +39,7 @@
   "prefix": "ledger-",
   "css": "style.css",
   "promises": {
-    "sizes": [12, 13.5, 15, 16, 17, 20, 24, 54, 34],
+    "sizes": [12, 13.5, 15, 16, 17, 20, 24, [34, 54]],
     "weights": [400, 450, 500, 560],
     "radii": [2, 4, 6, 8, 10, 12, 14],
     "rows": { "screen": "experiments", "selector": ".ledger-table tbody > tr", "count": 14 },
@@ -189,6 +189,10 @@
       "file": "components/swatch.tsx#Swatch",
       "what": "A colour in light and in dark, each on the ground of its mode."
     }
+  },
+  "without": {
+    "on-raised": "What is raised has the ink of the page: --text and the values after it.",
+    "on-mark": "No word stands on the mark of a state. The word is beside it, in the colour of that state."
   },
   "recipes": {
     "frame": "recipes/frame.tsx#Frame",
