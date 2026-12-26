@@ -1,0 +1,161 @@
+/*
+ * A button is a word with a line around it. The one that a page is for is filled with ink, which says
+ * more than a colour. What cannot be undone is red in its words and its line, and filled with red only
+ * where a dialog asks whether to do it.
+ */
+@layer livery.style {
+  [data-livery="button"] {
+    gap: 6px;
+    border-color: var(--folio-edge);
+    font-weight: 450;
+    transition:
+      background-color var(--lv-motion-fast) var(--lv-ease-move),
+      border-color var(--lv-motion-fast) var(--lv-ease-move),
+      color var(--lv-motion-fast) var(--lv-ease-move),
+      box-shadow var(--lv-motion-fast) var(--lv-ease-move),
+      scale 160ms var(--lv-ease-spring);
+  }
+
+  [data-livery="button.icon"] > [data-livery="icon"] {
+    inline-size: 15px;
+    block-size: 15px;
+  }
+
+  [data-livery="button"]:is(:hover, [data-open]) {
+    border-color: var(--folio-edge-over);
+    background: color-mix(in oklab, var(--_ground), var(--_ink) 2.5%);
+  }
+
+  [data-livery="button"][data-open] {
+    background: color-mix(in oklab, var(--_ground), var(--_ink) 5%);
+  }
+
+  [data-livery="button"][data-pressing] {
+    background: color-mix(in oklab, var(--_ground), var(--_ink) 7%);
+  }
+
+  [data-livery="button"][data-intent="primary"] {
+    border-color: transparent;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--lv-color-surface-inverse) 20%, transparent);
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  [data-livery="button"][data-intent="primary"]:is(:hover, [data-open], [data-pressing]) {
+    background: color-mix(in oklab, var(--_ground), var(--_ink) 12%);
+  }
+
+  [data-livery="button"][data-intent="danger"] {
+    --_ground: var(--lv-color-surface-control);
+    --_ink: var(--lv-color-status-danger-text);
+    border-color: color-mix(in srgb, var(--lv-color-status-danger-fill) 34%, transparent);
+  }
+
+  [data-livery="button"][data-intent="danger"]:is(:hover, [data-open], [data-pressing]) {
+    border-color: color-mix(in srgb, var(--lv-color-status-danger-fill) 60%, transparent);
+    background: color-mix(in oklab, var(--_ground), var(--lv-color-status-danger-fill) 6%);
+  }
+
+  [data-livery="confirm-dialog.actions"] [data-livery="button"][data-intent="danger"] {
+    --_ground: var(--lv-color-status-danger-fill);
+    --_ink: var(--lv-color-status-danger-on-fill);
+    border-color: transparent;
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  [data-livery="confirm-dialog.actions"]
+    [data-livery="button"][data-intent="danger"]:is(:hover, [data-pressing]) {
+    background: color-mix(in oklab, var(--_ground), var(--lv-color-surface-inverse) 14%);
+  }
+
+  /* Without a line it is a word that answers the pointer. */
+  [data-livery="button"][data-emphasis="quiet"] {
+    --_ground: transparent;
+    --_ink: var(--folio-ink);
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  [data-livery="button"][data-emphasis="quiet"][data-intent="primary"] {
+    --_ink: var(--lv-color-accent-text);
+  }
+
+  [data-livery="button"][data-emphasis="quiet"][data-intent="danger"] {
+    --_ink: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="button"][data-emphasis="quiet"]:is(:hover, [data-open]) {
+    border-color: transparent;
+    background: var(--folio-tint);
+  }
+
+  [data-livery="button"][data-emphasis="quiet"][data-intent="neutral"]:is(:hover, [data-open]) {
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="button"][data-emphasis="quiet"][data-pressing] {
+    background: var(--folio-pick);
+  }
+
+  [data-livery="button"][data-disabled] {
+    border-color: var(--lv-color-border-hairline);
+    background: var(--lv-color-surface-sunken);
+    box-shadow: none;
+    color: var(--lv-color-text-disabled);
+    font-weight: 450;
+  }
+
+  [data-livery="button"][data-emphasis="quiet"][data-disabled] {
+    border-color: transparent;
+    background: none;
+  }
+
+  /* The turning ring that stands in the place of the icon. */
+  [data-livery="button.indicator"] {
+    inline-size: 14px;
+    block-size: 14px;
+    border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-block-start-color: currentColor;
+    animation: folio-turn 700ms linear infinite;
+  }
+
+  @keyframes folio-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  [data-livery="button"][data-outcome="success"] {
+    animation: folio-done var(--lv-motion-notice) var(--lv-ease-enter);
+  }
+
+  [data-livery="button"][data-outcome="failure"] {
+    animation: folio-refuse 280ms var(--lv-ease-move);
+  }
+
+  /* Done: a line of green that leaves the button. */
+  @keyframes folio-done {
+    from {
+      outline: 2px solid var(--lv-color-status-success-fill);
+      outline-offset: 0;
+    }
+
+    45%,
+    to {
+      outline: 2px solid transparent;
+      outline-offset: 5px;
+    }
+  }
+
+  /* Not done: it shakes its head, once and not far. */
+  @keyframes folio-refuse {
+    20%,
+    60% {
+      translate: calc(var(--lv-motion-near) * -0.6);
+    }
+
+    40%,
+    80% {
+      translate: calc(var(--lv-motion-near) * 0.6);
+    }
+  }
+}

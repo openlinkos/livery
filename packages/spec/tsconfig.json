@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.library.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    // Nearly all of it is data. The maps would be a fifth of the package and lead nowhere useful.
+    "sourceMap": false,
+    "inlineSources": false
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
+  "baseBranch": "main",
+  "access": "public",
+  "format": false,
+  "fixed": [["@openlinkos/*", "!@openlinkos/livery-site"]],
+  "changedFilePatterns": [
+    "{bin,css,fonts,scripts,src,tokens}/**",
+    "{package,manifest}.json",
+    "{DESIGN,README,THIRD-PARTY}.md"
+  ],
+  "privatePackages": false
+}

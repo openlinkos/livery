@@ -1,0 +1,12 @@
+@layer livery.style {
+  [data-livery="number-input.unit"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  /* The buttons are a part of the frame, behind a line. */
+  [data-livery="number-input.steppers"] {
+    align-self: stretch;
+    align-items: center;
+    border-inline-start: var(--lv-stroke-hairline) solid var(--nacre-side);
+  }
+}

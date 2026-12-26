@@ -1,0 +1,27 @@
+@layer livery.components {
+  [data-livery="breadcrumb"] {
+    min-inline-size: 0;
+    color: var(--lv-color-text-muted);
+  }
+
+  /* The distance between the lines keeps the links far enough apart for a finger. */
+  [data-livery="breadcrumb.list"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lv-space-tight);
+    list-style: none;
+  }
+
+  [data-livery="breadcrumb.entry"] {
+    display: flex;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    min-inline-size: 0;
+  }
+
+  [data-livery="breadcrumb.separator"] {
+    display: flex;
+    flex: none;
+    color: var(--lv-color-text-subtle);
+  }
+}

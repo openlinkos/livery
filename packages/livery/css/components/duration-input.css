@@ -1,0 +1,38 @@
+@layer livery.components {
+  /* As wide as what it takes can become, and not as the place where it stands. */
+  [data-livery="duration-input"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+
+  [data-livery="duration-input.frame"] {
+    flex: 1 1 auto;
+    cursor: text;
+  }
+
+  [data-livery="duration-input.control"] {
+    flex: 1 1 4em;
+    inline-size: 4em;
+    min-inline-size: 0;
+    align-self: stretch;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+  }
+
+  [data-livery="duration-input.unit"] {
+    min-inline-size: 0;
+  }
+
+  [data-livery="duration-input.frame"][data-disabled],
+  [data-livery="duration-input.frame"][data-disabled] > * {
+    cursor: not-allowed;
+  }
+
+  [data-livery="duration-input.frame"][data-disabled] + [data-livery="duration-input.unit"] {
+    color: var(--lv-color-text-disabled);
+  }
+}

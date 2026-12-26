@@ -1,0 +1,48 @@
+/* What is open stands on a plane of its own beside the list. */
+@layer livery.style {
+  [data-livery="list-detail"] {
+    gap: var(--lv-space-control);
+  }
+
+  [data-livery="list-detail.list"],
+  [data-livery="list-detail.detail"] {
+    inset-block-start: var(--lv-space-control);
+  }
+
+  [data-livery="list-detail.detail"] {
+    gap: var(--lv-space-normal);
+    margin: 0;
+    padding: var(--lv-space-control) var(--lv-space-normal) var(--lv-space-normal);
+    border: var(--lv-stroke-hairline) solid var(--nacre-side);
+    border-block-start-color: var(--nacre-lit);
+    border-block-end-color: var(--nacre-foot);
+    border-radius: var(--lv-radius-panel);
+    max-block-size: calc(100dvh - 2 * var(--lv-space-control));
+    background: var(--lv-color-surface-panel);
+    scrollbar-color: var(--lv-color-border-control) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* It comes from the side of the list, because it was opened there. */
+  [data-livery="list-detail.detail"][data-starting-style]:dir(ltr) {
+    translate: calc(-1 * var(--lv-motion-near)) 0;
+  }
+
+  [data-livery="list-detail.detail"][data-starting-style]:dir(rtl) {
+    translate: var(--lv-motion-near) 0;
+  }
+
+  [data-livery="list-detail.nothing"] {
+    border: var(--lv-stroke-hairline) dashed var(--lv-color-border-control);
+    border-radius: var(--lv-radius-panel);
+  }
+
+  @container (width < 40rem) {
+    [data-livery="list-detail.detail"] {
+      max-block-size: none;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+  }
+}

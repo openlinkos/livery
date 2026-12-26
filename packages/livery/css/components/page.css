@@ -1,0 +1,61 @@
+@layer livery.components {
+  /*
+   * The page takes all the room and keeps the content from its sides, so that a style can draw
+   * something from edge to edge.
+   */
+  [data-livery="page"] {
+    --_width: var(--lv-size-wide);
+
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--lv-space-section);
+    min-inline-size: 0;
+    padding-block: var(--lv-space-wide) var(--lv-space-section);
+    padding-inline: max(var(--lv-space-wide), (100% - var(--_width)) / 2);
+  }
+
+  [data-livery="page"][data-width="narrow"] {
+    --_width: var(--lv-size-narrow);
+  }
+
+  [data-livery="page"][data-width="regular"] {
+    --_width: var(--lv-size-regular);
+  }
+
+  [data-livery="page"][data-width="full"] {
+    --_width: 100%;
+
+    padding-block-end: var(--lv-space-wide);
+  }
+
+  [data-livery="page"][data-width="full"] > :last-child {
+    flex: 1;
+  }
+
+  /* Without the frame of the product there is nothing else in the window. */
+  [data-livery="page"]:has(> [data-livery="page.brand"]) {
+    justify-content: safe center;
+    min-block-size: 100dvh;
+  }
+
+  [data-livery="page.brand"] {
+    min-inline-size: 0;
+    font-family: var(--lv-text-heading-font-family);
+    font-size: var(--lv-text-heading-font-size);
+    font-weight: var(--lv-text-heading-font-weight);
+    letter-spacing: var(--lv-text-heading-letter-spacing);
+    line-height: var(--lv-text-heading-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="page.header"] {
+    min-inline-size: 0;
+  }
+
+  @media (width < 40rem) {
+    [data-livery="page"] {
+      padding-inline: var(--lv-space-normal);
+    }
+  }
+}

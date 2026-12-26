@@ -1,0 +1,58 @@
+/* The lists that a field opens. */
+@layer livery.style {
+  [data-livery="select"]:is([data-open], :active) {
+    border-color: var(--lv-color-focus);
+  }
+
+  [data-livery="select.value"][data-changing],
+  [data-livery="time-range-input.value"][data-changing] {
+    animation: folio-word var(--lv-motion-normal) var(--lv-ease-enter);
+  }
+
+  :is(
+    [data-livery="select.heading"],
+    [data-livery="select.empty"],
+    [data-livery="select.loading"],
+    [data-livery="combobox.heading"],
+    [data-livery="combobox.empty"],
+    [data-livery="combobox.loading"],
+    [data-livery="combobox.rest"]
+  ) {
+    padding: 6px 9px 4px;
+    color: var(--lv-color-text-muted);
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  :is([data-livery="select.option"], [data-livery="combobox.option"]) {
+    gap: 0;
+  }
+
+  :is([data-livery="select.icon"], [data-livery="combobox.icon"]) {
+    margin-inline-end: 9px;
+    color: var(--lv-color-text-subtle);
+  }
+
+  :is([data-livery="select.check"], [data-livery="combobox.check"])[data-starting-style],
+  :is([data-livery="select.check"], [data-livery="combobox.check"])[data-ending-style] {
+    scale: 0.5;
+    translate: none;
+  }
+
+  :is([data-livery="select.indicator"], [data-livery="combobox.indicator"]) {
+    inline-size: 14px;
+    block-size: 14px;
+    border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-block-start-color: currentColor;
+    animation: folio-turn 700ms linear infinite;
+  }
+
+  [data-livery="combobox.picked"] {
+    border-radius: var(--lv-radius-mark);
+  }
+
+  [data-livery="combobox.picked"][data-starting-style],
+  [data-livery="combobox.picked"][data-ending-style] {
+    scale: 0.9;
+    translate: none;
+  }
+}

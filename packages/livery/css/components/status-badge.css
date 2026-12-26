@@ -1,0 +1,81 @@
+@layer livery.components {
+  [data-livery="status-badge"] {
+    --_ground: var(--lv-color-status-neutral-soft);
+    --_ink: var(--lv-color-status-neutral-text);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    /* It stands in a line, also where other things take all the room. */
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding-inline: var(--lv-space-close);
+    border-radius: var(--lv-radius-mark);
+    background: var(--_ground);
+    color: var(--_ink);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+    vertical-align: middle;
+  }
+
+  [data-livery="status-badge"][data-status="info"] {
+    --_ground: var(--lv-color-status-info-soft);
+    --_ink: var(--lv-color-status-info-text);
+  }
+
+  [data-livery="status-badge"][data-status="success"] {
+    --_ground: var(--lv-color-status-success-soft);
+    --_ink: var(--lv-color-status-success-text);
+  }
+
+  [data-livery="status-badge"][data-status="warning"] {
+    --_ground: var(--lv-color-status-warning-soft);
+    --_ink: var(--lv-color-status-warning-text);
+  }
+
+  [data-livery="status-badge"][data-status="danger"] {
+    --_ground: var(--lv-color-status-danger-soft);
+    --_ink: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="status-badge.mark"] {
+    display: flex;
+    flex: none;
+  }
+
+  [data-livery="status-badge.label"] {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * In a narrow tree the name of an entry needs the room. The mark stays, and has a shape of its own.
+   * The word is only read.
+   */
+  @container livery-tree (inline-size < 16rem) {
+    [data-livery="status-badge.label"] {
+      position: absolute;
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* Another status is lit twice, and only when somebody has to look. */
+  [data-livery="status-badge"][data-changing]:is([data-status="warning"], [data-status="danger"])
+    > [data-livery="status-badge.mark"] {
+    animation: livery-status-badge-beat calc(var(--lv-motion-pulse) / 2) var(--lv-ease-move) 4
+      alternate;
+  }
+
+  @keyframes livery-status-badge-beat {
+    to {
+      opacity: 0.35;
+    }
+  }
+}

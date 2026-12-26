@@ -1,0 +1,312 @@
+/* The looks that several components share, see packages/spec/src/families.ts. */
+@layer livery.components {
+  [data-family="field"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    min-inline-size: 0;
+    min-block-size: var(--lv-size-control);
+    padding-inline: var(--lv-space-control);
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-control);
+    border-radius: var(--lv-radius-control);
+    background: var(--lv-color-surface-control);
+    box-shadow: var(--lv-shadow-control);
+    color: var(--lv-color-text-default);
+  }
+
+  /* A button in the frame leaves it a line of room, and stays large enough to be hit. */
+  [data-family="field"] {
+    --_inside: max(24px, calc(var(--lv-size-control) - 4 * var(--lv-stroke-hairline)));
+  }
+
+  [data-family="field"] > * {
+    --lv-size-control: var(--_inside);
+  }
+
+  /* The frame has the ring of what is entered in it. A button in it has its own, inside its edge. */
+  [data-family="field"]:has(
+    :focus-visible:not([data-livery="button"], [data-livery="icon-button"])
+  ) {
+    outline: var(--lv-stroke-focus) solid var(--lv-color-focus);
+    outline-offset: var(--lv-stroke-focus-offset);
+  }
+
+  [data-family="field"] :focus-visible {
+    outline: none;
+  }
+
+  [data-family="field"] :is([data-livery="button"], [data-livery="icon-button"]):focus-visible {
+    outline: var(--lv-stroke-focus) solid var(--lv-color-focus);
+    outline-offset: calc(-1 * var(--lv-stroke-focus));
+  }
+
+  [data-family="field"][data-invalid] {
+    border-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-family="field"][data-readonly] {
+    background: var(--lv-color-surface-sunken);
+  }
+
+  [data-family="field"][data-disabled] {
+    border-color: var(--lv-color-border-hairline);
+    color: var(--lv-color-text-disabled);
+  }
+
+  [data-family="field"][data-disabled] ::placeholder {
+    color: inherit;
+  }
+
+  [data-family="overlay"],
+  [data-family="dialog"] {
+    z-index: var(--lv-layer-overlay);
+    overflow: auto;
+    overflow-wrap: anywhere;
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-overlay);
+    color: var(--lv-color-text-default);
+  }
+
+  /* Base UI measures the room beside the trigger. */
+  [data-family="overlay"] {
+    max-inline-size: min(var(--lv-size-narrow), calc(100vw - 2 * var(--lv-space-close)));
+    max-block-size: var(--available-height, 100dvh);
+    padding: var(--lv-space-tight);
+    box-shadow: var(--lv-shadow-overlay);
+    transform-origin: var(--transform-origin, 50% 0);
+    transition:
+      opacity var(--lv-motion-normal) var(--lv-ease-enter),
+      scale var(--lv-motion-normal) var(--lv-ease-enter);
+  }
+
+  [data-family="dialog"] {
+    max-inline-size: calc(100vw - 2 * var(--lv-space-close));
+    max-block-size: calc(100dvh - 2 * var(--lv-space-close));
+    padding: var(--lv-space-panel);
+    box-shadow: var(--lv-shadow-dialog);
+    transition:
+      opacity var(--lv-motion-slow) var(--lv-ease-enter),
+      scale var(--lv-motion-slow) var(--lv-ease-enter);
+  }
+
+  [data-family="overlay"][data-starting-style],
+  [data-family="overlay"][data-ending-style],
+  [data-family="dialog"][data-starting-style],
+  [data-family="dialog"][data-ending-style] {
+    opacity: 0;
+    scale: var(--lv-motion-small);
+  }
+
+  /* What goes is on its way sooner than what comes. */
+  [data-family="overlay"][data-ending-style],
+  [data-family="dialog"][data-ending-style] {
+    transition-duration: var(--lv-motion-fast);
+    transition-timing-function: var(--lv-ease-exit);
+  }
+
+  [data-family="option"] {
+    display: flex;
+    align-items: center;
+    gap: var(--lv-space-close);
+    min-block-size: var(--lv-size-row);
+    padding-block: var(--lv-space-tight);
+    padding-inline: var(--lv-space-control);
+    border-radius: var(--lv-radius-mark);
+    cursor: pointer;
+  }
+
+  [data-family="option"]:is([data-highlighted], :hover) {
+    background-color: var(--lv-color-hover);
+  }
+
+  /* The keyboard is there, so it needs what a focus ring has: a line that everybody sees. */
+  [data-family="option"][data-highlighted] {
+    outline: var(--lv-stroke-hairline) solid var(--lv-color-focus);
+    outline-offset: calc(-1 * var(--lv-stroke-hairline));
+  }
+
+  [data-family="option"][data-selected] {
+    background-color: var(--lv-color-selection);
+  }
+
+  /* The one that Enter would take is told also among those that are picked. */
+  [data-family="option"][data-selected]:is([data-highlighted], :hover) {
+    background-image: linear-gradient(var(--lv-color-hover), var(--lv-color-hover));
+  }
+
+  /* The surface that they stand in would cut a ring around them. */
+  [data-family="option"]:focus-visible {
+    outline-offset: calc(-1 * var(--lv-stroke-focus));
+  }
+
+  [data-family="option"][data-disabled] {
+    background-color: transparent;
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  [data-family="day"] {
+    display: grid;
+    place-content: center;
+    min-inline-size: 24px;
+    min-block-size: max(24px, var(--lv-size-row));
+    border-radius: var(--lv-radius-mark);
+    cursor: default;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-family="day"]:hover {
+    background: var(--lv-color-hover);
+  }
+
+  /* Told by a line under the number, so that it can be seen together with the choice. */
+  [data-family="day"][data-today] {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* The days between the two ends run into each other. */
+  [data-family="day"][data-within] {
+    border-radius: 0;
+    background: var(--lv-color-selection);
+  }
+
+  [data-family="day"]:is([data-selected]:not([data-within]), [data-start], [data-end]) {
+    background: var(--lv-color-accent-fill);
+    color: var(--lv-color-accent-on-fill);
+  }
+
+  [data-family="day"][data-start] {
+    border-start-start-radius: var(--lv-radius-mark);
+    border-end-start-radius: var(--lv-radius-mark);
+  }
+
+  [data-family="day"][data-end] {
+    border-start-end-radius: var(--lv-radius-mark);
+    border-end-end-radius: var(--lv-radius-mark);
+  }
+
+  [data-family="day"][data-disabled] {
+    background: transparent;
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* Its place stays empty. The day is there in its own month. */
+  [data-family="day"][data-outside] {
+    visibility: hidden;
+  }
+
+  [data-family="segment"] {
+    display: inline-block;
+    padding-inline: 2px;
+    border-radius: calc(var(--lv-radius-mark) / 2);
+    caret-color: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-family="segment"][data-empty] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-family="segment"]:focus {
+    outline: none;
+    background: var(--lv-color-accent-fill);
+    color: var(--lv-color-accent-on-fill);
+  }
+
+  [data-family="reading"] {
+    z-index: var(--lv-layer-overlay);
+    display: grid;
+    gap: var(--lv-space-tight);
+    /* Beside the cursor, in the room that is there on that side. */
+    max-inline-size: min(20rem, max(8rem, var(--available-width, 20rem)));
+    padding: var(--lv-space-close);
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-mark);
+    background: var(--lv-color-chart-tooltip);
+    box-shadow: var(--lv-shadow-overlay);
+    color: var(--lv-color-text-default);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  /* The card goes with the cursor from one reading to the next. What holds it has its place. */
+  :has(> [data-family="reading"]:not([data-starting-style])) {
+    transition: transform var(--lv-motion-fast) var(--lv-ease-enter);
+  }
+
+  [data-family="tip"] {
+    z-index: var(--lv-layer-overlay);
+    max-inline-size: 20em;
+    padding: var(--lv-space-tight) var(--lv-space-close);
+    border-radius: var(--lv-radius-mark);
+    background: var(--lv-color-surface-inverse);
+    color: var(--lv-color-text-inverse);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+    overflow-wrap: anywhere;
+    transition: opacity var(--lv-motion-fast) var(--lv-ease-enter);
+  }
+
+  [data-family="tip"][data-starting-style],
+  [data-family="tip"][data-ending-style] {
+    opacity: 0;
+  }
+
+  [data-family="axis"],
+  [data-family="legend"] {
+    color: var(--lv-color-chart-axis);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-family="panel"] {
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-panel);
+  }
+
+  /*
+   * With forced colours, such as the contrast themes of Windows, the browser takes grounds, shadows
+   * and the colours of text and lines away. What is told by them needs a shape or a system colour.
+   */
+  @media (forced-colors: active) {
+    [data-family="tip"] {
+      outline: var(--lv-stroke-hairline) solid;
+    }
+
+    [data-family="field"][data-invalid]:not(:focus-within) {
+      outline: var(--lv-stroke-hairline) solid;
+    }
+
+    [data-family="field"][data-readonly] {
+      border-style: dashed;
+    }
+
+    [data-family="day"][data-within] {
+      border-block: var(--lv-stroke-hairline) solid;
+    }
+
+    [data-family="segment"]:focus,
+    [data-family="day"]:is([data-selected]:not([data-within]), [data-start], [data-end]) {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+}

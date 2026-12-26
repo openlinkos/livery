@@ -1,0 +1,115 @@
+@layer livery.components {
+  [data-livery="save-bar"] {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--lv-layer-sticky);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--lv-space-wide);
+    row-gap: var(--lv-space-tight);
+    align-items: center;
+    padding: var(--lv-space-control) var(--lv-space-panel);
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-overlay);
+    box-shadow: var(--lv-shadow-overlay);
+  }
+
+  [data-livery="save-bar.title"] {
+    grid-column: 1;
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-weight: var(--lv-text-label-font-weight);
+    letter-spacing: var(--lv-text-label-letter-spacing);
+    line-height: var(--lv-text-label-line-height);
+  }
+
+  [data-livery="save-bar.list"] {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1;
+    column-gap: var(--lv-space-normal);
+    margin: 0;
+    padding: 0;
+    color: var(--lv-color-text-muted);
+    list-style: none;
+  }
+
+  /*
+   * The whole value is in the field. Here a long one would push the buttons away. What is short
+   * keeps its room, and what is long shares the rest, so that both ends of a change can be read.
+   */
+  [data-livery="save-bar.entry"] {
+    display: grid;
+    grid-auto-columns: minmax(0, max-content);
+    grid-auto-flow: column;
+    align-items: center;
+    column-gap: var(--lv-space-tight);
+    max-inline-size: 100%;
+  }
+
+  [data-livery="save-bar.label"],
+  [data-livery="save-bar.before"],
+  [data-livery="save-bar.after"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-livery="save-bar.before"],
+  [data-livery="save-bar.after"] {
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="save-bar.arrow"] {
+    display: flex;
+  }
+
+  [data-livery="save-bar.error"] {
+    grid-column: 1;
+    color: var(--lv-color-status-danger-text);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="save-bar.actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    gap: var(--lv-space-close);
+  }
+
+  @media (width < 40rem) {
+    [data-livery="save-bar"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-livery="save-bar.actions"] {
+      grid-row: auto;
+      grid-column: 1;
+      padding-block-start: var(--lv-space-tight);
+    }
+  }
+
+  /* It lets go what was saved, and shakes its head when it could not be saved. */
+  [data-livery="save-bar"][data-ending-style][data-outcome="success"] {
+    translate: 0 calc(-1 * var(--lv-motion-near));
+  }
+
+  [data-livery="save-bar"][data-outcome="failure"] {
+    animation: livery-save-bar-failure var(--lv-motion-slow) var(--lv-ease-move);
+  }
+
+  @keyframes livery-save-bar-failure {
+    20%,
+    60% {
+      translate: calc(var(--lv-motion-near) * -0.5);
+    }
+
+    40%,
+    80% {
+      translate: calc(var(--lv-motion-near) * 0.5);
+    }
+  }
+}

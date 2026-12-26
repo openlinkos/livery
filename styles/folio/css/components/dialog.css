@@ -1,0 +1,115 @@
+/* A sheet above the page. Its foot has a line above it and holds the buttons, which are a little higher. */
+@layer livery.style {
+  [data-livery="dialog"] {
+    gap: 0;
+  }
+
+  [data-livery="dialog"][data-width="narrow"] {
+    inline-size: 30rem;
+  }
+
+  [data-livery="dialog.title"] {
+    padding-block: 18px 6px;
+    padding-inline: 24px 60px;
+    font-size: 1rem;
+    font-weight: var(--lv-text-title-font-weight);
+  }
+
+  [data-livery="dialog.close"] {
+    inset-block-start: 14px;
+    inset-inline-end: 14px;
+  }
+
+  [data-livery="dialog.description"] {
+    margin-block-start: 0;
+    padding-block-end: 6px;
+    padding-inline: 24px;
+    font-size: var(--lv-text-label-font-size);
+    line-height: var(--lv-text-label-line-height);
+  }
+
+  [data-livery="dialog.content"] {
+    gap: 18px;
+    padding-block: 8px 24px;
+    padding-inline: 24px;
+    scrollbar-width: thin;
+  }
+
+  [data-livery="dialog.content"][data-overflowing] {
+    border-block-end: 0;
+    border-block-start-color: var(--lv-color-border-hairline);
+  }
+
+  [data-livery="dialog.actions"] {
+    gap: 8px;
+    padding-block: 12px;
+    padding-inline: 24px;
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    background: var(--folio-wash);
+  }
+
+  [data-livery="dialog"] > :last-child {
+    margin-block-end: 0;
+  }
+
+  /* What the sheet is there for is done at its end, as in the head of a page. */
+  @media (width >= 40rem) {
+    :is(
+      [data-livery="dialog.actions"],
+      [data-livery="confirm-dialog.actions"],
+      [data-livery="drawer.actions"]
+    ) {
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+    }
+  }
+
+  :is(
+      [data-livery="dialog.actions"],
+      [data-livery="confirm-dialog.actions"],
+      [data-livery="drawer.actions"]
+    )
+    [data-livery="button"] {
+    min-block-size: calc(var(--lv-size-control) + 4px);
+    padding-inline: 15px;
+  }
+
+  [data-livery="dialog.scrim"],
+  [data-livery="confirm-dialog.scrim"],
+  [data-livery="command-palette.scrim"] {
+    transition-duration: var(--lv-motion-normal);
+  }
+
+  /* On a phone it comes up from the foot of the window, where the hand is. */
+  @media (width < 40rem) {
+    [data-livery="dialog"],
+    [data-livery="dialog"][data-width] {
+      inset-block: auto 0;
+      inline-size: 100%;
+      block-size: auto;
+      max-block-size: calc(100dvh - 28px);
+      margin-block: 0;
+      border: 0;
+      border-radius: 14px 14px 0 0;
+    }
+
+    [data-livery="dialog"][data-width="full"] {
+      block-size: calc(100dvh - 28px);
+    }
+
+    [data-livery="dialog"]:is([data-starting-style], [data-ending-style]) {
+      scale: none;
+      translate: 0 var(--lv-motion-far);
+    }
+
+    [data-livery="dialog.title"] {
+      padding-inline: 18px 56px;
+    }
+
+    [data-livery="dialog.description"],
+    [data-livery="dialog.content"],
+    [data-livery="dialog.actions"] {
+      padding-inline: 18px;
+    }
+  }
+}

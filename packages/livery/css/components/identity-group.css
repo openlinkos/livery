@@ -1,0 +1,27 @@
+@layer livery.components {
+  [data-livery="identity-group"] {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    min-block-size: calc(var(--lv-size-icon) * 1.75);
+    border-radius: var(--lv-radius-mark);
+    vertical-align: middle;
+  }
+
+  [data-livery="identity-group.entry"] {
+    display: flex;
+  }
+
+  [data-livery="identity-group.rest"] {
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+}

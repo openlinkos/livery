@@ -1,0 +1,70 @@
+{
+  "name": "@openlinkos/livery-conformance",
+  "version": "0.0.0",
+  "description": "Tells whether an implementation or a style conforms to the Livery specification.",
+  "keywords": [
+    "livery",
+    "design-system",
+    "conformance",
+    "testing",
+    "accessibility",
+    "vitest"
+  ],
+  "homepage": "https://livery.openlinkos.com",
+  "bugs": "https://github.com/openlinkos/livery/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/openlinkos/livery.git",
+    "directory": "packages/conformance"
+  },
+  "license": "MIT",
+  "author": "OpenLinkOS",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./style-package": "./dist/style-package.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.d.ts.map",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@openlinkos/livery-spec": "workspace:*",
+    "ajv": "catalog:",
+    "axe-core": "catalog:",
+    "jsqr": "catalog:",
+    "vitest-browser-react": "catalog:"
+  },
+  "peerDependencies": {
+    "@types/react": "^19.0.0",
+    "@vitest/browser-playwright": "^5.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vitest": "^5.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

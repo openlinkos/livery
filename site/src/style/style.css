@@ -1,0 +1,72 @@
+@import "@openlinkos/livery/layers.css";
+
+/* The pages about the styles. */
+@layer livery.project {
+  .style-offer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
+    align-items: start;
+    padding-block-start: 1.5rem;
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  .style-offer-say {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+  }
+
+  .style-offer-say h2 {
+    font-size: 1.25rem;
+    font-weight: var(--large-weight);
+    letter-spacing: -0.014em;
+  }
+
+  .style-offer-say p {
+    color: var(--lv-color-text-muted);
+    font-size: var(--read-size);
+    line-height: var(--read-line);
+    text-wrap: pretty;
+  }
+
+  .style-offer-say b {
+    color: var(--lv-color-text-default);
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  .beside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  /* On a phone */
+  .narrow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    font-size: var(--read-size);
+  }
+
+  @media (width < 60rem) {
+    .style-offer {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (width < 40rem) {
+    .narrow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .beside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

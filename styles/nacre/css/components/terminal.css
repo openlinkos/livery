@@ -1,0 +1,58 @@
+/* The deepest place: a window through the plane, dark in both modes unless a person wants it
+   otherwise. */
+@layer livery.style {
+  [data-livery="terminal"] {
+    border-color: var(--nacre-side);
+    border-block-end-color: var(--nacre-lit);
+  }
+
+  [data-livery="terminal.tools"] {
+    padding-block: 4px;
+    padding-inline: var(--lv-space-close) 6px;
+    border-color: var(--nacre-side);
+  }
+
+  [data-livery="terminal.found"] {
+    padding-inline: 6px;
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  /* What was found is lit from below, and the one that was found last has the light around it. */
+  [data-livery="terminal.match"] {
+    background: linear-gradient(
+      to top,
+      oklch(from var(--lv-color-terminal-yellow) max(l, 0.82) max(c, 0.13) h / 0.36),
+      oklch(from var(--lv-color-terminal-yellow) max(l, 0.82) max(c, 0.13) h / 0.1)
+    );
+  }
+
+  [data-livery="terminal.match"][data-highlighted]::after {
+    border-width: 1.5px;
+    border-color: var(--lv-color-terminal-bright-yellow);
+    border-radius: 5px;
+    box-shadow: 0 0 10px color-mix(in oklab, var(--lv-color-terminal-yellow) 55%, transparent);
+  }
+
+  [data-livery="terminal.moment"][data-current]::after {
+    box-shadow: 0 0 6px oklch(from var(--lv-color-accent-fill) l c h / 0.6);
+  }
+
+  [data-livery="terminal.player"] {
+    gap: 6px;
+    padding: 6px;
+    border-color: var(--nacre-side);
+  }
+
+  [data-livery="terminal.time"] {
+    color: var(--lv-color-text-muted);
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  [data-livery="terminal.notice"] {
+    background: linear-gradient(var(--lv-color-status-info-soft) 0 0) var(--lv-color-surface-panel);
+  }
+
+  [data-livery="terminal.hint"] {
+    font-size: var(--lv-text-caption-font-size);
+  }
+}

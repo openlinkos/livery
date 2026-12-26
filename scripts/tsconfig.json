@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": false,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "references": [{ "path": "../packages/spec" }],
+  "include": [".", "../packages/spec/scripts", "../vitest.config.ts"]
+}

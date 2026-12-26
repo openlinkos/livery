@@ -1,0 +1,44 @@
+/* What is on its way has its place already. The places are filled with light, one after the other. */
+@layer livery.style {
+  [data-livery="skeleton.bar"] {
+    border-radius: 3px;
+    background: oklch(from var(--lv-color-text-default) l c h / 0.075);
+    box-shadow: none;
+    animation: nacre-wait 1.6s var(--lv-ease-move) infinite alternate;
+  }
+
+  [data-livery="skeleton.entry"]:nth-child(3n + 2) > [data-livery="skeleton.bar"] {
+    animation-delay: 0.18s;
+  }
+
+  [data-livery="skeleton.entry"]:nth-child(3n) > [data-livery="skeleton.bar"] {
+    animation-delay: 0.36s;
+  }
+
+  @keyframes nacre-wait {
+    to {
+      opacity: 0.4;
+    }
+  }
+
+  [data-livery="skeleton"][data-shape="rows"] {
+    --_bar: 0.625em;
+  }
+
+  [data-livery="skeleton"][data-shape="rows"] > [data-livery="skeleton.entry"] {
+    border-color: var(--nacre-side);
+  }
+
+  [data-livery="skeleton"][data-shape="rows"] > [data-livery="skeleton.entry"]:last-child {
+    border-color: transparent;
+  }
+
+  [data-livery="skeleton"][data-shape="fields"] {
+    gap: var(--lv-space-control);
+  }
+
+  [data-livery="skeleton"][data-shape="cards"],
+  [data-livery="skeleton"][data-shape="block"] {
+    gap: var(--lv-space-control);
+  }
+}

@@ -1,0 +1,124 @@
+/* What the planes and the light of Nacre are made of. DESIGN.md says why. All of it follows from the
+   roles, so both modes and a brand change it as well. */
+
+@layer livery.style {
+  /* One light stands above. On a dark plane it is seen on the upper edge, which is brighter than the
+     sides. On a light plane the lower edge is darker than the sides instead. No plane throws a blurred
+     shadow on the page: only what floats above it does. */
+  :root,
+  [data-mode="light"],
+  [data-mode="dark"] {
+    /* The ground of the frame around the page, below the page. */
+    --nacre-shell: light-dark(
+      oklch(from var(--lv-color-surface-page) calc(l - 0.034) calc(c + 0.002) h),
+      oklch(from var(--lv-color-surface-page) calc(l - 0.036) c h)
+    );
+    /* The sides, the upper and the lower edge of a plane. */
+    --nacre-side: var(--lv-color-border-hairline);
+    --nacre-lit: light-dark(
+      var(--lv-color-border-hairline),
+      oklch(from var(--lv-color-text-default) l c h / 0.2)
+    );
+    --nacre-foot: light-dark(
+      oklch(from var(--lv-color-text-default) l c h / 0.26),
+      oklch(from var(--lv-color-text-default) l c h / 0.07)
+    );
+    /* A small thing that lies on a plane, and can be pressed or is chosen. */
+    --nacre-raised: light-dark(
+      var(--lv-color-surface-control),
+      oklch(from var(--lv-color-text-default) l c h / 0.075)
+    );
+    /* A place cut into a plane: a field, the track of a choice, code. */
+    --nacre-well: light-dark(
+      oklch(from var(--lv-color-text-default) l c h / 0.035),
+      oklch(from var(--lv-color-surface-sunken) calc(l - 0.012) c h / 0.7)
+    );
+    /* What the edge of such a place throws into it. */
+    --nacre-shade: light-dark(
+      oklch(from var(--lv-color-text-default) l c h / 0.07),
+      oklch(from var(--lv-color-surface-page) 0 c h / 0.34)
+    );
+    /* What floats lets a little of the page through. */
+    --nacre-glass: light-dark(
+      oklch(from var(--lv-color-surface-overlay) l c h / 0.9),
+      oklch(from var(--lv-color-surface-overlay) l c h / 0.88)
+    );
+    /* What is fine, and how full something is, in many rows below each other. */
+    --nacre-fine: light-dark(
+      oklch(from var(--lv-color-status-success-fill) calc(l + 0.085) calc(c * 0.6) h),
+      oklch(from var(--lv-color-status-success-fill) calc(l - 0.2) calc(c * 0.6) h)
+    );
+    --nacre-measure: light-dark(
+      oklch(from var(--lv-color-text-subtle) calc(l + 0.04) c h),
+      oklch(from var(--lv-color-text-subtle) calc(l + 0.02) c h)
+    );
+    /* Words that stand beside a name and say more about it. */
+    --nacre-quiet: color-mix(
+      in oklab,
+      var(--lv-color-text-default) 42%,
+      var(--lv-color-text-muted)
+    );
+  }
+
+  /* A light that goes along an edge, once. It is the same everywhere: from where reading begins to the
+     other end, and gone when it has arrived. It is drawn in a strip of 36 percent of the edge. */
+  @keyframes nacre-run {
+    from {
+      background-position-x: -56%;
+      opacity: 1;
+    }
+
+    70% {
+      opacity: 1;
+    }
+
+    to {
+      background-position-x: 156%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes nacre-run-back {
+    from {
+      background-position-x: 156%;
+      opacity: 1;
+    }
+
+    70% {
+      opacity: 1;
+    }
+
+    to {
+      background-position-x: -56%;
+      opacity: 0;
+    }
+  }
+
+  /* The mark of a choice comes from where it was. */
+  @keyframes nacre-slide {
+    from {
+      scale: var(--livery-scale-x, 1) var(--livery-scale-y, 1);
+      translate: var(--livery-move-x, 0) var(--livery-move-y, 0);
+    }
+  }
+
+  /* What is new is lit, and calms down slowly. */
+  @keyframes nacre-lit {
+    from {
+      background-color: oklch(from var(--lv-color-accent-fill) l c h / 0.26);
+    }
+  }
+
+  /* What has another condition now gives off light for a moment. */
+  @keyframes nacre-kindle {
+    35% {
+      filter: brightness(1.12) drop-shadow(0 0 3px oklch(from currentcolor l c h / 0.4));
+    }
+  }
+
+  @keyframes nacre-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+}

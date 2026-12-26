@@ -1,0 +1,47 @@
+/* The calendar of DateTimeInput and TimeRangeInput, and what stands around the pieces of a moment. The
+   families `day` and `segment` in families.css have the look of what is in them. */
+@layer livery.components {
+  :is([data-livery="date-time-input.calendar"], [data-livery="time-range-input.calendar"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lv-space-tight);
+  }
+
+  :is([data-livery="date-time-input.head"], [data-livery="time-range-input.head"]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lv-space-tight);
+  }
+
+  :is([data-livery="date-time-input.month"], [data-livery="time-range-input.month"]) {
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-weight: var(--lv-text-label-font-weight);
+    letter-spacing: var(--lv-text-label-letter-spacing);
+    line-height: var(--lv-text-label-line-height);
+    text-align: center;
+  }
+
+  :is([data-livery="date-time-input.grid"], [data-livery="time-range-input.grid"]) {
+    inline-size: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  :is([data-livery="date-time-input.weekday"], [data-livery="time-range-input.weekday"]) {
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+    text-align: center;
+  }
+
+  :is([data-livery="date-time-input.zone"], [data-livery="time-range-input.zone"]) {
+    margin-inline-start: var(--lv-space-close);
+    color: var(--lv-color-text-muted);
+    white-space: nowrap;
+  }
+}

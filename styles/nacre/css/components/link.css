@@ -1,0 +1,30 @@
+/* A line that is hardly there, and has the full colour when the pointer comes. */
+@layer livery.style {
+  [data-livery="link"] {
+    text-decoration-color: oklch(from currentcolor l c h / 0.4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="link"]:hover {
+    text-decoration-color: currentcolor;
+  }
+
+  [data-livery="link.mark"] {
+    opacity: 0.75;
+    transition: translate var(--lv-motion-normal) var(--lv-ease-enter);
+  }
+
+  [data-livery="link"]:hover > [data-livery="link.mark"] {
+    opacity: 1;
+  }
+
+  [data-livery="link"]:hover > [data-livery="link.mark"]:dir(ltr) {
+    translate: 1px -1px;
+  }
+
+  [data-livery="link"]:hover > [data-livery="link.mark"]:dir(rtl) {
+    translate: -1px -1px;
+  }
+}

@@ -1,0 +1,53 @@
+/* The tools above a list, on one line with how many there are. */
+@layer livery.style {
+  [data-livery="filter-bar"] {
+    gap: 6px;
+  }
+
+  [data-livery="filter-bar.search"] {
+    flex: 1 1 10rem;
+    max-inline-size: 270px;
+    margin-inline-end: 2px;
+  }
+
+  [data-livery="filter-bar.content"] {
+    gap: 7px;
+  }
+
+  [data-livery="filter-bar.value"] {
+    padding-inline-start: 7px;
+    border-inline-start-color: var(--folio-edge);
+  }
+
+  [data-livery="filter-bar.value"][data-changing] {
+    animation: folio-word var(--lv-motion-normal) var(--lv-ease-enter);
+  }
+
+  [data-livery="filter-bar.mark"] {
+    margin-inline-end: -3px;
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="filter-bar.mark"] [data-livery="icon"] {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  [data-livery="filter-bar.find"] {
+    inset-block-start: -5px;
+    margin-block-end: 5px;
+    padding-inline: 9px;
+    border-block-end-color: var(--lv-color-border-hairline);
+    font-size: var(--lv-text-label-font-size);
+  }
+
+  [data-livery="filter-bar.amount"],
+  [data-livery="filter-bar.count"] {
+    font-size: var(--lv-text-label-font-size);
+  }
+
+  [data-livery="filter-bar.empty"] {
+    padding: 8px 9px;
+    font-size: var(--lv-text-label-font-size);
+  }
+}

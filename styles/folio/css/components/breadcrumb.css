@@ -1,0 +1,27 @@
+@layer livery.style {
+  [data-livery="breadcrumb"] {
+    font-size: var(--lv-text-label-font-size);
+    line-height: var(--lv-text-label-line-height);
+  }
+
+  /* When it takes several lines, they stay far enough apart for a finger. */
+  [data-livery="breadcrumb.list"] {
+    gap: 6px 2px;
+  }
+
+  [data-livery="breadcrumb.entry"] {
+    gap: 2px;
+  }
+
+  [data-livery="breadcrumb.separator"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="breadcrumb.entry"] [data-livery="link"] {
+    transition: color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="breadcrumb.entry"] [data-livery="link"]:hover {
+    color: var(--lv-color-text-default);
+  }
+}

@@ -1,0 +1,23 @@
+@layer livery.style {
+  [data-livery="breadcrumb.list"] {
+    gap: 6px 2px;
+  }
+
+  [data-livery="breadcrumb.entry"] {
+    gap: 2px;
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="breadcrumb.entry"]:hover {
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="breadcrumb.separator"] {
+    color: var(--lv-color-text-disabled);
+  }
+
+  [data-livery="breadcrumb.separator"] > * {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+}

@@ -1,0 +1,79 @@
+@layer livery.components {
+  [data-livery="page-header"] {
+    --_line: calc(var(--lv-text-title-font-size) * var(--lv-text-title-line-height));
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-normal);
+    min-inline-size: 0;
+  }
+
+  [data-livery="page-header.breadcrumb"],
+  [data-livery="page-header.tabs"] {
+    min-inline-size: 0;
+  }
+
+  [data-livery="page-header.head"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--lv-space-close) var(--lv-space-normal);
+  }
+
+  /* As high as the line of the title that it stands beside. */
+  [data-livery="page-header.icon"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    block-size: var(--_line);
+    color: var(--lv-color-text-muted);
+  }
+
+  /* A single line stands in the middle of the buttons beside it. */
+  [data-livery="page-header.head"]:not(:has([data-livery="page-header.description"])) {
+    align-items: center;
+  }
+
+  /* The actions get a line of their own when the words would have less than this beside them. */
+  [data-livery="page-header.words"] {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--lv-space-tight) var(--lv-space-control);
+    min-inline-size: 0;
+  }
+
+  [data-livery="page-header.title"] {
+    min-inline-size: 0;
+    font-family: var(--lv-text-title-font-family);
+    font-size: var(--lv-text-title-font-size);
+    font-weight: var(--lv-text-title-font-weight);
+    letter-spacing: var(--lv-text-title-letter-spacing);
+    line-height: var(--lv-text-title-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  /* In the middle of the first line of the title, also when the title takes more lines. */
+  [data-livery="page-header.badge"] {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: var(--_line);
+  }
+
+  [data-livery="page-header.description"] {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+    color: var(--lv-color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="page-header.actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-close);
+    min-inline-size: 0;
+  }
+}

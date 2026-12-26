@@ -1,0 +1,63 @@
+@layer livery.components {
+  [data-livery="select"] {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  [data-livery="select"][data-readonly] {
+    cursor: default;
+  }
+
+  [data-livery="select"][data-disabled] {
+    cursor: not-allowed;
+  }
+
+  [data-livery="select.symbol"],
+  [data-livery="select.mark"] {
+    display: flex;
+    flex: none;
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="select.value"] {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Holds the width of the longest answer, so that nothing beside it moves when another is picked. */
+  [data-livery="select.value"]::after {
+    display: block;
+    block-size: 0;
+    overflow: hidden;
+    content: attr(data-livery-widest);
+    visibility: hidden;
+  }
+
+  [data-livery="select"][data-empty] > [data-livery="select.value"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="select"][data-disabled] > * {
+    color: inherit;
+  }
+
+  [data-livery="select.indicator"] {
+    flex: none;
+    inline-size: var(--lv-size-icon);
+    block-size: var(--lv-size-icon);
+    border: calc(var(--lv-stroke-hairline) * 2) dotted currentColor;
+    border-radius: 50%;
+    animation: livery-select-busy 2s linear infinite;
+  }
+
+  @keyframes livery-select-busy {
+    to {
+      rotate: 1turn;
+    }
+  }
+}

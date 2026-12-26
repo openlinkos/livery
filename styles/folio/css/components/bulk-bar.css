@@ -1,0 +1,43 @@
+/* What can be done with the rows that are chosen. It floats over the foot of the sheet, as glass. */
+@layer livery.style {
+  [data-livery="bulk-bar"] {
+    inset-block-end: 14px;
+    gap: 8px;
+    padding-block: 7px;
+    padding-inline: 16px 8px;
+    border-color: color-mix(in srgb, var(--lv-color-text-default) 13%, transparent);
+    border-radius: 12px;
+    background: var(--folio-glass);
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+
+  [data-livery="bulk-bar"][data-empty] {
+    margin-block-start: calc(-1 * var(--lv-space-normal));
+    padding: 0;
+    backdrop-filter: none;
+  }
+
+  /* What stands in the page itself is as far apart as everything there. */
+  [data-livery="page"] > [data-livery="bulk-bar"][data-empty] {
+    margin-block-start: -18px;
+  }
+
+  [data-livery="bulk-bar.count"] {
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  [data-livery="bulk-bar.tools"] {
+    gap: 6px;
+  }
+
+  [data-livery="bulk-bar.actions"] {
+    gap: 6px;
+  }
+
+  /* It comes up from the edge of the window, and goes back there when nothing is chosen. */
+  [data-livery="bulk-bar.tools"][data-entering] {
+    transition:
+      opacity var(--lv-motion-normal) var(--lv-ease-enter),
+      translate var(--lv-motion-slow) var(--lv-ease-spring);
+  }
+}

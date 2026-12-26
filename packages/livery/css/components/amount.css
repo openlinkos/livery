@@ -1,0 +1,11 @@
+@layer livery.components {
+  [data-livery="amount"] {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="amount.unit"] {
+    color: var(--lv-color-text-muted);
+  }
+}

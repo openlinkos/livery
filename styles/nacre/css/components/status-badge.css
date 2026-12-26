@@ -1,0 +1,56 @@
+/* A sign and a word, without a ground. What is fine or over is quiet, and only its sign has a colour.
+   What needs somebody has a filled sign and stronger words, and what is broken has red ones. */
+@layer livery.style {
+  [data-livery="status-badge"] {
+    --_ground: transparent;
+    --_sign: var(--lv-color-status-neutral-text);
+    --_ink: var(--lv-color-text-muted);
+
+    gap: 0.4em;
+    padding-inline: 0;
+    font-size: var(--lv-text-body-font-size);
+    line-height: var(--lv-text-body-line-height);
+  }
+
+  [data-livery="status-badge"][data-status="info"] {
+    --_ground: transparent;
+    --_sign: var(--lv-color-status-info-fill);
+    --_ink: var(--nacre-quiet);
+  }
+
+  [data-livery="status-badge"][data-status="success"] {
+    --_ground: transparent;
+    --_sign: var(--lv-color-status-success-fill);
+    --_ink: var(--nacre-quiet);
+  }
+
+  [data-livery="status-badge"][data-status="warning"] {
+    --_ground: transparent;
+    --_sign: var(--lv-color-status-warning-fill);
+    --_ink: var(--lv-color-text-default);
+  }
+
+  [data-livery="status-badge"][data-status="danger"] {
+    --_ground: transparent;
+    --_sign: var(--lv-color-status-danger-fill);
+    --_ink: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="status-badge"]:is([data-status="warning"], [data-status="danger"]) {
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  [data-livery="status-badge.mark"] {
+    color: var(--_sign);
+  }
+
+  /* Another condition: the sign gives off light, twice when somebody has to look, and is quiet then. */
+  [data-livery="status-badge"][data-changing] > [data-livery="status-badge.mark"] {
+    animation: nacre-kindle calc(var(--lv-motion-pulse) / 2) var(--lv-ease-move);
+  }
+
+  [data-livery="status-badge"][data-changing]:is([data-status="warning"], [data-status="danger"])
+    > [data-livery="status-badge.mark"] {
+    animation: nacre-kindle calc(var(--lv-motion-pulse) / 2) var(--lv-ease-move) 2;
+  }
+}

@@ -1,0 +1,23 @@
+/* What stands in an option of a Select and of a Combobox. */
+@layer livery.style {
+  :is(
+    [data-livery="select.heading"],
+    [data-livery="select.empty"],
+    [data-livery="select.loading"],
+    [data-livery="combobox.heading"],
+    [data-livery="combobox.empty"],
+    [data-livery="combobox.loading"],
+    [data-livery="combobox.rest"]
+  ) {
+    padding: var(--lv-space-tight) var(--lv-space-close);
+    color: var(--lv-color-text-subtle);
+  }
+
+  :is([data-livery="select.icon"], [data-livery="combobox.icon"]) {
+    color: var(--lv-color-text-subtle);
+  }
+
+  :is([data-livery="select.description"], [data-livery="combobox.description"]) {
+    color: var(--lv-color-text-subtle);
+  }
+}

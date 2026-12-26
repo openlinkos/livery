@@ -1,0 +1,98 @@
+@layer livery.components {
+  [data-livery="menu"] {
+    min-inline-size: 12rem;
+  }
+
+  [data-livery="menu"]:focus {
+    outline: none;
+  }
+
+  [data-livery="menu.group"] + [data-livery="menu.group"] {
+    margin-block-start: var(--lv-space-tight);
+    padding-block-start: var(--lv-space-tight);
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  [data-livery="menu.heading"] {
+    padding-block: var(--lv-space-tight);
+    padding-inline: var(--lv-space-control);
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="menu.entry"] {
+    padding-block: var(--lv-space-tight);
+    cursor: pointer;
+  }
+
+  /* The surface would cut a ring around the row. */
+  [data-livery="menu.entry"]:focus-visible {
+    outline-offset: calc(var(--lv-stroke-focus) * -1);
+  }
+
+  [data-livery="menu.entry"][data-intent="danger"] {
+    color: var(--lv-color-status-danger-text);
+  }
+
+  /* What cannot be undone stands apart from what is pressed often. */
+  [data-livery="menu.entry"][data-intent="neutral"]
+    + [data-livery="menu.entry"][data-intent="danger"] {
+    margin-block-start: var(--lv-space-close);
+  }
+
+  [data-livery="menu.entry"][data-disabled] {
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  [data-livery="menu.check"],
+  [data-livery="menu.icon"] {
+    display: flex;
+    flex: none;
+  }
+
+  [data-livery="menu.check"] {
+    inline-size: var(--lv-size-icon);
+  }
+
+  [data-livery="menu.words"] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  [data-livery="menu.description"] {
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="menu.shortcut"] {
+    flex: none;
+    padding-inline-start: var(--lv-space-normal);
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="menu.entry"][data-disabled] [data-livery="menu.shortcut"] {
+    color: inherit;
+  }
+
+  [data-livery="menu.empty"] {
+    padding-block: var(--lv-space-close);
+    padding-inline: var(--lv-space-control);
+    color: var(--lv-color-text-muted);
+  }
+}

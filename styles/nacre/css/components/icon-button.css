@@ -1,0 +1,127 @@
+/* A small plane that lies on the page. The one that a page is about is filled, and no other is. */
+@layer livery.style {
+  [data-livery="icon-button"] {
+    --_ground: var(--nacre-raised);
+
+    position: relative;
+    border-color: var(--nacre-side);
+    border-block-start-color: var(--nacre-lit);
+    border-block-end-color: var(--nacre-foot);
+    box-shadow: none;
+    transition:
+      background-color var(--lv-motion-fast) var(--lv-ease-move),
+      border-color var(--lv-motion-fast) var(--lv-ease-move),
+      color var(--lv-motion-fast) var(--lv-ease-move),
+      scale var(--lv-motion-fast) var(--lv-ease-spring);
+  }
+
+  [data-livery="icon-button"][data-intent="primary"] {
+    border-color: transparent;
+  }
+
+  [data-livery="icon-button"][data-intent="primary"] {
+    --_ground: var(--lv-color-primary-fill);
+  }
+
+  /* What cannot be undone is red in its words. Only the last question before it has a red button. */
+  [data-livery="icon-button"][data-intent="danger"] {
+    --_ground: var(--lv-color-status-danger-soft);
+    --_ink: var(--lv-color-status-danger-text);
+
+    border-color: oklch(from var(--lv-color-status-danger-fill) l c h / 0.32);
+  }
+
+  [data-livery="icon-button"][data-emphasis="quiet"] {
+    --_ground: transparent;
+
+    border-color: transparent;
+  }
+
+  [data-livery="icon-button"]:is(:hover, [data-open]) {
+    border-color: var(--lv-color-border-control);
+    background: var(--_ground);
+  }
+
+  [data-livery="icon-button"][data-intent="primary"]:is(:hover, [data-open]) {
+    border-color: transparent;
+    background: color-mix(in oklab, var(--_ground), var(--_ink) 14%);
+  }
+
+  [data-livery="icon-button"][data-intent="danger"]:is(:hover, [data-open]) {
+    border-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="icon-button"][data-emphasis="quiet"][data-intent="danger"] {
+    --_ground: transparent;
+    --_ink: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="icon-button"][data-emphasis="quiet"]:is(:hover, [data-open]) {
+    border-color: transparent;
+    background: var(--lv-color-hover);
+  }
+
+  [data-livery="icon-button"][data-toggle="on"],
+  [data-livery="icon-button"][data-toggle="on"]:hover {
+    border-color: transparent;
+    background: var(--lv-color-selection);
+    color: var(--lv-color-accent-text);
+  }
+
+  [data-livery="icon-button"][data-disabled],
+  [data-livery="icon-button"][data-disabled]:hover {
+    border-color: var(--nacre-side);
+    background: transparent;
+  }
+
+  [data-livery="icon-button"][data-emphasis="quiet"][data-disabled],
+  [data-livery="icon-button"][data-emphasis="quiet"][data-disabled]:hover {
+    border-color: transparent;
+  }
+
+  /* It is done: the light runs along the lower edge. */
+  [data-livery="icon-button"]::after {
+    position: absolute;
+    inset: auto 0 calc(-1 * var(--lv-stroke-hairline));
+    block-size: 2px;
+    border-radius: 1px;
+    background:
+      linear-gradient(90deg, transparent, var(--lv-color-status-success-fill), transparent) 0 0 /
+      36% 100% no-repeat;
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-livery="icon-button"][data-outcome="success"] {
+    animation: none;
+  }
+
+  [data-livery="icon-button"][data-outcome="success"]::after {
+    animation: nacre-run var(--lv-motion-draw) var(--lv-ease-move);
+  }
+
+  [data-livery="icon-button"][data-outcome="success"]:dir(rtl)::after {
+    animation-name: nacre-run-back;
+  }
+
+  /* How many there are stands at the corner, cut out of what is below it. */
+  [data-livery="icon-button.count"] {
+    inset-block-start: 1px;
+    inset-inline-end: 1px;
+    min-inline-size: 14px;
+    padding-inline: 3px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 14px;
+  }
+
+  @media (forced-colors: active) {
+    [data-livery="icon-button"][data-toggle="on"] {
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

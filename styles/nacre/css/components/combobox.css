@@ -1,0 +1,15 @@
+@layer livery.style {
+  [data-livery="combobox.mark"] {
+    color: var(--lv-color-text-subtle);
+    transition: color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="combobox"]:hover:not([data-disabled], [data-readonly])
+    > [data-livery="combobox.mark"] {
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="combobox"][data-disabled] * {
+    color: var(--lv-color-text-disabled);
+  }
+}

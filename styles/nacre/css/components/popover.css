@@ -1,0 +1,10 @@
+@layer livery.style {
+  [data-livery="popover"] {
+    gap: var(--lv-space-close);
+    padding: var(--lv-space-control) var(--lv-space-panel) var(--lv-space-panel);
+  }
+
+  [data-livery="popover.content"] {
+    gap: var(--lv-space-control);
+  }
+}

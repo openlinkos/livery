@@ -1,0 +1,39 @@
+/*
+ * What stands at the side is told apart by a line. The line stands in the gap, so when there is no room
+ * and the side goes below the rest, it is outside of the whole and is cut off.
+ */
+@layer livery.style {
+  [data-livery="split"] {
+    --_gap: 28px;
+    overflow: clip;
+    overflow-clip-margin: 6px;
+  }
+
+  [data-livery="split"][data-gap="normal"] {
+    --_gap: 20px;
+  }
+
+  [data-livery="split"][data-gap="section"] {
+    --_gap: 36px;
+  }
+
+  [data-livery="split.main"],
+  [data-livery="split.side"] {
+    position: relative;
+  }
+
+  [data-livery="split.main"] + [data-livery="split.side"]::before,
+  [data-livery="split.side"] + [data-livery="split.main"]::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--_gap) / -2);
+    border-inline-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    content: "";
+  }
+
+  @media (width < 40rem) {
+    [data-livery="split"][data-gap] {
+      --_gap: 24px;
+    }
+  }
+}

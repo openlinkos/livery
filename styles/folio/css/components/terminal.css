@@ -1,0 +1,67 @@
+/* The one place that is dark in both modes, unless a person wants it otherwise. It has round corners
+   like everything that has an edge. */
+@layer livery.style {
+  [data-livery="terminal"] {
+    border-radius: var(--lv-radius-panel);
+  }
+
+  [data-livery="terminal.screen"] {
+    padding: 12px 14px;
+  }
+
+  [data-livery="terminal.notice"] {
+    padding: 8px 14px;
+    background: color-mix(
+      in oklab,
+      var(--lv-color-terminal-background),
+      var(--lv-color-terminal-foreground) 9%
+    );
+    color: var(--lv-color-terminal-foreground);
+    font-size: var(--lv-text-label-font-size);
+  }
+
+  /* The words of the line begin where those of the screen do. */
+  [data-livery="terminal.tools"] {
+    padding-block: 4px;
+    padding-inline: 14px 6px;
+    border-color: var(--lv-color-border-hairline);
+  }
+
+  [data-livery="terminal.tools"]:has([data-livery="terminal.find"]) {
+    padding-inline-start: 6px;
+  }
+
+  [data-livery="terminal.found"] {
+    padding-inline: 6px;
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  /* A felt pen: the tint is even, and only the one that was found last has a line around it. */
+  [data-livery="terminal.match"] {
+    border-radius: 2px;
+    background: oklch(from var(--lv-color-terminal-yellow) max(l, 0.82) max(c, 0.13) h / 0.28);
+  }
+
+  [data-livery="terminal.match"][data-highlighted] {
+    background: oklch(from var(--lv-color-terminal-yellow) max(l, 0.82) max(c, 0.13) h / 0.36);
+  }
+
+  [data-livery="terminal.match"][data-highlighted]::after {
+    border-width: 1.5px;
+    border-radius: 4px;
+  }
+
+  [data-livery="terminal.moment"] {
+    background: var(--lv-color-border-control);
+    transition: background-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="terminal.player"] {
+    gap: 10px;
+    padding: 7px 10px;
+  }
+
+  [data-livery="terminal.time"] {
+    font-size: var(--lv-text-caption-font-size);
+  }
+}

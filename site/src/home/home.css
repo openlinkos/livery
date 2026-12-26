@@ -1,0 +1,340 @@
+@import "@openlinkos/livery/layers.css";
+
+/* The first page. What decorates it is what it shows. */
+@layer livery.project {
+  .say {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    padding-block: clamp(2.5rem, 4.9vw, 4.25rem) clamp(2rem, 3vw, 2.75rem);
+  }
+
+  .say-is {
+    color: var(--lv-color-text-muted);
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  .say .quiet,
+  .say-line {
+    display: block;
+  }
+
+  .say .lead {
+    max-inline-size: 41rem;
+  }
+
+  /* A file and the page that comes out of it. */
+  .bench {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    overflow: hidden;
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: calc(var(--lv-radius-panel) * 1.4);
+    background: var(--lv-color-surface-panel);
+    box-shadow: var(--lv-shadow-overlay);
+  }
+
+  .bench-bar {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    padding: 0.75rem 1rem;
+    border-block-end: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  .bench-bar .style-switch {
+    margin: 0;
+  }
+
+  .bench-try {
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  .bench-all {
+    color: var(--lv-color-text-muted);
+  }
+
+  .bench-code {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-inline-size: 0;
+    border-inline-end: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    background: var(--lv-color-surface-sunken);
+  }
+
+  .bench-code figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 0;
+  }
+
+  .bench-code figure + figure {
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  .bench-code figure + figure .source {
+    block-size: 0;
+    min-block-size: 100%;
+  }
+
+  .bench-code figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.625rem 1rem 0;
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-code-font-family);
+    font-size: 0.78125rem;
+  }
+
+  .bench-note {
+    font-family: var(--lv-text-body-font-family);
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  .bench-note[data-changed] {
+    color: var(--lv-color-accent-text);
+  }
+
+  .source-line[data-named] {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    transition: background-color var(--lv-motion-slow) var(--lv-ease-enter);
+  }
+
+  .source-line[data-changed] {
+    background: var(--lv-color-selection);
+  }
+
+  .source-line[data-gone] {
+    text-decoration: line-through;
+  }
+
+  .bench-page {
+    min-inline-size: 0;
+    padding: 1.5rem;
+  }
+
+  /* A part of the page: what one can do, and beside it the thing itself. */
+  .show {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 2rem clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+    margin-block-start: var(--site-section);
+  }
+
+  .show-say {
+    display: grid;
+    justify-items: start;
+    gap: 0.875rem;
+  }
+
+  .show-say p {
+    color: var(--lv-color-text-muted);
+    font-size: 1rem;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  :where(:lang(zh)) .show-say p {
+    line-height: 1.85;
+  }
+
+  .show-what {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .show-over {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .show-over .show-say {
+    max-inline-size: 38rem;
+  }
+
+  /* What a command has written. */
+  .out {
+    overflow: hidden;
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-panel);
+  }
+
+  .out > * + * {
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  .out-name {
+    padding: 0.625rem 1rem;
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-code-font-family);
+    font-size: 0.78125rem;
+  }
+
+  .out-dark {
+    overflow: auto;
+    padding: 0.875rem 1rem;
+    background: var(--lv-color-terminal-background);
+    color: var(--lv-color-terminal-foreground);
+    font-family: var(--lv-text-code-font-family);
+    font-size: 0.78125rem;
+    line-height: 1.7;
+  }
+
+  .out-dark pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .out-dark b {
+    color: var(--lv-color-terminal-red);
+    font-weight: inherit;
+  }
+
+  .out-dark i {
+    color: var(--lv-color-terminal-cyan);
+    font-style: normal;
+  }
+
+  .source-line[data-wrong] {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    background: var(--lv-color-status-danger-soft);
+  }
+
+  /* Values of a word, and what each means. */
+  .means {
+    display: grid;
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-panel);
+  }
+
+  .means-row {
+    display: grid;
+    grid-template-columns: 10rem 7.5rem minmax(0, 1fr);
+    gap: 0.5rem 1.25rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+  }
+
+  .means-row + .means-row {
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  .means-row p {
+    color: var(--lv-color-text-muted);
+    line-height: 1.55;
+  }
+
+  /* The states of one page beside each other. */
+  .states {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .states > :first-child {
+    grid-row: span 2;
+    grid-column: span 2;
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+    gap: var(--site-gap);
+  }
+
+  .two .tile p {
+    max-inline-size: 32rem;
+    line-height: 1.6;
+  }
+
+  .facts {
+    display: grid;
+  }
+
+  .facts > div {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 0.75rem;
+    border-block-end: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    font-size: var(--read-size);
+    line-height: 1.5;
+  }
+
+  .facts > :first-child {
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  .facts dt {
+    color: var(--lv-color-text-muted);
+  }
+
+  .named {
+    margin-block-start: var(--site-section);
+    max-inline-size: 46rem;
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    letter-spacing: -0.015em;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  :lang(zh) .named {
+    letter-spacing: 0;
+    line-height: 1.7;
+  }
+
+  @media (width < 60rem) {
+    .bench,
+    .show {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The page that comes out of it stands first where only one of the two is in view. */
+    .bench-page {
+      grid-row: 2;
+      padding: 1.25rem 1rem;
+      border-block-end: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    }
+
+    .bench-code {
+      border-inline-end: 0;
+    }
+
+    .bench-code figure + figure .source {
+      block-size: 16rem;
+      min-block-size: 0;
+    }
+  }
+
+  @media (width < 40rem) {
+    .means-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .means-row p {
+      grid-column: 1 / -1;
+    }
+
+    .states {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* One that is left alone in the last line takes all of it. */
+    .states > :last-child:nth-child(even) {
+      grid-column: span 2;
+    }
+
+    .facts > div {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+    }
+  }
+}

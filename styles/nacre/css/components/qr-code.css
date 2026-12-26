@@ -1,0 +1,6 @@
+@layer livery.style {
+  [data-livery="qr-code"] {
+    border-radius: var(--lv-radius-control);
+    box-shadow: 0 0 0 var(--lv-stroke-hairline) var(--nacre-side);
+  }
+}

@@ -1,0 +1,104 @@
+@layer livery.components {
+  [data-livery="confirm-dialog"] {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-normal);
+    inline-size: var(--lv-size-narrow);
+    block-size: fit-content;
+    margin: auto;
+  }
+
+  [data-livery="confirm-dialog.scrim"] {
+    position: fixed;
+    inset: 0;
+    z-index: var(--lv-layer-overlay);
+    background: var(--lv-color-scrim);
+    transition: opacity var(--lv-motion-slow) var(--lv-ease-enter);
+  }
+
+  [data-livery="confirm-dialog.scrim"][data-starting-style],
+  [data-livery="confirm-dialog.scrim"][data-ending-style] {
+    opacity: 0;
+  }
+
+  [data-livery="confirm-dialog.title"] {
+    font-family: var(--lv-text-heading-font-family);
+    font-size: var(--lv-text-heading-font-size);
+    font-weight: var(--lv-text-heading-font-weight);
+    letter-spacing: var(--lv-text-heading-letter-spacing);
+    line-height: var(--lv-text-heading-line-height);
+  }
+
+  /* The list gives way first, so that the question and the buttons stay in view. The part of a row
+     at its end shows that there is more. */
+  [data-livery="confirm-dialog.list"] {
+    /* What is only spoken is placed in here. Elsewhere it would make the whole page longer. */
+    position: relative;
+    flex: 0 1 auto;
+    min-block-size: calc(var(--lv-size-row) * 2);
+    max-block-size: calc(var(--lv-size-row) * 5.6);
+    overflow: auto;
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-control);
+  }
+
+  [data-livery="confirm-dialog.list"]:not(:has(> :nth-child(2))) {
+    min-block-size: var(--lv-size-row);
+  }
+
+  [data-livery="confirm-dialog.entry"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lv-space-normal);
+    min-block-size: var(--lv-size-row);
+    padding-block: var(--lv-space-tight);
+    padding-inline: var(--lv-space-control);
+  }
+
+  [data-livery="confirm-dialog.entry"] + [data-livery="confirm-dialog.entry"] {
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  [data-livery="confirm-dialog.count"] {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="confirm-dialog.error"] {
+    color: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="confirm-dialog.actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-close);
+  }
+
+  /* A question is short. Filling a narrow window with it would hide what it is about. */
+  @media (width < 40rem) {
+    [data-livery="confirm-dialog"] {
+      inline-size: 100%;
+    }
+  }
+
+  /* It could not be done. The words below the title say why. */
+  [data-livery="confirm-dialog"][data-outcome="failure"] {
+    animation: livery-confirm-dialog-failure var(--lv-motion-slow) var(--lv-ease-move);
+  }
+
+  @keyframes livery-confirm-dialog-failure {
+    20%,
+    60% {
+      translate: calc(var(--lv-motion-near) * -0.5);
+    }
+
+    40%,
+    80% {
+      translate: calc(var(--lv-motion-near) * 0.5);
+    }
+  }
+}

@@ -1,0 +1,100 @@
+@layer livery.components {
+  [data-livery="filter-bar"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-close);
+    inline-size: 100%;
+  }
+
+  [data-livery="filter-bar.search"] {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    max-inline-size: 24rem;
+  }
+
+  [data-livery="filter-bar.filter"] {
+    display: flex;
+    max-inline-size: 100%;
+  }
+
+  [data-livery="filter-bar.content"] {
+    display: flex;
+    align-items: center;
+    gap: var(--lv-space-close);
+    min-inline-size: 0;
+  }
+
+  /* It gives way before the name does, because all of it can be read in the list. */
+  [data-livery="filter-bar.value"] {
+    flex-shrink: 9999;
+    overflow: hidden;
+    max-inline-size: 16rem;
+    padding-inline-start: var(--lv-space-close);
+    border-inline-start: var(--lv-stroke-hairline) solid var(--lv-color-border-control);
+    color: var(--lv-color-accent-text);
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-livery="filter-bar.mark"] {
+    display: flex;
+    flex: none;
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="filter-bar.popup"] {
+    min-inline-size: var(--anchor-width);
+  }
+
+  [data-livery="filter-bar.popup"]:focus-visible {
+    outline: none;
+  }
+
+  [data-livery="filter-bar.find"] {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: calc(-1 * var(--lv-space-tight));
+    inline-size: 100%;
+    min-block-size: var(--lv-size-control);
+    margin-block-end: var(--lv-space-tight);
+    padding-inline: var(--lv-space-control);
+    border-block-end: var(--lv-stroke-hairline) solid var(--lv-color-border-control);
+    background: var(--lv-color-surface-overlay);
+    text-overflow: ellipsis;
+  }
+
+  [data-livery="filter-bar.find"]:focus-visible {
+    outline-offset: calc(-1 * var(--lv-stroke-focus));
+  }
+
+  [data-livery="filter-bar.option"] {
+    scroll-margin-block: calc(var(--lv-size-control) + var(--lv-space-close));
+  }
+
+  [data-livery="filter-bar.check"] {
+    display: flex;
+    flex: none;
+    inline-size: var(--lv-size-icon);
+    color: var(--lv-color-accent-text);
+  }
+
+  [data-livery="filter-bar.amount"] {
+    margin-inline-start: auto;
+    padding-inline-start: var(--lv-space-close);
+    color: var(--lv-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="filter-bar.empty"] {
+    padding: var(--lv-space-close) var(--lv-space-control);
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="filter-bar.count"] {
+    margin-inline-start: auto;
+    color: var(--lv-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}

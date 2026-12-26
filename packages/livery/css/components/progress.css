@@ -1,0 +1,170 @@
+@layer livery.components {
+  [data-livery="progress"] {
+    --_height: 0.5rem;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-tight) var(--lv-space-close);
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="progress.label"] {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-weight: var(--lv-text-label-font-weight);
+    letter-spacing: var(--lv-text-label-letter-spacing);
+    line-height: var(--lv-text-label-line-height);
+  }
+
+  [data-livery="progress.value"] {
+    display: flex;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    min-inline-size: 0;
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--lv-text-label-letter-spacing);
+    line-height: var(--lv-text-label-line-height);
+  }
+
+  [data-livery="progress.mark"] {
+    display: flex;
+    flex: none;
+  }
+
+  [data-livery="progress.track"] {
+    display: block;
+    flex: 1 0 100%;
+    block-size: var(--_height);
+    overflow: hidden;
+    border-radius: calc(var(--_height) / 2);
+    background: var(--lv-color-chart-track);
+    forced-color-adjust: none;
+  }
+
+  /*
+   * Beside the figure, in a row that says what it is about. The figure takes the same room in every
+   * row, so that the tracks of a column are equally long and can be compared.
+   */
+  [data-livery="progress"][data-label-position="hidden"] [data-livery="progress.track"] {
+    flex: 1 1 0;
+    order: -1;
+  }
+
+  [data-livery="progress"][data-label-position="hidden"] [data-livery="progress.value"] {
+    flex: 0 0 min(60%, 10em);
+  }
+
+  [data-livery="progress.fill"] {
+    display: block;
+    inline-size: calc(var(--livery-share) * 100%);
+    min-inline-size: 2px;
+    block-size: 100%;
+    border-radius: inherit;
+    background-color: var(--lv-color-accent-fill);
+  }
+
+  [data-livery="progress.description"] {
+    flex: 1 0 100%;
+    min-inline-size: 0;
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="progress"][data-status="neutral"] [data-livery="progress.fill"] {
+    background-color: var(--lv-color-status-neutral-fill);
+  }
+
+  [data-livery="progress"][data-status="neutral"] [data-livery="progress.mark"] {
+    color: var(--lv-color-status-neutral-text);
+  }
+
+  [data-livery="progress"][data-status="info"] [data-livery="progress.fill"] {
+    background-color: var(--lv-color-status-info-fill);
+  }
+
+  [data-livery="progress"][data-status="info"] [data-livery="progress.mark"] {
+    color: var(--lv-color-status-info-text);
+  }
+
+  [data-livery="progress"][data-status="success"] [data-livery="progress.fill"] {
+    background-color: var(--lv-color-status-success-fill);
+  }
+
+  [data-livery="progress"][data-status="success"] [data-livery="progress.mark"] {
+    color: var(--lv-color-status-success-text);
+  }
+
+  [data-livery="progress"][data-status="warning"] [data-livery="progress.fill"] {
+    background-color: var(--lv-color-status-warning-fill);
+  }
+
+  [data-livery="progress"][data-status="warning"] [data-livery="progress.mark"] {
+    color: var(--lv-color-status-warning-text);
+  }
+
+  [data-livery="progress"][data-status="danger"] [data-livery="progress.fill"] {
+    background-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="progress"][data-status="danger"] [data-livery="progress.mark"] {
+    color: var(--lv-color-status-danger-text);
+  }
+
+  /*
+   * Stripes over the whole track, which cannot be taken for a part of it, also when they stand still
+   * for people who want less movement.
+   */
+  [data-livery="progress"][data-indeterminate] [data-livery="progress.fill"] {
+    inline-size: 100%;
+    border-radius: 0;
+    background-color: transparent;
+    background-image: linear-gradient(
+      -45deg,
+      var(--lv-color-accent-fill) 25%,
+      transparent 25%,
+      transparent 50%,
+      var(--lv-color-accent-fill) 50%,
+      var(--lv-color-accent-fill) 75%,
+      transparent 75%
+    );
+    background-size: 1rem 1rem;
+    animation: livery-progress-wait 1s linear infinite;
+  }
+
+  @keyframes livery-progress-wait {
+    from {
+      background-position-x: 0;
+    }
+
+    to {
+      background-position-x: 1rem;
+    }
+  }
+
+  /* It fills from the start when it comes. To another figure it goes by itself. */
+  [data-livery="progress.fill"][data-entering] {
+    clip-path: inset(0);
+    transition: clip-path var(--lv-motion-draw) var(--lv-ease-move) var(--livery-delay);
+  }
+
+  [data-livery="progress.fill"][data-starting-style] {
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
+    translate: none;
+  }
+
+  [data-livery="progress.fill"][data-starting-style]:dir(rtl) {
+    clip-path: inset(0 0 0 100%);
+  }
+}

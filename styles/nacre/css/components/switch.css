@@ -1,0 +1,84 @@
+/* A groove with a bead in it. The bead goes to the other side, and the groove fills with light. */
+@layer livery.style {
+  [data-livery="switch"] {
+    --_track: var(--lv-size-icon);
+  }
+
+  [data-livery="switch.track"] {
+    background: light-dark(var(--lv-color-surface-control), var(--nacre-well));
+    transition:
+      background-color var(--lv-motion-normal) var(--lv-ease-move),
+      border-color var(--lv-motion-normal) var(--lv-ease-move),
+      color var(--lv-motion-normal) var(--lv-ease-move);
+  }
+
+  [data-livery="switch.thumb"] {
+    inline-size: calc(var(--_track) - 6px);
+    block-size: calc(var(--_track) - 6px);
+    transition:
+      translate var(--lv-motion-normal) var(--lv-ease-spring),
+      scale var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  /* The groove inside its line is so much longer than high, and the bead goes as far. */
+  [data-livery="switch"][data-checked] [data-livery="switch.thumb"] {
+    margin-inline-start: 2px;
+  }
+
+  [data-livery="switch"][data-checked] [data-livery="switch.thumb"]:dir(ltr) {
+    translate: calc(0.8 * var(--_track));
+  }
+
+  [data-livery="switch"][data-checked] [data-livery="switch.thumb"]:dir(rtl) {
+    translate: calc(-0.8 * var(--_track));
+  }
+
+  [data-livery="switch"]:active:not([data-disabled], [data-readonly]) [data-livery="switch.thumb"] {
+    scale: 1.15 0.9;
+  }
+
+  [data-livery="switch"][data-checked] > [data-livery="switch.track"] {
+    border-color: var(--lv-color-accent-fill);
+    background: var(--lv-color-accent-fill);
+  }
+
+  [data-livery="switch"][data-invalid] > [data-livery="switch.track"] {
+    border-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="switch"][data-readonly] > [data-livery="switch.track"] {
+    border-color: var(--lv-color-border-control);
+    border-style: dashed;
+    background: transparent;
+  }
+
+  [data-livery="switch"][data-disabled] > [data-livery="switch.track"] {
+    border-color: var(--nacre-lit);
+    background: transparent;
+  }
+
+  [data-livery="switch"][data-readonly][data-checked] > [data-livery="switch.track"] {
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="switch"]:hover:not([data-disabled], [data-readonly], [data-checked], [data-invalid])
+    > [data-livery="switch.track"] {
+    border-color: var(--lv-color-text-muted);
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="switch.indicator"] {
+    border-width: 1.5px;
+    border-color: oklch(from var(--lv-color-surface-control) l c h / 0.4);
+    border-block-start-color: var(--lv-color-surface-control);
+  }
+
+  [data-livery="switch"][data-checked] [data-livery="switch.indicator"] {
+    border-color: oklch(from var(--lv-color-accent-fill) l c h / 0.4);
+    border-block-start-color: var(--lv-color-accent-fill);
+  }
+
+  [data-livery="switch.description"] {
+    color: var(--lv-color-text-subtle);
+  }
+}

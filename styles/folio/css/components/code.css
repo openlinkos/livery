@@ -1,0 +1,9 @@
+@layer livery.style {
+  [data-livery="code"] {
+    color: inherit;
+  }
+
+  [data-livery="code.text"] {
+    letter-spacing: 0;
+  }
+}

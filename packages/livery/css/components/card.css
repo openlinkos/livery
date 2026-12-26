@@ -1,0 +1,108 @@
+@layer livery.components {
+  /* It is where the cover of the link ends, and what is above the cover stays within the card. */
+  [data-livery="card"] {
+    --_line: calc(var(--lv-text-heading-font-size) * var(--lv-text-heading-line-height));
+
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-normal);
+    min-inline-size: 0;
+    padding: var(--lv-space-panel);
+  }
+
+  [data-livery="card"]:has([data-livery="card.link"]:hover) {
+    background: color-mix(in oklab, var(--lv-color-surface-panel), var(--lv-color-text-default) 4%);
+  }
+
+  [data-livery="card.head"] {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--lv-space-close);
+  }
+
+  /* As high as the line of the title that it stands beside. */
+  [data-livery="card.icon"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    block-size: var(--_line);
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="card.words"] {
+    display: flex;
+    flex: 1 1 8rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--lv-space-tight) var(--lv-space-close);
+    min-inline-size: min(50%, 8rem);
+  }
+
+  [data-livery="card.title"] {
+    min-inline-size: 0;
+    font-family: var(--lv-text-heading-font-family);
+    font-size: var(--lv-text-heading-font-size);
+    font-weight: var(--lv-text-heading-font-weight);
+    letter-spacing: var(--lv-text-heading-letter-spacing);
+    line-height: var(--lv-text-heading-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="card.link"] {
+    border-radius: var(--lv-radius-mark);
+  }
+
+  /* Takes the presses on the whole card for the link. */
+  [data-livery="card.link"]::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--lv-radius-panel);
+    content: "";
+  }
+
+  /* In the middle of the first line of the title, also when the title takes more lines. */
+  [data-livery="card.badge"] {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: var(--_line);
+  }
+
+  [data-livery="card.description"] {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+    color: var(--lv-color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="card.actions"] {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    min-inline-size: 0;
+    /* Buttons are higher than the title. They stand on its line without making the card higher. */
+    margin-block: calc((var(--_line) - var(--lv-size-control)) / 2);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="card.content"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-normal);
+    min-inline-size: 0;
+  }
+
+  /* What can be pressed by itself is above the cover of the link. */
+  [data-livery="card.description"] :where(:any-link),
+  [data-livery="card.description"] :where(:enabled),
+  [data-livery="card.content"] :where(:any-link),
+  [data-livery="card.content"] :where(:enabled) {
+    position: relative;
+    z-index: 1;
+  }
+}

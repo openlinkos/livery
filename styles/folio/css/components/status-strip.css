@@ -1,0 +1,85 @@
+/*
+ * One bar for each interval. Good ones are half as high as bad ones, and an interval without an answer
+ * is only a line on the ground: the strip can be read without its colours.
+ */
+@layer livery.style {
+  [data-livery="status-strip"] {
+    --_height: 24px;
+    gap: 6px;
+  }
+
+  [data-livery="status-strip.tick"],
+  [data-livery="status-strip.gap"] {
+    border-inline-width: 1.5px;
+    border-radius: 3px;
+    transform-origin: 50% 100%;
+    transition: scale var(--lv-motion-fast) var(--lv-ease-enter);
+  }
+
+  /* However much room there is, a bar stays a bar. */
+  [data-livery="status-strip.tick"] {
+    clip-path: inset(0 max(0px, 50% - 3px) round 1.5px);
+  }
+
+  /*
+   * In a list the days of a month are not pulled as wide as those of a quarter. The width that a
+   * column has to have for them is left as it is.
+   */
+  [data-livery="status-strip.plot"]:not(:has(~ [data-livery="status-strip.times"])) {
+    min-inline-size: min(100%, var(--livery-slots) * 10px);
+  }
+
+  [data-livery="status-strip.gap"] {
+    block-size: 3px;
+  }
+
+  [data-livery="status-strip.tick"][data-status="neutral"] {
+    block-size: 30%;
+  }
+
+  [data-livery="status-strip.tick"][data-status="success"] {
+    block-size: 66%;
+    background-color: color-mix(
+      in oklab,
+      var(--lv-color-status-success-fill) 82%,
+      var(--lv-color-surface-panel)
+    );
+  }
+
+  [data-livery="status-strip.tick"][data-status="info"] {
+    block-size: 72%;
+  }
+
+  [data-livery="status-strip.tick"][data-status="warning"] {
+    block-size: 84%;
+  }
+
+  [data-livery="status-strip.tick"][data-status="danger"] {
+    block-size: 100%;
+  }
+
+  /* The bar under the pointer stands up. */
+  [data-livery="status-strip.tick"]:hover {
+    scale: 1.2 1;
+  }
+
+  [data-livery="status-strip"]:is([data-busy], [data-stale]) [data-livery="status-strip.tick"] {
+    opacity: 0.4;
+  }
+
+  [data-livery="status-strip.cursor"] {
+    border-radius: 4px;
+    background: var(--folio-pick);
+  }
+
+  [data-livery="status-strip.empty"] {
+    font-size: var(--lv-text-label-font-size);
+  }
+
+  [data-livery="status-strip.tick"][data-entering],
+  [data-livery="status-strip.gap"][data-entering] {
+    transition:
+      opacity var(--lv-motion-fast) linear calc(var(--livery-turn) * 480ms),
+      scale 260ms var(--lv-ease-enter) calc(var(--livery-turn) * 480ms);
+  }
+}

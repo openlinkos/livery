@@ -1,0 +1,90 @@
+@layer livery.style {
+  [data-livery="radio-group.option"] {
+    --_ring: calc(var(--lv-size-icon) - 2px);
+  }
+
+  [data-livery="radio-group.ring"] {
+    background: light-dark(var(--lv-color-surface-control), var(--nacre-well));
+    transition:
+      background-color var(--lv-motion-fast) var(--lv-ease-move),
+      border-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="radio-group.option"][data-checked] > [data-livery="radio-group.ring"] {
+    border-color: var(--lv-color-accent-fill);
+    background: var(--lv-color-accent-fill);
+  }
+
+  [data-livery="radio-group.option"][data-checked] > [data-livery="radio-group.ring"]::after {
+    inline-size: 6px;
+    block-size: 6px;
+  }
+
+  [data-livery="radio-group"][data-invalid] [data-livery="radio-group.ring"] {
+    border-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="radio-group"][data-readonly] [data-livery="radio-group.ring"] {
+    border-color: var(--lv-color-border-control);
+    border-style: dashed;
+    background: transparent;
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="radio-group.option"][data-disabled] > [data-livery="radio-group.ring"] {
+    border-color: var(--nacre-lit);
+    background: var(--nacre-well);
+  }
+
+  [data-livery="radio-group"]:not([data-invalid], [data-readonly])
+    > [data-livery="radio-group.option"]:hover:not([data-disabled], [data-checked])
+    > [data-livery="radio-group.ring"] {
+    border-color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="radio-group.icon"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="radio-group.option"][data-checked] > [data-livery="radio-group.icon"] {
+    color: var(--lv-color-accent-text);
+  }
+
+  [data-livery="radio-group.description"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  /* As cards they stand in one row where they can. The chosen one has a line of light around it. */
+  [data-livery="radio-group"][data-emphasis="normal"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+  }
+
+  [data-livery="radio-group"][data-emphasis="normal"] > [data-livery="radio-group.option"] {
+    padding: var(--lv-space-close) var(--lv-space-control);
+    border-color: oklch(from var(--lv-color-border-control) l c h / 0.5);
+    border-block-end-color: var(--lv-color-border-control);
+    background: light-dark(var(--lv-color-surface-control), var(--nacre-well));
+    transition:
+      background-color var(--lv-motion-fast) var(--lv-ease-move),
+      border-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="radio-group"][data-emphasis="normal"]
+    > [data-livery="radio-group.option"][data-checked] {
+    --lv-color-text-subtle: var(--lv-color-text-muted);
+
+    border-color: var(--lv-color-accent-text);
+    background: var(--lv-color-selection);
+  }
+
+  [data-livery="radio-group"][data-emphasis="normal"]
+    > [data-livery="radio-group.option"][data-disabled] {
+    border-color: var(--nacre-side);
+    background: transparent;
+  }
+
+  [data-livery="radio-group"][data-emphasis="normal"]
+    > [data-livery="radio-group.option"]:hover:not([data-disabled], [data-checked]) {
+    border-color: var(--lv-color-border-control);
+  }
+}

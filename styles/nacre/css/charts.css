@@ -1,0 +1,67 @@
+/* What stands around the plot of a LineChart and a BarChart, and the card with the values that they
+   share with StatusStrip. */
+@layer livery.style {
+  :is([data-livery="line-chart"], [data-livery="bar-chart"]) {
+    gap: 6px;
+  }
+
+  :is([data-livery="line-chart.legend"], [data-livery="bar-chart.legend"]) {
+    color: var(--lv-color-text-muted);
+  }
+
+  :is([data-livery="line-chart.key"], [data-livery="bar-chart.key"]) {
+    gap: 6px;
+  }
+
+  :is(
+    [data-livery="line-chart.heading"],
+    [data-livery="bar-chart.heading"],
+    [data-livery="status-strip.heading"]
+  ) {
+    color: var(--lv-color-text-subtle);
+  }
+
+  :is(
+    [data-livery="line-chart.value"],
+    [data-livery="bar-chart.value"],
+    [data-livery="status-strip.value"]
+  ) {
+    margin-inline-start: auto;
+    padding-inline-start: var(--lv-space-control);
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  :is(
+    [data-livery="line-chart.column"],
+    [data-livery="line-chart.cell"],
+    [data-livery="bar-chart.column"],
+    [data-livery="bar-chart.cell"]
+  ) {
+    border-color: var(--nacre-side);
+  }
+
+  :is([data-livery="line-chart.column"], [data-livery="bar-chart.column"]) {
+    color: var(--lv-color-text-subtle);
+  }
+
+  :is([data-livery="line-chart.table"], [data-livery="bar-chart.table"]) {
+    scrollbar-color: var(--lv-color-border-control) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* In a part of a section with nothing else in its first line, the button stands in that line. */
+  @container style(--nacre-lift: yes) {
+    :is(
+      [data-livery="line-chart.head"]:not(
+        :has([data-livery="line-chart.legend"], [data-livery="line-chart.unit"])
+      ),
+      [data-livery="bar-chart.head"]:not(
+        :has([data-livery="bar-chart.legend"], [data-livery="bar-chart.unit"])
+      )
+    ) {
+      inline-size: fit-content;
+      margin-block-start: calc(-1 * (var(--lv-size-control) + var(--lv-space-tight)));
+      margin-inline-start: auto;
+    }
+  }
+}

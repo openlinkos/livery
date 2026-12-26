@@ -1,0 +1,45 @@
+/*
+ * How things move here: a short way, at once, and without a swing at the end. What a person has done
+ * is answered within a tenth of a second, and nothing on the page waits for a movement.
+ */
+@layer livery.style {
+  /* The page that goes makes room quickly, and the one that comes is there from a little further in. */
+  :root:active-view-transition-type(livery-turn)::view-transition-old(.livery-page) {
+    animation: folio-page-out 90ms var(--lv-ease-exit) both;
+  }
+
+  :root:active-view-transition-type(livery-turn)::view-transition-new(.livery-page) {
+    animation: folio-page-in var(--lv-motion-page) var(--lv-ease-enter) both;
+  }
+
+  @keyframes folio-page-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes folio-page-in {
+    from {
+      opacity: 0;
+      translate: 0 var(--lv-motion-near);
+    }
+  }
+
+  /* The ring closes on what has the focus. */
+  :where([data-livery]):focus-visible {
+    animation: folio-focus var(--lv-motion-fast) var(--lv-ease-enter);
+  }
+
+  @keyframes folio-focus {
+    from {
+      outline-color: transparent;
+      outline-offset: 5px;
+    }
+  }
+
+  /* Digits go over each other like those of a counter, the last ones a little later. */
+  [data-face="new"],
+  [data-face="old"] {
+    animation-timing-function: var(--lv-ease-enter);
+  }
+}

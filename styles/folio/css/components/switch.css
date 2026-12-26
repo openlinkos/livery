@@ -1,0 +1,66 @@
+@layer livery.style {
+  [data-livery="switch"] {
+    --_track: 18px;
+  }
+
+  [data-livery="switch.track"] {
+    inline-size: 30px;
+    transition:
+      background-color var(--lv-motion-normal) var(--lv-ease-move),
+      border-color var(--lv-motion-normal) var(--lv-ease-move);
+  }
+
+  /* Grey while it is off. On, it is the accent of the base, and one sees from afar which it is. */
+  [data-livery="switch"]:not([data-checked]) > [data-livery="switch.track"] {
+    background: color-mix(
+      in oklab,
+      var(--lv-color-surface-control),
+      var(--lv-color-text-default) 9%
+    );
+  }
+
+  [data-livery="switch.thumb"] {
+    inline-size: 12px;
+    block-size: 12px;
+    transition: scale 160ms var(--lv-ease-spring);
+  }
+
+  [data-livery="switch"][data-pressing] [data-livery="switch.thumb"] {
+    scale: 0.86;
+  }
+
+  [data-livery="switch"][data-checked] [data-livery="switch.thumb"] {
+    margin-inline-start: calc(100% - 14px);
+  }
+
+  [data-livery="switch.indicator"] {
+    border: 1.5px solid color-mix(in srgb, var(--lv-color-surface-control) 35%, transparent);
+    border-block-start-color: var(--lv-color-surface-control);
+    animation: folio-turn 700ms linear infinite;
+  }
+
+  [data-livery="switch"][data-checked] [data-livery="switch.indicator"] {
+    border-color: color-mix(in srgb, var(--lv-color-accent-fill) 35%, transparent);
+    border-block-start-color: var(--lv-color-accent-fill);
+  }
+
+  [data-livery="switch.label"],
+  [data-livery="switch.description"] {
+    padding-inline-start: 10px;
+  }
+
+  [data-livery="switch"][data-readonly] > [data-livery="switch.track"] {
+    border-style: dashed;
+    background: var(--lv-color-surface-sunken);
+  }
+
+  [data-livery="switch"][data-disabled] > [data-livery="switch.track"] {
+    border-color: var(--folio-edge);
+    background: var(--lv-color-surface-sunken);
+  }
+
+  [data-livery="switch"]:not([data-disabled], [data-readonly], [data-checked]):hover
+    > [data-livery="switch.track"] {
+    border-color: var(--lv-color-text-muted);
+  }
+}

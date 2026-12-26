@@ -1,0 +1,14 @@
+@layer livery.style {
+  [data-livery="duration-input.frame"] {
+    padding-inline: 6px;
+  }
+
+  [data-livery="duration-input.control"] {
+    padding-inline: var(--lv-space-tight);
+    text-align: end;
+  }
+
+  [data-livery="duration-input.unit"] {
+    color: var(--lv-color-text-muted);
+  }
+}

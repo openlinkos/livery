@@ -1,0 +1,94 @@
+/* What stands under the title of a section stands on a plane: charts, lists of facts, what happened,
+   progress, and settings with their labels beside them. In a drawer, a dialog, a card, beside a list or
+   under a row of one there is a plane already, and it lies on that. */
+@layer livery.style {
+  [data-livery="section.content"]
+    > :is(
+      [data-livery="line-chart"],
+      [data-livery="bar-chart"],
+      [data-livery="status-strip"],
+      [data-livery="fact-list"],
+      [data-livery="timeline"],
+      [data-livery="progress"],
+      [data-livery="meter"]
+    ),
+  [data-livery="section.content"]:has(> [data-livery="field"]),
+  [data-livery="section.content"]:has(
+    > [data-livery="section"] > [data-livery="section.head"]:only-child
+  ),
+  [data-livery="section"][data-nested]:has(
+    > [data-livery="section.content"] > :is([data-livery="line-chart"], [data-livery="bar-chart"])
+  ) {
+    padding: var(--lv-space-control) var(--lv-space-panel);
+    border: var(--lv-stroke-hairline) solid var(--nacre-side);
+    border-block-start-color: var(--nacre-lit);
+    border-block-end-color: var(--nacre-foot);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-panel);
+  }
+
+  /* A chart in a part of a section shares its plane with the title. */
+  [data-livery="section"][data-nested]:has(
+    > [data-livery="section.content"] > :is([data-livery="line-chart"], [data-livery="bar-chart"])
+  ) {
+    padding-block-start: var(--lv-space-tight);
+  }
+
+  :is(
+      [data-livery="section"][data-nested],
+      [data-livery="list-detail.detail"],
+      [data-livery="drawer.content"],
+      [data-livery="dialog.content"],
+      [data-livery="table.content"],
+      [data-livery="card"]
+    )
+    > [data-livery="section.content"]
+    > :is([data-livery="line-chart"], [data-livery="bar-chart"]),
+  :is(
+      [data-livery="list-detail.detail"],
+      [data-livery="drawer.content"],
+      [data-livery="dialog.content"],
+      [data-livery="table.content"],
+      [data-livery="card"]
+    )
+    [data-livery="section.content"]
+    > :is(
+      [data-livery="line-chart"],
+      [data-livery="bar-chart"],
+      [data-livery="status-strip"],
+      [data-livery="fact-list"],
+      [data-livery="timeline"],
+      [data-livery="progress"],
+      [data-livery="meter"]
+    ),
+  :is(
+      [data-livery="list-detail.detail"],
+      [data-livery="drawer.content"],
+      [data-livery="dialog.content"],
+      [data-livery="table.content"],
+      [data-livery="card"]
+    )
+    [data-livery="section.content"]:is(
+      :has(> [data-livery="field"]),
+      :has(> [data-livery="section"] > [data-livery="section.head"]:only-child)
+    ) {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  /* A part of a section can be one line with an action, as the things in a danger zone are. */
+  [data-livery="section.head"]:only-child [data-livery="section.title"] {
+    color: var(--lv-color-text-default);
+  }
+
+  /* Rows of settings are told apart by a line. */
+  [data-livery="section.content"]
+    > [data-livery="field"][data-label-position="beside"]:not(:last-child),
+  [data-livery="section"][data-nested]:has(> [data-livery="section.head"]:only-child):not(
+    :last-child
+  ) {
+    padding-block-end: var(--lv-space-control);
+    border-block-end: var(--lv-stroke-hairline) solid var(--nacre-side);
+  }
+}

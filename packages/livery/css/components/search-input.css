@@ -1,0 +1,50 @@
+@layer livery.components {
+  [data-livery="search-input"] {
+    cursor: text;
+  }
+
+  [data-livery="search-input.icon"] {
+    display: flex;
+    flex: none;
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="search-input.control"] {
+    flex: 1 1 12em;
+    inline-size: 12em;
+    min-inline-size: 0;
+    align-self: stretch;
+    appearance: none;
+    text-overflow: ellipsis;
+  }
+
+  /* The component has a button of its own, in all browsers and with a name. */
+  [data-livery="search-input.control"]::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  [data-livery="search-input.shortcut"] {
+    flex: none;
+    padding-inline: var(--lv-space-tight);
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-mark);
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="search-input.clear"] {
+    display: flex;
+    flex: none;
+    margin-inline-end: calc(var(--lv-stroke-hairline) - var(--lv-space-control));
+  }
+
+  [data-livery="search-input"][data-disabled],
+  [data-livery="search-input"][data-disabled] > * {
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+}

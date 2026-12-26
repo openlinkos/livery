@@ -1,0 +1,14 @@
+@layer livery.components {
+  [data-livery="icon"] {
+    flex: none;
+    inline-size: var(--lv-size-icon);
+    block-size: var(--lv-size-icon);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  [data-livery="icon"][data-directional]:dir(rtl) {
+    scale: -1 1;
+  }
+}

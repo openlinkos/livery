@@ -1,0 +1,124 @@
+@layer livery.components {
+  [data-livery="dialog"] {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-normal);
+    inline-size: var(--lv-size-narrow);
+    block-size: fit-content;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  /* It has the focus itself when there is nothing in it to fill in. The scrim shows where that is. */
+  [data-livery="dialog"]:focus {
+    outline: none;
+  }
+
+  [data-livery="dialog"][data-width="regular"] {
+    inline-size: var(--lv-size-regular);
+  }
+
+  [data-livery="dialog"][data-width="wide"] {
+    inline-size: var(--lv-size-wide);
+  }
+
+  [data-livery="dialog"][data-width="full"] {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  [data-livery="dialog.scrim"] {
+    position: fixed;
+    inset: 0;
+    z-index: var(--lv-layer-overlay);
+    background: var(--lv-color-scrim);
+    transition: opacity var(--lv-motion-slow) var(--lv-ease-enter);
+  }
+
+  [data-livery="dialog.scrim"][data-starting-style],
+  [data-livery="dialog.scrim"][data-ending-style] {
+    opacity: 0;
+  }
+
+  [data-livery="dialog.title"] {
+    padding-block-start: var(--lv-space-panel);
+    padding-inline: var(--lv-space-panel)
+      calc(var(--lv-space-panel) + var(--lv-size-control) + var(--lv-space-close));
+    font-family: var(--lv-text-heading-font-family);
+    font-size: var(--lv-text-heading-font-size);
+    font-weight: var(--lv-text-heading-font-weight);
+    letter-spacing: var(--lv-text-heading-letter-spacing);
+    line-height: var(--lv-text-heading-line-height);
+  }
+
+  [data-livery="dialog.close"] {
+    position: absolute;
+    inset-block-start: var(--lv-space-close);
+    inset-inline-end: var(--lv-space-close);
+  }
+
+  /* It belongs to the title. */
+  [data-livery="dialog.description"] {
+    margin-block-start: calc(var(--lv-space-tight) - var(--lv-space-normal));
+    padding-inline: var(--lv-space-panel);
+    color: var(--lv-color-text-muted);
+  }
+
+  /* The room at the edges keeps the focus ring of what stands there from being cut. */
+  [data-livery="dialog.content"] {
+    /* What is only spoken is placed in here. Elsewhere it would make the whole page longer. */
+    position: relative;
+    display: grid;
+    flex: 0 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--lv-space-normal);
+    min-block-size: 0;
+    overflow: auto;
+    padding-block: var(--lv-space-tight);
+    padding-inline: var(--lv-space-panel);
+  }
+
+  [data-livery="dialog.content"]:focus-visible {
+    outline-offset: calc(var(--lv-stroke-focus) * -1);
+  }
+
+  [data-livery="dialog.content"][data-overflowing] {
+    border-block: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  [data-livery="dialog"][data-width="full"] [data-livery="dialog.content"] {
+    flex-grow: 1;
+  }
+
+  [data-livery="dialog.actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-close);
+    padding-inline: var(--lv-space-panel);
+  }
+
+  [data-livery="dialog"] > :last-child {
+    margin-block-end: var(--lv-space-panel);
+  }
+
+  @media (width < 40rem) {
+    [data-livery="dialog"],
+    [data-livery="dialog"][data-width] {
+      inline-size: 100%;
+      max-inline-size: none;
+      block-size: 100%;
+      max-block-size: none;
+      border: 0;
+      border-radius: 0;
+    }
+
+    [data-livery="dialog"] [data-livery="dialog.content"] {
+      flex-grow: 1;
+    }
+  }
+}

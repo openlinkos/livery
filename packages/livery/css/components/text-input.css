@@ -1,0 +1,33 @@
+@layer livery.components {
+  [data-livery="text-input"] {
+    cursor: text;
+  }
+
+  [data-livery="text-input.control"] {
+    flex: 1;
+    min-inline-size: 0;
+    align-self: stretch;
+    text-overflow: ellipsis;
+  }
+
+  [data-livery="text-input.icon"] {
+    display: flex;
+    flex: none;
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="text-input.prefix"],
+  [data-livery="text-input.suffix"] {
+    max-inline-size: 40%;
+    overflow: hidden;
+    color: var(--lv-color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-livery="text-input"][data-disabled],
+  [data-livery="text-input"][data-disabled] > * {
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+}

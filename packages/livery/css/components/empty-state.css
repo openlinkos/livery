@@ -1,0 +1,63 @@
+@layer livery.components {
+  [data-livery="empty-state"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-close);
+    align-items: center;
+    inline-size: 100%;
+    padding: var(--lv-space-section) var(--lv-space-panel);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* The title of a page stands where the titles of all pages do. */
+  [data-livery="empty-state"][data-alone] {
+    align-items: flex-start;
+    padding: 0;
+    text-align: start;
+  }
+
+  [data-livery="empty-state.mark"] {
+    display: flex;
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="empty-state"][data-reason="failed"] [data-livery="empty-state.mark"] {
+    color: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="empty-state.title"] {
+    max-inline-size: var(--lv-size-narrow);
+    font-family: var(--lv-text-heading-font-family);
+    font-size: var(--lv-text-heading-font-size);
+    font-weight: var(--lv-text-heading-font-weight);
+    letter-spacing: var(--lv-text-heading-letter-spacing);
+    line-height: var(--lv-text-heading-line-height);
+  }
+
+  [data-livery="empty-state"][data-alone] [data-livery="empty-state.title"] {
+    font-family: var(--lv-text-title-font-family);
+    font-size: var(--lv-text-title-font-size);
+    font-weight: var(--lv-text-title-font-weight);
+    letter-spacing: var(--lv-text-title-letter-spacing);
+    line-height: var(--lv-text-title-line-height);
+  }
+
+  [data-livery="empty-state.description"] {
+    max-inline-size: var(--lv-size-narrow);
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="empty-state.actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-close);
+    justify-content: center;
+    padding-block-start: var(--lv-space-close);
+  }
+
+  [data-livery="empty-state"][data-alone] [data-livery="empty-state.actions"] {
+    justify-content: flex-start;
+  }
+}

@@ -1,0 +1,55 @@
+# Runs the conformance suite on every style that is there. A style that is still being made may fail, so
+# this blocks nothing. It takes about half an hour for each style, so it is started by hand:
+#   gh workflow run styles.yml
+name: Styles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      styles: ${{ steps.list.outputs.styles }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          styles=$(ls -d styles/*/ | xargs -n 1 basename | jq -Rnc '[inputs]')
+          echo "styles=$styles" >> "$GITHUB_OUTPUT"
+
+  conformance:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        style: ${{ fromJSON(needs.list.outputs.styles) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run build:packages
+      - id: suite
+        continue-on-error: true
+        run: >
+          pnpm exec vitest run --project styles styles/${{ matrix.style }}
+          --reporter=default --reporter=json --outputFile.json=result.json
+      - if: always()
+        run: |
+          jq -r '"### ${{ matrix.style }}: \(.numPassedTests) passed, \(.numFailedTests) failed\n",
+            (.testResults[].assertionResults[] | select(.status == "failed") | "- \(.fullName)")' \
+            result.json >> "$GITHUB_STEP_SUMMARY"

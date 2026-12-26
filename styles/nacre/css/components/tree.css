@@ -1,0 +1,86 @@
+/* Lines say what stands in what. What is chosen has the light at its edge. */
+@layer livery.style {
+  [data-livery="tree.entry"],
+  [data-livery="tree.empty"],
+  [data-livery="tree.loading"] {
+    --_step: 26px;
+
+    min-block-size: calc(var(--lv-size-control) + 2px);
+  }
+
+  [data-livery="tree.guide"] {
+    align-self: stretch;
+    margin-block: calc(-1 * var(--lv-space-tight));
+    border-inline-start: var(--lv-stroke-hairline) solid var(--nacre-lit);
+    margin-inline: calc(var(--_step) / 2 - 1px) calc(1px - var(--_step) / 2);
+  }
+
+  /* These lines have no space above and below that the guide has to cross. */
+  :is([data-livery="tree.empty"], [data-livery="tree.loading"]) > [data-livery="tree.guide"] {
+    margin-block: 0;
+  }
+
+  [data-livery="tree.toggle"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="tree.toggle"] > * {
+    transition: rotate var(--lv-motion-normal) var(--lv-ease-spring);
+  }
+
+  [data-livery="tree.icon"] {
+    margin-inline-end: 6px;
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="tree.entry"][data-selected] {
+    position: relative;
+    background-color: var(--lv-color-selection);
+  }
+
+  [data-livery="tree.entry"][data-selected]::before {
+    position: absolute;
+    inset-block: 5px;
+    inset-inline-start: 0;
+    border-inline-start: 2px solid var(--lv-color-accent-text);
+    content: "";
+  }
+
+  [data-livery="tree.entry"][data-selected] [data-livery="tree.icon"] {
+    color: var(--lv-color-accent-text);
+  }
+
+  [data-livery="tree.entry"][data-selected] [data-livery="tree.label"] {
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  [data-livery="tree.entry"][data-disabled]
+    :is([data-livery="tree.toggle"], [data-livery="tree.icon"], [data-livery="tree.count"]) {
+    color: inherit;
+  }
+
+  [data-livery="tree.count"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="tree.entry"]:not([data-disabled], :has([data-livery="tree.toggle"])):hover
+    [data-livery="checkbox.box"]:not([data-checked]) {
+    border-color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="tree.actions"] {
+    --lv-size-control: max(24px, calc(var(--lv-size-row) * 0.66));
+  }
+
+  /* What can be done with an entry comes forward when somebody is there, as in a table. */
+  [data-livery="tree.actions"] [data-livery="icon-button"][data-toggle="off"],
+  [data-livery="tree.actions"] [data-livery="icon-button"]:not([data-toggle]) {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="tree.entry"]:is(:hover, :focus-within, [data-selected])
+    [data-livery="tree.actions"]
+    [data-livery="icon-button"]:not([data-toggle="on"]) {
+    color: var(--lv-color-text-default);
+  }
+}

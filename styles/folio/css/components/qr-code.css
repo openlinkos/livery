@@ -1,0 +1,5 @@
+@layer livery.style {
+  [data-livery="qr-code"] {
+    border-radius: var(--lv-radius-panel);
+  }
+}

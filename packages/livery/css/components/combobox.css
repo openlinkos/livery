@@ -1,0 +1,91 @@
+@layer livery.components {
+  [data-livery="combobox"] {
+    max-inline-size: 100%;
+    cursor: text;
+  }
+
+  [data-livery="combobox"][data-readonly] {
+    cursor: default;
+  }
+
+  [data-livery="combobox.control"] {
+    flex: 1 1 12em;
+    inline-size: 12em;
+    min-inline-size: 0;
+    min-block-size: var(--lv-size-control);
+    align-self: stretch;
+    text-overflow: ellipsis;
+  }
+
+  /* What is picked and the place to type stand in lines, up to a height. */
+  [data-livery="combobox"] > :has(> [data-livery="combobox.control"]) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 2px var(--lv-space-tight);
+    min-inline-size: 0;
+    max-block-size: calc(6 * (var(--lv-size-control) + 2px));
+    overflow: auto;
+  }
+
+  [data-livery="combobox.picked"] ~ [data-livery="combobox.control"] {
+    flex-basis: 3em;
+    inline-size: 3em;
+  }
+
+  [data-livery="combobox"]:has([data-livery="combobox.picked"]) {
+    padding-inline-start: calc(var(--lv-stroke-hairline) * 2);
+  }
+
+  /* The ring of the frame is around all of them. This one says which has the focus. */
+  [data-livery="combobox.picked"] {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    border-radius: var(--lv-radius-mark);
+    cursor: default;
+  }
+
+  [data-livery="combobox.picked"]:focus {
+    outline: var(--lv-stroke-focus) solid var(--lv-color-focus);
+    outline-offset: calc(-1 * var(--lv-stroke-focus));
+  }
+
+  [data-livery="combobox.clear"] {
+    display: flex;
+    flex: none;
+  }
+
+  [data-livery="combobox.mark"] {
+    display: flex;
+    flex: none;
+    color: var(--lv-color-text-muted);
+    cursor: pointer;
+  }
+
+  [data-livery="combobox"][data-readonly] > [data-livery="combobox.mark"] {
+    cursor: default;
+  }
+
+  [data-livery="combobox"][data-disabled] * {
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  [data-livery="combobox.indicator"] {
+    flex: none;
+    inline-size: var(--lv-size-icon);
+    block-size: var(--lv-size-icon);
+    border: calc(var(--lv-stroke-hairline) * 2) dotted currentColor;
+    border-radius: 50%;
+    animation: livery-combobox-busy 2s linear infinite;
+  }
+
+  @keyframes livery-combobox-busy {
+    to {
+      rotate: 1turn;
+    }
+  }
+}

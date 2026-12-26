@@ -1,0 +1,21 @@
+@import "@openlinkos/livery/layers.css";
+
+@layer livery.project {
+  .ask {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    padding: 1.25rem 1.375rem;
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-panel);
+  }
+
+  .ask p {
+    max-inline-size: var(--read-width);
+    font-size: var(--read-size);
+    line-height: var(--read-line);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+}

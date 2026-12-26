@@ -1,0 +1,43 @@
+@layer livery.style {
+  [data-livery="file-input.zone"] {
+    min-block-size: 76px;
+    padding-block: 14px;
+    border-radius: 10px;
+    background: var(--folio-wash);
+    box-shadow: none;
+    color: var(--folio-ink);
+  }
+
+  /* A file is held over it: the line closes, and the ground takes the accent. */
+  [data-livery="file-input.zone"][data-dropping] {
+    border-color: var(--lv-color-focus);
+    background: var(--lv-color-selection);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--lv-color-focus) 16%, transparent);
+  }
+
+  [data-livery="file-input.icon"] {
+    transition: translate var(--lv-motion-normal) var(--lv-ease-spring);
+  }
+
+  [data-livery="file-input.zone"][data-dropping] [data-livery="file-input.icon"] {
+    translate: 0 -3px;
+  }
+
+  [data-livery="file-input.files"] {
+    margin-block-start: 6px;
+  }
+
+  [data-livery="file-input.file"] {
+    min-block-size: calc(var(--lv-size-control) + 8px);
+    padding-inline: 10px 4px;
+    border-block-end: var(--lv-stroke-hairline) solid var(--folio-rule);
+  }
+
+  [data-livery="file-input.file"]:last-child {
+    border-block-end-color: transparent;
+  }
+
+  [data-livery="file-input.size"] {
+    font-size: var(--lv-text-caption-font-size);
+  }
+}

@@ -1,0 +1,42 @@
+/* The last strip of the plane: it stands at the lower edge of the window while there is something to
+   save, and has a line of light above it. */
+@layer livery.style {
+  [data-livery="save-bar"] {
+    anchor-name: --nacre-foot;
+    padding: var(--lv-space-close) var(--lv-space-panel);
+    border-color: var(--nacre-side);
+    border-block-start-color: var(--lv-color-accent-text);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    background: var(--nacre-glass);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+
+  [data-livery="save-bar.list"] {
+    color: var(--lv-color-text-subtle);
+    font-size: var(--lv-text-caption-font-size);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="save-bar.before"] {
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="save-bar"][data-starting-style] {
+    translate: 0 60%;
+  }
+
+  /* It is saved: the line turns to the colour of success, and the bar goes down again. */
+  [data-livery="save-bar"][data-ending-style] {
+    translate: 0 60%;
+    transition:
+      opacity var(--lv-motion-normal) var(--lv-ease-exit),
+      translate var(--lv-motion-normal) var(--lv-ease-exit);
+  }
+
+  [data-livery="save-bar"][data-ending-style][data-outcome="success"] {
+    border-block-start-color: var(--lv-color-status-success-fill);
+    translate: 0 60%;
+  }
+}

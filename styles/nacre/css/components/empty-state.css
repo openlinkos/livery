@@ -1,0 +1,40 @@
+/* Where there is nothing, it says why and what to do. The sign is as quiet as the words. */
+@layer livery.style {
+  [data-livery="empty-state"] {
+    gap: 2px;
+    padding-block: calc(2 * var(--lv-space-section));
+  }
+
+  /* On a page it is a place that is laid out and not taken. In a table there is a plane already. */
+  [data-livery="page"] > [data-livery="empty-state"] {
+    border: var(--lv-stroke-hairline) dashed var(--lv-color-border-control);
+    border-radius: var(--lv-radius-panel);
+  }
+
+  [data-livery="empty-state"][data-alone] {
+    border: 0;
+  }
+
+  [data-livery="empty-state.mark"] {
+    margin-block-end: var(--lv-space-close);
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="empty-state.mark"] > * {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  [data-livery="empty-state"][data-reason="failed"] [data-livery="empty-state.mark"] {
+    color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="empty-state.actions"] {
+    padding-block-start: var(--lv-space-control);
+  }
+
+  [data-livery="empty-state"][data-reason="failed"]
+    [data-livery="empty-state.mark"][data-entering] {
+    animation: nacre-kindle calc(var(--lv-motion-pulse) / 2) var(--lv-ease-move);
+  }
+}

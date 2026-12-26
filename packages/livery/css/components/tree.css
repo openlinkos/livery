@@ -1,0 +1,128 @@
+@layer livery.components {
+  /* The width of the tree limits how far its entries are moved in. */
+  [data-livery="tree"] {
+    /* A `StatusBadge` in it knows by the name how much room there is. */
+    container: livery-tree / inline-size;
+    inline-size: 100%;
+  }
+
+  [data-livery="tree.entry"],
+  [data-livery="tree.empty"],
+  [data-livery="tree.loading"] {
+    --_step: calc(var(--lv-size-icon) * 1.75);
+
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-block-size: var(--lv-size-row);
+    padding-inline: var(--lv-space-tight);
+  }
+
+  [data-livery="tree.entry"] {
+    padding-block: var(--lv-space-tight);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  [data-livery="tree.entry"][data-disabled] {
+    cursor: default;
+  }
+
+  /* As far as the toggle is wide, so that an entry begins under the icon of the one it stands in.
+     When it goes so deep that no room is left for the names, all steps are shorter. */
+  [data-livery="tree.guide"] {
+    flex: none;
+    align-self: stretch;
+    inline-size: min(var(--_step), 40cqi / var(--livery-depth));
+  }
+
+  [data-livery="tree.toggle"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+    inline-size: var(--_step);
+    margin-block: calc(-1 * var(--lv-space-tight));
+    color: var(--lv-color-text-muted);
+  }
+
+  /* An entry without a toggle keeps its place free, so that the names stand under each other. */
+  [data-livery="tree.entry"]:not(:has([data-livery="tree.toggle"])),
+  [data-livery="tree.empty"],
+  [data-livery="tree.loading"] {
+    padding-inline-start: calc(var(--lv-space-tight) + var(--_step));
+  }
+
+  [data-livery="tree.icon"] {
+    display: flex;
+    flex: none;
+    margin-inline: var(--lv-space-tight) var(--lv-space-close);
+  }
+
+  [data-livery="tree.label"] {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="tree.entry"][data-selected] [data-livery="tree.label"] {
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  /* Around the box there is the room that a pointer needs. */
+  [data-livery="tree.picker"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+    min-inline-size: 24px;
+    margin-block: calc(-1 * var(--lv-space-tight));
+    /* Beside the toggle and not at its edge, so that a press on the edge is one on the toggle. */
+    margin-inline: 1px var(--lv-space-tight);
+  }
+
+  [data-livery="tree.badge"] {
+    display: flex;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin-inline-start: var(--lv-space-close);
+  }
+
+  /* Buttons are lower than the entry, so that it is no higher and two that are on do not touch. */
+  [data-livery="tree.actions"] {
+    --lv-size-control: max(24px, calc(var(--lv-size-row) * 0.75));
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-block: calc(-1 * var(--lv-space-tight));
+    margin-inline: var(--lv-space-tight) calc(-1 * var(--lv-space-tight));
+  }
+
+  [data-livery="tree.count"] {
+    flex: none;
+    padding-inline: var(--lv-space-close) var(--lv-space-tight);
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="tree.entry"][data-disabled]
+    :is([data-livery="tree.toggle"], [data-livery="tree.count"]) {
+    color: inherit;
+  }
+
+  [data-livery="tree.empty"] {
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="tree.loading"] > :last-child {
+    max-inline-size: 16em;
+  }
+}

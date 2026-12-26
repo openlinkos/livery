@@ -1,0 +1,17 @@
+@layer livery.style {
+  [data-livery="search-input.icon"] {
+    color: var(--lv-color-text-subtle);
+    transition: color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="search-input"]:focus-within > [data-livery="search-input.icon"] {
+    color: var(--lv-color-accent-text);
+  }
+
+  [data-livery="search-input.shortcut"] {
+    border-color: var(--nacre-side);
+    border-block-end-color: var(--nacre-foot);
+    background: var(--nacre-raised);
+    line-height: 16px;
+  }
+}

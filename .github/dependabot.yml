@@ -1,0 +1,25 @@
+# Dependency updates: npm packages, whose versions are in pnpm-workspace.yaml, GitHub Actions, which are
+# pinned by commit, and the image that the site is served with.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # What the published packages bring with them is looked at apart from what is only used here.
+      development:
+        dependency-type: development
+      production:
+        dependency-type: production
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /site
+    schedule:
+      interval: weekly

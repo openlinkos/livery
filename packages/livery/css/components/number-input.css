@@ -1,0 +1,41 @@
+@layer livery.components {
+  /* As wide as what it takes can become, and not as the place where it stands. */
+  [data-livery="number-input"] {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding-inline-end: var(--lv-stroke-hairline);
+    cursor: text;
+  }
+
+  [data-livery="number-input"][data-readonly] {
+    padding-inline-end: var(--lv-space-control);
+  }
+
+  [data-livery="number-input.control"] {
+    flex: 1 1 6em;
+    inline-size: 6em;
+    min-inline-size: 3em;
+    align-self: stretch;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+  }
+
+  [data-livery="number-input.unit"] {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--lv-color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-livery="number-input.steppers"] {
+    display: flex;
+    flex: none;
+  }
+
+  [data-livery="number-input"][data-disabled],
+  [data-livery="number-input"][data-disabled] > * {
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+}

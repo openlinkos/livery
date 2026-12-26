@@ -1,0 +1,52 @@
+/* Bars with exact edges, close to each other. */
+@layer livery.style {
+  [data-livery="bar-chart"] {
+    --_height: 9rem;
+  }
+
+  [data-livery="bar-chart.grid"] {
+    stroke-width: 1px;
+  }
+
+  [data-livery="bar-chart"][data-axis="names"] [data-livery="bar-chart.track"] {
+    block-size: 0.5rem;
+  }
+
+  [data-livery="bar-chart"][data-axis="names"] [data-livery="bar-chart.bar"] {
+    border-start-end-radius: 2px;
+    border-end-end-radius: 2px;
+  }
+
+  [data-livery="bar-chart"][data-axis="time"] [data-livery="bar-chart.bar"] {
+    border-start-start-radius: 2px;
+    border-start-end-radius: 2px;
+  }
+
+  [data-livery="bar-chart.name"] {
+    color: var(--nacre-quiet);
+  }
+
+  /* The name of what leads somewhere is quiet until somebody comes near, as the rows of a table. */
+  [data-livery="bar-chart.link"] ~ [data-livery="bar-chart.name"] {
+    transition: color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="bar-chart.link"]:is(:hover, :focus-visible) ~ [data-livery="bar-chart.name"] {
+    color: var(--lv-color-text-default);
+    text-decoration-line: none;
+  }
+
+  [data-livery="bar-chart.link"] {
+    border-radius: 2px;
+  }
+
+  [data-livery="bar-chart.cursor"] {
+    border-radius: 2px;
+    background: var(--lv-color-selection);
+  }
+
+  [data-livery="bar-chart.bar"][data-entering] {
+    transition: clip-path calc(var(--lv-motion-draw) * 0.6) var(--lv-ease-enter)
+      calc(var(--livery-turn) * var(--lv-motion-draw) * 0.5);
+  }
+}

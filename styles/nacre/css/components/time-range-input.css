@@ -1,0 +1,20 @@
+@layer livery.style {
+  [data-livery="time-range-input.icon"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="time-range-input"][data-disabled] [data-livery="time-range-input.icon"] {
+    color: var(--lv-color-text-disabled);
+  }
+
+  /* The chosen range has the line of light of every choice in a list. */
+  [data-livery="time-range-input.option"][data-selected]::before {
+    inset-block: 5px;
+    border-inline-start-width: 2px;
+  }
+
+  [data-livery="time-range-input.actions"] {
+    padding-block-start: var(--lv-space-close);
+    border-block-start: var(--lv-stroke-hairline) solid var(--nacre-side);
+  }
+}

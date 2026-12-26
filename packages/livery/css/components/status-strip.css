@@ -1,0 +1,144 @@
+@layer livery.components {
+  [data-livery="status-strip"] {
+    --_height: 1.5rem;
+
+    display: grid;
+    /* The percentage is only known where the width is. A column of a table takes the whole strip. */
+    grid-template-columns: minmax(min(4rem, 100%), 1fr);
+    gap: var(--lv-space-tight);
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  /*
+   * Time runs from left to right in every language, so the strip does not turn around. It is never
+   * lower than what a finger can hit.
+   */
+  [data-livery="status-strip.plot"] {
+    position: relative;
+    display: flex;
+    isolation: isolate;
+    align-items: flex-end;
+    direction: ltr;
+    /* What a column of a table has to be to show every interval. It takes less where it must. */
+    inline-size: calc(var(--livery-slots) * 7px);
+    min-inline-size: 100%;
+    max-inline-size: 100%;
+    block-size: max(24px, var(--_height));
+    border-radius: var(--lv-radius-mark);
+    /* A finger that moves sideways reads the strip, one that moves up or down scrolls the page. */
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  /*
+   * The ground between two ticks is a part of them, so that all places are equally wide. The worse
+   * the condition, the higher the tick: it can be told without its colour.
+   */
+  [data-livery="status-strip.tick"],
+  [data-livery="status-strip.gap"] {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    border-inline: 1px solid transparent;
+    border-radius: 3px;
+    background-clip: padding-box;
+    forced-color-adjust: none;
+  }
+
+  [data-livery="status-strip.gap"] {
+    block-size: 2px;
+    background-color: var(--lv-color-chart-track);
+  }
+
+  [data-livery="status-strip.tick"][data-status="neutral"] {
+    block-size: 25%;
+    background-color: var(--lv-color-status-neutral-fill);
+  }
+
+  [data-livery="status-strip.tick"][data-status="success"] {
+    block-size: 50%;
+    background-color: var(--lv-color-status-success-fill);
+  }
+
+  [data-livery="status-strip.tick"][data-status="info"] {
+    block-size: 62.5%;
+    background-color: var(--lv-color-status-info-fill);
+  }
+
+  [data-livery="status-strip.tick"][data-status="warning"] {
+    block-size: 80%;
+    background-color: var(--lv-color-status-warning-fill);
+  }
+
+  [data-livery="status-strip.tick"][data-status="danger"] {
+    block-size: 100%;
+    background-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="status-strip"][data-busy] [data-livery="status-strip.tick"],
+  [data-livery="status-strip"][data-stale] [data-livery="status-strip.tick"] {
+    opacity: 0.5;
+  }
+
+  /* Behind the ticks, so that they keep their colours. */
+  [data-livery="status-strip.cursor"] {
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-start: calc(var(--livery-x) * 100%);
+    inline-size: calc(var(--livery-room) * 100%);
+    border-radius: 3px;
+    background: var(--lv-color-hover);
+  }
+
+  @media (forced-colors: active) {
+    [data-livery="status-strip.cursor"] {
+      border: var(--lv-stroke-hairline) solid;
+    }
+  }
+
+  [data-livery="status-strip.empty"] {
+    min-block-size: max(24px, var(--_height));
+    color: var(--lv-color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="status-strip.times"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--lv-space-normal);
+    direction: ltr;
+  }
+
+  [data-livery="status-strip.moment"]:last-child {
+    margin-inline-start: auto;
+  }
+
+  [data-livery="status-strip.mark"] {
+    flex: none;
+    align-self: flex-start;
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    margin-block-start: calc(0.5lh - 0.375em);
+    border-radius: calc(var(--lv-radius-mark) / 2);
+    background: var(--livery-series);
+    forced-color-adjust: none;
+  }
+
+  /* The strip fills from the oldest to the latest. */
+  [data-livery="status-strip.tick"][data-entering],
+  [data-livery="status-strip.gap"][data-entering] {
+    transition-delay: calc(var(--livery-turn) * var(--lv-motion-draw));
+  }
+
+  [data-livery="status-strip.tick"][data-starting-style],
+  [data-livery="status-strip.gap"][data-starting-style] {
+    scale: 1 0;
+    translate: none;
+  }
+
+  [data-livery="status-strip.cursor"][data-starting-style] {
+    translate: none;
+  }
+}

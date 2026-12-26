@@ -1,0 +1,13 @@
+@layer livery.style {
+  [data-livery="sparkline.line"] {
+    stroke-width: 1.25px;
+  }
+
+  [data-livery="sparkline.area"] {
+    fill: oklch(from var(--_ink) l c h / 0.1);
+  }
+
+  [data-livery="sparkline.dot"] {
+    stroke-width: 4px;
+  }
+}

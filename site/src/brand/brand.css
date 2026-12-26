@@ -1,0 +1,28 @@
+@import "@openlinkos/livery/layers.css";
+
+@layer livery.project {
+  .mark {
+    flex: none;
+    block-size: 1.5rem;
+    inline-size: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 4;
+  }
+
+  .mark path {
+    stroke: light-dark(#ab0072, #e552a5);
+  }
+
+  /* It is the same mark in every direction of writing. */
+  :root[dir="rtl"] .mark {
+    direction: ltr;
+  }
+
+  @media (forced-colors: active) {
+    .mark path {
+      stroke: currentColor;
+    }
+  }
+}

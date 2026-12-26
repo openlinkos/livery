@@ -1,0 +1,22 @@
+@layer livery.style {
+  [data-livery="identity.mark"] {
+    border-color: var(--nacre-side);
+    border-block-start-color: var(--nacre-lit);
+    background: var(--nacre-raised);
+    white-space: nowrap;
+  }
+
+  [data-family="option"][data-selected] [data-livery="identity.mark"] {
+    background: transparent;
+  }
+
+  [data-livery="identity"][data-kind="nobody"] [data-livery="identity.mark"] {
+    border: var(--lv-stroke-hairline) dashed var(--lv-color-border-control);
+    background: none;
+  }
+
+  [data-livery="identity.description"] {
+    color: var(--lv-color-text-subtle);
+    font-weight: var(--lv-text-body-font-weight);
+  }
+}

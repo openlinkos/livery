@@ -1,0 +1,26 @@
+name: Something is missing
+description: A page that Livery cannot express, a component, a state, or a change to the specification.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A prop in Livery says what a thing means, never how it looks. There is no `className`, no size and no colour, and [the conventions](https://livery.openlinkos.com/spec/conventions) say why. A look of your own is a style, or the brand of a project.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The page
+      description: What are you or your agents building, and what can it not say? The page itself is better than the prop that you think is missing.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: The nearest that Livery allows, or the code that you have written beside it.
+      render: tsx
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Optional. What you would like to write, and what each style would have to decide.

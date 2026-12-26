@@ -1,0 +1,19 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./scripts" },
+    { "path": "./packages/tokens-build" },
+    { "path": "./packages/tokens-build/test" },
+    { "path": "./packages/spec" },
+    { "path": "./packages/spec/test" },
+    { "path": "./packages/conformance" },
+    { "path": "./packages/conformance/test" },
+    { "path": "./packages/livery" },
+    { "path": "./packages/livery/test" },
+    { "path": "./packages/cli" },
+    { "path": "./packages/cli/test" },
+    { "path": "./pages" },
+    { "path": "./pages/test" },
+    { "path": "./site" }
+  ]
+}

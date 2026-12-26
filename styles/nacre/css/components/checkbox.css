@@ -1,0 +1,65 @@
+@layer livery.style {
+  [data-livery="checkbox.option"] {
+    --_box: calc(var(--lv-size-icon) - 1px);
+  }
+
+  [data-livery="checkbox.box"] {
+    border-radius: calc(var(--lv-radius-mark) - 1px);
+    background: light-dark(var(--lv-color-surface-control), var(--nacre-well));
+    transition:
+      background-color var(--lv-motion-fast) var(--lv-ease-move),
+      border-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="checkbox.box"]:is([data-checked], [data-mixed]) {
+    border-color: var(--lv-color-accent-fill);
+    background: var(--lv-color-accent-fill);
+  }
+
+  [data-livery="checkbox.box"][data-invalid] {
+    border-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="checkbox.box"][data-readonly] {
+    border-color: var(--lv-color-border-control);
+    border-style: dashed;
+    background: transparent;
+  }
+
+  [data-livery="checkbox.option"][data-disabled] > [data-livery="checkbox.box"] {
+    border-color: var(--nacre-lit);
+    background: var(--nacre-well);
+  }
+
+  [data-livery="checkbox.option"]:hover:not([data-disabled])
+    > [data-livery="checkbox.box"]:not(
+      [data-checked],
+      [data-mixed],
+      [data-invalid],
+      [data-readonly]
+    ) {
+    border-color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="checkbox.mark"] > * {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+
+  /* The sign is drawn from where the pen begins. */
+  [data-livery="checkbox.mark"][data-entering] {
+    clip-path: inset(0);
+    transition:
+      clip-path var(--lv-motion-normal) var(--lv-ease-enter),
+      opacity var(--lv-motion-fast) var(--lv-ease-enter);
+  }
+
+  [data-livery="checkbox.mark"][data-starting-style] {
+    clip-path: inset(0 100% 0 0);
+    scale: none;
+  }
+
+  [data-livery="checkbox.description"] {
+    color: var(--lv-color-text-subtle);
+  }
+}

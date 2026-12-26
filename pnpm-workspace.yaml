@@ -1,0 +1,49 @@
+packages:
+  - packages/*
+  - styles/*
+  - pages
+  - site
+
+# Every external version is pinned here, exactly, and used as "catalog:".
+catalog:
+  "@base-ui/react": 1.10.0
+  "@biomejs/biome": 2.6.12
+  "@changesets/cli": 3.2.0
+  "@internationalized/date": 3.12.4
+  "@tanstack/react-table": 9.3.7
+  "@tanstack/react-virtual": 3.15.4
+  "@types/d3-scale": 4.0.9
+  "@types/d3-shape": 3.2.0
+  "@types/node": 26.6.12
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  "@vitejs/plugin-react": 6.4.0
+  "@vitest/browser-playwright": 5.1.2
+  "@xterm/addon-webgl": 0.19.0
+  "@xterm/xterm": 6.0.0
+  ajv: 8.20.0
+  axe-core: 4.14.1
+  d3-scale: 4.0.3
+  d3-shape: 3.2.1
+  diff: 9.0.0
+  jsqr: 1.4.0
+  lean-qr: 2.7.4
+  lucide-static: 1.95.0
+  marked: 18.4.4
+  oxc-parser: 0.164.0
+  playwright: 1.66.1
+  postcss: 8.5.35
+  react: 19.3.1
+  react-aria-components: 1.23.0
+  react-dom: 19.3.1
+  react-dropzone: 20.2.3
+  typescript: 7.1.2
+  vite: 8.4.5
+  vitest: 5.1.2
+  vitest-browser-react: 2.3.0
+# The oldest version that the packages have to work with in a product, where that is not the one above.
+# Only packages/livery/test/install.test.ts installs them.
+catalogs:
+  oldest:
+    typescript: 5.9.3
+catalogMode: strict

@@ -1,0 +1,115 @@
+/* What it is, how much, and how that compares, on three short lines. The trend stands beside them. */
+@layer livery.style {
+  [data-livery="stat"] {
+    position: relative;
+    display: grid;
+    grid-template:
+      "label label trend" auto
+      "figure figure trend" auto
+      "change reference trend" minmax(var(--_least), auto) / auto minmax(0, 1fr) minmax(0, auto);
+    --_least: calc(var(--lv-text-caption-font-size) * var(--lv-text-caption-line-height));
+
+    align-content: start;
+    align-items: center;
+    gap: 0;
+    padding: calc(var(--lv-space-control) + 1px) var(--lv-space-panel);
+    border: var(--lv-stroke-hairline) solid var(--nacre-side);
+    border-block-start-color: var(--nacre-lit);
+    border-block-end-color: var(--nacre-foot);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-panel);
+  }
+
+  /* On the plane of the grid it needs none, only the lines before and above it. */
+  [data-livery="grid"] > [data-livery="stat"] {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow:
+      calc(-1 * var(--lv-stroke-hairline)) 0 0 0 var(--nacre-side),
+      0 calc(-1 * var(--lv-stroke-hairline)) 0 0 var(--nacre-side);
+  }
+
+  [data-livery="grid"] > [data-livery="stat"]:dir(rtl) {
+    box-shadow:
+      var(--lv-stroke-hairline) 0 0 0 var(--nacre-side),
+      0 calc(-1 * var(--lv-stroke-hairline)) 0 0 var(--nacre-side);
+  }
+
+  [data-livery="stat"]:has([data-livery="link"]:hover) {
+    background: var(--lv-color-hover);
+  }
+
+  [data-livery="stat.label"] {
+    grid-area: label;
+    font-weight: var(--lv-text-body-font-weight);
+  }
+
+  [data-livery="stat.figure"] {
+    grid-area: figure;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="stat.unit"] {
+    letter-spacing: 0;
+  }
+
+  [data-livery="stat.change"] {
+    grid-area: change;
+    margin-inline-end: 0.4em;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  [data-livery="stat.reference"] {
+    grid-area: reference;
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="stat.trend"] {
+    grid-area: trend;
+    align-self: end;
+    inline-size: 6.5rem;
+    margin-inline-start: var(--lv-space-control);
+  }
+
+  /* In narrow columns the trend stands below. */
+  @container (width < 60rem) {
+    [data-livery="stat"] {
+      grid-template:
+        "label label" auto
+        "figure figure" auto
+        "change reference" minmax(var(--_least), auto)
+        "trend trend" auto / auto minmax(0, 1fr);
+    }
+
+    [data-livery="stat.trend"] {
+      inline-size: 100%;
+      margin-block-start: var(--lv-space-tight);
+      margin-inline-start: 0;
+    }
+  }
+
+  /* A figure that needs somebody has the colour of its status, and no ground. */
+  [data-livery="stat"][data-status="warning"] [data-livery="stat.figure"] {
+    color: var(--lv-color-status-warning-text);
+  }
+
+  [data-livery="stat"][data-status="danger"] [data-livery="stat.figure"] {
+    color: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="stat"]:is([data-busy], [data-stale], [data-empty]) [data-livery="stat.figure"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="stat"][data-changing]:is([data-status="warning"], [data-status="danger"])
+    [data-livery="stat.figure"] {
+    animation: nacre-kindle calc(var(--lv-motion-pulse) / 2) var(--lv-ease-move) 2;
+  }
+
+  [data-livery="stat"][data-changing]:is([data-status="warning"], [data-status="danger"])
+    [data-livery="stat.mark"] {
+    animation: none;
+  }
+}

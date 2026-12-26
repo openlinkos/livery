@@ -1,0 +1,93 @@
+{
+  "name": "@openlinkos/livery",
+  "version": "0.0.0",
+  "description": "The official React implementation of the Livery specification.",
+  "keywords": [
+    "livery",
+    "design-system",
+    "react",
+    "components",
+    "ui",
+    "accessibility",
+    "css"
+  ],
+  "homepage": "https://livery.openlinkos.com",
+  "bugs": "https://github.com/openlinkos/livery/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/openlinkos/livery.git",
+    "directory": "packages/livery"
+  },
+  "license": "MIT",
+  "author": "OpenLinkOS",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./base.css": {
+      "types": "./css/sheet.d.ts",
+      "default": "./css/base.css"
+    },
+    "./layers.css": {
+      "types": "./css/sheet.d.ts",
+      "default": "./css/layers.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "css",
+    "dist",
+    "!dist/**/*.d.ts.map",
+    "THIRD-PARTY.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -b && livery-tokens tokens/baseline.resolver.json --layer livery.tokens --out dist/baseline-tokens.css"
+  },
+  "dependencies": {
+    "@base-ui/react": "catalog:",
+    "@internationalized/date": "catalog:",
+    "@openlinkos/livery-spec": "workspace:*",
+    "@tanstack/react-table": "catalog:",
+    "@tanstack/react-virtual": "catalog:",
+    "@xterm/addon-webgl": "catalog:",
+    "@xterm/xterm": "catalog:",
+    "d3-scale": "catalog:",
+    "d3-shape": "catalog:",
+    "diff": "catalog:",
+    "lean-qr": "catalog:",
+    "react-aria-components": "catalog:",
+    "react-dropzone": "catalog:"
+  },
+  "peerDependencies": {
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@openlinkos/livery-conformance": "workspace:*",
+    "@openlinkos/livery-tokens-build": "workspace:*",
+    "@types/d3-scale": "catalog:",
+    "@types/d3-shape": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "vitest-browser-react": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
+  }
+}

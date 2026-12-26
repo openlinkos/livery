@@ -1,0 +1,71 @@
+/* Bars in the places of what is coming, with a light that goes over all of them. */
+@layer livery.style {
+  [data-livery="skeleton"] {
+    --_bar: 10px;
+  }
+
+  [data-livery="skeleton"][data-shape="cards"],
+  [data-livery="skeleton"][data-shape="block"] {
+    --_bar: 100%;
+  }
+
+  [data-livery="skeleton.entry"] {
+    gap: 24px;
+  }
+
+  [data-livery="skeleton.bar"] {
+    position: relative;
+    overflow: clip;
+    border-radius: 5px;
+    background: var(--folio-tint);
+    box-shadow: none;
+    animation: none;
+  }
+
+  [data-livery="skeleton.bar"]::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--folio-tint) 45%, transparent);
+    animation: folio-shine 1.4s linear infinite;
+    content: "";
+  }
+
+  @keyframes folio-shine {
+    from {
+      translate: var(--_from);
+    }
+
+    to {
+      translate: var(--_to);
+    }
+  }
+
+  [data-livery="skeleton"] {
+    --_from: -100%;
+    --_to: 100%;
+  }
+
+  [data-livery="skeleton"]:dir(rtl) {
+    --_from: 100%;
+    --_to: -100%;
+  }
+
+  [data-livery="skeleton"][data-shape="rows"] > [data-livery="skeleton.entry"] {
+    border-block-end-color: var(--folio-rule);
+  }
+
+  [data-livery="skeleton"][data-shape="cards"] [data-livery="skeleton.bar"],
+  [data-livery="skeleton"][data-shape="block"] [data-livery="skeleton.bar"] {
+    border-radius: var(--lv-radius-panel);
+  }
+
+  [data-livery="skeleton"][data-shape="fields"] {
+    --_entry: calc(1lh + 6px + var(--lv-size-control) + 6px);
+    gap: 18px;
+  }
+
+  [data-livery="skeleton"][data-shape="fields"] [data-livery="skeleton.bar"]:last-child {
+    block-size: calc(var(--lv-size-control) + 6px);
+    border-radius: var(--lv-radius-control);
+  }
+}

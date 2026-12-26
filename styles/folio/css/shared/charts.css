@@ -1,0 +1,211 @@
+/* A chart is thin lines and one colour after the other. It draws itself from the oldest to the latest. */
+@layer livery.style {
+  :is([data-livery="line-chart"], [data-livery="bar-chart"]) {
+    gap: 10px;
+  }
+
+  :is([data-livery="line-chart.head"], [data-livery="bar-chart.head"]) {
+    gap: 4px 14px;
+    min-block-size: 24px;
+  }
+
+  :is([data-livery="line-chart"], [data-livery="bar-chart"]):has(
+    > :is([data-livery="line-chart.head"], [data-livery="bar-chart.head"])
+  ):not(
+    :has(
+      [data-livery="line-chart.legend"],
+      [data-livery="line-chart.unit"],
+      [data-livery="bar-chart.legend"],
+      [data-livery="bar-chart.unit"]
+    )
+  ) {
+    margin-block-start: calc(-1 * var(--folio-chart-rise, 0px));
+  }
+
+  :is([data-livery="line-chart.legend"], [data-livery="bar-chart.legend"]) {
+    gap: 4px 16px;
+    color: var(--folio-ink);
+  }
+
+  :is([data-livery="line-chart.key"], [data-livery="bar-chart.key"]) {
+    gap: 6px;
+  }
+
+  [data-livery="line-chart.swatch"],
+  [data-livery="line-chart.mark"] {
+    inline-size: 10px;
+    border-radius: 1px;
+  }
+
+  [data-livery="line-chart"][data-figures="amounts"] [data-livery="line-chart.swatch"],
+  [data-livery="line-chart"][data-figures="parts"] [data-livery="line-chart.swatch"],
+  [data-livery="bar-chart.swatch"],
+  [data-livery="bar-chart.mark"],
+  [data-livery="status-strip.mark"] {
+    inline-size: 8px;
+    block-size: 8px;
+    margin-block-start: calc(0.5lh - 4px);
+    border-radius: 2px;
+  }
+
+  [data-livery="line-chart.line"] {
+    stroke-width: 1.5px;
+  }
+
+  [data-livery="line-chart.area"] {
+    fill: color-mix(in oklab, var(--livery-series) 10%, transparent);
+  }
+
+  [data-livery="line-chart"][data-figures="parts"] [data-livery="line-chart.area"] {
+    fill: color-mix(in oklab, var(--livery-series) 34%, transparent);
+  }
+
+  [data-livery="line-chart.dot"] {
+    r: 3px;
+  }
+
+  [data-livery="line-chart.limit"] {
+    stroke-width: 1px;
+    stroke-dasharray: 4 3;
+  }
+
+  /*
+   * The name of a limit ends where the drawing does, in both directions. The drawing itself runs from
+   * the left in each of them, so the way back is the same.
+   */
+  [data-livery="line-chart.name"]:dir(rtl) {
+    --_back: calc(var(--livery-x) * -100%);
+    translate: var(--_back);
+  }
+
+  [data-livery="line-chart.names"] [data-livery="line-chart.name"]:dir(rtl) {
+    translate: none;
+  }
+
+  [data-livery="line-chart.cursor"] {
+    stroke: var(--lv-color-border-control);
+  }
+
+  [data-livery="line-chart"]:is([data-busy], [data-stale]) [data-livery="line-chart.series"],
+  [data-livery="bar-chart"]:is([data-busy], [data-stale]) [data-livery="bar-chart.bar"] {
+    opacity: 0.4;
+  }
+
+  /* Bars. */
+  [data-livery="bar-chart"][data-axis="names"] [data-livery="bar-chart.track"] {
+    block-size: 10px;
+  }
+
+  [data-livery="bar-chart"][data-axis="names"] [data-livery="bar-chart.entry"] {
+    padding-block: 5px;
+  }
+
+  [data-livery="bar-chart"][data-axis="names"] [data-livery="bar-chart.bar"] {
+    border-start-end-radius: 3px;
+    border-end-end-radius: 3px;
+  }
+
+  [data-livery="bar-chart"][data-axis="time"] [data-livery="bar-chart.track"] {
+    flex-basis: 20px;
+  }
+
+  [data-livery="bar-chart"][data-axis="time"] [data-livery="bar-chart.bar"] {
+    border-start-start-radius: min(3px, 25%);
+    border-start-end-radius: min(3px, 25%);
+  }
+
+  [data-livery="bar-chart.cursor"] {
+    border-radius: 4px;
+    background: var(--folio-tint);
+  }
+
+  /* A bar that leads somewhere has a line under its name that comes with the pointer. */
+  [data-livery="bar-chart.link"] ~ [data-livery="bar-chart.name"] {
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="bar-chart.link"]:is(:hover, :focus-visible) ~ [data-livery="bar-chart.name"] {
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+
+  [data-livery="bar-chart.link"] {
+    border-radius: 4px;
+  }
+
+  /* The same figures as a table. */
+  :is([data-livery="line-chart.table"], [data-livery="bar-chart.table"]) {
+    scrollbar-width: thin;
+  }
+
+  :is(
+    [data-livery="line-chart.column"],
+    [data-livery="line-chart.cell"],
+    [data-livery="bar-chart.column"],
+    [data-livery="bar-chart.cell"]
+  ) {
+    padding: 6px 10px;
+    border-block-end-color: var(--folio-rule);
+  }
+
+  :is([data-livery="line-chart.column"], [data-livery="bar-chart.column"]) {
+    border-block-end-color: var(--lv-color-border-hairline);
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  :is(
+    [data-livery="line-chart.heading"],
+    [data-livery="bar-chart.heading"],
+    [data-livery="status-strip.heading"]
+  ) {
+    padding-block-end: 1px;
+  }
+
+  :is(
+    [data-livery="line-chart.value"],
+    [data-livery="bar-chart.value"],
+    [data-livery="status-strip.value"]
+  ) {
+    margin-inline-start: auto;
+    padding-inline-start: 12px;
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  /* The course is drawn, and then its ground comes up under it. */
+  [data-livery="line-chart.area"][data-entering] {
+    transition:
+      clip-path var(--lv-motion-draw) var(--lv-ease-enter) var(--livery-delay),
+      opacity var(--lv-motion-slow) var(--lv-ease-enter) calc(var(--livery-delay) + 240ms);
+  }
+
+  [data-livery="line-chart.line"][data-entering] {
+    transition:
+      clip-path var(--lv-motion-draw) var(--lv-ease-enter) var(--livery-delay),
+      opacity var(--lv-motion-fast) linear var(--livery-delay);
+  }
+
+  [data-livery="bar-chart.bar"][data-entering] {
+    transition: clip-path 420ms var(--lv-ease-enter)
+      calc(var(--livery-turn) * 360ms + var(--livery-delay));
+  }
+
+  @media (forced-colors: active) {
+    :is([data-livery="line-chart.grid"], [data-livery="bar-chart.grid"]) {
+      stroke: GrayText;
+      stroke-opacity: 0.35;
+    }
+  }
+
+  /* The latest value of a course beats once when it has come. */
+  [data-livery="line-chart.dot"][data-arriving] {
+    animation: folio-chart-new var(--lv-motion-notice) var(--lv-ease-enter);
+  }
+
+  @keyframes folio-chart-new {
+    from {
+      r: 9px;
+      fill-opacity: 0.25;
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "name": "@openlinkos/livery-pages",
+  "version": "0.0.0",
+  "description": "Complete page sets, written with the components of the specification only.",
+  "keywords": [
+    "livery",
+    "design-system",
+    "react",
+    "templates",
+    "console"
+  ],
+  "homepage": "https://livery.openlinkos.com",
+  "bugs": "https://github.com/openlinkos/livery/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/openlinkos/livery.git",
+    "directory": "pages"
+  },
+  "license": "MIT",
+  "author": "OpenLinkOS",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./lazy": "./dist/lazy.js",
+    "./manifest": "./dist/manifest.js",
+    "./checks": "./dist/checks.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@openlinkos/livery": "workspace:*",
+    "@openlinkos/livery-spec": "workspace:*"
+  },
+  "peerDependencies": {
+    "@openlinkos/livery-conformance": "workspace:^",
+    "@types/react": "^19.0.0",
+    "@vitest/browser-playwright": "^5.1.0",
+    "axe-core": "^4.14.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vitest": "^5.1.0",
+    "vitest-browser-react": "^2.3.0"
+  },
+  "devDependencies": {
+    "@openlinkos/livery-cli": "workspace:*",
+    "@openlinkos/livery-conformance": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "axe-core": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "vitest-browser-react": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@openlinkos/livery-conformance": {
+      "optional": true
+    },
+    "@types/react": {
+      "optional": true
+    },
+    "@vitest/browser-playwright": {
+      "optional": true
+    },
+    "axe-core": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    },
+    "vitest-browser-react": {
+      "optional": true
+    }
+  }
+}

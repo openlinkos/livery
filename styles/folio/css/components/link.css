@@ -1,0 +1,45 @@
+/* A link in a sentence has a fine line under it, which becomes a full one under the pointer. */
+@layer livery.style {
+  [data-livery="link"] {
+    text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="link"]:is(:hover, [data-pressing]) {
+    text-decoration-color: currentColor;
+  }
+
+  [data-livery="link"][data-emphasis="quiet"]:hover {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+
+  /* Where a link stands by itself its colour is enough. */
+  :is(
+      [data-livery="section.actions"],
+      [data-livery="card.actions"],
+      [data-livery="card.badge"],
+      [data-livery="page-header.actions"],
+      [data-livery="empty-state.actions"],
+      [data-livery="callout.actions"],
+      [data-livery="form.actions"],
+      [data-livery="object-switcher.actions"],
+      [data-livery="table.cell"],
+      [data-livery="table.actions"],
+      [data-livery="fact-list.value"]
+    )
+    [data-livery="link"]:not(:hover) {
+    text-decoration-color: transparent;
+  }
+
+  [data-livery="link.mark"] [data-livery="icon"] {
+    inline-size: 13px;
+    block-size: 13px;
+  }
+
+  [data-livery="app-shell.brand"] [data-livery="link"]:hover {
+    text-decoration-line: none;
+  }
+}

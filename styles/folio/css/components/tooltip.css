@@ -1,0 +1,7 @@
+@layer livery.style {
+  [data-livery="tooltip.target"] {
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.24em;
+  }
+}

@@ -1,0 +1,159 @@
+/*
+ * The page is one sheet that lies on the ground of the window. The bar and the navigation are written
+ * on the ground itself, without a line around them.
+ */
+@layer livery.style {
+  [data-livery="app-shell.bar"] {
+    gap: 6px;
+    min-block-size: 50px;
+    padding-block: 6px;
+    padding-inline: 14px 12px;
+    border-block-end: 0;
+    background: none;
+  }
+
+  [data-livery="app-shell.brand"] {
+    padding-inline: 6px;
+    font-size: var(--lv-text-heading-font-size);
+    font-weight: var(--lv-text-title-font-weight);
+  }
+
+  [data-livery="app-shell.actions"] {
+    gap: 4px;
+  }
+
+  /* Where an area has no sidebar, the place of the button for it. */
+  [data-livery="app-shell.brand"] + [data-livery="app-shell.areas"] {
+    margin-inline-start: calc(var(--lv-size-control) + 6px);
+  }
+
+  [data-livery="app-shell.sidebar"] {
+    gap: 10px;
+    padding-block: 4px 12px;
+    padding-inline: 12px 10px;
+    scrollbar-width: thin;
+    transition:
+      opacity var(--lv-motion-normal) var(--lv-ease-enter),
+      translate var(--lv-motion-normal) var(--lv-ease-enter);
+  }
+
+  [data-livery="app-shell.sidebar"][data-starting-style],
+  [data-livery="app-shell.sidebar"][data-ending-style] {
+    --_away: calc(-1 * var(--lv-motion-far));
+    opacity: 0;
+    translate: var(--_away);
+  }
+
+  [data-livery="app-shell.sidebar"]:is([data-starting-style], [data-ending-style]):dir(rtl) {
+    --_away: var(--lv-motion-far);
+  }
+
+  /* The sheet is drawn behind the page, a little smaller than it, so that the ground is seen around it. */
+  [data-livery="app-shell.main"] {
+    --folio-ground-start: 8px;
+    --folio-ground-end: 8px;
+    --folio-ground-foot: 8px;
+    position: relative;
+    isolation: isolate;
+    border-inline-start: 0;
+  }
+
+  [data-livery="app-shell.sidebar"] + [data-livery="app-shell.main"] {
+    --folio-ground-start: 0px;
+    border-inline-start: 0;
+  }
+
+  [data-livery="app-shell.main"]::before {
+    position: absolute;
+    z-index: -1;
+    inset-block: 1px var(--folio-ground-foot);
+    inset-inline: var(--folio-ground-start) var(--folio-ground-end);
+    border-radius: 12px;
+    /* Around it and not on it, because lists go up to its edges. */
+    outline: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    background: var(--lv-color-surface-panel);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--lv-color-surface-inverse) 4%, transparent);
+    content: "";
+  }
+
+  [data-livery="app-shell.skip"] {
+    padding: 0;
+    border-color: transparent;
+    border-radius: 10px;
+  }
+
+  [data-livery="app-shell.skip"] [data-livery="link"] {
+    display: block;
+    padding: 9px 14px;
+  }
+
+  /* The drawer is a sheet too, and the navigation in it is that of the wide window. */
+  [data-livery="app-shell.drawer"] {
+    --_gone: calc(-100% - 16px);
+    inline-size: 17rem;
+    padding: 0 10px 14px;
+    background: var(--lv-color-surface-page);
+    transition: translate var(--lv-motion-slow) var(--lv-ease-move);
+  }
+
+  [data-livery="app-shell.drawer"]:dir(rtl) {
+    --_gone: calc(100% + 16px);
+  }
+
+  [data-livery="app-shell.drawer"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 1;
+    scale: none;
+    translate: var(--_gone);
+  }
+
+  [data-livery="app-shell.drawer"][data-ending-style] {
+    transition-duration: var(--lv-motion-normal);
+    transition-timing-function: var(--lv-ease-exit);
+  }
+
+  [data-livery="app-shell.close"] {
+    padding-block: 10px 4px;
+  }
+
+  [data-livery="app-shell.pages"] {
+    gap: 10px;
+    margin-block-start: 12px;
+    padding-block-start: 12px;
+    border-color: var(--folio-rule);
+  }
+
+  [data-livery="app-shell.scrim"] {
+    transition-duration: var(--lv-motion-normal);
+  }
+
+  @media (width < 64rem) {
+    [data-livery="app-shell.sidebar"] + [data-livery="app-shell.main"] {
+      --folio-ground-start: 8px;
+    }
+  }
+
+  /* On a phone there is no room for a ground at the sides. */
+  @media (width < 40rem) {
+    [data-livery="app-shell.bar"] {
+      padding-inline: 8px;
+    }
+
+    [data-livery="app-shell.main"],
+    [data-livery="app-shell.sidebar"] + [data-livery="app-shell.main"] {
+      --folio-ground-start: 0px;
+      --folio-ground-end: 0px;
+      --folio-ground-foot: 0px;
+    }
+
+    [data-livery="app-shell.main"]::before {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+  }
+}
+@layer livery.style {
+  /* It says with its arrow what it will do, so it does not look pressed while the navigation is there. */
+  [data-livery="app-shell.menu"] [data-livery="icon-button"][data-open]:not(:hover) {
+    background: none;
+  }
+}

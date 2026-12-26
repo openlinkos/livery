@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.generated.*
+*.generated/
+site/public/assets/shots/
+.vitest-attachments/
+__screenshots__/
+*.log
+.DS_Store
+.env
+.env.*
+.idea/
+.vscode/

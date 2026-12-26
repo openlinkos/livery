@@ -1,0 +1,81 @@
+@layer livery.components {
+  [data-livery="tabs"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-normal);
+    min-inline-size: 0;
+  }
+
+  [data-livery="tabs.list"] {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--lv-space-tight);
+    border-block-end: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+    list-style: none;
+  }
+
+  [data-livery="tabs.entry"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    min-block-size: var(--lv-size-control);
+    padding: var(--lv-space-tight) var(--lv-space-control);
+    border-start-start-radius: var(--lv-radius-control);
+    border-start-end-radius: var(--lv-radius-control);
+    color: var(--lv-color-text-muted);
+    cursor: pointer;
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-weight: var(--lv-text-label-font-weight);
+    letter-spacing: var(--lv-text-label-letter-spacing);
+    line-height: var(--lv-text-label-line-height);
+    text-align: start;
+  }
+
+  [data-livery="tabs.entry"]:hover {
+    background: var(--lv-color-hover);
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="tabs.entry"][data-current] {
+    color: var(--lv-color-text-default);
+  }
+
+  /* The line under the current entry, which says it without the colour of the words. */
+  [data-livery="tabs.entry"][data-current]::after {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    border-block-end: calc(var(--lv-stroke-hairline) * 2) solid var(--lv-color-accent-text);
+    content: "";
+  }
+
+  [data-livery="tabs.label"] {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="tabs.count"] {
+    flex: none;
+    color: var(--lv-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="tabs.panel"] {
+    min-inline-size: 0;
+    border-radius: var(--lv-radius-mark);
+  }
+
+  /* The line comes from the entry that was the current one. */
+  [data-livery="tabs.entry"][data-selecting]::after {
+    animation: livery-tabs-slide var(--lv-motion-glide) var(--lv-ease-move);
+  }
+
+  @keyframes livery-tabs-slide {
+    from {
+      scale: var(--livery-scale-x) 1;
+      translate: var(--livery-move-x) var(--livery-move-y);
+    }
+  }
+}

@@ -1,0 +1,280 @@
+/*
+ * A list goes from edge to edge of the sheet, and lines are all that it is made of: one above and one
+ * below the heads, a fainter one between two rows, and none after the last. Where it stands in something
+ * with an edge of its own, it has a line around it instead (`ink.css` says where).
+ */
+@layer livery.style {
+  [data-livery="table"] {
+    --_edge: max(16px, var(--folio-bleed, 0px));
+    --_side: 12px;
+    /* Read here, because the density inside the grid is another one. */
+    --_room: max(1px, (var(--lv-size-row) - 36px) / 2);
+    inline-size: calc(100% + 2 * var(--folio-bleed, 0px));
+    margin-inline: calc(-1 * var(--folio-bleed, 0px));
+    border-inline-width: var(--folio-list-side, var(--lv-stroke-hairline));
+    border-block-end-width: var(--folio-list-end, var(--lv-stroke-hairline));
+    border-radius: var(--folio-list-radius, var(--lv-radius-panel));
+    border-end-start-radius: var(
+      --folio-list-foot,
+      var(--folio-list-radius, var(--lv-radius-panel))
+    );
+    border-end-end-radius: var(--folio-list-foot, var(--folio-list-radius, var(--lv-radius-panel)));
+  }
+
+  [data-livery="table.scroll"] {
+    max-block-size: var(--folio-list-height, 80dvh);
+    scrollbar-width: thin;
+  }
+
+  [data-livery="table.head"],
+  [data-livery="table.header"] > * > [data-livery] {
+    block-size: 34px;
+    padding-block: 0;
+  }
+
+  [data-livery="table.header"] > * > * {
+    background: color-mix(
+      in oklab,
+      var(--lv-color-surface-panel),
+      var(--lv-color-text-default) 1.8%
+    );
+  }
+
+  [data-livery="table.head"] {
+    border-block-end-color: var(--lv-color-border-hairline);
+  }
+
+  /* Rows. Names are ink, and what is said about them is a little lighter. */
+  [data-livery="table.name"],
+  [data-livery="table.cell"],
+  [data-livery="table.picker"],
+  [data-livery="table.fold"],
+  [data-livery="table.actions"] {
+    padding-block: var(--_room);
+    border-block-end-color: var(--folio-rule);
+  }
+
+  [data-livery="table.cell"] {
+    color: var(--folio-ink);
+  }
+
+  [data-livery="table.name"] {
+    font-size: var(--lv-text-body-font-size);
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  [data-livery="table.row"] > * {
+    transition: background-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="table.row"]:where(:not([data-current]):not([data-selected])):has(
+    [data-livery="table.opener"],
+    [data-livery="table.toggle"]
+  ):hover {
+    --_tint: var(--folio-wash);
+  }
+
+  [data-livery="table.row"]:hover [data-livery="table.opener"] {
+    text-decoration-line: none;
+  }
+
+  [data-livery="table.name"]:hover [data-livery="table.opener"] {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-decoration-thickness: 1px;
+  }
+
+  [data-livery="table.row"][data-selected] {
+    --_tint: color-mix(in srgb, var(--lv-color-accent-fill) 6%, transparent);
+  }
+
+  [data-livery="table.row"][data-current] {
+    --_tint: var(--lv-color-selection);
+  }
+
+  /* The sign is as quiet as a head until somebody comes near. */
+  [data-livery="table.toggle"] {
+    border-radius: 6px;
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="table.toggle"] > * {
+    inline-size: 14px;
+    block-size: 14px;
+    transition: rotate var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="table.content"] {
+    border-block-end-color: var(--lv-color-border-hairline);
+    border-inline-start: 2px solid var(--folio-edge);
+    background: color-mix(
+      in oklab,
+      var(--lv-color-surface-panel),
+      var(--lv-color-text-default) 1.8%
+    );
+  }
+
+  [data-livery="table.content"] > * {
+    padding-inline: calc(var(--_edge) - 2px) var(--_edge);
+  }
+
+  /* An open row and what it shows are one sheet: no line between them, and one at its foot. */
+  [data-livery="table.row"][data-open] > * {
+    border-block-end-color: transparent;
+  }
+
+  /* What stands under a row hangs on a line from its sign, and its name is not as heavy. */
+  [data-livery="table.row"][data-nested] > [data-livery="table.name"] {
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  [data-livery="table.row"][data-nested] > [data-livery="table.fold"] {
+    position: relative;
+  }
+
+  [data-livery="table"]:not([data-collapsed])
+    [data-livery="table.row"][data-nested]
+    > [data-livery="table.fold"]:empty::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 13px;
+    border-inline-end: var(--lv-stroke-hairline) solid var(--folio-edge);
+    content: "";
+  }
+
+  [data-livery="table.title"] {
+    block-size: 34px;
+    border-block-end-color: var(--lv-color-border-hairline);
+    background: color-mix(
+      in oklab,
+      var(--lv-color-surface-panel),
+      var(--lv-color-text-default) 1.8%
+    );
+    color: var(--folio-ink);
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  [data-livery="table.sorter"] {
+    gap: 4px;
+    min-block-size: 24px;
+    transition: color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="table.sorter"]:hover {
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="table.mark"] [data-livery="icon"] {
+    inline-size: 13px;
+    block-size: 13px;
+  }
+
+  [data-livery="table.head"]:is([data-ascending], [data-descending]) {
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  [data-livery="table.blank"] {
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="table.header"][data-stuck] > * > * {
+    border-block-end-color: var(--folio-edge);
+  }
+
+  [data-livery="table"][data-busy] [data-livery="table.header"]::after {
+    animation-timing-function: var(--lv-ease-move);
+    animation-duration: 1.1s;
+  }
+
+  [data-livery="table.problem"],
+  [data-livery="table.notice"] {
+    padding-block: 7px;
+    padding-inline: var(--_edge);
+    font-size: var(--lv-text-label-font-size);
+    line-height: 20px;
+  }
+
+  [data-livery="table"][data-stale] [data-livery="table.scroll"] {
+    max-block-size: calc(var(--folio-list-height, 80dvh) - 35px);
+  }
+
+  [data-livery="table.loading"] {
+    padding-inline: var(--_edge);
+  }
+
+  /* What a row opens comes from above, out of it, on the ground that is there already. */
+  [data-livery="table.detail"] > [data-livery="table.content"] > * {
+    transition: translate 240ms var(--lv-ease-enter);
+  }
+
+  [data-livery="table.detail"][data-starting-style] > [data-livery="table.content"] > * {
+    transition: none;
+    translate: 0 -8px;
+  }
+
+  [data-livery="table.row"][data-nested][data-starting-style] {
+    translate: 0 -5px;
+  }
+
+  /* The rows come one after the other, faster than one can count them. */
+  [data-livery="table.row"][data-entering] {
+    transition:
+      opacity 180ms var(--lv-ease-enter) var(--livery-delay),
+      translate 240ms var(--lv-ease-enter) var(--livery-delay);
+  }
+
+  [data-livery="table.row"][data-arriving] > [data-livery],
+  [data-livery="table.row"] > [data-livery="table.cell"][data-changing] {
+    animation: folio-lit var(--lv-motion-notice) var(--lv-ease-exit);
+  }
+
+  /* What is new lies on the colour of a choice for a moment. */
+  @keyframes folio-lit {
+    from {
+      background-color: color-mix(
+        in oklab,
+        var(--lv-color-surface-panel),
+        var(--lv-color-focus) 18%
+      );
+    }
+  }
+
+  /* In little room a row is a small sheet of its own: the name, and under it what there is to say. */
+  [data-livery="table"][data-collapsed] [data-livery="table.header"] > * {
+    min-block-size: 40px;
+    padding-block: 4px;
+    background: color-mix(
+      in oklab,
+      var(--lv-color-surface-panel),
+      var(--lv-color-text-default) 1.8%
+    );
+  }
+
+  [data-livery="table"][data-collapsed] [data-livery="table.head"] {
+    block-size: auto;
+  }
+
+  [data-livery="table"][data-collapsed] [data-livery="table.row"] > * {
+    padding-block: 0;
+  }
+
+  /* The edge of the list, or of the sheet, is the line below the last one. */
+  [data-livery="table"]:not([data-collapsed]) [data-livery="table.row"]:last-child > *,
+  [data-livery="table"]:not([data-collapsed]) [data-livery="table.detail"]:last-child > * {
+    border-block-end-color: transparent;
+  }
+
+  [data-livery="table"][data-collapsed] [data-livery="table.row"] {
+    row-gap: 3px;
+    padding-block: 11px 12px;
+    border-block-end-color: var(--lv-color-border-hairline);
+  }
+
+  [data-livery="table"][data-collapsed] [data-livery="table.row"]:is([data-open], :last-child) {
+    border-block-end-color: transparent;
+  }
+
+  [data-livery="table"][data-collapsed] [data-livery="table.title"] {
+    min-block-size: 34px;
+  }
+}

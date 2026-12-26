@@ -1,0 +1,75 @@
+/* What came and what went is told by the sign, by the line at the edge and by the ground. */
+@layer livery.style {
+  [data-livery="diff"] {
+    --_hairline: var(--lv-stroke-hairline) solid var(--nacre-side);
+
+    border-block-start-color: var(--nacre-lit);
+    border-block-end-color: var(--nacre-foot);
+  }
+
+  [data-livery="diff.title"],
+  [data-livery="diff.summary"] {
+    padding: 6px var(--lv-space-control);
+  }
+
+  [data-livery="diff.summary"] {
+    gap: var(--lv-space-close);
+  }
+
+  [data-livery="diff.scroll"] {
+    scrollbar-color: var(--lv-color-border-control) transparent;
+    scrollbar-width: thin;
+  }
+
+  [data-livery="diff.line"],
+  [data-livery="diff.insertion"],
+  [data-livery="diff.deletion"] {
+    border-inline-start: 2px solid transparent;
+  }
+
+  [data-livery="diff.line"] {
+    color: var(--nacre-quiet);
+  }
+
+  [data-livery="diff.insertion"] {
+    border-inline-start-color: var(--lv-color-status-success-fill);
+  }
+
+  [data-livery="diff.deletion"] {
+    border-inline-start-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="diff.change"] {
+    border-radius: 2px;
+  }
+
+  [data-livery="diff.fold"],
+  [data-livery="diff.gap"] {
+    background: var(--nacre-well);
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="diff.gap"] {
+    padding-block: 3px;
+    padding-inline: calc(var(--lv-space-control) + 2px) var(--lv-space-control);
+  }
+
+  [data-livery="diff.section"],
+  [data-livery="diff.file"] {
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="diff.problem"] {
+    padding: var(--lv-space-close);
+  }
+
+  [data-livery="diff.problem"][data-starting-style] {
+    translate: 0 -3px;
+  }
+
+  /* As far in as the lines, which have a line at the edge. */
+  [data-livery="diff.ending"] {
+    border-inline-start: 2px solid transparent;
+    color: var(--nacre-quiet);
+  }
+}

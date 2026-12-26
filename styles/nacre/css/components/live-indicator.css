@@ -1,0 +1,29 @@
+/* What is live gives off light once when it becomes live, and then only its sign is lit. */
+@layer livery.style {
+  [data-livery="live-indicator"] {
+    column-gap: var(--lv-space-tight);
+  }
+
+  [data-livery="live-indicator.condition"] {
+    column-gap: 0.4em;
+    color: var(--lv-color-text-muted);
+    font-weight: var(--lv-text-body-font-weight);
+  }
+
+  [data-livery="live-indicator"][data-live] [data-livery="live-indicator.mark"] {
+    color: var(--lv-color-status-success-fill);
+    animation: nacre-kindle calc(var(--lv-motion-pulse) / 2) var(--lv-ease-move) 2;
+  }
+
+  [data-livery="live-indicator"][data-stale] [data-livery="live-indicator.condition"] {
+    color: var(--lv-color-status-warning-text);
+  }
+
+  [data-livery="live-indicator"][data-stale] [data-livery="live-indicator.mark"] {
+    color: var(--lv-color-status-warning-fill);
+  }
+
+  [data-livery="live-indicator.time"] {
+    color: var(--lv-color-text-subtle);
+  }
+}

@@ -1,0 +1,21 @@
+/* A word on a tint. The line is only there where the system takes the grounds away. */
+@layer livery.style {
+  [data-livery="tag"] {
+    border-color: transparent;
+    border-radius: var(--lv-radius-mark);
+    background: var(--folio-tint);
+    background-clip: border-box;
+    color: var(--folio-ink);
+    line-height: 18px;
+  }
+
+  [data-livery="tag.label"] {
+    padding-inline: 5px;
+  }
+
+  [data-livery="tag"][data-starting-style],
+  [data-livery="tag"][data-ending-style] {
+    scale: 0.9;
+    translate: none;
+  }
+}

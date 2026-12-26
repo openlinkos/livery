@@ -1,0 +1,51 @@
+@import "@openlinkos/livery/layers.css";
+
+/* A pattern: the screen that shows it, and the others that do. */
+@layer livery.project {
+  .pattern-shown {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+
+  .pattern-told {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    color: var(--lv-color-text-muted);
+    line-height: 1.55;
+  }
+
+  .pattern-told strong {
+    color: var(--lv-color-text-default);
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  .pattern-told a {
+    color: var(--lv-color-accent-text);
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  .pattern-screens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 1rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .pattern-screens .tile {
+    inline-size: 100%;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .pattern-screens .tile[aria-pressed="true"] {
+    color: var(--lv-color-text-default);
+  }
+
+  .pattern-screens .tile[aria-pressed="true"] .shot {
+    border-color: var(--lv-color-accent-fill);
+    box-shadow: 0 0 0 1px var(--lv-color-accent-fill);
+  }
+}

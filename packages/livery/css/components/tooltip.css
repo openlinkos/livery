@@ -1,0 +1,10 @@
+/* The tip itself is the family `tip`. */
+@layer livery.components {
+  [data-livery="tooltip.target"] {
+    border-radius: var(--lv-radius-mark);
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+}

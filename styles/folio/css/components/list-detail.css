@@ -1,0 +1,54 @@
+/*
+ * A list and what is chosen in it. The two are panes of the sheet: a line above both, from edge to edge,
+ * and one between them that goes down as far as the sheet does.
+ */
+@layer livery.style {
+  [data-livery="list-detail"] {
+    --_edge: var(--folio-bleed, 0px);
+    flex: 1;
+    gap: 1px;
+    inline-size: calc(100% + 2 * var(--_edge));
+    margin-block-start: -5px;
+    margin-inline: calc(-1 * var(--_edge));
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  [data-livery="list-detail.list"] {
+    align-self: stretch;
+    padding-block-start: 12px;
+    padding-inline: var(--_edge);
+    border-inline-end: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  [data-livery="list-detail.detail"] {
+    margin: 0;
+    padding-block: 16px 24px;
+    padding-inline: max(20px, var(--_edge));
+    scrollbar-width: thin;
+  }
+
+  [data-livery="list-detail.nothing"] {
+    padding-inline: max(20px, var(--_edge));
+  }
+
+  /* What is chosen now comes from the side of the list. */
+  [data-livery="list-detail.detail"][data-starting-style] {
+    --_way: calc(-1 * var(--lv-motion-near));
+    translate: var(--_way);
+  }
+
+  [data-livery="list-detail.detail"][data-starting-style]:dir(rtl) {
+    --_way: var(--lv-motion-near);
+  }
+
+  @container (width < 40rem) {
+    [data-livery="list-detail.list"] {
+      border-inline-end: 0;
+    }
+
+    [data-livery="list-detail.detail"] {
+      padding-block: 12px 0;
+      padding-inline: var(--_edge);
+    }
+  }
+}

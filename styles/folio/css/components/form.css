@@ -1,0 +1,20 @@
+@layer livery.style {
+  [data-livery="form.fields"] {
+    gap: 18px;
+  }
+
+  [data-livery="form.problem"] {
+    margin-block-end: 16px;
+  }
+
+  [data-livery="form.list"] {
+    gap: 4px 12px;
+  }
+
+  [data-livery="form.actions"] {
+    gap: 8px;
+    margin-block-start: 22px;
+    padding-block-start: 16px;
+    border-block-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+}

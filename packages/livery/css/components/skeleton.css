@@ -1,0 +1,111 @@
+@layer livery.components {
+  /* An answer that comes at once should not flicker, so nothing is seen for a moment. */
+  [data-livery="skeleton"] {
+    --_entry: 1lh;
+    --_bar: 0.75em;
+
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    animation: livery-skeleton-appear var(--lv-motion-normal) var(--lv-ease-enter) 0.3s backwards;
+  }
+
+  [data-livery="skeleton"][data-shape="rows"] {
+    --_entry: var(--lv-size-row);
+  }
+
+  [data-livery="skeleton"][data-shape="fields"] {
+    --_entry: calc(1lh + var(--lv-space-tight) + var(--lv-size-control));
+
+    gap: var(--lv-space-normal);
+  }
+
+  /* The columns are those of a `Grid`. */
+  [data-livery="skeleton"][data-shape="cards"] {
+    --_entry: calc(var(--lv-size-control) * 3.5);
+    --_bar: 100%;
+
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(100%, max(16rem, (100% - 2 * var(--lv-space-wide)) / 3 - 0.1px)), 1fr)
+      );
+    gap: var(--lv-space-wide);
+  }
+
+  [data-livery="skeleton"][data-shape="block"] {
+    --_entry: calc(var(--lv-size-control) * 6);
+    --_bar: 100%;
+
+    gap: var(--lv-space-normal);
+  }
+
+  [data-livery="skeleton.entry"] {
+    display: flex;
+    gap: var(--lv-space-normal);
+    align-items: center;
+    block-size: var(--_entry);
+  }
+
+  /* The outline is seen only where the system replaces the colours. */
+  [data-livery="skeleton.bar"] {
+    flex: 1;
+    block-size: var(--_bar);
+    border-radius: var(--lv-radius-mark);
+    outline: var(--lv-stroke-hairline) solid transparent;
+    background: var(--lv-color-surface-sunken);
+    box-shadow: inset 0 0 0 var(--lv-stroke-hairline) var(--lv-color-border-hairline);
+    animation: livery-skeleton-wait 1.6s ease-in-out infinite alternate;
+  }
+
+  [data-livery="skeleton"][data-shape="rows"] > [data-livery="skeleton.entry"] {
+    border-block-end: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  [data-livery="skeleton"][data-shape="fields"] > [data-livery="skeleton.entry"] {
+    flex-direction: column;
+    gap: var(--lv-space-tight);
+    align-items: stretch;
+  }
+
+  /* The label, and then the control under it. */
+  [data-livery="skeleton"][data-shape="fields"] [data-livery="skeleton.bar"] {
+    flex: none;
+    margin-block: calc((1lh - var(--_bar)) / 2);
+    inline-size: 30%;
+  }
+
+  [data-livery="skeleton"][data-shape="cards"] [data-livery="skeleton.bar"],
+  [data-livery="skeleton"][data-shape="block"] [data-livery="skeleton.bar"] {
+    border-radius: var(--lv-radius-panel);
+  }
+
+  /* A paragraph ends somewhere in the line. */
+  [data-livery="skeleton"][data-shape="text"] > [data-livery="skeleton.entry"]:last-child {
+    inline-size: 60%;
+  }
+
+  /* The name is the longest in most rows. */
+  [data-livery="skeleton"][data-shape="rows"] [data-livery="skeleton.bar"]:first-child {
+    flex-grow: 3;
+  }
+
+  [data-livery="skeleton"][data-shape="fields"] [data-livery="skeleton.bar"]:last-child {
+    block-size: var(--lv-size-control);
+    margin-block: 0;
+    border-radius: var(--lv-radius-control);
+    inline-size: 100%;
+  }
+
+  @keyframes livery-skeleton-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes livery-skeleton-wait {
+    to {
+      opacity: 0.5;
+    }
+  }
+}

@@ -1,0 +1,85 @@
+/* One long field, and what it finds below it. The light goes from entry to entry with the arrow keys. */
+@layer livery.style {
+  [data-livery="command-palette"] {
+    inline-size: 36rem;
+    max-block-size: min(30rem, 76dvh);
+  }
+
+  [data-livery="command-palette.field"] {
+    padding: 6px var(--lv-space-control);
+    border-color: var(--nacre-side);
+  }
+
+  /* The lower edge of the field is lit while it listens. */
+  [data-livery="command-palette.field"]:has(
+    > [data-livery="command-palette.control"]:focus-visible
+  ) {
+    box-shadow: inset 0 calc(-1 * var(--lv-stroke-focus)) 0 var(--lv-color-focus);
+  }
+
+  [data-livery="command-palette.icon"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="command-palette.control"] {
+    font-size: 15px;
+  }
+
+  @media (forced-colors: none) {
+    [data-livery="command-palette.control"]:focus-visible {
+      outline: none;
+    }
+  }
+
+  [data-livery="command-palette.list"] {
+    padding: var(--lv-space-tight) 6px 6px;
+    scrollbar-color: var(--lv-color-border-control) transparent;
+    scrollbar-width: thin;
+  }
+
+  [data-livery="command-palette.list"]:empty {
+    padding: 0;
+  }
+
+  [data-livery="command-palette.heading"] {
+    padding: var(--lv-space-close) var(--lv-space-close) 2px;
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="command-palette.entry"] {
+    min-block-size: calc(var(--lv-size-control) + 2px);
+  }
+
+  [data-livery="command-palette.mark"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="command-palette.entry"][data-highlighted] [data-livery="command-palette.mark"] {
+    color: var(--lv-color-accent-text);
+  }
+
+  /* What was typed is lit in what was found. */
+  [data-livery="command-palette.match"] {
+    color: var(--lv-color-accent-text);
+    font-weight: inherit;
+  }
+
+  [data-livery="command-palette.entry"][data-disabled]
+    :is(
+      [data-livery="command-palette.mark"],
+      [data-livery="command-palette.match"],
+      [data-livery="command-palette.description"]
+    ) {
+    color: inherit;
+  }
+
+  [data-livery="command-palette.description"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="command-palette.footer"] {
+    padding: 6px var(--lv-space-control);
+    border-color: var(--nacre-side);
+    color: var(--lv-color-text-subtle);
+  }
+}

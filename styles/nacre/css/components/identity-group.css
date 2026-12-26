@@ -1,0 +1,10 @@
+@layer livery.style {
+  [data-livery="identity-group"] {
+    gap: 3px;
+  }
+
+  [data-livery="identity-group.rest"] {
+    color: var(--lv-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}

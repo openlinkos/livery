@@ -1,0 +1,28 @@
+@layer livery.components {
+  [data-livery="popover"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-control);
+    padding: var(--lv-space-panel);
+  }
+
+  [data-livery="popover.content"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lv-space-normal);
+    min-inline-size: 0;
+  }
+
+  /* It has the focus itself when there is nothing in it to fill in. */
+  [data-livery="popover"]:focus {
+    outline: none;
+  }
+
+  [data-livery="popover.title"] {
+    font-family: var(--lv-text-heading-font-family);
+    font-size: var(--lv-text-heading-font-size);
+    font-weight: var(--lv-text-heading-font-weight);
+    letter-spacing: var(--lv-text-heading-letter-spacing);
+    line-height: var(--lv-text-heading-line-height);
+  }
+}

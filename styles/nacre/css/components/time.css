@@ -1,0 +1,5 @@
+@layer livery.style {
+  [data-livery="time"]:is(:hover, :focus-visible) {
+    color: var(--lv-color-text-default);
+  }
+}

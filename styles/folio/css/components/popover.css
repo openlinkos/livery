@@ -1,0 +1,11 @@
+@layer livery.style {
+  [data-livery="popover"] {
+    gap: 10px;
+    padding: 14px 16px 16px;
+    scrollbar-width: thin;
+  }
+
+  [data-livery="popover.content"] {
+    gap: 12px;
+  }
+}

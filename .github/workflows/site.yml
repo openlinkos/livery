@@ -1,0 +1,138 @@
+# Builds the site once, puts it into an image and tests that. For a push to main it publishes the image
+# then, and the cluster takes the newest tag by itself.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+# One after the other, and the newest of those that wait. Each says what is new since the last one.
+# Of a pull request only the newest counts.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/openlinkos/livery-site
+  PUBLISHES: ${{ github.event_name != 'pull_request' }}
+  # Docker writes the event that started this into the log and into a record of the build that everybody
+  # can download, with the address of whoever pushed.
+  BUILDX_METADATA_PROVENANCE: disabled
+  DOCKER_BUILD_RECORD_UPLOAD: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The page of the changes lists the commits since the last image.
+          fetch-depth: 0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: env.PUBLISHES == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Find the commit of the last image
+        if: env.PUBLISHES == 'true'
+        run: |
+          previous=$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Image}}' \
+            | jq -r '[.. | objects | .["org.opencontainers.image.revision"]? // empty][0] // empty') || true
+          if [ -n "$previous" ] && git merge-base --is-ancestor "$previous" HEAD; then
+            echo "LIVERY_PREVIOUS=$previous" >> "$GITHUB_ENV"
+            echo "The last image is of $previous."
+          else
+            echo "There is no last image that this commit comes after."
+          fi
+
+      # The pictures of the screens take longer than everything else here. They stay the same until a
+      # screen or a style changes, and scripts/shots.ts looks whether these are the right ones.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            site/public/assets/shots
+            site/src/shots.generated.json
+          key: >-
+            pictures-${{ hashFiles(
+              'pnpm-lock.yaml', 'scripts/**', 'packages/spec/src/**', 'packages/livery/src/**',
+              'packages/livery/css/**', 'packages/livery/tokens/**', 'pages/src/**',
+              'styles/*/src/**', 'styles/*/css/**', 'styles/*/fonts/**', 'styles/*/tokens/**',
+              'site/scripts/**', 'site/src/shots.ts') }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The runner has what Chromium needs. The fonts that --with-deps adds can take many minutes.
+      - run: pnpm exec playwright install --only-shell chromium
+      - run: pnpm run build:packages
+      # Taking them needs a font with Chinese, and stops when there is none.
+      - name: Take the pictures of the screens, when they are not there
+        run: |
+          node site/scripts/shots.ts || {
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
+            node site/scripts/shots.ts
+          }
+      - run: pnpm --filter ./site run build
+
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: names
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value={{date 'YYYYMMDDHHmmss' tz='UTC'}}-{{sha}}
+            type=raw,value=latest
+            type=sha,prefix=,format=long
+          labels: |
+            org.opencontainers.image.title=Livery site
+
+      - name: Try the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: site
+          load: true
+          tags: livery-site:candidate
+      - run: |
+          docker run --detach --name site --read-only --tmpfs /tmp --publish 8080:8080 livery-site:candidate
+          timeout 30 sh -c 'until curl --fail --silent http://127.0.0.1:8080/healthz; do sleep 1; done'
+      - run: pnpm exec vitest run --project site --maxWorkers=2
+        env:
+          LIVERY_SITE: http://127.0.0.1:8080
+      - if: failure()
+        run: docker logs site
+
+      - name: Publish the image
+        if: env.PUBLISHES == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: site
+          platforms: linux/amd64,linux/arm64
+          provenance: false
+          push: true
+          tags: ${{ steps.names.outputs.tags }}
+          labels: ${{ steps.names.outputs.labels }}
+      - if: env.PUBLISHES == 'true'
+        run: |
+          {
+            echo '### Published'
+            echo '```'
+            echo "$TAGS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker buildx imagetools inspect "$IMAGE:latest"
+        env:
+          TAGS: ${{ steps.names.outputs.tags }}

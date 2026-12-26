@@ -1,0 +1,12 @@
+@layer livery.style {
+  [data-livery="form.fields"] {
+    gap: calc(var(--lv-space-control) + var(--lv-space-tight));
+  }
+
+  /* The buttons stand below a line, as at the foot of a dialog. */
+  [data-livery="form.actions"] {
+    margin-block-start: var(--lv-space-normal);
+    padding-block-start: var(--lv-space-control);
+    border-block-start: var(--lv-stroke-hairline) solid var(--nacre-side);
+  }
+}

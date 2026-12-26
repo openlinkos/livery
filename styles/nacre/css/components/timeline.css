@@ -1,0 +1,112 @@
+/* What happened stands at the start of the line, and when it did at its end. */
+@layer livery.style {
+  [data-livery="timeline.entry"] {
+    --_mark: var(--lv-size-icon);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--lv-space-control);
+    padding-block-end: var(--lv-space-control);
+  }
+
+  [data-livery="timeline.day"] {
+    grid-area: 1 / 1 / auto / -1;
+    color: var(--lv-color-text-subtle);
+    font-weight: var(--lv-text-body-font-weight);
+  }
+
+  /* A new day has more room above it than an entry of the same day. */
+  [data-livery="timeline.entry"]:not(:first-child):has(> [data-livery="timeline.day"]) {
+    --_day: calc(
+      var(--lv-text-caption-font-size) *
+      var(--lv-text-caption-line-height) +
+      2 *
+      var(--lv-space-close)
+    );
+  }
+
+  [data-livery="timeline.entry"]:not(:first-child) > [data-livery="timeline.day"] {
+    padding-block-start: var(--lv-space-close);
+  }
+
+  [data-livery="timeline.label"] {
+    grid-area: 2 / 1;
+    align-self: baseline;
+  }
+
+  [data-livery="timeline.time"] {
+    grid-area: 2 / 2;
+    align-self: baseline;
+  }
+
+  [data-livery="timeline.by"] {
+    grid-area: 3 / 1 / auto / -1;
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  [data-livery="timeline.description"] {
+    grid-area: 4 / 1 / auto / -1;
+    color: var(--lv-color-text-muted);
+    font-size: var(--lv-text-caption-font-size);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  /* Who did it stands below, as small as the words about it. */
+  [data-livery="timeline.by"] [data-livery="identity.mark"] {
+    inline-size: 20px;
+    block-size: 20px;
+    font-size: 11px;
+    letter-spacing: -0.05em;
+  }
+
+  [data-livery="timeline.by"] [data-livery="identity.mark"] > * {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+
+  [data-livery="timeline.entry"]:not(:last-child)::before {
+    inset-block: calc(var(--_day) + 1lh + 2px) 2px;
+    border-color: var(--nacre-lit);
+  }
+
+  [data-livery="timeline.entry"]:not([data-status]) [data-livery="timeline.mark"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="timeline.entry"][data-status="info"] [data-livery="timeline.mark"] {
+    color: var(--lv-color-status-info-fill);
+  }
+
+  [data-livery="timeline.entry"][data-status="success"] [data-livery="timeline.mark"] {
+    color: var(--lv-color-status-success-fill);
+  }
+
+  [data-livery="timeline.entry"][data-status="warning"] [data-livery="timeline.mark"] {
+    color: var(--lv-color-status-warning-fill);
+  }
+
+  [data-livery="timeline.entry"][data-status="danger"] [data-livery="timeline.mark"] {
+    color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="timeline.by"] {
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="timeline.time"] {
+    color: var(--lv-color-text-subtle);
+  }
+
+  /* What nobody has read yet still has its light on. */
+  [data-livery="timeline.entry"][data-unread] [data-livery="timeline.label"] {
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  [data-livery="timeline.entry"][data-unread] [data-livery="timeline.time"] {
+    color: var(--lv-color-accent-text);
+  }
+
+  [data-livery="timeline.entry"][data-arriving] {
+    animation: nacre-lit var(--lv-motion-notice) var(--lv-ease-exit);
+  }
+}

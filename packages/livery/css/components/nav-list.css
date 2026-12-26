@@ -1,0 +1,193 @@
+@layer livery.components {
+  [data-livery="nav-list"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lv-space-normal);
+    min-inline-size: 0;
+  }
+
+  [data-livery="nav-list.group"] {
+    min-inline-size: 0;
+  }
+
+  [data-livery="nav-list.heading"] {
+    padding: var(--lv-space-tight) var(--lv-space-control);
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="nav-list.heading"]:has([data-livery="nav-list.toggle"]) {
+    padding: 0;
+  }
+
+  [data-livery="nav-list.toggle"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lv-space-close);
+    inline-size: 100%;
+    min-block-size: var(--lv-size-control);
+    padding: var(--lv-space-tight) var(--lv-space-control);
+    border-radius: var(--lv-radius-control);
+    cursor: pointer;
+    text-align: start;
+  }
+
+  [data-livery="nav-list.toggle"]:hover {
+    background: var(--lv-color-hover);
+  }
+
+  /* Points to the end of the line while closed and down while open. */
+  [data-livery="nav-list.mark"] {
+    display: flex;
+    flex: none;
+    transition: rotate var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  [data-livery="nav-list.group"][data-open] [data-livery="nav-list.mark"] {
+    rotate: 90deg;
+  }
+
+  [data-livery="nav-list.group"][data-open] [data-livery="nav-list.mark"]:dir(rtl) {
+    rotate: -90deg;
+  }
+
+  [data-livery="nav-list.list"] {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+  }
+
+  [data-livery="nav-list.entry"] {
+    display: flex;
+    align-items: center;
+    gap: var(--lv-space-close);
+    min-block-size: var(--lv-size-control);
+    padding: var(--lv-space-tight) var(--lv-space-control);
+    border-radius: var(--lv-radius-control);
+    color: var(--lv-color-text-default);
+  }
+
+  [data-livery="nav-list.entry"]:hover {
+    background: var(--lv-color-hover);
+  }
+
+  /* The bar at the start says it without the colour of the ground. */
+  [data-livery="nav-list.entry"][data-current] {
+    position: relative;
+    background: var(--lv-color-selection);
+  }
+
+  /* The bar beside the current entry. */
+  [data-livery="nav-list.entry"][data-current]::before {
+    position: absolute;
+    inset-block: var(--lv-space-close);
+    inset-inline-start: 0;
+    border-inline-start: calc(var(--lv-stroke-hairline) * 3) solid var(--lv-color-accent-text);
+    content: "";
+  }
+
+  [data-livery="nav-list.icon"] {
+    display: flex;
+    flex: none;
+    inline-size: var(--lv-size-icon);
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="nav-list.label"] {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="nav-list.count"] {
+    flex: none;
+    color: var(--lv-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The bar comes from the entry that was the current one. */
+  [data-livery="nav-list.entry"][data-selecting]::before {
+    animation: livery-nav-list-slide var(--lv-motion-glide) var(--lv-ease-move);
+  }
+
+  /* Beside each other. Until the page has come alive, what has no room is cut off. The focus has room
+     around the first entry and the last one. */
+  [data-livery="nav-list"][data-arrangement="row"] {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--lv-space-close);
+    margin-inline: calc(-1 * (var(--lv-stroke-focus) + var(--lv-stroke-focus-offset)));
+    padding-inline: calc(var(--lv-stroke-focus) + var(--lv-stroke-focus-offset));
+    overflow-x: clip;
+  }
+
+  [data-livery="nav-list"][data-arrangement="row"]
+    :is(
+      [data-livery="nav-list.group"],
+      [data-livery="nav-list.list"],
+      [data-livery="nav-list.entry"]
+    ) {
+    flex: none;
+  }
+
+  [data-livery="nav-list"][data-arrangement="row"] [data-livery="nav-list.list"] {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  /* A line stands for the heading. */
+  [data-livery="nav-list"][data-arrangement="row"]
+    [data-livery="nav-list.group"]:not(:first-child) {
+    padding-inline-start: var(--lv-space-close);
+    border-inline-start: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+  }
+
+  [data-livery="nav-list"][data-arrangement="row"] [data-livery="nav-list.label"] {
+    inline-size: max-content;
+    max-inline-size: 16rem;
+  }
+
+  /* The bar stands under the entry. */
+  [data-livery="nav-list"][data-arrangement="row"]
+    [data-livery="nav-list.entry"][data-current]::before {
+    inset-block: auto 0;
+    inset-inline: var(--lv-space-control);
+    border-block-end: calc(var(--lv-stroke-hairline) * 3) solid var(--lv-color-accent-text);
+    border-inline-start: 0;
+  }
+
+  [data-livery="nav-list.more"] {
+    display: flex;
+    flex: none;
+  }
+
+  @keyframes livery-nav-list-slide {
+    from {
+      translate: var(--livery-move-x) var(--livery-move-y);
+    }
+  }
+
+  /* A group opens to the height of its entries. They are cut only from top to bottom. */
+  [data-livery="nav-list.group"]:has([data-livery="nav-list.toggle"])
+    > [data-livery="nav-list.list"] {
+    block-size: var(--livery-height, auto);
+    transition:
+      block-size var(--lv-motion-normal) var(--lv-ease-move),
+      opacity var(--lv-motion-normal) var(--lv-ease-move),
+      overflow-y var(--lv-motion-normal) step-end allow-discrete;
+  }
+
+  [data-livery="nav-list.group"]:has([data-livery="nav-list.toggle"])
+    > [data-livery="nav-list.list"]:is([data-starting-style], [data-ending-style]) {
+    block-size: 0;
+    overflow-y: clip;
+    translate: none;
+  }
+}

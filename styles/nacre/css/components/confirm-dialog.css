@@ -1,0 +1,66 @@
+/* A question with an answer. What will be lost stands in a list, and only the button is red. */
+@layer livery.style {
+  [data-livery="confirm-dialog"] {
+    gap: var(--lv-space-control);
+  }
+
+  [data-livery="confirm-dialog.title"] {
+    font-size: 15px;
+  }
+
+  [data-livery="confirm-dialog.description"] {
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="confirm-dialog.list"] {
+    --lv-size-row: 30px;
+
+    border-color: var(--nacre-side);
+    background: var(--nacre-well);
+  }
+
+  [data-livery="confirm-dialog.entry"] + [data-livery="confirm-dialog.entry"] {
+    border-color: var(--nacre-side);
+  }
+
+  /* Moved down it would make the list longer than its frame, which then counts as cut off. */
+  [data-livery="confirm-dialog.entry"][data-starting-style] {
+    translate: none;
+  }
+
+  [data-livery="confirm-dialog.count"] {
+    font-weight: var(--lv-text-label-font-weight);
+  }
+
+  [data-livery="confirm-dialog.actions"] {
+    flex-direction: row-reverse;
+    margin: var(--lv-space-tight) calc(-1 * var(--lv-space-panel)) calc(-1 * var(--lv-space-panel));
+    padding: var(--lv-space-close) var(--lv-space-control);
+    border-block-start: var(--lv-stroke-hairline) solid var(--nacre-side);
+    background: var(--nacre-well);
+  }
+
+  [data-livery="confirm-dialog.actions"] > [data-livery="button"][data-intent="danger"] {
+    --_ground: var(--lv-color-status-danger-fill);
+    --_ink: var(--lv-color-status-danger-on-fill);
+
+    border-color: transparent;
+  }
+
+  [data-livery="confirm-dialog.actions"]
+    > [data-livery="button"][data-intent="danger"]:hover:not([data-disabled]) {
+    border-color: transparent;
+    background: color-mix(in oklab, var(--_ground), var(--_ink) 14%);
+  }
+
+  [data-livery="confirm-dialog.actions"]
+    > [data-livery="button"][data-intent="danger"][data-disabled] {
+    --_ink: var(--lv-color-text-disabled);
+
+    border-color: var(--nacre-side);
+  }
+
+  [data-livery="confirm-dialog"][data-starting-style] {
+    translate: 0 calc(-1 * var(--lv-motion-near));
+  }
+}

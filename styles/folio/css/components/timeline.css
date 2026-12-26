@@ -1,0 +1,78 @@
+@layer livery.style {
+  [data-livery="timeline.entry"] {
+    --_mark: 16px;
+    padding-block-end: 16px;
+    padding-inline-start: calc(var(--_mark) + 10px);
+  }
+
+  [data-livery="timeline.entry"]:last-child {
+    padding-block-end: 0;
+  }
+
+  [data-livery="timeline.day"] {
+    margin-inline-start: calc(-1 * (var(--_mark) + 10px));
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="timeline.entry"]:not(:last-child)::before {
+    inset-block: calc(var(--_day) + 1lh + 2px) 0;
+  }
+
+  [data-livery="timeline.mark"] > [data-livery="icon"] {
+    inline-size: 15px;
+    block-size: 15px;
+  }
+
+  [data-livery="timeline.mark"]:empty::before {
+    inline-size: 7px;
+    block-size: 7px;
+    border: 1.5px solid var(--lv-color-border-control);
+  }
+
+  [data-livery="timeline.label"] {
+    color: var(--folio-ink);
+  }
+
+  [data-livery="timeline.entry"][data-unread] [data-livery="timeline.label"] {
+    color: var(--lv-color-text-default);
+    font-weight: var(--lv-text-heading-font-weight);
+  }
+
+  /* What nobody has read has a point at its end, as a message has. */
+  [data-livery="timeline.entry"][data-unread] [data-livery="timeline.label"]::after {
+    display: inline-block;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-start: 7px;
+    border-radius: 50%;
+    background: var(--lv-color-accent-fill);
+    vertical-align: 0.12em;
+    content: "";
+    forced-color-adjust: none;
+  }
+
+  [data-livery="timeline.by"] {
+    font-size: var(--lv-text-caption-font-size);
+  }
+
+  /* The way from entry to entry is drawn downwards. */
+  [data-livery="timeline.entry"][data-entering]::before {
+    transform-origin: 50% 0;
+    transition: scale var(--lv-motion-slow) var(--lv-ease-enter) calc(var(--livery-delay) + 60ms);
+  }
+
+  [data-livery="timeline.entry"][data-starting-style]::before {
+    scale: 1 0;
+  }
+
+  [data-livery="timeline.entry"][data-arriving] {
+    border-radius: 8px;
+    animation: folio-lit-ground var(--lv-motion-notice) var(--lv-ease-exit);
+  }
+
+  @keyframes folio-lit-ground {
+    from {
+      background-color: var(--lv-color-selection);
+    }
+  }
+}

@@ -1,0 +1,28 @@
+@layer livery.components {
+  [data-livery="one-time-code-input"] {
+    display: flex;
+    gap: var(--lv-space-tight);
+    min-inline-size: 0;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+
+  [data-livery="one-time-code-input.digit"] {
+    flex: 0 1 var(--lv-size-control);
+    min-inline-size: 24px;
+    padding-inline: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  /* Three and three are easier to read off a phone than six. Four and eight stay together. */
+  [data-livery="one-time-code-input.digit"]:nth-of-type(3n + 1):nth-last-of-type(3n):not(
+    :first-of-type
+  ) {
+    margin-inline-start: var(--lv-space-tight);
+  }
+
+  [data-livery="one-time-code-input.digit"][data-disabled] {
+    cursor: not-allowed;
+  }
+}

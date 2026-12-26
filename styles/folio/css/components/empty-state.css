@@ -1,0 +1,62 @@
+/* What stands where a list would be. A sign on a square, one line that says it, one that helps. */
+@layer livery.style {
+  [data-livery="empty-state"] {
+    gap: 4px;
+    padding: 56px 20px;
+  }
+
+  [data-livery="empty-state.mark"] {
+    align-items: center;
+    justify-content: center;
+    inline-size: 44px;
+    block-size: 44px;
+    margin-block-end: 10px;
+    border: var(--lv-stroke-hairline) solid transparent;
+    border-radius: 11px;
+    background: var(--folio-tint);
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="empty-state.mark"] > [data-livery="icon"] {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  [data-livery="empty-state"][data-reason="failed"] [data-livery="empty-state.mark"] {
+    background: var(--lv-color-status-danger-soft);
+    color: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="empty-state"][data-reason="no-access"] [data-livery="empty-state.mark"] {
+    background: var(--lv-color-status-warning-soft);
+    color: var(--lv-color-status-warning-text);
+  }
+
+  [data-livery="empty-state.description"] {
+    font-size: var(--lv-text-label-font-size);
+    line-height: var(--lv-text-label-line-height);
+    text-wrap: balance;
+  }
+
+  [data-livery="empty-state.actions"] {
+    gap: 8px;
+    padding-block-start: 14px;
+  }
+
+  /* All that the page has to say stands where the title of every page does, and larger. */
+  [data-livery="empty-state"][data-alone] {
+    padding-block: var(--folio-alone, 32px);
+    padding-inline: 0;
+  }
+
+  /* The sign comes first, then the words. */
+  [data-livery="empty-state"][data-entering] [data-livery="empty-state.mark"] {
+    transition:
+      scale var(--lv-motion-slow) var(--lv-ease-spring) var(--livery-delay),
+      opacity var(--lv-motion-normal) var(--lv-ease-enter) var(--livery-delay);
+  }
+
+  [data-livery="empty-state"][data-starting-style] [data-livery="empty-state.mark"] {
+    scale: 0.8;
+  }
+}

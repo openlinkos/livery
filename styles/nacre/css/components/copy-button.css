@@ -1,0 +1,5 @@
+@layer livery.style {
+  [data-livery="copy-button.problem"] {
+    font-weight: var(--lv-text-label-font-weight);
+  }
+}

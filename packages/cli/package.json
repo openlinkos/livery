@@ -1,0 +1,52 @@
+{
+  "name": "@openlinkos/livery-cli",
+  "version": "0.0.0",
+  "description": "The livery command: puts Livery into a project, says which component is for something, checks code, changes the style and follows new versions.",
+  "keywords": [
+    "livery",
+    "design-system",
+    "cli",
+    "codemod",
+    "lint"
+  ],
+  "homepage": "https://livery.openlinkos.com",
+  "bugs": "https://github.com/openlinkos/livery/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/openlinkos/livery.git",
+    "directory": "packages/cli"
+  },
+  "license": "MIT",
+  "author": "OpenLinkOS",
+  "type": "module",
+  "bin": {
+    "livery": "./bin/livery.js"
+  },
+  "exports": {
+    "./check": "./dist/check.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "!dist/**/*.d.ts.map",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@openlinkos/livery-spec": "workspace:*",
+    "oxc-parser": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

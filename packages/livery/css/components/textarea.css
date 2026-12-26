@@ -1,0 +1,33 @@
+@layer livery.components {
+  /* The distance to the frame is on the control, so that its scroll bar stands at the edge. */
+  [data-livery="textarea"] {
+    padding-inline: 0;
+    cursor: text;
+  }
+
+  [data-livery="textarea.control"] {
+    --_padding: calc((var(--lv-size-control) - 1lh) / 2 - var(--lv-stroke-hairline));
+
+    flex: 1 1 20em;
+    inline-size: 20em;
+    min-inline-size: 0;
+    min-block-size: calc(3lh + 2 * var(--_padding));
+    max-block-size: 60dvh;
+    padding: var(--_padding) var(--lv-space-control);
+    field-sizing: content;
+    resize: vertical;
+  }
+
+  [data-livery="textarea"][data-type="code"] > [data-livery="textarea.control"] {
+    font-family: var(--lv-text-code-font-family);
+    font-size: var(--lv-text-code-font-size);
+    font-weight: var(--lv-text-code-font-weight);
+    letter-spacing: var(--lv-text-code-letter-spacing);
+    line-height: var(--lv-text-code-line-height);
+  }
+
+  [data-livery="textarea"][data-disabled],
+  [data-livery="textarea"][data-disabled] > * {
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,69 @@
+@layer livery.components {
+  [data-livery="pagination"] {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lv-space-close);
+    inline-size: 100%;
+  }
+
+  [data-livery="pagination.range"] {
+    margin-inline-end: auto;
+    border-radius: var(--lv-radius-mark);
+    color: var(--lv-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="pagination.pages"] {
+    display: none;
+    align-items: center;
+    gap: var(--lv-space-tight);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* In a narrow place the previous, the next and the range are enough. */
+  @container (width >= 40rem) {
+    [data-livery="pagination.pages"] {
+      display: flex;
+    }
+  }
+
+  [data-livery="pagination.page"] {
+    display: flex;
+    justify-content: center;
+    min-inline-size: var(--lv-size-control);
+    border-radius: var(--lv-radius-control);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="pagination.page"][data-current] {
+    background: var(--lv-color-selection);
+    box-shadow: inset 0 0 0 var(--lv-stroke-hairline) var(--lv-color-accent-fill);
+  }
+
+  [data-livery="pagination.page"][data-selecting] {
+    animation: livery-pagination-pick var(--lv-motion-normal) var(--lv-ease-enter);
+  }
+
+  @keyframes livery-pagination-pick {
+    from {
+      background: transparent;
+      box-shadow: inset 0 0 0 0 var(--lv-color-accent-fill);
+    }
+  }
+
+  [data-livery="pagination.gap"] {
+    min-inline-size: var(--lv-size-control);
+    color: var(--lv-color-text-muted);
+    text-align: center;
+  }
+
+  @media (forced-colors: active) {
+    [data-livery="pagination.page"][data-current] {
+      outline: var(--lv-stroke-focus) solid Highlight;
+    }
+  }
+}

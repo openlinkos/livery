@@ -1,0 +1,209 @@
+@layer livery.components {
+  [data-livery="diff"] {
+    --_hairline: var(--lv-stroke-hairline) solid var(--lv-color-border-hairline);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    overflow: hidden;
+    inline-size: 100%;
+    margin: 0;
+    border: var(--_hairline);
+    border-radius: var(--lv-radius-panel);
+    background: var(--lv-color-surface-panel);
+  }
+
+  [data-livery="diff.title"],
+  [data-livery="diff.summary"] {
+    padding: var(--lv-space-close) var(--lv-space-panel);
+  }
+
+  [data-livery="diff.title"] {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-weight: var(--lv-text-label-font-weight);
+    letter-spacing: var(--lv-text-label-letter-spacing);
+    line-height: var(--lv-text-label-line-height);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="diff.summary"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lv-space-control);
+    color: var(--lv-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="diff.added"] {
+    color: var(--lv-color-status-success-text);
+  }
+
+  [data-livery="diff.removed"] {
+    color: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="diff.problem"] {
+    flex: 1 0 100%;
+    padding: var(--lv-space-close) var(--lv-space-panel);
+  }
+
+  [data-livery="diff.title"] ~ [data-livery="diff.problem"] {
+    border-block-start: var(--_hairline);
+  }
+
+  [data-livery="diff.scroll"] {
+    /* What is only spoken is placed in here. Elsewhere it would make the whole page longer. */
+    position: relative;
+    isolation: isolate;
+    flex: 1 0 100%;
+    overflow: auto;
+    max-inline-size: 100%;
+    /* A pointer can hit it also when a single line is new. */
+    min-block-size: 24px;
+    max-block-size: 80dvh;
+    border-block-start: var(--_hairline);
+    font-family: var(--lv-text-code-font-family);
+    font-size: var(--lv-text-code-font-size);
+    font-weight: var(--lv-text-code-font-weight);
+    letter-spacing: var(--lv-text-code-letter-spacing);
+    line-height: var(--lv-text-code-line-height);
+  }
+
+  [data-livery="diff.scroll"]:focus-visible {
+    outline-offset: calc(-1 * var(--lv-stroke-focus));
+  }
+
+  /* The boxes below are layers of their own and would lie over the ring of the focus. */
+  [data-livery="diff.scroll"] > * {
+    position: relative;
+    z-index: -1;
+  }
+
+  /*
+   * About a hundred lines. While they are far from what is seen, the browser works out no style and
+   * no layout for them. They can still be found, selected, copied and read out. What a fold opens
+   * has boxes of its own in the box where it stands.
+   */
+  [data-livery="diff.scroll"] > * > :not([data-livery]),
+  [data-livery="diff.scroll"] > * > :not([data-livery]) > :not([data-livery]) {
+    contain-intrinsic-block-size: auto 100lh;
+    content-visibility: auto;
+  }
+
+  [data-livery="diff.line"],
+  [data-livery="diff.insertion"],
+  [data-livery="diff.deletion"] {
+    display: flex;
+    padding-inline: var(--lv-space-close) var(--lv-space-panel);
+  }
+
+  [data-livery="diff.insertion"] {
+    --_words: var(--lv-color-status-success-fill);
+
+    background: var(--lv-color-status-success-soft);
+  }
+
+  [data-livery="diff.deletion"] {
+    --_words: var(--lv-color-status-danger-fill);
+
+    background: var(--lv-color-status-danger-soft);
+  }
+
+  [data-livery="diff.number"],
+  [data-livery="diff.sign"] {
+    flex: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  [data-livery="diff.number"] {
+    inline-size: calc(var(--livery-digits, 3) * 1ch);
+    margin-inline-end: var(--lv-space-close);
+    color: var(--lv-color-text-muted);
+    text-align: end;
+  }
+
+  [data-livery="diff.sign"] {
+    inline-size: 2ch;
+  }
+
+  [data-livery="diff.insertion"] > [data-livery="diff.sign"] {
+    color: var(--lv-color-status-success-text);
+  }
+
+  [data-livery="diff.deletion"] > [data-livery="diff.sign"] {
+    color: var(--lv-color-status-danger-text);
+  }
+
+  [data-livery="diff.text"] {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    tab-size: 4;
+  }
+
+  [data-livery="diff.change"] {
+    border-radius: var(--lv-radius-mark);
+    background: color-mix(in oklab, transparent, var(--_words) 28%);
+  }
+
+  /* It stands under the text of its line, after two numbers and a sign. */
+  [data-livery="diff.ending"] {
+    padding-inline: calc(3 * var(--lv-space-close) + (2 * var(--livery-digits, 3) + 2) * 1ch)
+      var(--lv-space-panel);
+    color: var(--lv-color-text-muted);
+    font-style: italic;
+  }
+
+  [data-livery="diff.fold"],
+  [data-livery="diff.gap"] {
+    background: var(--lv-color-surface-sunken);
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="diff.fold"] {
+    padding-inline: var(--lv-space-close);
+  }
+
+  /* What is left out has no button: it is not there to be opened. */
+  [data-livery="diff.gap"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--lv-space-control);
+    padding: var(--lv-space-tight) var(--lv-space-panel);
+    border-block: var(--_hairline);
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-livery="diff.section"] {
+    min-inline-size: 0;
+    font-family: var(--lv-text-code-font-family);
+    font-size: var(--lv-text-code-font-size);
+    overflow-wrap: anywhere;
+  }
+
+  [data-livery="diff.fold"]:not(:first-child) {
+    border-block-start: var(--_hairline);
+  }
+
+  [data-livery="diff.fold"]:not(:last-child) {
+    border-block-end: var(--_hairline);
+  }
+
+  [data-livery="diff.fold"] + [data-livery="diff.gap"] {
+    border-block-start: 0;
+  }
+
+  /* The first one of all lies at the edge of the ground. Another one can be the first in its box. */
+  [data-livery="diff.scroll"] > * > [data-livery="diff.gap"]:first-child,
+  [data-livery="diff.scroll"] > * > :first-child > [data-livery="diff.gap"]:first-child {
+    border-block-start: 0;
+  }
+}

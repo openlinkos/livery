@@ -1,0 +1,60 @@
+@layer livery.components {
+  [data-livery="live-indicator"] {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--lv-space-close);
+    align-items: center;
+  }
+
+  [data-livery="live-indicator.condition"] {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--lv-space-close);
+    align-items: center;
+    font-family: var(--lv-text-label-font-family);
+    font-size: var(--lv-text-label-font-size);
+    font-weight: var(--lv-text-label-font-weight);
+    letter-spacing: var(--lv-text-label-letter-spacing);
+    line-height: var(--lv-text-label-line-height);
+  }
+
+  /* As high as the button, so that the line does not jump when the button comes. */
+  [data-livery="live-indicator.mark"] {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--lv-size-control);
+  }
+
+  [data-livery="live-indicator"][data-live] [data-livery="live-indicator.mark"] {
+    color: var(--lv-color-status-success-text);
+  }
+
+  [data-livery="live-indicator"][data-stale] [data-livery="live-indicator.mark"] {
+    color: var(--lv-color-status-warning-text);
+  }
+
+  [data-livery="live-indicator"][data-busy] [data-livery="live-indicator.mark"] {
+    color: var(--lv-color-text-muted);
+  }
+
+  [data-livery="live-indicator.time"] {
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  /* Two beats when it becomes live. What beats on and on would draw the eye all day. */
+  [data-livery="live-indicator"][data-live] [data-livery="live-indicator.mark"] {
+    animation: livery-live-indicator-beat calc(var(--lv-motion-pulse) / 2) var(--lv-ease-move) 4
+      alternate;
+  }
+
+  @keyframes livery-live-indicator-beat {
+    to {
+      opacity: 0.35;
+    }
+  }
+}

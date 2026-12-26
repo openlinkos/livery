@@ -1,0 +1,72 @@
+/* One crisp line on a plane, and the lightest shadow of it below. The grid is hardly there. */
+@layer livery.style {
+  [data-livery="line-chart"] {
+    --_height: 11rem;
+  }
+
+  [data-livery="line-chart.grid"] {
+    stroke-width: 1px;
+  }
+
+  [data-livery="line-chart.line"] {
+    stroke-linejoin: round;
+    stroke-width: 1.5px;
+  }
+
+  [data-livery="line-chart.area"] {
+    fill: oklch(from var(--livery-series) l c h / 0.08);
+  }
+
+  [data-livery="line-chart"][data-figures="parts"] [data-livery="line-chart.area"] {
+    fill: oklch(from var(--livery-series) l c h / 0.34);
+  }
+
+  /* While it is drawn, the line gives off light, and it is calm when it has arrived. */
+  [data-livery="line-chart.line"][data-entering] {
+    animation: nacre-draw-lit calc(var(--lv-motion-draw) + var(--lv-motion-slow))
+      var(--lv-ease-exit) var(--livery-delay) backwards;
+  }
+
+  @keyframes nacre-draw-lit {
+    from {
+      filter: brightness(1.3) drop-shadow(0 0 3px oklch(from var(--livery-series) l c h / 0.75));
+    }
+
+    to {
+      filter: brightness(1) drop-shadow(0 0 0 transparent);
+    }
+  }
+
+  [data-livery="line-chart.limit"] {
+    stroke-dasharray: 2 4;
+    stroke-width: 1px;
+  }
+
+  [data-livery="line-chart.event"] {
+    stroke-width: 1px;
+  }
+
+  [data-livery="line-chart.cursor"] {
+    stroke: var(--lv-color-text-subtle);
+  }
+
+  [data-livery="line-chart.dot"] {
+    r: 3px;
+    stroke: var(--lv-color-surface-panel);
+    stroke-width: 2px;
+  }
+
+  [data-livery="line-chart.name"] {
+    color: var(--lv-color-text-muted);
+  }
+
+  /* The base does this from left to right only, but the drawing runs from the left in both directions.
+     See REQUESTS.md. */
+  [data-livery="line-chart.name"]:dir(rtl) {
+    translate: calc(var(--livery-x) * -100%);
+  }
+
+  [data-livery="line-chart.names"] [data-livery="line-chart.name"]:dir(rtl) {
+    translate: none;
+  }
+}

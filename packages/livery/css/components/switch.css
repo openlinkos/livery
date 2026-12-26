@@ -1,0 +1,160 @@
+@layer livery.components {
+  [data-livery="switch"] {
+    --_track: calc(var(--lv-size-icon) + 4 * var(--lv-stroke-hairline));
+
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding-block: calc((24px - min(1lh, 24px)) / 2);
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+  }
+
+  /* It stands beside the first line of its label, however many there are. */
+  [data-livery="switch.track"] {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    inline-size: calc(1.8 * var(--_track));
+    block-size: var(--_track);
+    margin-block: calc((1lh - var(--_track)) / 2);
+    border: var(--lv-stroke-hairline) solid var(--lv-color-border-control);
+    border-radius: var(--_track);
+    background: var(--lv-color-surface-control);
+    color: var(--lv-color-text-muted);
+    cursor: pointer;
+    transition:
+      background-color var(--lv-motion-fast) var(--lv-ease-move),
+      border-color var(--lv-motion-fast) var(--lv-ease-move);
+  }
+
+  /* Takes the presses around the switch, which is lower than a finger. */
+  [data-livery="switch.track"]::before {
+    position: absolute;
+    inset: calc((var(--_track) - 24px) / 2 - var(--lv-stroke-hairline)) 0;
+    content: "";
+  }
+
+  [data-livery="switch.thumb"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(var(--lv-size-icon) - 2 * var(--lv-stroke-hairline));
+    block-size: calc(var(--lv-size-icon) - 2 * var(--lv-stroke-hairline));
+    margin-inline-start: calc(2 * var(--lv-stroke-hairline));
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  [data-livery="switch"][data-checked] > [data-livery="switch.track"] {
+    border-color: var(--lv-color-accent-fill);
+    background: var(--lv-color-accent-fill);
+    color: var(--lv-color-accent-on-fill);
+  }
+
+  /* The thumb goes to the other end: all the room there is, less itself and the same gap. */
+  [data-livery="switch"][data-checked] [data-livery="switch.thumb"] {
+    margin-inline-start: calc(100% - var(--lv-size-icon));
+  }
+
+  [data-livery="switch.indicator"] {
+    inline-size: 70%;
+    block-size: 70%;
+    border: calc(var(--lv-stroke-hairline) * 2) dotted var(--lv-color-surface-control);
+    border-radius: 50%;
+    animation: livery-switch-busy 2s linear infinite;
+  }
+
+  [data-livery="switch"][data-checked] [data-livery="switch.indicator"] {
+    border-color: var(--lv-color-accent-fill);
+  }
+
+  @keyframes livery-switch-busy {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  [data-livery="switch.label"],
+  [data-livery="switch.description"] {
+    grid-column: 2;
+    min-inline-size: 0;
+    padding-inline-start: var(--lv-space-close);
+  }
+
+  [data-livery="switch.label"] {
+    cursor: pointer;
+  }
+
+  /* Takes the presses on the words for the switch. */
+  [data-livery="switch.label"]::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  [data-livery="switch.description"] {
+    color: var(--lv-color-text-muted);
+    font-family: var(--lv-text-caption-font-family);
+    font-size: var(--lv-text-caption-font-size);
+    font-weight: var(--lv-text-caption-font-weight);
+    letter-spacing: var(--lv-text-caption-letter-spacing);
+    line-height: var(--lv-text-caption-line-height);
+  }
+
+  [data-livery="switch"][data-invalid] > [data-livery="switch.track"] {
+    border-color: var(--lv-color-status-danger-fill);
+  }
+
+  [data-livery="switch"][data-busy] > * {
+    cursor: progress;
+  }
+
+  [data-livery="switch"][data-readonly] > * {
+    cursor: default;
+  }
+
+  [data-livery="switch"][data-readonly] > [data-livery="switch.track"] {
+    border-color: var(--lv-color-border-control);
+    background: var(--lv-color-surface-sunken);
+    color: var(--lv-color-text-muted);
+  }
+
+  /* The description says why, so it stays easy to read. */
+  [data-livery="switch"][data-disabled] > :not([data-livery="switch.description"]) {
+    color: var(--lv-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  [data-livery="switch"][data-disabled] > [data-livery="switch.track"] {
+    border-color: var(--lv-color-border-hairline);
+    background: var(--lv-color-surface-sunken);
+  }
+
+  @media (forced-colors: active) {
+    [data-livery="switch.thumb"] {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+
+    [data-livery="switch"][data-checked] [data-livery="switch.thumb"] {
+      background: Highlight;
+    }
+
+    [data-livery="switch"][data-disabled] [data-livery="switch.thumb"] {
+      background: GrayText;
+    }
+
+    [data-livery="switch"][data-readonly] > [data-livery="switch.track"] {
+      border-style: dashed;
+    }
+
+    [data-livery="switch"][data-invalid] > [data-livery="switch.track"]:not(:focus-visible) {
+      outline: var(--lv-stroke-hairline) solid;
+    }
+  }
+}

@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in Livery does not work or does not look as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not paste secrets, real names or addresses, or the data of a real product**: use `example.com` names and made-up values. Security issues go to security@linkos.io as [SECURITY.md](https://github.com/openlinkos/livery/blob/main/SECURITY.md) describes, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A picture helps when it is about the look.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: The smallest page that shows it
+      description: Or the address of a page on livery.openlinkos.com that shows it, with the style and the mode.
+      render: tsx
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      multiple: true
+      options:
+        - A component (behaviour, accessibility)
+        - The style Folio
+        - The style Nacre
+        - The base without a style
+        - The types or the installation
+        - The conformance suite
+        - The livery command
+        - The token builder
+        - The pages
+        - The documentation or the site
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Of the Livery packages and of React.
+      placeholder: e.g. livery 0.1.0, livery-style-folio 0.1.0, React 19.3
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser
+      description: With its version and the system. For a mistake in accessibility also the screen reader, for one in the build the bundler.
+      placeholder: e.g. Safari 27 on macOS, VoiceOver
