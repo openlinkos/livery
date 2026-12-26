@@ -182,7 +182,10 @@ export function Courses({ courses, write, moment, tick, range }: CoursesProps) {
   const [chosen, setChosen] = useState(courses[0]?.key);
   const [at, setAt] = useState<number | null>(null);
   return (
-    <div className="docket-courses">
+    <div
+      className="docket-courses"
+      data-long={courses.some((one) => one.name.length > 14) || undefined}
+    >
       {courses.map((course) => {
         const open = course.key === chosen;
         const bar = open && at !== null ? course.bars[at] : undefined;

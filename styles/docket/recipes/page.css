@@ -45,7 +45,9 @@
   font-stretch: var(--width-large);
   letter-spacing: var(--track-large);
 }
+/* Thin beside the bold of a name, so that nobody takes it for one that was typed. */
 .docket-input[data-matter]::placeholder {
+  font-weight: var(--weight-read);
   opacity: 0.8;
 }
 .docket-form-row {

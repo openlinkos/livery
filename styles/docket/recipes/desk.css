@@ -254,7 +254,7 @@
   max-width: 100%;
   white-space: normal;
 }
-.docket-course > button > span:first-child {
+.docket-courses[data-long] .docket-course > button > span:first-child {
   min-height: 2.2em;
 }
 
