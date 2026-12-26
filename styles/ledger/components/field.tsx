@@ -94,6 +94,8 @@ export interface NumberFieldProps {
   min?: number;
   max?: number;
   step?: number;
+  /** Written before the number, such as the sign of a currency. */
+  sign?: string;
   /** Written after the number, inside the field. */
   unit?: string;
   /** What the buttons for more and for less are called. */
@@ -106,6 +108,7 @@ export function NumberField({
   min,
   max,
   step = 1,
+  sign,
   unit,
   steps = { more: "More", less: "Less" },
 }: NumberFieldProps) {
@@ -119,6 +122,7 @@ export function NumberField({
       className="ledger-number"
     >
       <BaseNumber.Group className="ledger-input-group">
+        {sign && <span className="ledger-input-sign">{sign}</span>}
         <BaseNumber.Input className="ledger-input-bare ledger-digits" />
         {unit && <span className="ledger-input-unit">{unit}</span>}
         <span className="ledger-number-steps">

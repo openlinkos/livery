@@ -285,7 +285,11 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
     <div className="ledger-chart">
       <ul className="ledger-chart-key" data-square>
         {parts.map((part, index) => (
-          <li key={part} style={{ "--key": colour(index) } as object}>
+          <li
+            key={part}
+            data-hollow={index % 2 === 1 || undefined}
+            style={{ "--key": colour(index) } as object}
+          >
             {part}
           </li>
         ))}
@@ -324,7 +328,8 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
                         value > 0 && (
                           <b
                             key={parts[part]}
-                            style={{ height: y(value), background: colour(part) }}
+                            data-hollow={part % 2 === 1 || undefined}
+                            style={{ height: y(value), "--key": colour(part) } as object}
                           />
                         ),
                     )}
@@ -341,7 +346,12 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
               >
                 <time>{writeTime(current.from)}</time>
                 {parts.map((part, index) => (
-                  <span key={part} data-square style={{ "--key": colour(index) } as object}>
+                  <span
+                    key={part}
+                    data-square
+                    data-hollow={index % 2 === 1 || undefined}
+                    style={{ "--key": colour(index) } as object}
+                  >
                     {part}
                     <b>{write(current.values[index] ?? 0)}</b>
                   </span>

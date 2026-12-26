@@ -206,6 +206,7 @@
   .ledger-page-head {
     flex-wrap: wrap;
     gap: 10px 8px;
+    min-height: 0;
     padding-block: 12px;
   }
   /* A title is at the same height with an action beside it and without one. */

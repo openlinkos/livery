@@ -260,10 +260,14 @@ function TextAreaSample() {
 }
 function NumberFieldSample() {
   const [value, setValue] = useState<number | null>(12);
+  const [sum, setSum] = useState<number | null>(1200);
   return (
     <Fields>
       <Field label="Interval">
         <NumberField value={value} onChange={setValue} min={0} max={100} unit="hours" />
+      </Field>
+      <Field label="Freight">
+        <NumberField value={sum} onChange={setSum} min={0} step={100} sign="€" />
       </Field>
     </Fields>
   );

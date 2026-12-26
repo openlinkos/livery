@@ -89,6 +89,9 @@
   margin-left: auto;
   color: var(--chosen);
 }
+.ledger-menu-item > small + .ledger-menu-tick {
+  margin-left: 0;
+}
 .ledger-menu-line {
   height: 1px;
   margin: 5px 10px;
@@ -104,6 +107,9 @@
 @media (pointer: coarse) {
   .ledger-menu-item {
     min-height: 42px;
+  }
+  .ledger-palette-head input {
+    min-height: 34px;
   }
 }
 

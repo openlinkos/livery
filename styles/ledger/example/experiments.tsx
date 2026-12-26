@@ -291,28 +291,28 @@ export function Experiments() {
             }}
           />
         )}
-      </ListPage>
-      <BulkBar
-        count={chosen.length}
-        words={words.selected}
-        clearLabel={text.clear}
-        onClear={() => setChosen([])}
-      >
-        <Button
-          kind="quiet"
-          icon={Pause}
-          onClick={() => {
-            for (const id of chosen) actions.setExperiment(id, "paused");
-            setChosen([]);
-            toast(words.paused);
-          }}
+        <BulkBar
+          count={chosen.length}
+          words={words.selected}
+          clearLabel={text.clear}
+          onClear={() => setChosen([])}
         >
-          {words.pause}
-        </Button>
-        <Button kind="quiet" icon={Trash2} onClick={() => setRemoving(true)}>
-          {words.remove}
-        </Button>
-      </BulkBar>
+          <Button
+            kind="quiet"
+            icon={Pause}
+            onClick={() => {
+              for (const id of chosen) actions.setExperiment(id, "paused");
+              setChosen([]);
+              toast(words.paused);
+            }}
+          >
+            {words.pause}
+          </Button>
+          <Button kind="quiet" icon={Trash2} onClick={() => setRemoving(true)}>
+            {words.remove}
+          </Button>
+        </BulkBar>
+      </ListPage>
       <Confirm
         open={removing}
         onClose={() => setRemoving(false)}

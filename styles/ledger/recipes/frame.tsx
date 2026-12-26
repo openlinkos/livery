@@ -14,6 +14,7 @@ import { Link } from "../components/link";
 import { Popover } from "../components/popover";
 import { Tooltip } from "../components/tooltip";
 import { keepFocus } from "../lib/focus";
+import { hrefOf } from "../lib/navigation";
 
 export interface FramePage {
   path: string;
@@ -74,18 +75,26 @@ export function Frame({
   const before = useRef<HTMLElement | null>(null);
   const hasObject = Boolean(object);
 
-  // The focus goes with the person: into the object that opened, and back to its row.
+  // The focus goes with the person: into the object that opened, and back to the row of the one that was
+  // open last.
+  const last = useRef(objectAt);
   useLayoutEffect(() => {
-    if (hasObject) {
-      before.current = document.activeElement as HTMLElement | null;
-      over.current?.focus({ preventScroll: true });
-      return () => before.current?.focus({ preventScroll: true });
-    }
-    return undefined;
+    if (!hasObject) return undefined;
+    before.current = document.activeElement as HTMLElement | null;
+    over.current?.focus({ preventScroll: true });
+    return () => {
+      const row = last.current
+        ? sheet.current?.querySelector<HTMLElement>(
+            `[data-ledger-step][href="${CSS.escape(hrefOf(last.current))}"]`,
+          )
+        : undefined;
+      (row ?? before.current)?.focus({ preventScroll: !row });
+    };
   }, [hasObject]);
   // An object takes the place of another. What was pressed can still be there, and then keeps the focus.
   useLayoutEffect(() => {
     if (!objectAt) return;
+    last.current = objectAt;
     over.current?.scrollTo({ top: 0 });
     if (!over.current?.contains(document.activeElement))
       over.current?.focus({ preventScroll: true });

@@ -18,6 +18,8 @@ export interface HeartbeatProps {
   label: string;
   /** On the page of an object it is taller and as wide as the panel. */
   large?: boolean;
+  /** All bars are shown. Without it the oldest are left out where there is no room for them. */
+  whole?: boolean;
   /** The first and the last time, written under it. */
   ends?: [string, string];
 }
@@ -29,7 +31,7 @@ const gap = 3;
  * The last stretches of time as bars of one height, one for each. Height would say "how much", and what
  * is asked here is "was it all right": the colour answers that. It shows as many as there is room for.
  */
-export function Heartbeat({ beats, label, large, ends }: HeartbeatProps) {
+export function Heartbeat({ beats, label, large, whole, ends }: HeartbeatProps) {
   const box = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(beats.length);
   const [at, setAt] = useState<number | null>(null);
@@ -47,7 +49,11 @@ export function Heartbeat({ beats, label, large, ends }: HeartbeatProps) {
   const shown = beats.slice(-fits);
   const current = at === null ? undefined : shown[at];
   return (
-    <div className="ledger-heartbeat" data-large={large || undefined}>
+    <div
+      className="ledger-heartbeat"
+      data-large={large || undefined}
+      style={whole ? { minWidth: beats.length * (thinnest + gap) - gap } : undefined}
+    >
       {/* It is drawn with elements that answer to the pointer. In a row of a list it is no stop of the Tab
           key, because the page of the object has the same one, and there the arrow keys go along it. */}
       <div

@@ -87,6 +87,9 @@
   width: auto;
   min-width: 2ch;
 }
+.ledger-input-sign {
+  color: var(--text-3);
+}
 .ledger-input-unit {
   flex: 1;
   color: var(--text-3);
@@ -305,7 +308,7 @@
 }
 
 /* ---- a day */
-.ledger-calendar {
+.ledger-popover.ledger-calendar {
   width: auto;
   padding: 12px;
 }

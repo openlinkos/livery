@@ -23,11 +23,14 @@ Corrected, after an application for the loans of a museum had been built with 1.
 Corrected, after the same application had been given another style and then Ledger again:
 
 - A screen reader reads the values of `LineChart`, `BarChart` and a large `Heartbeat`, one with each press of an arrow key. `Home` and `End` go to the first and the last. These charts have the role `slider`. A test that looked for an `img` has to look for that.
-- An object that takes the place of another begins at its top: give `Frame` the address of the object as `objectAt`. A form that has its address under that of the object no longer moves the page.
+- An object that takes the place of another begins at its top, and the focus returns to the row of the one that was open last: give `Frame` the address of the object as `objectAt`. A form that has its address under that of the object no longer moves the page.
 - `Rolling` writes a number in the language of the page. `Courses` takes a `format` for it.
 - A form in a dialog and the lists of the overview have names. `Escape` empties a search and leaves the dialog around it open.
-- On a phone the second line of a row is read in full, the button of the filters says how many are on, two actions and the menu of an object fit into 320 pixels, and the days of a calendar are 36 pixels large.
+- On a phone the second line of a row is read in full, the button of the filters says how many are on, two actions and the menu of an object fit into 320 pixels, and the days of a calendar are 36 pixels large. A dash with the class `ledger-none` takes no line.
 - Six figures stand in one row or in two of three.
+- In grey the parts of a bar looked alike. Every second part of a `BarChart` is hollow now.
+- `Heartbeat` takes `whole` for a column that says how many bars it has. `NumberField` takes `sign`, which stands before the number. `Select` shows the `note` of an option.
+- `BulkBar` belongs inside `ListPage`. Beside it, as the example had it, the last row of the list could not be moved out from under the bar.
 
 ## 1.0.0, 26 December 2026
 
