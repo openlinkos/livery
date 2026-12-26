@@ -17,12 +17,14 @@
     "format": "biome check --write .",
     "test": "pnpm run build && vitest run",
     "pictures": "pnpm run build && node preview/scripts/pictures.ts",
+    "pair": "pnpm run build && node preview/scripts/pair.ts",
     "audit-styles": "pnpm run build && node preview/scripts/audit.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
     "@openlinkos/livery-cli": "workspace:*",
     "@openlinkos/livery-example": "workspace:*",
+    "@openlinkos/livery-style-docket": "workspace:*",
     "@openlinkos/livery-style-ledger": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

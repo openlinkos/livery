@@ -1,0 +1,456 @@
+/* Planes touch. Two that touch have different tones, and that is all that divides them. */
+.docket-planes {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.docket-plane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px var(--edge) 26px;
+}
+.docket-plane[data-ground="case"] {
+  background: var(--case);
+}
+.docket-plane[data-ground="evidence"] {
+  background: var(--evidence);
+}
+.docket-plane[data-ground="evidence-2"] {
+  background: var(--evidence-2);
+}
+.docket-plane[data-ground="waiting"] {
+  background: var(--waiting);
+}
+.docket-plane[data-span="2"] {
+  grid-column: span 2;
+}
+.docket-plane[data-span="3"] {
+  grid-column: span 3;
+}
+.docket-plane[data-span="4"] {
+  grid-column: span 4;
+}
+.docket-plane[data-span="5"] {
+  grid-column: span 5;
+}
+.docket-plane[data-span="6"] {
+  grid-column: span 6;
+}
+.docket-plane[data-span="7"] {
+  grid-column: span 7;
+}
+.docket-plane[data-span="8"] {
+  grid-column: span 8;
+}
+.docket-plane[data-span="9"] {
+  grid-column: span 9;
+}
+.docket-plane[data-span="10"] {
+  grid-column: span 10;
+}
+.docket-plane[data-span="12"] {
+  grid-column: 1 / -1;
+}
+/* Few words where much could stand, so they are as large as a name. */
+.docket-plane-none {
+  color: var(--text-2);
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
+.docket-plane > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--control-small);
+  margin-bottom: 14px;
+}
+.docket-plane h2 > small,
+.docket-disclosure-head small {
+  margin-left: 8px;
+  color: var(--text-2);
+  font-weight: var(--weight-read);
+}
+@media (max-width: 760px) {
+  .docket-planes {
+    display: block;
+  }
+  .docket-plane {
+    padding: 16px var(--edge) 20px;
+  }
+}
+
+.docket-band {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+.docket-band > header {
+  padding: 26px 24px 26px var(--edge);
+  background: var(--evidence-2);
+}
+.docket-band:nth-of-type(even) > header {
+  background: var(--waiting);
+}
+.docket-band h2 {
+  position: sticky;
+  top: 24px;
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1;
+}
+.docket-band > header > p {
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+.docket-band > div {
+  min-width: 0;
+  padding: 26px var(--edge) 30px 36px;
+  background: var(--case);
+}
+.docket-band:nth-of-type(even) > div {
+  background: var(--evidence);
+}
+@media (max-width: 960px) {
+  .docket-band {
+    display: block;
+  }
+  .docket-band > header {
+    padding: 12px var(--edge);
+  }
+  .docket-band > div {
+    padding: 16px var(--edge) 22px;
+  }
+}
+
+.docket-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+}
+.docket-facts > div {
+  min-width: 0;
+}
+.docket-facts dt {
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+.docket-facts dd {
+  margin-top: 2px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
+.docket-facts[data-stacked] {
+  display: grid;
+  gap: 9px;
+}
+.docket-facts[data-stacked] > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: baseline;
+}
+.docket-facts[data-stacked] dd {
+  margin: 0;
+}
+
+.docket-timeline {
+  display: grid;
+  gap: 14px;
+}
+.docket-timeline > li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+}
+.docket-timeline time {
+  align-self: start;
+  padding: 4px 8px;
+  margin-left: -8px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  line-height: 1;
+}
+.docket-timeline [data-tone] > time {
+  background: var(--tone);
+  color: var(--on-state);
+}
+.docket-timeline b,
+.docket-timeline span {
+  display: block;
+}
+.docket-timeline span {
+  color: var(--text-2);
+}
+
+.docket-disclosure-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: var(--control);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  text-align: left;
+}
+.docket-disclosure-head > i > .docket-icon {
+  transition: transform var(--time-open) var(--ease);
+}
+.docket-disclosure-head[data-panel-open] > i > .docket-icon {
+  transform: rotate(-180deg);
+}
+.docket-disclosure-inside {
+  overflow: hidden;
+  height: var(--collapsible-panel-height);
+  transition: height var(--time-open) var(--ease);
+}
+.docket-disclosure-inside:is([data-starting-style], [data-ending-style]) {
+  height: 0;
+}
+.docket-disclosure-inside > div {
+  padding: 6px 0 16px;
+}
+
+.docket-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px var(--edge) 20px;
+  background: var(--tone);
+}
+.docket-callout b {
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
+.docket-callout p {
+  max-width: 72ch;
+  margin-top: 3px;
+}
+
+.docket-empty {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  overflow: clip;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 14px;
+  min-height: 420px;
+  padding: var(--edge);
+  background: var(--tone, var(--evidence));
+}
+.docket-empty > h2 {
+  max-width: 14ch;
+  font-size: var(--size-matter);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: var(--leading-large);
+}
+.docket-empty > p {
+  max-width: 52ch;
+  color: var(--text-2);
+}
+.docket-empty-sign {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -4%;
+  width: auto;
+  height: 128%;
+  color: var(--tone, var(--evidence-2));
+  transform: translateY(-50%);
+  animation: docket-sign-in var(--time-move) var(--ease) both;
+}
+[data-plane="state"] > .docket-empty-sign {
+  color: var(--text);
+  opacity: 0.12;
+}
+
+.docket-skeleton {
+  display: block;
+  width: 60%;
+  height: 12px;
+  background: var(--press);
+  animation: docket-wait var(--time-wait) ease-in-out infinite alternate;
+}
+.docket-skeleton[data-shape="name"] {
+  width: 46%;
+  height: 20px;
+}
+.docket-skeleton[data-shape="line"] {
+  width: 30%;
+}
+.docket-skeleton[data-shape="number"] {
+  width: 74px;
+  height: 28px;
+}
+.docket-skeleton[data-shape="plane"] {
+  width: 100%;
+  height: 100%;
+  min-height: 80px;
+}
+
+.docket-tabs-row {
+  display: flex;
+  background: var(--evidence-2);
+}
+.docket-tab {
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  background: linear-gradient(var(--evidence), var(--evidence)) 0 0 / 0 100% no-repeat;
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: 1;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-tab:first-child {
+  padding-left: var(--edge);
+}
+.docket-tab[data-active] {
+  background-size: 100% 100%;
+}
+.docket-tab:not([data-active]) {
+  color: var(--text-2);
+}
+.docket-tab:not([data-active]):hover {
+  color: var(--text);
+}
+.docket-tab:focus-visible {
+  outline-offset: -4px;
+}
+.docket-tab > small {
+  margin-left: 8px;
+  color: var(--text-2);
+  font-weight: var(--weight-read);
+}
+.docket-tab-inside {
+  padding: 18px var(--edge) 24px;
+  outline: 0;
+  background: var(--evidence);
+  animation: docket-plane-in var(--time-open) var(--ease) both;
+}
+
+.docket-foot {
+  position: sticky;
+  z-index: 20;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: var(--foot);
+  padding: 0 20px 0 var(--edge);
+  background: var(--frame);
+}
+.docket-foot-place {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.docket-foot-answers {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.docket-foot-place > .docket-group[data-search] {
+  flex: 0 1 320px;
+}
+.docket-foot-place > .docket-select {
+  flex: 0 1 auto;
+  width: auto;
+}
+.docket-turn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.docket-turn > span {
+  margin-left: 8px;
+  color: var(--text-2);
+}
+.docket-turn > span > b {
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .docket-foot {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .docket-foot-place,
+  .docket-foot-answers {
+    gap: 8px;
+  }
+  .docket-foot-answers:only-child {
+    flex: 1;
+  }
+  .docket-foot-answers:only-child > .docket-button[data-kind="main"] {
+    flex: 1;
+  }
+  .docket-foot .docket-button:not([data-sign]) {
+    padding: 0 18px;
+  }
+  .docket-turn > span {
+    display: none;
+  }
+  /* The place, a menu, a second button and an answer of twenty letters fit in here. */
+  .docket-foot:has(> .docket-foot-place > .docket-turn) {
+    gap: 6px;
+    padding: 0 10px;
+    & :is(.docket-foot-answers, .docket-turn) {
+      gap: 6px;
+    }
+    & .docket-button {
+      padding: 0 14px;
+    }
+    & .docket-button[data-sign] {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+    }
+  }
+  /* A search with other controls beside it is its sign until somebody types, and has the whole bar then. */
+  .docket-foot-place > .docket-group[data-search]:not(:only-child) {
+    flex: 0 0 var(--control);
+    padding: 0 13px;
+    transition: flex-grow var(--time-open) var(--ease);
+  }
+  .docket-foot-place > .docket-group[data-search] > .docket-kbd {
+    display: none;
+  }
+  .docket-foot-place > .docket-group[data-search]:not(:only-child) > input::placeholder {
+    color: transparent;
+  }
+  .docket-foot-place > .docket-group[data-search]:has(input:focus, input:not(:placeholder-shown)) {
+    flex: 1 1 0;
+  }
+  .docket-foot-place > .docket-group[data-search] > input:focus::placeholder {
+    color: var(--text-3);
+  }
+  .docket-foot:has([data-search] > input:focus) > .docket-foot-answers,
+  .docket-foot-place:has([data-search] > input:focus) > :not([data-search]) {
+    display: none;
+  }
+}

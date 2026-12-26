@@ -50,12 +50,14 @@ export interface PanelProps {
   actions?: ReactNode;
   /** The content reaches the edge of the panel, as a table or a strip of figures does. */
   flush?: boolean;
+  /** Said in place of the content while there is nothing, such as "No reports yet". */
+  none?: string | false;
   className?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** A part of a page with a line around it. A page has few of them, and none lies in another. */
-export function Panel({ title, note, actions, flush, className, children }: PanelProps) {
+export function Panel({ title, note, actions, flush, none, className, children }: PanelProps) {
   return (
     <section className={join("ledger-panel", className)} data-flush={flush || undefined}>
       {(title || actions) && (
@@ -65,7 +67,7 @@ export function Panel({ title, note, actions, flush, className, children }: Pane
           {actions && <div>{actions}</div>}
         </header>
       )}
-      {children}
+      {none ? <p className="ledger-panel-none">{none}</p> : children}
     </section>
   );
 }

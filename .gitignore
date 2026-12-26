@@ -5,7 +5,8 @@ dist/
 *.generated/
 cli/spec/
 cli/styles/
-pictures/
+/pictures/
+/site/pictures/
 .vitest-attachments/
 __screenshots__/
 *.log

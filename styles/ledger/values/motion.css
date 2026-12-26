@@ -86,7 +86,7 @@
   animation-duration: var(--time-move);
   animation-timing-function: var(--ease-sheet);
 }
-:root[data-ledger-move="page"] .ledger-sheet {
+:root[data-ledger-move="page"] .ledger-sheet:not([data-under]) {
   view-transition-name: ledger-page;
 }
 ::view-transition-old(ledger-page) {

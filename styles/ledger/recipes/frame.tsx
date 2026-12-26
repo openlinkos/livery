@@ -13,6 +13,8 @@ import { Kbd } from "../components/kbd";
 import { Link } from "../components/link";
 import { Popover } from "../components/popover";
 import { Tooltip } from "../components/tooltip";
+import { keepFocus } from "../lib/focus";
+import { hrefOf } from "../lib/navigation";
 
 export interface FramePage {
   path: string;
@@ -35,14 +37,16 @@ export interface FrameProps {
   areas: FrameArea[];
   /** The page that is shown, also while an object of it is open. */
   page: string | undefined;
-  search: { label: string; hint: string; onOpen: () => void };
+  search?: { label: string; hint: string; onOpen: () => void };
   /** A short fact that everybody works by, such as the time at the place. */
   fact?: ReactNode;
-  account: { name: string; label: string; content: ReactNode };
+  account?: { name: string; label: string; content: ReactNode };
   words: { skip: string; functions: string; fold: string; unfold: string };
   children: ReactNode;
   /** The page of an object. It lies over its list, and the list keeps its place under it. */
   object?: ReactNode;
+  /** The address of the object. When another takes its place, that one begins at its top. */
+  objectAt?: string;
 }
 
 const foldKey = "ledger-menu";
@@ -61,6 +65,7 @@ export function Frame({
   words,
   children,
   object,
+  objectAt,
 }: FrameProps) {
   const area = areas.find((one) => one.pages.some((other) => other.path === page));
   const [folded, setFolded] = useState(() => window.localStorage.getItem(foldKey) === "folded");
@@ -70,15 +75,31 @@ export function Frame({
   const before = useRef<HTMLElement | null>(null);
   const hasObject = Boolean(object);
 
-  // The focus goes with the person: into the object that opened, and back to its row.
+  // The focus goes with the person: into the object that opened, and back to the row of the one that was
+  // open last.
+  const last = useRef(objectAt);
   useLayoutEffect(() => {
-    if (hasObject) {
-      before.current = document.activeElement as HTMLElement | null;
-      over.current?.focus({ preventScroll: true });
-      return () => before.current?.focus({ preventScroll: true });
-    }
-    return undefined;
+    if (!hasObject) return undefined;
+    before.current = document.activeElement as HTMLElement | null;
+    over.current?.focus({ preventScroll: true });
+    return () => {
+      const row = last.current
+        ? sheet.current?.querySelector<HTMLElement>(
+            `[data-ledger-step][href="${CSS.escape(hrefOf(last.current))}"]`,
+          )
+        : undefined;
+      (row ?? before.current)?.focus({ preventScroll: !row });
+    };
   }, [hasObject]);
+  // An object takes the place of another. What was pressed can still be there, and then keeps the focus.
+  useLayoutEffect(() => {
+    if (!objectAt) return;
+    last.current = objectAt;
+    over.current?.scrollTo({ top: 0 });
+    if (!over.current?.contains(document.activeElement))
+      over.current?.focus({ preventScroll: true });
+  }, [objectAt]);
+  useEffect(() => keepFocus(() => over.current ?? sheet.current?.parentElement ?? null), []);
   // Another page begins at its top.
   useEffect(() => {
     sheet.current?.scrollTo({ top: 0 });
@@ -118,23 +139,27 @@ export function Frame({
             })}
           </Glide>
         </nav>
-        <button type="button" className="ledger-bar-search" onClick={search.onOpen}>
-          <Search className="ledger-icon" aria-hidden />
-          <span>{search.label}</span>
-          <Kbd>{search.hint}</Kbd>
-        </button>
+        {search && (
+          <button type="button" className="ledger-bar-search" onClick={search.onOpen}>
+            <Search className="ledger-icon" aria-hidden />
+            <span>{search.label}</span>
+            <Kbd>{search.hint}</Kbd>
+          </button>
+        )}
         {fact && <span className="ledger-bar-fact">{fact}</span>}
-        <Popover
-          label={account.label}
-          className="ledger-account-panel"
-          trigger={
-            <button type="button" className="ledger-account" aria-label={account.label}>
-              {[...account.name][0]}
-            </button>
-          }
-        >
-          {account.content}
-        </Popover>
+        {account && (
+          <Popover
+            label={account.label}
+            className="ledger-account-panel"
+            trigger={
+              <button type="button" className="ledger-account" aria-label={account.label}>
+                {[...account.name][0]}
+              </button>
+            }
+          >
+            {account.content}
+          </Popover>
+        )}
       </header>
       <div className="ledger-body">
         {area && area.pages.length > 1 && (
@@ -203,7 +228,8 @@ export interface AccountPanelProps {
   name: string;
   role: string;
   mode: { label: string; control: ReactNode };
-  children: ReactNode;
+  /** The way out, and other places that belong to the account: a `Link` or a `Button` for each. */
+  children?: ReactNode;
 }
 
 /** What opens from the disc in the bar: who is signed in, light or dark, and the way out. */

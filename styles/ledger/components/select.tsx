@@ -57,6 +57,7 @@ export function Select({ options, value, onChange, placeholder, small, label }: 
               <Base.Item key={option.value} value={option.value} className="ledger-menu-item">
                 {option.lead}
                 <Base.ItemText>{option.label}</Base.ItemText>
+                {option.note && <small>{option.note}</small>}
                 <Base.ItemIndicator className="ledger-menu-tick">
                   <Check className="ledger-icon" aria-hidden />
                 </Base.ItemIndicator>

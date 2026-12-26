@@ -94,11 +94,24 @@ export interface NumberFieldProps {
   min?: number;
   max?: number;
   step?: number;
+  /** Written before the number, such as the sign of a currency. */
+  sign?: string;
   /** Written after the number, inside the field. */
   unit?: string;
+  /** What the buttons for more and for less are called. */
+  steps?: { more: string; less: string };
 }
 
-export function NumberField({ value, onChange, min, max, step = 1, unit }: NumberFieldProps) {
+export function NumberField({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  sign,
+  unit,
+  steps = { more: "More", less: "Less" },
+}: NumberFieldProps) {
   return (
     <BaseNumber.Root
       value={value}
@@ -109,13 +122,14 @@ export function NumberField({ value, onChange, min, max, step = 1, unit }: Numbe
       className="ledger-number"
     >
       <BaseNumber.Group className="ledger-input-group">
+        {sign && <span className="ledger-input-sign">{sign}</span>}
         <BaseNumber.Input className="ledger-input-bare ledger-digits" />
         {unit && <span className="ledger-input-unit">{unit}</span>}
         <span className="ledger-number-steps">
-          <BaseNumber.Increment className="ledger-number-step">
+          <BaseNumber.Increment aria-label={steps.more} className="ledger-number-step">
             <ChevronUp aria-hidden />
           </BaseNumber.Increment>
-          <BaseNumber.Decrement className="ledger-number-step">
+          <BaseNumber.Decrement aria-label={steps.less} className="ledger-number-step">
             <ChevronDown aria-hidden />
           </BaseNumber.Decrement>
         </span>
@@ -207,8 +221,11 @@ export function Search({ label, value, onChange, hint, ref }: SearchProps) {
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
-          if (value) onChange("");
-          else event.currentTarget.blur();
+          if (value) {
+            onChange("");
+            // A dialog around the search does not hear of it.
+            event.stopPropagation();
+          } else event.currentTarget.blur();
         }}
       />
       {hint && !value && <Kbd>{hint}</Kbd>}

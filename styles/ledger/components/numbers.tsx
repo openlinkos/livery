@@ -22,7 +22,15 @@ export function Rolling({ value, format }: { value: number; format?: Format }) {
     root.adoptedStyleSheets = [digits];
   }, []);
   return (
-    <NumberFlow ref={number} value={value} format={format} className="ledger-rolling" willChange />
+    <NumberFlow
+      ref={number}
+      value={value}
+      // A number is written in the language of the page and not of the browser.
+      locales={document.documentElement.lang || undefined}
+      format={format}
+      className="ledger-rolling"
+      willChange
+    />
   );
 }
 

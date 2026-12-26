@@ -1,0 +1,242 @@
+/* What is filled in: a plane of its own with round ends, and no line around it. */
+.docket-field {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+.docket-field-name {
+  font-size: var(--size-note);
+  font-weight: var(--weight-name);
+}
+.docket-field-help {
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+.docket-field-wrong {
+  font-size: var(--size-note);
+  font-weight: var(--weight-name);
+  animation: docket-drop var(--time-open) var(--ease) both;
+}
+
+.docket-input,
+.docket-group {
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  border: 0;
+  border-radius: var(--round);
+  background: var(--field);
+  color: var(--text);
+  transition: background-color var(--time-answer);
+}
+.docket-input {
+  padding: 0 20px;
+}
+.docket-input[data-code] {
+  font-stretch: var(--width-code);
+  letter-spacing: var(--track-code);
+}
+.docket-input[data-many] {
+  display: block;
+  height: auto;
+  min-height: calc(var(--control) * 2);
+  padding: 12px 20px;
+  field-sizing: content;
+  resize: none;
+}
+@media (prefers-contrast: more) {
+  .docket-input,
+  .docket-group,
+  .docket-files {
+    outline: 2px solid var(--text-2);
+    outline-offset: -2px;
+  }
+}
+.docket-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+}
+.docket-group > input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 14px;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+/* An open field keeps its plane under the pointer. Its words are those of a chosen thing. */
+@media (hover: hover) {
+  .docket-input:hover:not(:disabled, [data-popup-open]),
+  .docket-group:hover {
+    background-color: color-mix(in oklab, var(--field), var(--text) 6%);
+  }
+}
+.docket-input:focus-visible,
+.docket-group:focus-within:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+}
+.docket-input:disabled {
+  opacity: 0.5;
+}
+/* Wrong is a plane as well, so the words in it stay readable. */
+.docket-field[data-invalid] :is(.docket-input, .docket-group),
+.docket-field:has([data-invalid]) :is(.docket-input, .docket-group) {
+  --text: var(--on-state);
+  --text-2: var(--on-state-2);
+  --text-3: var(--on-state-2);
+  --press: transparent;
+  background: var(--stop);
+}
+.docket-group-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(var(--press), var(--press)) 0 0 / 0 100% no-repeat;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-group-button:hover {
+  background-size: 100% 100%;
+}
+.docket-group-button:active {
+  background-color: var(--press);
+}
+.docket-group-button:disabled {
+  opacity: 0.4;
+}
+.docket-group-button .docket-icon {
+  width: 15px;
+  height: 15px;
+}
+.docket-group-unit {
+  padding-right: 8px;
+  color: var(--text-2);
+}
+.docket-group[data-number] > input {
+  flex: 0 1 4.5ch;
+  padding: 0;
+  font-weight: var(--weight-name);
+  text-align: right;
+}
+.docket-group-unit[data-before] {
+  padding: 0 0 0 8px;
+}
+.docket-group-unit[data-before] + input {
+  flex: 1;
+  text-align: left;
+}
+.docket-group[data-number] {
+  gap: 6px;
+}
+.docket-group[data-number] > .docket-group-button:last-child {
+  margin-left: auto;
+}
+.docket-group[data-search] {
+  padding: 0 12px 0 16px;
+}
+.docket-group[data-search] > input {
+  padding-left: 8px;
+}
+.docket-group[data-search] > .docket-icon {
+  width: 18px;
+  height: 18px;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+
+.docket-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 20px;
+  text-align: left;
+}
+.docket-select > small {
+  color: var(--text-2);
+}
+/* On the plane of a popover the quiet second ink is too weak. */
+.docket-popover .docket-select > small {
+  color: inherit;
+}
+.docket-select > span:not(.docket-select-sign) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-select [data-empty] {
+  color: var(--text-3);
+}
+.docket-select .docket-icon {
+  width: 14px;
+  height: 14px;
+}
+.docket-select[data-popup-open] {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+.docket-select[data-popup-open] :is(small, [data-empty]) {
+  color: inherit;
+}
+
+.docket-code-field {
+  display: flex;
+  gap: 6px;
+}
+.docket-code-field > input {
+  width: 48px;
+  padding: 0;
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  text-align: center;
+}
+
+.docket-files {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--round);
+  background:
+    linear-gradient(var(--good), var(--good)) 0 100% / 100% 0 no-repeat,
+    var(--field);
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-files[data-over] {
+  background-size:
+    100% 100%,
+    auto;
+}
+.docket-files p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+}
+.docket-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+  animation: docket-drop var(--time-open) var(--ease) both;
+}
+.docket-files li > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-files small {
+  color: var(--text-2);
+}

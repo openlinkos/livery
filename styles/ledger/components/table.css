@@ -308,7 +308,7 @@
   .ledger-table
     tbody
     > tr:not(.ledger-row-detail)
-    > td:is([data-phone="hide"], .ledger-cell-tick, :empty) {
+    > td:is([data-phone="hide"], .ledger-cell-tick, :empty, :has(> .ledger-none)) {
     display: none;
   }
   .ledger-table tbody > tr:hover {
@@ -319,6 +319,20 @@
     row-gap: 0;
   }
   .ledger-name-line .ledger-name-words {
+    white-space: normal;
+  }
+  /* A mere dot follows the last word of the name and has no line of its own. */
+  .ledger-name-line:has(> .ledger-state[data-dot]) {
+    display: block;
+  }
+  .ledger-name-line:has(> .ledger-state[data-dot]) > :first-child {
+    padding-right: 18px;
+  }
+  .ledger-name-line > .ledger-state[data-dot] {
+    margin-left: -10px;
+  }
+  /* What tells a row from others is read in full. */
+  .ledger-name-copy > small {
     white-space: normal;
   }
   .ledger-row-detail,

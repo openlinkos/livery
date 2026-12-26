@@ -183,6 +183,7 @@ function Desk() {
         }}
         words={text.frame}
         object={object}
+        objectAt={object ? path : undefined}
       >
         {Page ? (
           <Page />

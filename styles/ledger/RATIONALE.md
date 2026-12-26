@@ -90,7 +90,7 @@ A heartbeat has three colours of its own. The green is paler than that of the do
 
 Code has no hue. None of its words is a state, a kind or a person, and a page with coloured code beside a red dot has two things that call. Remarks are lighter, words of the language are heavier.
 
-Dark is a second design with its own values. Surfaces get lighter the higher they lie, text is slightly less than white, and hues are lighter and less saturated. Six colours for charts are ordered so that neighbours stay apart with every kind of colour blindness.
+Dark is a second design with its own values. Surfaces get lighter the higher they lie, text is slightly less than white, and hues are lighter and less saturated. Six colours for charts are ordered so that neighbours stay apart with every kind of colour blindness. They are equally light, so every second part of a bar is hollow and can be told from the next in grey.
 
 ## 7. Space and density
 

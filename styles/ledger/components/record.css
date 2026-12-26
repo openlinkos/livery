@@ -33,6 +33,12 @@
   margin: 0;
   padding: 9px 12px 9px 18px;
 }
+.ledger-panel-none {
+  color: var(--text-3);
+}
+.ledger-panel[data-flush] > .ledger-panel-none {
+  padding: 4px 18px 16px;
+}
 .ledger-panel > .ledger-table {
   --page-edge: 18px;
   border-top: 1px solid var(--line);
@@ -340,6 +346,12 @@
 @media (pointer: coarse) {
   .ledger-back {
     height: 34px;
+  }
+  /* An address among the facts can be hit with a finger. */
+  .ledger-facts dd > a {
+    display: inline-block;
+    margin-block: -8px;
+    padding-block: 8px;
   }
 }
 .ledger-back:hover {

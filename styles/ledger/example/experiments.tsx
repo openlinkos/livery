@@ -141,11 +141,8 @@ const columns: Column<Experiment>[] = [
     sort: (one) => completeOf(hoursOf(one)),
     cell: (one) => {
       const share = completeOf(hoursOf(one));
-      return (
-        <span className={share !== null && share < 0.95 ? "ledger-low" : undefined}>
-          {percent(share)}
-        </span>
-      );
+      if (share === null) return <span className="ledger-none">–</span>;
+      return <span className={share < 0.95 ? "ledger-low" : undefined}>{percent(share)}</span>;
     },
   },
 ];
@@ -291,28 +288,28 @@ export function Experiments() {
             }}
           />
         )}
-      </ListPage>
-      <BulkBar
-        count={chosen.length}
-        words={words.selected}
-        clearLabel={text.clear}
-        onClear={() => setChosen([])}
-      >
-        <Button
-          kind="quiet"
-          icon={Pause}
-          onClick={() => {
-            for (const id of chosen) actions.setExperiment(id, "paused");
-            setChosen([]);
-            toast(words.paused);
-          }}
+        <BulkBar
+          count={chosen.length}
+          words={words.selected}
+          clearLabel={text.clear}
+          onClear={() => setChosen([])}
         >
-          {words.pause}
-        </Button>
-        <Button kind="quiet" icon={Trash2} onClick={() => setRemoving(true)}>
-          {words.remove}
-        </Button>
-      </BulkBar>
+          <Button
+            kind="quiet"
+            icon={Pause}
+            onClick={() => {
+              for (const id of chosen) actions.setExperiment(id, "paused");
+              setChosen([]);
+              toast(words.paused);
+            }}
+          >
+            {words.pause}
+          </Button>
+          <Button kind="quiet" icon={Trash2} onClick={() => setRemoving(true)}>
+            {words.remove}
+          </Button>
+        </BulkBar>
+      </ListPage>
       <Confirm
         open={removing}
         onClose={() => setRemoving(false)}

@@ -1,4 +1,5 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { along } from "../lib/along";
 
 /** How one stretch of time went. */
 export type BeatTone = "fine" | "partly" | "wrong" | "paused" | "none";
@@ -11,12 +12,14 @@ export interface Beat {
 }
 
 export interface HeartbeatProps {
-  /** The oldest first. The newest is at the right. */
+  /** The oldest first. The newest is at the right. Each needs 6 pixels, and where there is less room the oldest are left out. */
   beats: Beat[];
   /** The whole in a sentence, such as "Last 48 hours: 2 without readings". */
   label: string;
   /** On the page of an object it is taller and as wide as the panel. */
   large?: boolean;
+  /** All bars are shown. Without it the oldest are left out where there is no room for them. */
+  whole?: boolean;
   /** The first and the last time, written under it. */
   ends?: [string, string];
 }
@@ -28,7 +31,7 @@ const gap = 3;
  * The last stretches of time as bars of one height, one for each. Height would say "how much", and what
  * is asked here is "was it all right": the colour answers that. It shows as many as there is room for.
  */
-export function Heartbeat({ beats, label, large, ends }: HeartbeatProps) {
+export function Heartbeat({ beats, label, large, whole, ends }: HeartbeatProps) {
   const box = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(beats.length);
   const [at, setAt] = useState<number | null>(null);
@@ -44,28 +47,27 @@ export function Heartbeat({ beats, label, large, ends }: HeartbeatProps) {
   }, [beats.length]);
 
   const shown = beats.slice(-fits);
-  const step = (event: KeyboardEvent) => {
-    const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!way) return;
-    event.preventDefault();
-    setAt((now) =>
-      Math.max(0, Math.min(shown.length - 1, now === null ? shown.length - 1 : now + way)),
-    );
-  };
   const current = at === null ? undefined : shown[at];
   return (
-    <div className="ledger-heartbeat" data-large={large || undefined}>
-      {/* It is drawn with elements that answer to the pointer. */}
+    <div
+      className="ledger-heartbeat"
+      data-large={large || undefined}
+      style={whole ? { minWidth: beats.length * (thinnest + gap) - gap } : undefined}
+    >
+      {/* It is drawn with elements that answer to the pointer. In a row of a list it is no stop of the Tab
+          key, because the page of the object has the same one, and there the arrow keys go along it. */}
       <div
         ref={box}
         className="ledger-beats"
-        role="img"
-        aria-label={label}
-        // In a row of a list it is no stop of the Tab key, because the page of the object has the same one.
-        // The arrow keys go from bar to bar.
-        tabIndex={large ? 0 : undefined}
-        onKeyDown={step}
-        onBlur={() => setAt(null)}
+        {...(large
+          ? along({
+              label,
+              count: shown.length,
+              at,
+              words: (index) => shown[index]?.words ?? "",
+              onMove: setAt,
+            })
+          : { role: "img", "aria-label": label })}
         onPointerLeave={() => setAt(null)}
       >
         {shown.map((beat, index) => (
@@ -81,7 +83,6 @@ export function Heartbeat({ beats, label, large, ends }: HeartbeatProps) {
       {current && at !== null && (
         <span
           className="ledger-tip ledger-beat-tip"
-          role="status"
           data-side={
             at > shown.length * 0.75 ? "end" : at < shown.length * 0.25 ? "start" : undefined
           }

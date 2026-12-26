@@ -13,4 +13,9 @@ export const styles: StyleEntry[] = [
     name: "Ledger",
     load: () => import("@openlinkos/livery-style-ledger/example/index.tsx"),
   },
+  {
+    id: "docket",
+    name: "Docket",
+    load: () => import("@openlinkos/livery-style-docket/example/index.tsx"),
+  },
 ];

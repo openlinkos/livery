@@ -89,6 +89,9 @@
   margin-left: auto;
   color: var(--chosen);
 }
+.ledger-menu-item > small + .ledger-menu-tick {
+  margin-left: 0;
+}
 .ledger-menu-line {
   height: 1px;
   margin: 5px 10px;
@@ -104,6 +107,9 @@
 @media (pointer: coarse) {
   .ledger-menu-item {
     min-height: 42px;
+  }
+  .ledger-palette-head input {
+    min-height: 34px;
   }
 }
 
@@ -270,6 +276,9 @@
   .ledger-dialog-head {
     padding: 16px 10px 10px var(--page-edge);
   }
+  .ledger-confirm .ledger-dialog-head {
+    padding: 20px var(--page-edge) 6px;
+  }
   .ledger-dialog-body {
     padding: 4px var(--page-edge) 20px;
   }
@@ -334,6 +343,21 @@
 .ledger-palette [cmdk-item] > small {
   margin-left: auto;
   color: var(--text-3);
+}
+/* On a phone a long name and a long note have a line each. */
+@media (max-width: 560px) {
+  .ledger-palette [cmdk-item]:has(> small) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+    padding-block: 7px;
+    line-height: 20px;
+  }
+  .ledger-palette [cmdk-item] > small {
+    grid-column: 2;
+    margin-left: 0;
+    line-height: 18px;
+  }
 }
 .ledger-palette [cmdk-item] > .ledger-icon {
   color: var(--text-4);

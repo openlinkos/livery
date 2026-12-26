@@ -419,6 +419,9 @@ export const text = {
     open: "Open the list",
     copy: "Copy",
     copied: "Copied",
+    previous: "Previous",
+    next: "Next",
+    show: "Open",
   },
   missing: { title: "No page at this address", action: "Go to the overview" },
 } as const;

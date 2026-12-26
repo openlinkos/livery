@@ -152,16 +152,35 @@ describe("Ledger: an object", () => {
 
   it("reads its heartbeat bar by bar with the arrow keys", async () => {
     const page = await show("/view/ledger/experiments/seismometer-array");
-    await page
-      .getByRole("img", { name: /Last 48 hours/ })
-      .last()
-      .focus();
-    await page.keyboard.press("ArrowLeft");
+    const beats = page.getByRole("slider", { name: /Last 48 hours/ });
+    await beats.focus();
+    await page.keyboard.press("End");
     const said = page.locator(".ledger-beat-tip");
     const first = await said.innerText();
-    await page.keyboard.press("ArrowLeft");
     expect(first).toMatch(/14 Nov.*No readings/);
+    expect(await beats.getAttribute("aria-valuetext")).toBe(first);
+    await page.keyboard.press("ArrowLeft");
     expect(await said.innerText()).not.toBe(first);
+    expect(await beats.getAttribute("aria-valuetext")).toBe(await said.innerText());
+  });
+
+  it("begins at its top when it takes the place of another", async () => {
+    const page = await show("/view/ledger/experiments/seismometer-array");
+    const top = () =>
+      page.evaluate(() => document.querySelector("[data-ledger-object]")?.scrollTop ?? -1);
+    await page.evaluate(() => document.querySelector("[data-ledger-object]")?.scrollTo(0, 300));
+    expect(await top()).toBe(300);
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("role")))
+      .toBe("combobox");
+    await page.keyboard.type("ozone");
+    await page
+      .locator('[role="option"][aria-selected="true"]', { hasText: "Ozone column" })
+      .waitFor();
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { level: 1, name: "Ozone column" }).waitFor();
+    expect(await top()).toBe(0);
   });
 
   it("asks before something is gone", async () => {
@@ -293,5 +312,39 @@ describe("the preview", () => {
       expect(await stage()).toEqual(before);
     }
     expect(page.url()).toContain("mode=dark");
+  });
+
+  it("does not move the page around the stage when the style is changed", async () => {
+    const page = await show("/");
+    const around = () =>
+      page.evaluate(() => ({
+        height: document.documentElement.scrollHeight,
+        width: document.documentElement.scrollWidth,
+        scrolled: window.scrollY,
+        bar: document.querySelector("header")?.getBoundingClientRect().height,
+        choice: document.querySelector("select")?.getBoundingClientRect().toJSON(),
+      }));
+    const shown = page.frameLocator("iframe").getByRole("heading", { level: 1 }).first();
+    // In a small window the stage gets smaller, and it is still the only thing that changes.
+    for (const size of [
+      { width: 1440, height: 900 },
+      { width: 760, height: 520 },
+    ]) {
+      await page.setViewportSize(size);
+      await shown.waitFor();
+      // The stage takes its new size one frame after the window.
+      await expect.poll(async () => (await around()).height).toBe(size.height);
+      await page.mouse.wheel(0, 200);
+      const before = await around();
+      for (const screen of ["overview", "experiments", "public"]) {
+        await page.getByLabel("Screen").selectOption(screen);
+        for (const { id, name } of styles) {
+          await page.getByLabel("Style").selectOption(id);
+          await page.frameLocator("iframe").locator("html").first().waitFor();
+          await shown.waitFor();
+          expect(await around(), `${name}, ${screen}`).toEqual(before);
+        }
+      }
+    }
   });
 });

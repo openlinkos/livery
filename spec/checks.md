@@ -2,7 +2,7 @@
 
 A style passes them with the example application of this repository. A project passes those marked with a P with its own pages. "Who" says who can judge: a script, an agent that looks at pictures, or a person.
 
-The scripts of this repository are `pnpm audit-styles` for the measurements, `livery check` for the files and `pnpm pictures` for the pictures.
+The scripts of this repository are `pnpm audit-styles` for the measurements, `livery check` for the files, `pnpm pictures` for the pictures and `pnpm pair` for the pictures of two styles beside each other.
 
 ## Reasons
 
@@ -26,21 +26,21 @@ The scripts of this repository are `pnpm audit-styles` for the measurements, `li
 | No. | Check | Passed when | Who |
 | --- | --- | --- | --- |
 | 8 | Blur a page by 8 pixels (P) | Title, main action and what is wrong are found first | Agent |
-| 9 | The pages in grey (P) | Every state and every choice can still be told apart | Agent |
+| 9 | The pages in grey, light and dark (P) | Every state and every choice can still be told apart, and so can the courses of a chart that has several | Agent |
 | 10 | Main actions (P) | At most one on a page, and one more in an open dialog | Script |
-| 11 | Sizes of text, weights and corners | Only those in `promises` | Script |
+| 11 | Sizes of text, weights and corners | Only those in `promises`, where a size that follows the width of the window is a pair of its smallest and its largest | Script |
 | 12 | Rows in view at 1440 by 900 | The number in `promises`, one more or less | Script |
-| 13 | Title and main action on every list (P) | In the same place | Script |
+| 13 | Title and main action on every list (P) | In the same place. The main action may be measured from the title, or from a side of the window when the style ties it to one | Script |
 
 ## What is measured
 
 | No. | Check | Passed when | Who |
 | --- | --- | --- | --- |
 | 14 | Contrast of text on every ground, light and dark (P) | 4.5:1, large text 3:1 | Script |
-| 15 | Contrast of signs, chart lines and the focus (P) | 3:1, or a word beside it says the same | Script |
+| 15 | Contrast of signs, chart lines, planes of a state and the focus (P) | 3:1, or a word beside it or on it says the same. A word on it has the contrast of number 14 | Script |
 | 16 | The rules of WCAG 2.2 AA that axe can check (P) | None broken | Script |
-| 17 | What is pressed (P) | At least 24 by 24 pixels with the room around it, and 34 high on a touch screen | Script |
-| 18 | Width (P) | Nothing goes past the edge at 390, at 1440, and at 200% in a window of 1440 | Script |
+| 17 | What is pressed (P) | At least 24 by 24 pixels with the room around it, and 34 high on a touch screen. What lies behind a bar that stays in the window is measured when it has been scrolled free | Script |
+| 18 | Width (P) | No words lie on other words, no button on another, no words are cut off without a sign of it, and nothing goes past the edge. Look at 390, 768, 1280 and 1440 pixels, and at 200% in a window of 1440. Repeat it with a name of 60 characters | Script, agent |
 | 19 | From loading to loaded (P) | Nothing that was in sight moves | Script |
 | 20 | Edges of fields | 3:1, or the rationale says what makes a field known as a field, and a person who asks the system for more contrast gets 3:1 | Agent |
 

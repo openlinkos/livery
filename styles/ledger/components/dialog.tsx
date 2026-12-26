@@ -1,7 +1,7 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog as Base } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import type { FormEvent, ReactNode } from "react";
+import { type FormEvent, type ReactNode, useRef } from "react";
 import { join } from "../lib/join";
 import { Button, IconButton } from "./button";
 
@@ -15,7 +15,7 @@ export interface DialogProps {
   foot?: ReactNode;
   wide?: boolean;
   closeLabel?: string;
-  /** With this the dialog is a form, and Enter in a field sends it. */
+  /** With this the dialog is a form: it opens with the focus in its first field, and Enter sends it. */
   onSubmit?: () => void;
   children: ReactNode;
 }
@@ -31,6 +31,7 @@ export function Dialog({
   onSubmit,
   children,
 }: DialogProps) {
+  const body = useRef<HTMLDivElement>(null);
   const inside = (
     <>
       <header className="ledger-dialog-head">
@@ -40,7 +41,9 @@ export function Dialog({
         </div>
         <IconButton label={closeLabel} icon={X} onClick={onClose} />
       </header>
-      <div className="ledger-dialog-body">{children}</div>
+      <div ref={body} className="ledger-dialog-body">
+        {children}
+      </div>
       {foot && <footer className="ledger-dialog-foot">{foot}</footer>}
     </>
   );
@@ -53,9 +56,19 @@ export function Dialog({
       <Base.Portal>
         <Base.Backdrop className="ledger-veil" />
         <Base.Viewport className="ledger-dialog-place">
-          <Base.Popup className="ledger-dialog" data-wide={wide || undefined}>
+          <Base.Popup
+            className="ledger-dialog"
+            data-wide={wide || undefined}
+            // A form begins in its first field.
+            initialFocus={
+              onSubmit
+                ? () => body.current?.querySelector<HTMLElement>("input, textarea, button") ?? true
+                : undefined
+            }
+          >
             {onSubmit ? (
-              <form noValidate onSubmit={send}>
+              // The form has the name of its dialog.
+              <form noValidate aria-label={title} onSubmit={send}>
                 {inside}
               </form>
             ) : (

@@ -1,0 +1,414 @@
+/* What lies over a page is darker or lighter than all of it, and has no shadow. It comes from the button
+   that opened it, or from the foot. */
+.docket-layer {
+  z-index: 60;
+  outline: 0;
+}
+.docket-menu,
+.docket-popover,
+.docket-tooltip {
+  background: var(--over);
+  transition:
+    clip-path var(--time-open) var(--ease),
+    opacity var(--time-answer);
+  clip-path: inset(0);
+}
+/* It unrolls away from the button. */
+:is(.docket-menu, .docket-popover, .docket-tooltip):is([data-starting-style], [data-ending-style]) {
+  clip-path: inset(0 0 100% 0);
+}
+:is(.docket-menu, .docket-popover, .docket-tooltip)[data-side="top"]:is(
+  [data-starting-style],
+  [data-ending-style]
+) {
+  clip-path: inset(100% 0 0 0);
+}
+:is(.docket-menu, .docket-popover, .docket-tooltip)[data-side="right"]:is(
+  [data-starting-style],
+  [data-ending-style]
+) {
+  clip-path: inset(0 100% 0 0);
+}
+:is(.docket-menu, .docket-popover, .docket-tooltip)[data-side="left"]:is(
+  [data-starting-style],
+  [data-ending-style]
+) {
+  clip-path: inset(0 0 0 100%);
+}
+.docket-menu {
+  display: grid;
+  gap: 10px;
+  min-width: max(var(--anchor-width), 216px);
+  max-width: min(420px, 92vw);
+  max-height: min(var(--available-height), 460px);
+  overflow-y: auto;
+  padding: 8px;
+  outline: 0;
+}
+.docket-menu:not(:has(.docket-menu-group)) {
+  gap: 0;
+}
+.docket-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--control);
+  padding: 0 16px;
+  border-radius: 999px;
+  outline: 0;
+  cursor: pointer;
+}
+.docket-menu-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-menu-item small {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+/* A phone has no room for a long line and the fact at its end beside each other. */
+@media (max-width: 760px) {
+  .docket-menu-item:has(> span + small) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    min-height: 48px;
+    line-height: 1.25;
+  }
+  .docket-menu-item > span + small {
+    margin-left: 0;
+    padding-left: 0;
+  }
+}
+.docket-menu-item[data-highlighted] {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+.docket-menu-item[data-highlighted] small {
+  color: inherit;
+}
+.docket-menu-item[data-danger][data-highlighted] {
+  background: var(--stop);
+  color: var(--on-state);
+}
+.docket-menu-item[data-disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+.docket-menu-tick {
+  display: grid;
+  margin-left: auto;
+}
+.docket-menu-none {
+  padding: 12px 16px;
+  color: var(--text-2);
+}
+.docket-menu-none:empty {
+  display: none;
+}
+
+.docket-popover {
+  width: max-content;
+  min-width: 260px;
+  max-width: min(420px, 92vw);
+  padding: 20px;
+  outline: 0;
+}
+.docket-tooltip {
+  padding: 7px 12px;
+  font-size: var(--size-note);
+}
+
+.docket-veil {
+  position: fixed;
+  z-index: 50;
+  background: color-mix(in oklab, var(--frame) 62%, transparent);
+  inset: 0;
+  transition: opacity var(--time-open);
+}
+.docket-veil:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.docket-dialog-place {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  padding-left: var(--rail);
+  inset: 0;
+}
+.docket-dialog {
+  width: 100%;
+  max-height: 86dvh;
+  overflow-y: auto;
+  outline: 0;
+  background: var(--over);
+  transition: transform var(--time-open) var(--ease);
+}
+.docket-dialog:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(100%);
+}
+.docket-dialog header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px var(--edge) 0;
+}
+.docket-dialog-title {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1.05;
+}
+.docket-dialog-note {
+  max-width: 64ch;
+  margin-top: 8px;
+  color: var(--text-2);
+}
+.docket-dialog-body {
+  max-width: 860px;
+  padding: 22px var(--edge) 28px;
+}
+.docket-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: var(--foot);
+  padding: 0 20px;
+}
+.docket-dialog[data-question] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  overflow: visible;
+  padding: 32px 0 0 var(--edge);
+  animation: docket-stop-in var(--time-open) var(--ease) both;
+}
+.docket-dialog[data-question] > div {
+  padding-bottom: 24px;
+}
+@media (max-width: 760px) {
+  .docket-dialog-place {
+    padding-left: 0;
+  }
+  .docket-dialog[data-question] {
+    display: block;
+    padding-top: 26px;
+  }
+  .docket-dialog[data-question] > div {
+    padding: 0 var(--edge) 18px 0;
+  }
+}
+
+.docket-toasts {
+  position: fixed;
+  z-index: 70;
+  right: 0;
+  bottom: calc(var(--foot) + var(--tabs, 0px));
+  display: grid;
+  width: min(460px, 100vw);
+  outline: 0;
+}
+.docket-toast {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: var(--foot);
+  padding: 10px 20px 10px 28px;
+  background: var(--over);
+  transition:
+    transform var(--time-open) var(--ease),
+    opacity var(--time-answer);
+}
+.docket-toast[data-plane="state"] {
+  background: var(--tone);
+}
+.docket-toast:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(100%);
+}
+.docket-toast[data-limited],
+.docket-toast:not(:first-child) {
+  opacity: 0;
+}
+.docket-toast-words {
+  flex: 1;
+  font-weight: var(--weight-name);
+}
+
+.docket-palette {
+  position: fixed;
+  z-index: 55;
+  top: 0;
+  bottom: 0;
+  left: var(--rail);
+  width: min(680px, 100vw - var(--rail));
+  outline: 0;
+  background: var(--over);
+  transition: clip-path var(--time-open) var(--ease);
+  clip-path: inset(0);
+}
+.docket-palette:is([data-starting-style], [data-ending-style]) {
+  clip-path: inset(0 100% 0 0);
+}
+.docket-palette > div {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  outline: 0;
+}
+.docket-palette input {
+  flex: none;
+  width: 100%;
+  padding: 26px var(--edge) 18px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+}
+.docket-palette [cmdk-list] {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 calc(var(--edge) - 16px) 24px;
+}
+.docket-palette [cmdk-group-heading] {
+  padding: 14px 16px 6px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+.docket-palette [cmdk-item] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--control);
+  padding: 0 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.docket-palette [cmdk-item] > span:first-of-type {
+  font-weight: var(--weight-name);
+}
+.docket-palette [cmdk-item] small {
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-palette [cmdk-item] .docket-state {
+  margin-left: auto;
+}
+.docket-palette [cmdk-item][data-selected="true"] {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+.docket-palette [cmdk-item][data-selected="true"] small {
+  color: inherit;
+}
+.docket-palette [cmdk-empty] {
+  padding: 16px;
+  color: var(--text-2);
+}
+@media (max-width: 760px) {
+  .docket-palette {
+    left: 0;
+    width: 100vw;
+  }
+  /* The name comes first, and what stands beside it gives way. */
+  .docket-palette [cmdk-item] > :is(span:first-of-type, .docket-state) {
+    flex: none;
+    max-width: 75%;
+  }
+}
+
+.docket-calendar {
+  min-width: 0;
+  padding: 14px;
+}
+.docket-calendar .rdp-months {
+  position: relative;
+}
+.docket-calendar .rdp-month_caption {
+  display: flex;
+  align-items: center;
+  height: var(--control-small);
+  padding-left: 12px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+}
+.docket-calendar .rdp-nav {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  display: flex;
+}
+.docket-calendar .rdp-nav button {
+  display: grid;
+  place-items: center;
+  width: var(--control-small);
+  height: var(--control-small);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+}
+.docket-calendar .rdp-nav .docket-icon {
+  width: 14px;
+  height: 14px;
+}
+.docket-calendar table {
+  margin-top: 6px;
+  border-spacing: 0;
+}
+.docket-calendar .rdp-weekday {
+  height: 28px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  font-weight: var(--weight-read);
+}
+.docket-calendar .rdp-day {
+  padding: 0;
+  text-align: center;
+}
+.docket-calendar .rdp-day_button {
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.docket-calendar :is(.rdp-day_button, .rdp-nav button):hover:not(:disabled) {
+  background: var(--press);
+}
+.docket-calendar .rdp-outside,
+.docket-calendar .rdp-disabled {
+  color: var(--text-2);
+}
+.docket-calendar .rdp-disabled {
+  opacity: 0.55;
+}
+.docket-calendar .rdp-today .rdp-day_button {
+  font-weight: var(--weight-large);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.docket-calendar .rdp-selected .rdp-day_button {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}

@@ -1,0 +1,196 @@
+/* Every value of Docket. A plane is a flat surface that touches the next one: nothing in this style has a
+   line, a shadow or a gap around it, so the tones below have to be told apart side by side.
+   What stands on a plane uses the names under "On a plane". values/planes.css gives them other
+   colours on the planes that are dark or that carry a state. */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- planes: flat surfaces that touch, from the frame to what lies over a page */
+  /* The column of functions and the bar at the foot. The darkest plane in both modes. */
+  --frame: light-dark(oklch(0.31 0.052 197), oklch(0.165 0.026 197));
+  /* What waits: the column of the other matters, beside the open one. */
+  --waiting: light-dark(oklch(0.862 0.028 192), oklch(0.212 0.03 197));
+  /* The matter that is open, and the head of every page. */
+  --case: light-dark(oklch(0.972 0.008 190), oklch(0.262 0.034 197));
+  /* What the matter is judged by: a chart, a number, a row. */
+  --evidence: light-dark(oklch(0.925 0.018 192), oklch(0.306 0.038 197));
+  /* The second tone, where two parts of the evidence meet. */
+  --evidence-2: light-dark(oklch(0.885 0.026 192), oklch(0.352 0.042 197));
+  /* What lies over a page: a menu, a dialog, a message. */
+  --over: light-dark(oklch(0.235 0.042 197), oklch(0.43 0.058 197));
+  /* What is read on the frame and on what lies over a page. Both are dark in light and in dark. */
+  --on-over: oklch(0.965 0.012 190);
+
+  /* ---- states: each is a plane, and never the colour of a word */
+  /* It is wrong now. */
+  --stop: light-dark(oklch(0.71 0.185 36), oklch(0.565 0.185 33));
+  /* It needs somebody soon. */
+  --care: light-dark(oklch(0.83 0.148 74), oklch(0.545 0.12 68));
+  /* It is well. */
+  --good: light-dark(oklch(0.79 0.098 188), oklch(0.475 0.082 190));
+  /* It is under way. */
+  --moving: light-dark(oklch(0.785 0.108 238), oklch(0.485 0.108 246));
+  /* None of these: paused, planned, over. */
+  --still: light-dark(oklch(0.8 0.024 195), oklch(0.405 0.032 197));
+  /* What stands on the plane of a state. */
+  --on-state: light-dark(oklch(0.2 0.04 197), oklch(0.99 0.005 190));
+  /* The same, for what is read second. */
+  --on-state-2: light-dark(oklch(0.27 0.045 197), oklch(0.975 0.01 190));
+
+  /* ---- on a plane: what is read, what is pressed, what is filled in, what is chosen */
+  /* What is read first. */
+  --text: light-dark(oklch(0.215 0.04 197), oklch(0.965 0.01 190));
+  /* What goes with it, and the names of fields and numbers. */
+  --text-2: light-dark(oklch(0.4 0.04 197), oklch(0.85 0.022 192));
+  /* What waits to be used: a placeholder, the other pages of a function. */
+  --text-3: light-dark(oklch(0.418 0.04 197), oklch(0.81 0.027 194));
+  /* The ground of something that can be pressed. */
+  --press: light-dark(oklch(0.31 0.052 197 / 0.12), oklch(0.96 0.02 190 / 0.13));
+  /* The same under the pointer. */
+  --press-2: light-dark(oklch(0.31 0.052 197 / 0.13), oklch(0.96 0.02 190 / 0.14));
+  /* The ground of a field. */
+  --field: light-dark(oklch(0.31 0.052 197 / 0.1), oklch(0.96 0.02 190 / 0.11));
+  /* A row under the pointer. */
+  --hover: light-dark(oklch(0.31 0.052 197 / 0.075), oklch(0.96 0.02 190 / 0.075));
+  /* What is chosen out of a few. */
+  --chosen: light-dark(oklch(0.31 0.052 197), oklch(0.93 0.022 190));
+  /* The words on it. */
+  --on-chosen: light-dark(oklch(0.98 0.01 190), oklch(0.2 0.035 197));
+  /* The ring around what has the focus. */
+  --focus: light-dark(oklch(0.31 0.052 197), oklch(0.93 0.17 110));
+
+  /* ---- the answer: the main action, once on a page */
+  /* The main action. No state, chart or picture has this colour. */
+  --act: light-dark(oklch(0.91 0.183 111), oklch(0.905 0.178 111));
+  /* The same under the pointer: it fills the button from its beginning. */
+  --act-2: light-dark(oklch(0.985 0.075 111), oklch(0.985 0.075 111));
+  /* The words on it. */
+  --on-act: oklch(0.235 0.045 197);
+
+  /* ---- charts: courses that stay apart in grey and with every kind of colour blindness */
+  /* The first course, and the shape of an amount. */
+  --data-1: light-dark(oklch(0.475 0.088 203), oklch(0.79 0.098 192));
+  /* The second. */
+  --data-2: light-dark(oklch(0.625 0.165 45), oklch(0.735 0.142 50));
+  /* The third. */
+  --data-3: light-dark(oklch(0.375 0.145 264), oklch(0.64 0.138 257));
+  /* The fourth. */
+  --data-4: light-dark(oklch(0.545 0.155 350), oklch(0.75 0.125 350));
+  /* The fifth. */
+  --data-5: light-dark(oklch(0.57 0.115 82), oklch(0.83 0.125 88));
+  /* The sixth, and what is left over. */
+  --data-6: light-dark(oklch(0.5 0.035 197), oklch(0.7 0.035 194));
+  /* The bands of a scale, in place of lines. */
+  --band: light-dark(oklch(0.31 0.052 197 / 0.055), oklch(0.96 0.02 190 / 0.045));
+
+  /* ---- day and night: for a chart of the light of a year */
+  /* Sun all day. */
+  --day: light-dark(oklch(0.87 0.14 88), oklch(0.85 0.135 88));
+  /* Sun below the horizon. */
+  --night: light-dark(oklch(0.33 0.09 262), oklch(0.36 0.1 262));
+
+  /* ---- type: one family, whose letters are narrower the larger they are */
+  --font-text:
+    "Archivo", system-ui, -apple-system, "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC",
+    "Microsoft YaHei", sans-serif;
+  /* Names of fields, times, notes. */
+  --size-note: 13px;
+  /* What is read in lines, and the words of a button. */
+  --size-body: 15px;
+  /* The name of a thing in a list. */
+  --size-name: 20px;
+  /* A number that is evidence, the title of a part. */
+  --size-number: 32px;
+  /* The title of a page and the count of a group. */
+  --size-title: 56px;
+  /* The name of the open matter. It follows the width of the window. */
+  --size-matter: clamp(44px, 24px + 4.4vw, 88px);
+  /* One word or one number that fills a plane. */
+  --size-poster: clamp(68px, 16.6vw, 268px);
+
+  /* Reading. */
+  --weight-read: 470;
+  /* What is pressed, and names of things. */
+  --weight-name: 650;
+  /* Everything from --size-number on. */
+  --weight-large: 780;
+
+  /* How wide the letters are: reading, names, everything large. A long name keeps its size this way. */
+  --width-read: 98%;
+  --width-name: 82%;
+  --width-large: 67%;
+  /* A code, which is read letter by letter. */
+  --width-code: 112%;
+  /* Room between the letters of what is large, and of a code. */
+  --track-large: -0.008em;
+  --track-code: 0.035em;
+  /* The height of a line: text, names, everything large. */
+  --leading: 1.42;
+  --leading-name: 1.2;
+  --leading-large: 0.96;
+
+  /* ---- shape: what is pressed or filled in has round ends, and nothing else is round */
+  --round: 22px;
+
+  /* ---- sizes: what several parts share, and every other distance is written where it is used */
+  /* A button, a field, a line of a menu. */
+  --control: 44px;
+  /* The same inside a row or a head. */
+  --control-small: 34px;
+  /* A row of a list. */
+  --row: 56px;
+  /* What a row grows to at most when only a few share the window. */
+  --row-few: 168px;
+  /* The bar at the foot, where the answer is. */
+  --foot: 72px;
+  /* The column of functions. */
+  --rail: 88px;
+  /* The column of what waits, beside an open matter. */
+  --queue: 336px;
+  /* The plane at the head of a group. */
+  --head: 176px;
+  /* From the edge of a plane to what stands on it. */
+  --edge: 32px;
+
+  /* ---- movement: an answer, something opens, a plane crosses the page */
+  /* Until something answers a press. */
+  --time-answer: 120ms;
+  /* Until a menu, a dialog or a message is there. */
+  --time-open: 260ms;
+  /* Until a plane has crossed the page. */
+  --time-move: 480ms;
+  /* Between two parts that come one after the other. */
+  --time-step: 38ms;
+  /* How long one turn takes while something is under way. */
+  --time-wait: 1400ms;
+  /* What comes. */
+  --ease: cubic-bezier(0.18, 0.86, 0.24, 1);
+  /* A plane that crosses the page: it starts and stops like a shutter. */
+  --ease-sweep: cubic-bezier(0.72, 0, 0.16, 1);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --size-title: 40px;
+    --foot: 64px;
+    --edge: 18px;
+    --head: 0px;
+  }
+}
+
+/* The mode of the system, until the person chooses one. */
+:root[data-mode="light"] {
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-2: light-dark(oklch(0.3 0.04 197), oklch(0.92 0.02 192));
+    --text-3: light-dark(oklch(0.34 0.04 197), oklch(0.88 0.024 194));
+    --press: light-dark(oklch(0.31 0.052 197 / 0.24), oklch(0.96 0.02 190 / 0.26));
+  }
+}

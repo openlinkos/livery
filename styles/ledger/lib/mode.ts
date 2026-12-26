@@ -4,7 +4,7 @@ import { move } from "./move";
 /** Light, dark, or whatever the system says. */
 export type Mode = "light" | "dark" | "system";
 
-const key = "ledger-mode";
+const key = "livery-mode";
 const listeners = new Set<() => void>();
 
 const readMode = (): Mode => {

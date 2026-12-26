@@ -1,0 +1,109 @@
+/* What is pressed has round ends. Under the pointer a second colour fills it from its beginning. */
+.docket-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(var(--press-2), var(--press-2)) 0 0 / 0 100% no-repeat var(--press);
+  color: var(--text);
+  font-weight: var(--weight-name);
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-button > span {
+  overflow: hidden;
+  padding-block: 0.2em;
+  text-overflow: ellipsis;
+}
+.docket-button[data-small] {
+  height: var(--control-small);
+  padding: 0 14px;
+  font-size: var(--size-note);
+}
+.docket-button[data-kind="main"] {
+  padding: 0 28px;
+  background-color: var(--act);
+  background-image: linear-gradient(var(--act-2), var(--act-2));
+  color: var(--on-act);
+}
+.docket-button[data-kind="main"][data-small] {
+  padding: 0 16px;
+}
+.docket-button[data-kind="danger"] {
+  background-color: var(--stop);
+  color: var(--on-state);
+}
+.docket-button[data-kind="quiet"] {
+  background-color: transparent;
+}
+.docket-button[data-sign] {
+  width: var(--control);
+  padding: 0;
+}
+.docket-button[data-sign][data-small] {
+  width: var(--control-small);
+}
+.docket-button[data-small] .docket-icon {
+  width: 17px;
+  height: 17px;
+}
+@media (hover: hover) {
+  .docket-button:hover:not(:disabled) {
+    background-size: 100% 100%;
+  }
+}
+.docket-button:active:not(:disabled),
+.docket-button[data-popup-open] {
+  background-color: var(--chosen);
+  background-size: 0 100%;
+  color: var(--on-chosen);
+  transition: none;
+}
+.docket-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.docket-button[aria-busy="true"] {
+  opacity: 1;
+  animation: docket-fill-wait var(--time-wait) var(--ease-sweep) infinite;
+}
+
+/* A link in a text is underlined, and the line fills up under the pointer. */
+.docket-link {
+  color: var(--text);
+  font-weight: var(--weight-name);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--time-answer);
+}
+.docket-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The way back to a list. */
+.docket-back {
+  margin-left: -12px;
+}
+.docket-back .docket-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.docket-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.docket-copy code {
+  color: var(--text);
+}

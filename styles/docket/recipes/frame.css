@@ -1,0 +1,298 @@
+/* The column of functions, the page, and the bar at its foot. The window scrolls, and these stay. */
+.docket-frame {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.docket-skip {
+  position: fixed;
+  z-index: 80;
+  top: 8px;
+  left: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--chosen);
+  color: var(--on-chosen);
+  font-weight: var(--weight-name);
+}
+.docket-skip:not(:focus) {
+  clip-path: inset(50%);
+}
+.docket-rail {
+  position: sticky;
+  z-index: 30;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--frame);
+}
+.docket-rail-brand {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: var(--foot);
+}
+.docket-rail nav {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.docket-rail-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 72px;
+  background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  font-weight: var(--weight-name);
+  line-height: 1.1;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-rail-area .docket-icon {
+  width: 24px;
+  height: 24px;
+}
+@media (hover: hover) {
+  .docket-rail-area:hover {
+    background-size: 100% 100%;
+    color: var(--text);
+  }
+}
+.docket-rail-area:focus-visible {
+  outline-offset: -4px;
+}
+/* The present function has the plane of the page, and runs into it. */
+.docket-rail-area[aria-current] {
+  background: var(--case);
+  color: light-dark(var(--frame), var(--text));
+}
+.docket-rail-area > b {
+  position: absolute;
+  top: 9px;
+  left: calc(50% + 13px);
+  min-width: 18px;
+  padding: 0 4px;
+  background: var(--stop);
+  color: var(--on-state);
+  font-weight: var(--weight-large);
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.docket-rail-end {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.docket-rail-end > p {
+  color: var(--text-2);
+  font-size: var(--size-note);
+  line-height: 1.2;
+  text-align: center;
+}
+.docket-rail-person {
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chosen);
+  color: var(--on-chosen);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-name);
+}
+.docket-account {
+  display: grid;
+  gap: 18px;
+}
+.docket-account > p > * {
+  display: block;
+}
+.docket-account > p > b {
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+}
+.docket-account > p > span {
+  color: var(--text-2);
+}
+.docket-account > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- A page: its head, its content, its foot */
+.docket-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 100dvh;
+  outline: 0;
+  background: var(--case);
+}
+.docket-page .docket-foot {
+  grid-row: -2;
+}
+.docket-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 26px;
+  min-height: 92px;
+  padding: 22px var(--edge) 16px;
+}
+.docket-head h1 {
+  overflow: clip;
+  overflow-clip-margin: 0.06em;
+}
+.docket-head h1 > span {
+  display: inline-block;
+  animation: docket-come-up var(--time-move) var(--ease) both;
+}
+.docket-head > nav {
+  display: flex;
+  gap: 26px;
+}
+.docket-head > nav > a {
+  background: linear-gradient(var(--text), var(--text)) 0 100% / 0 5px no-repeat;
+  color: var(--text-3);
+  font-size: var(--size-title);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: var(--leading-large);
+  opacity: 0.62;
+  transition:
+    background-size var(--time-open) var(--ease),
+    opacity var(--time-answer);
+}
+.docket-head > nav > a:hover {
+  background-size: 100% 5px;
+  opacity: 1;
+}
+.docket-head > div {
+  margin-left: auto;
+}
+
+/* The list as a column, and the open matter beside it. */
+.docket-page[data-open] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: var(--queue) minmax(0, 1fr);
+}
+.docket-page[data-open] > .docket-queue {
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+  height: calc(100dvh - var(--foot));
+}
+.docket-page[data-open] .docket-foot {
+  grid-column: 1 / -1;
+}
+.docket-filters {
+  display: grid;
+  gap: 10px;
+}
+.docket-list-place {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .docket-page[data-open] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docket-page[data-open] > .docket-queue {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  /* The row of functions under the foot. An open matter hides it, and a message stands above it. */
+  :root:has(.docket-frame):not(:has(.docket-page[data-open])) {
+    --tabs: 60px;
+  }
+  .docket-frame {
+    display: block;
+  }
+  .docket-rail {
+    flex-direction: row;
+    align-items: center;
+    height: 52px;
+  }
+  .docket-rail-brand {
+    width: 64px;
+    height: 52px;
+  }
+  .docket-rail nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    overflow: visible;
+    height: var(--tabs, 0px);
+    background: var(--frame);
+  }
+  .docket-frame:has(.docket-page[data-open]) .docket-rail nav {
+    display: none;
+  }
+  .docket-rail-area {
+    flex: 1 1 0;
+    gap: 3px;
+    min-width: 0;
+    height: 60px;
+    font-stretch: var(--width-name);
+  }
+  .docket-rail-area .docket-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .docket-rail-area > b {
+    top: 5px;
+  }
+  .docket-rail-end {
+    flex-direction: row;
+    gap: 10px;
+    margin-left: auto;
+    padding: 0 10px 0 0;
+  }
+  .docket-rail-end > p {
+    order: -1;
+  }
+  .docket-rail-end > p br {
+    display: none;
+  }
+  .docket-rail-end :is(.docket-button, .docket-rail-person) {
+    width: 38px;
+    height: 38px;
+  }
+  .docket-page {
+    min-height: calc(100dvh - 52px);
+    padding-bottom: var(--tabs, 0px);
+  }
+  .docket-page .docket-foot {
+    bottom: var(--tabs, 0px);
+  }
+  .docket-head {
+    align-items: center;
+    min-height: 68px;
+    padding: 16px var(--edge) 12px;
+    gap: 8px 16px;
+  }
+  .docket-head > nav {
+    gap: 16px;
+  }
+  .docket-head > div {
+    width: 100%;
+    margin: 0;
+  }
+}
