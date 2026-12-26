@@ -185,15 +185,21 @@
   }
 }
 @keyframes docket-leave {
-  60%,
+  35% {
+    opacity: 1;
+  }
+  80%,
   to {
     opacity: 0;
   }
 }
 @keyframes docket-arrive {
   from,
-  30% {
+  20% {
     opacity: 0;
+  }
+  55% {
+    opacity: 1;
   }
 }
 

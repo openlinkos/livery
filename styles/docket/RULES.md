@@ -1,0 +1,129 @@
+# Docket: rules for agents
+
+Read this before you change anything that is seen. The reasons are in [RATIONALE.md](RATIONALE.md), and `style.json` says where each component is. A matter is whatever waits for somebody: an order, a case, a machine.
+
+## Signature
+
+Things are grouped under a slab that carries their state as one large word and a count. Opening one stretches the slab across the page, and it becomes the head of that thing.
+
+## Set up
+
+```tsx
+import "./docket/style.css";
+import { CSPProvider } from "@base-ui/react/csp-provider";
+import { Toasts } from "./docket/components/toast";
+import { restoreMode } from "./docket/lib/mode";
+import { connect } from "./docket/lib/route";
+
+restoreMode();
+connect({ href, go, current, order: [["/"], ["/claims", "/letters"], ["/people"]] });
+```
+
+`go` changes the address of your router and draws the page anew before it returns (with `flushSync` when the router does not). `href` makes the address of a link, `current` returns the present one with its query. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. When the browser goes back or forward, call `travel(from, to, change)` from the same file. Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts closeLabel="Close">`. Use `Link` and `navigate` of Docket for every step inside the application.
+
+Icons come from `@phosphor-icons/react`. Give the component itself (`icon={FlaskIcon}`), and Docket draws it solid.
+
+Docket works under the content security policy `style-src 'self'`.
+
+## Rules
+
+### Pages
+
+1. Every page MUST be composed from a recipe in `recipes/`, or from `Planes` in a `SinglePage` when none fits. *A page with its own layout leaves ground between its planes.*
+2. Everything that acts on the whole page MUST be in the bar at the foot, through `answers`, `find`, `filters` and `turn` of the recipe. The main action MUST be the last of the `answers`, and there MUST NOT be more than one. *The hand finds it at the same point of the window on every page.*
+
+   ```tsx
+   // wrong
+   <ListPage title="Claims"><Button kind="main">Add claim</Button>…
+   // right
+   <ListPage title="Claims" answers={<Button kind="main" to="/claims/new">Add claim</Button>}>
+   ```
+3. Planes that touch MUST have different tones: give neighbours `ground="case"`, `"evidence"` and `"evidence-2"` in turn, and let the spans of a row add up to 12. There MUST NOT be a margin, a gap, a line or a shadow between them.
+4. The first page MUST be a `DeskPage` when matters of several kinds wait. The most pressing one is open on it, and its answers are those of the matter.
+5. A thing MUST open beside its list: give `ListPage` the `open` matter and the `queue`. A `Dialog` MUST NOT be used to look at a thing. *The list has to stay in sight, because the next matter is in it.*
+6. The page of a matter MUST begin with its slab: the state as a word, since when, the name, one sentence that says what is the matter, and up to five facts. The parts under it go from what the decision rests on to what is only worth knowing.
+7. A `MatterPage` MUST have a `Turn` whose `order` comes from `inOrder` with the same rows and groups as the list. *The next matter is then the one below in the list.*
+8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s.
+9. A page MUST NOT have a subtitle or a sentence that explains it.
+10. A function MUST NOT have more than four pages. Their names stand beside each other in the head, so each of them is one or two short words.
+
+### Lists
+
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`.
+12. There MUST NOT be a column for the state. The slab says it.
+
+    ```tsx
+    // wrong
+    { key: "state", label: "State", cell: (one) => <State tone="danger">Late</State> }
+    // right
+    <List groups={[{ key: "late", label: "Late", tone: "danger" }, …]} groupOf={(one) => one.state} …>
+    ```
+13. The label of a group MUST be one or two short words. It stands on a slab of 176 pixels in condensed type, and about 18 letters fit.
+14. A row MUST have at most one shape (`Silhouette` or `Meter`) and one large number (`Large`), which stands in the last column. *A second large number takes the size away from the first.*
+15. Each column after the second MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`). At most one has `phone: "end"`.
+16. A `Silhouette` MUST be used for time that went well or not. For amounts use `BarChart`.
+
+### Colour and values
+
+17. Colours, sizes of text, weights, widths of letters, corners and times MUST come from `values/`.
+
+    ```css
+    /* wrong */  .note { color: #5d7372; font-size: 13px; }
+    /* right */  .note { color: var(--text-2); font-size: var(--size-note); }
+    ```
+18. A state MUST be a surface with its word on it: `Slab`, `State`, `Callout` or the `tone` of a component. A word, a sign or a line MUST NOT have the colour of a state.
+
+    ```tsx
+    // wrong
+    <span style={{ color: "var(--stop)" }}>Late</span>
+    // right
+    <State tone="danger">Late</State>
+    ```
+19. What stands on a plane MUST use `--text`, `--text-2`, `--press` and the other names under "On a plane", and never `--on-state` or a colour of its own. A plane of your own that is dark or carries a state gets `data-plane="frame"`, `"over"` or `"state"`, with `data-tone` for the state. *The same component then stands right on every plane.*
+20. `--act` MUST be used by the main action alone. No mark, chart, picture or chosen thing has it.
+21. A kind and a person MUST NOT have a hue. A kind has a sign beside its word, a person has letters.
+22. What is important MUST be larger and not only heavier. Use the sizes of `values/values.css`, and give everything from `--size-number` on `--weight-large` and `--width-large`.
+23. Every page MUST be looked at in light and in dark. A colour of the project needs `light-dark()` with both.
+
+### Movement and behaviour
+
+24. Steps inside the application MUST go through `navigate`, `Link` or `Button` with `to`, so that planes cross from the right side and the focus goes along.
+25. A movement of your own MUST be that of a plane (it crosses, stretches from an edge, or pushes) or of something that comes up from behind an edge. It uses the times and curves of the values and stops for `prefers-reduced-motion`. Nothing springs, turns or fades in place.
+26. What can be taken back MUST be done at once, with a message that offers to undo it. What cannot be taken back MUST be asked with `Confirm`, which names the thing and repeats the verb on its button.
+27. A list on its way MUST show `Loading`. Something that failed MUST show `Failed` and never an empty list.
+
+### Words
+
+28. The sentence of a matter MUST say what happened and, when it is known, since when: "No power since 06:12". It MUST NOT repeat the word of the state.
+29. A button MUST be a verb, with its object when the page does not say it. A title MUST be a name.
+30. A missing value MUST be a dash. Zero means zero.
+
+### Shapes and signs
+
+31. What is pressed or filled in MUST have round ends, and nothing else MUST be round. *That is how a person sees what can be pressed.*
+32. A button with a word MUST NOT have a sign. A sign in the frame or a menu MUST have its word.
+
+### Changing Docket itself
+
+33. A change that every page needs MUST be made in the value, the component or the recipe. A class of Docket MUST NOT be overridden from a page.
+34. A new class in the project MUST NOT begin with `docket-`. That prefix finds what belongs to the style.
+
+## Avoid
+
+- Cards, borders, dividers, shadows, gaps between parts, a page on a ground of another colour
+- Coloured dots, coloured words, a coloured line at the side of something
+- Rounded planes, rounded pictures, round pictures of persons
+- Outlined icons, icons before titles, icons in buttons with words
+- A second yellow-green thing on a page
+- Bold text where a larger size is meant
+- Gradients, glows, transparency, illustrations, emoji
+- A row of equal boxes with numbers that lead nowhere
+- Letters in capitals with wide spacing
+- "Successfully saved!", "Oops", "Welcome back", "Manage your …"
+
+## When you are done
+
+1. `livery check` finds nothing.
+2. Every page was seen at 1440 and 390 pixels, in light and in dark. No ground is left between planes, and no two planes of one tone touch.
+3. Three matters were opened and decided one after the other, once with the keyboard alone.
+4. Look at a picture of each page from two metres away or at a quarter of its size: the name of the open matter, the states and the main action can still be read.

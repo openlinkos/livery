@@ -45,6 +45,14 @@
   field-sizing: content;
   resize: none;
 }
+@media (prefers-contrast: more) {
+  .docket-input,
+  .docket-group,
+  .docket-files {
+    outline: 2px solid var(--text-2);
+    outline-offset: -2px;
+  }
+}
 .docket-group {
   display: flex;
   align-items: center;

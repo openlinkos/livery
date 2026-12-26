@@ -38,6 +38,10 @@
 .docket-case-head h1[data-long] {
   font-size: var(--size-title);
 }
+.docket-case-head h1:focus {
+  /* The focus is led here so that a screen reader begins at the name. Nothing can be pressed. */
+  outline: 0;
+}
 .docket-case-head h1 > span,
 .docket-desk-name > span {
   display: inline-block;

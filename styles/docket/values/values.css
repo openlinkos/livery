@@ -26,7 +26,7 @@
   /* It is wrong now. */
   --stop: light-dark(oklch(0.71 0.185 36), oklch(0.545 0.178 33));
   /* It needs somebody soon. */
-  --care: light-dark(oklch(0.83 0.148 74), oklch(0.56 0.118 64));
+  --care: light-dark(oklch(0.83 0.148 74), oklch(0.55 0.116 63));
   /* It is well. */
   --good: light-dark(oklch(0.79 0.098 188), oklch(0.475 0.082 190));
   /* It is under way. */
@@ -36,15 +36,15 @@
   /* What stands on the plane of a state. */
   --on-state: light-dark(oklch(0.2 0.04 197), oklch(0.99 0.005 190));
   /* The same, for what is read second. */
-  --on-state-2: light-dark(oklch(0.27 0.045 197), oklch(0.95 0.015 190));
+  --on-state-2: light-dark(oklch(0.27 0.045 197), oklch(0.975 0.01 190));
 
   /* ---- On a plane */
   /* What is read first. */
   --text: light-dark(oklch(0.215 0.04 197), oklch(0.965 0.01 190));
   /* What goes with it, and the names of fields and numbers. */
-  --text-2: light-dark(oklch(0.4 0.04 197), oklch(0.815 0.024 192));
+  --text-2: light-dark(oklch(0.4 0.04 197), oklch(0.85 0.022 192));
   /* What waits to be used: a placeholder, the other pages of a function. */
-  --text-3: light-dark(oklch(0.418 0.04 197), oklch(0.75 0.03 194));
+  --text-3: light-dark(oklch(0.418 0.04 197), oklch(0.81 0.027 194));
   /* The ground of something that can be pressed. */
   --press: light-dark(oklch(0.31 0.052 197 / 0.12), oklch(0.96 0.02 190 / 0.13));
   /* The same under the pointer. */
@@ -191,7 +191,6 @@
   :root {
     --text-2: light-dark(oklch(0.3 0.04 197), oklch(0.92 0.02 192));
     --text-3: light-dark(oklch(0.34 0.04 197), oklch(0.88 0.024 194));
-    --field: light-dark(oklch(0.6 0.05 197), oklch(0.56 0.05 197));
     --press: light-dark(oklch(0.31 0.052 197 / 0.24), oklch(0.96 0.02 190 / 0.26));
   }
 }
