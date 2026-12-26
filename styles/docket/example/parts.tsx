@@ -758,6 +758,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       <Plane span={5} ground="evidence-2" title={words.lead}>
         <Person name={personOf(some.lead).name} note={personOf(some.lead).role} />
       </Plane>
+      <Plane title={words.instruments} none={words.noReadings} />
     </Planes>
   ),
   facts: () => {

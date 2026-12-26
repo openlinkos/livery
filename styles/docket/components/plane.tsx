@@ -21,7 +21,9 @@ export interface PlaneProps {
   ground?: "case" | "evidence" | "evidence-2" | "waiting";
   /** How many of the twelve columns it takes. */
   span?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 12;
-  children: ReactNode;
+  /** Said in place of the content while there is nothing, such as "No reports yet". */
+  none?: string | false;
+  children?: ReactNode;
 }
 
 /** A part of a page about one question. It has a tone of its own and no edge. */
@@ -31,6 +33,7 @@ export function Plane({
   end,
   ground = "evidence",
   span = 12,
+  none,
   children,
 }: PlaneProps) {
   return (
@@ -46,7 +49,7 @@ export function Plane({
           {end}
         </header>
       )}
-      {children}
+      {none ? <p className="docket-plane-none">{none}</p> : children}
     </section>
   );
 }

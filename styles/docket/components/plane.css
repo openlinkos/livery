@@ -51,6 +51,14 @@
 .docket-plane[data-span="12"] {
   grid-column: 1 / -1;
 }
+/* Few words where much could stand, so they are as large as a name. */
+.docket-plane-none {
+  color: var(--text-2);
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
 .docket-plane > header {
   display: flex;
   align-items: center;
