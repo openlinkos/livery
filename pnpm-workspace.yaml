@@ -10,6 +10,7 @@ catalog:
   "@base-ui/react": 1.10.0
   "@biomejs/biome": 2.6.12
   "@number-flow/react": 0.6.2
+  "@phosphor-icons/react": 2.1.10
   "@tanstack/react-table": 9.3.7
   "@types/d3-scale": 4.0.9
   "@types/d3-shape": 3.2.0

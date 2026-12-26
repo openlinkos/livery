@@ -1,0 +1,409 @@
+/* Rows under the plane of their state. */
+.docket-list table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.docket-list-head-width {
+  width: var(--head);
+}
+.docket-list thead :is(th, td) {
+  height: 34px;
+  padding: 0 12px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  font-weight: var(--weight-read);
+  text-align: left;
+  white-space: nowrap;
+}
+.docket-list thead th:first-of-type,
+.docket-row > td[data-phone="name"] {
+  padding-left: 24px;
+}
+.docket-list :is(th, td):last-child {
+  padding-right: var(--edge);
+}
+.docket-list :is(th, td)[data-end] {
+  text-align: right;
+}
+.docket-list thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(var(--press), var(--press)) 0 0 / 0 100% no-repeat;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-list thead button:hover {
+  background-size: 100% 100%;
+}
+.docket-list thead [aria-sort] button {
+  color: var(--text);
+  font-weight: var(--weight-name);
+}
+.docket-list thead .docket-icon {
+  width: 10px;
+  height: 10px;
+}
+
+/* The head of a group: the state as a word, the count as a number, and both go along with the rows. */
+.docket-list-head {
+  position: relative;
+  padding: 0;
+  background: var(--tone);
+  text-align: left;
+  vertical-align: top;
+}
+/* The whole plane is pressed, and what is written on it stays in sight. */
+.docket-list-head > button {
+  position: absolute;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat;
+  inset: 0;
+  text-align: left;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-list-head > button:enabled:hover,
+.docket-list-head > button[aria-pressed="true"] {
+  background-size: 100% 100%;
+}
+.docket-list-head > button:disabled {
+  cursor: default;
+}
+.docket-list-head > button:focus-visible {
+  outline-offset: -4px;
+}
+.docket-list-head > button > span {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  padding: 11px 14px 0 16px;
+}
+.docket-list-head i {
+  font-size: var(--size-name);
+  font-style: normal;
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  line-height: 1;
+}
+.docket-list-head b {
+  font-size: var(--size-title);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 0.68;
+  font-variant-numeric: tabular-nums;
+}
+
+.docket-row {
+  height: var(--row);
+  background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat var(--evidence);
+  cursor: pointer;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-list tbody:nth-of-type(even) .docket-row {
+  background-color: var(--evidence-2);
+}
+.docket-row > td {
+  padding: 0 12px;
+}
+@media (hover: hover) {
+  .docket-row:hover {
+    background-size: 100% 100%;
+  }
+}
+.docket-row[data-ticked] {
+  background-size: 100% 100%;
+  background-image: linear-gradient(var(--press), var(--press));
+}
+.docket-list tbody[data-folded] tr {
+  height: 48px;
+}
+.docket-list-folded {
+  overflow: hidden;
+  padding: 0 var(--edge) 0 24px;
+  background: var(--waiting);
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-list tbody > tr {
+  animation: docket-plane-in var(--time-move) var(--ease) both;
+}
+
+.docket-row-name {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.docket-name {
+  display: block;
+  min-width: 0;
+}
+.docket-name > b {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
+.docket-name > b > a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-name > b > small {
+  flex: none;
+  color: var(--text-2);
+  font-weight: var(--weight-read);
+}
+.docket-name > span {
+  display: block;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-large {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1;
+  white-space: nowrap;
+}
+.docket-large > small {
+  margin-left: 3px;
+  font-weight: var(--weight-name);
+  letter-spacing: 0;
+}
+.docket-large[data-tone] {
+  display: inline-block;
+  margin: 0 -8px;
+  padding: 3px 8px;
+  background: var(--tone);
+}
+
+@media (max-width: 1180px) {
+  .docket-list [data-from="wide"] {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .docket-list [data-from] {
+    display: none;
+  }
+}
+/* On a phone the plane of a group lies across, and a row has its name, one large value and one line. */
+@media (max-width: 760px) {
+  .docket-list :is(table, tbody, thead) {
+    display: block;
+  }
+  .docket-list :is(colgroup, thead) {
+    display: none;
+  }
+  .docket-list tbody > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    height: auto;
+    min-height: 64px;
+    padding: 9px var(--edge);
+  }
+  .docket-list tbody > tr:has(> .docket-list-head) {
+    padding-top: calc(48px + 9px);
+  }
+  .docket-list-head {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 48px;
+  }
+  .docket-list-head > button > span {
+    position: static;
+    align-items: center;
+    height: 48px;
+    padding: 0 var(--edge);
+  }
+  .docket-list tbody[data-folded] tr {
+    height: 48px;
+    min-height: 0;
+    padding: 0;
+  }
+  .docket-list-folded {
+    display: none;
+  }
+  .docket-list tbody > tr > td {
+    display: none;
+    padding: 0;
+  }
+  .docket-list tbody > tr > td[data-phone="name"] {
+    display: block;
+    grid-column: 1;
+  }
+  .docket-list tbody > tr > td[data-phone="end"] {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .docket-list tbody > tr > td[data-phone="under"] {
+    display: block;
+    grid-column: 1 / -1;
+    padding-top: 7px;
+  }
+  .docket-list tbody > tr:has([data-ticks]) > td[data-phone="under"] {
+    padding-left: 38px;
+  }
+}
+
+/* ---- the same list as a column beside the open matter */
+.docket-queue {
+  background: var(--waiting);
+}
+.docket-queue h2 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 16px;
+  background: var(--tone);
+  font-size: var(--size-name);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  line-height: 1;
+}
+.docket-queue h2 > b {
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.docket-queue li > a {
+  display: block;
+  min-height: var(--row);
+  padding: 8px 16px 9px;
+  background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-queue li > a:hover {
+  background-size: 100% 100%;
+}
+.docket-queue li > a:focus-visible {
+  outline-offset: -4px;
+}
+.docket-queue li > a > b {
+  display: block;
+  overflow: hidden;
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-queue li > a > span {
+  display: block;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The open one has the plane of the matter, and runs into it. */
+.docket-queue li > a[aria-current] {
+  background: var(--case);
+}
+
+.docket-bulk {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  animation: docket-foot-in var(--time-open) var(--ease) both;
+}
+.docket-bulk > p {
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+  white-space: nowrap;
+}
+.docket-bulk > p > b {
+  font-weight: var(--weight-large);
+  font-variant-numeric: tabular-nums;
+}
+.docket-bulk > div {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.docket-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.docket-pagination > span {
+  margin-right: 8px;
+  color: var(--text-2);
+}
+
+/* ---- a few things inside a matter */
+.docket-lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+.docket-lines thead th {
+  padding: 0 0 6px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  font-weight: var(--weight-read);
+  text-align: left;
+}
+.docket-lines :is(th, td) + :is(th, td) {
+  padding-left: 18px;
+  white-space: nowrap;
+}
+.docket-lines :is(th, td):last-child:not(:first-child) {
+  text-align: right;
+}
+.docket-lines tbody tr {
+  height: 42px;
+}
+.docket-lines tbody th {
+  padding: 0;
+  font-weight: var(--weight-name);
+  text-align: left;
+}
+.docket-lines tbody th > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.docket-lines tbody th small {
+  display: block;
+  color: var(--text-2);
+  font-weight: var(--weight-read);
+  line-height: 1.3;
+}
+.docket-lines tbody td {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,136 @@
+/* Plain elements. The selectors weigh as little as they can, so that any class changes them. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--press) transparent;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+html {
+  background: var(--case);
+}
+body {
+  color: var(--text);
+  font: var(--weight-read) var(--size-body) / var(--leading) var(--font-text);
+  font-stretch: var(--width-read);
+  font-synthesis: none;
+  text-autospace: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+#root {
+  isolation: isolate;
+}
+::selection {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+h1,
+h2,
+h3,
+strong,
+b,
+th {
+  font-weight: var(--weight-name);
+}
+h1,
+h2,
+h3 {
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
+h1 {
+  font-size: var(--size-title);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: var(--leading-large);
+}
+dt {
+  font-weight: var(--weight-read);
+}
+small {
+  font-size: var(--size-note);
+}
+code,
+pre {
+  font: inherit;
+  font-size: var(--size-note);
+  font-stretch: var(--width-code);
+  letter-spacing: var(--track-code);
+  text-autospace: no-autospace;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+}
+:where(button, input, textarea, select) {
+  font: inherit;
+  font-stretch: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+:where(button) {
+  cursor: pointer;
+}
+::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+time,
+output,
+.docket-digits {
+  font-variant-numeric: tabular-nums;
+}
+.docket-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.docket-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}

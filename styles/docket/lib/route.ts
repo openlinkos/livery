@@ -1,0 +1,66 @@
+import { move, type Step } from "./move";
+
+/**
+ * How Docket goes from one address to another. The project connects its router once, with `connect`,
+ * and every link of the style then uses it.
+ */
+export interface Router {
+  /** The address that a link carries for a place in the application. */
+  href: (to: string) => string;
+  /** Changes the address. The page has to be drawn anew before this returns. */
+  go: (to: string) => void;
+  /** The place shown now, with its query. */
+  current: () => string;
+  /** The pages in the order of the column, one list for each function. They say from where a page comes. */
+  order: string[][];
+  /** The name in the query that says which row of a page is open, for rows without an address. */
+  openName?: string;
+}
+
+let router: Router = {
+  href: (to) => to,
+  go: (to) => window.location.assign(to),
+  current: () => window.location.pathname + window.location.search,
+  order: [],
+};
+
+export function connect(next: Router) {
+  router = next;
+}
+
+export const hrefOf = (to: string) => router.href(to);
+
+/** The function and the page of an address, and the matter that is open on it. */
+function placeOf(address: string) {
+  const [path = "/", query = ""] = address.split("?");
+  let found = { area: -1, page: -1, own: "" };
+  router.order.forEach((pages, area) => {
+    pages.forEach((own, page) => {
+      const holds = path === own || (own !== "/" && path.startsWith(`${own}/`));
+      if (holds && own.length > found.own.length) found = { area, page, own };
+    });
+  });
+  const inPath = path === found.own ? "" : path.slice(found.own.length + 1);
+  return {
+    ...found,
+    matter: inPath || (new URLSearchParams(query).get(router.openName ?? "open") ?? ""),
+  };
+}
+
+/** Which movement leads from one address to another. */
+export function stepBetween(from: string, to: string): Step | null {
+  const [before, after] = [placeOf(from), placeOf(to)];
+  if (before.area !== after.area) return after.area > before.area ? "right" : "left";
+  if (before.page !== after.page) return after.page > before.page ? "beside-right" : "beside-left";
+  if (before.matter === after.matter) return null;
+  if (!before.matter) return "open";
+  if (!after.matter) return "close";
+  return "next";
+}
+
+/** Goes to an address. `step` says another movement than the one that follows from the two places. */
+export function navigate(to: string, step?: Step) {
+  const from = router.current();
+  if (from === to) return;
+  move(step ?? stepBetween(from, to), () => router.go(to));
+}

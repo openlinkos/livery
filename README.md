@@ -20,6 +20,7 @@ Open <http://127.0.0.1:4750>. It shows one example application, the operations d
 | Style | For | Read |
 | --- | --- | --- |
 | [Ledger](styles/ledger) | People who look after many things at once: machines, experiments, orders, flights | [Reasons](styles/ledger/RATIONALE.md), [rules](styles/ledger/RULES.md), [what the checks found](styles/ledger/AUDIT.md) |
+| [Docket](styles/docket) | People who take one matter after another and decide it: requests, cases, faults, clearances | [Reasons](styles/docket/RATIONALE.md), [rules](styles/docket/RULES.md), [what the checks found](styles/docket/AUDIT.md) |
 
 ## Give a style to your agent
 

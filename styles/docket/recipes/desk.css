@@ -1,0 +1,330 @@
+/* The first page. The open matter has the largest plane, and everything fits a window of 900 pixels. */
+.docket-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 34px;
+}
+.docket-strip dt {
+  color: var(--text-2);
+  font-size: var(--size-note);
+  line-height: 1.3;
+}
+.docket-strip dd {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1;
+  white-space: nowrap;
+}
+.docket-strip small {
+  margin-left: 7px;
+  color: var(--text-2);
+  font-weight: var(--weight-read);
+  font-stretch: var(--width-read);
+  letter-spacing: 0;
+}
+.docket-desk {
+  display: grid;
+  grid-template-rows: minmax(286px, 1.1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 372px;
+}
+.docket-desk-matter {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 32%);
+  gap: 14px 32px;
+  padding: 22px var(--edge) 24px;
+  animation: docket-sweep-left var(--time-move) var(--ease-sweep) both;
+}
+.docket-desk-matter > div:not(.docket-desk-evidence) {
+  align-self: end;
+}
+.docket-desk-matter > .docket-slab-state,
+.docket-desk-matter > .docket-facts {
+  grid-column: 1;
+}
+.docket-desk-evidence {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-content: end;
+  gap: 8px;
+}
+.docket-desk-evidence > b {
+  font-size: var(--size-matter);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 0.8;
+}
+.docket-desk-evidence small {
+  color: var(--text-2);
+}
+
+.docket-desk-waiting {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  background: var(--waiting);
+}
+.docket-desk-waiting > h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 20px 24px 12px 20px;
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1;
+}
+.docket-desk-waiting > h2 > b {
+  font-weight: inherit;
+}
+.docket-desk-waiting ol {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.docket-desk-waiting li {
+  display: grid;
+  flex: 0 1 62px;
+  min-height: 54px;
+}
+.docket-desk-waiting li > button {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat;
+  text-align: left;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-desk-waiting li > button:hover {
+  background-size: 100% 100%;
+}
+.docket-desk-waiting li > button:focus-visible {
+  z-index: 1;
+  outline-offset: -4px;
+}
+.docket-desk-waiting li > button[aria-current] {
+  background: var(--case);
+}
+.docket-desk-waiting i {
+  display: grid;
+  place-content: center;
+  padding: 0 4px;
+  background: var(--tone);
+  font-size: var(--size-name);
+  font-style: normal;
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.docket-desk-waiting li > button > span {
+  align-self: center;
+  overflow: hidden;
+  padding: 4px 16px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-desk-waiting li b {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--size-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+  text-overflow: ellipsis;
+}
+.docket-desk-rest {
+  min-width: 0;
+}
+
+.docket-courses {
+  display: flex;
+  background: var(--evidence);
+}
+.docket-course {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  background: var(--evidence);
+  transition: flex-grow var(--time-move) var(--ease-sweep);
+}
+.docket-course:nth-child(even) {
+  background: var(--evidence-2);
+}
+.docket-course[data-open] {
+  flex-grow: 4.4;
+}
+.docket-course > header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 0 14px 0 var(--edge);
+  white-space: nowrap;
+}
+.docket-course > header > b,
+.docket-course > button > b {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1;
+}
+.docket-course b > small {
+  margin-left: 4px;
+  font-weight: var(--weight-name);
+  letter-spacing: 0;
+}
+.docket-course > header > p {
+  display: flex;
+  overflow: hidden;
+  gap: 16px;
+  margin-right: auto;
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+.docket-course > header > p > span {
+  padding-left: 16px;
+  background: linear-gradient(var(--data-1), var(--data-1)) 0 50% / 10px 10px no-repeat;
+}
+.docket-course > header > p > span[data-course="2"] {
+  background-image: linear-gradient(var(--data-2), var(--data-2));
+}
+.docket-course[data-open] .docket-chart {
+  padding: 0 0 8px;
+}
+.docket-course[data-open] .docket-chart-value {
+  right: 8px;
+}
+.docket-course > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 16px 8px 0 18px;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+.docket-course > button > span:first-child {
+  font-size: var(--size-name);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: 1.1;
+}
+/* The whole plane is pressed. */
+.docket-course > button::after {
+  position: absolute;
+  z-index: 1;
+  background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat;
+  content: "";
+  inset: 0;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-course > button:hover::after {
+  background-size: 100% 100%;
+}
+.docket-course > button:focus-visible {
+  outline: 0;
+}
+.docket-course > button:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.docket-ranking {
+  width: 100%;
+  border-collapse: collapse;
+}
+.docket-ranking tr {
+  height: 30px;
+}
+.docket-ranking th {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+}
+.docket-ranking th > i {
+  position: absolute;
+  z-index: 0;
+  top: 2px;
+  bottom: 2px;
+  left: calc(var(--edge) * -1);
+  min-width: 6px;
+  padding-left: var(--edge);
+  background: var(--tone, var(--press));
+  box-sizing: content-box;
+  transform-origin: 0 50%;
+  animation: docket-stretch var(--time-move) var(--ease) both;
+}
+.docket-ranking th > :not(i) {
+  position: relative;
+}
+.docket-ranking th[data-tone] > :not(i) {
+  color: var(--on-state);
+}
+.docket-ranking td {
+  padding: 0 0 0 16px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .docket-desk {
+    display: block;
+  }
+}
+@media (max-width: 760px) {
+  .docket-strip {
+    justify-content: space-between;
+    gap: 6px 14px;
+  }
+  .docket-strip dd {
+    font-size: var(--size-name);
+  }
+  .docket-strip small {
+    display: none;
+  }
+  .docket-desk-matter {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 268px;
+    padding: 16px var(--edge) 20px;
+  }
+  .docket-desk-matter > div:not(.docket-desk-evidence) {
+    align-self: stretch;
+    margin-top: auto;
+  }
+  .docket-courses {
+    flex-wrap: wrap;
+  }
+  .docket-course[data-open] {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .docket-course > header {
+    flex-wrap: wrap;
+    padding: 14px var(--edge) 10px;
+  }
+}

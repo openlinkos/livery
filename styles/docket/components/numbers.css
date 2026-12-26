@@ -1,0 +1,296 @@
+/* A number comes up from behind the edge of its line. */
+.docket-turning {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.04em;
+  vertical-align: bottom;
+  font-variant-numeric: tabular-nums;
+}
+.docket-turning > span {
+  display: inline-block;
+  animation: docket-come-up var(--time-open) var(--ease) both;
+}
+
+.docket-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+}
+.docket-figures > div {
+  min-width: 0;
+  padding: 16px 12px 18px 20px;
+  background: var(--evidence);
+}
+.docket-figures > div:first-child {
+  padding-left: var(--edge);
+}
+.docket-figures > div:nth-child(even) {
+  background: var(--evidence-2);
+}
+.docket-figures dt {
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+.docket-figures b {
+  display: block;
+  margin: 4px 0 3px;
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1.06;
+  white-space: nowrap;
+}
+.docket-figures b > small {
+  margin-left: 4px;
+  font-weight: var(--weight-name);
+  letter-spacing: 0;
+}
+.docket-figures dd > span {
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+@media (max-width: 760px) {
+  .docket-figures {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .docket-figures > div,
+  .docket-figures > div:first-child {
+    padding: 13px 6px 14px var(--edge);
+  }
+}
+
+.docket-counts {
+  display: flex;
+  width: 100%;
+}
+.docket-counts > button {
+  flex: 1 1 0;
+  min-width: max-content;
+  height: var(--control);
+  padding: 0 14px;
+  border: 0;
+  background: linear-gradient(var(--press), var(--press)) 0 0 / 0 100% no-repeat var(--tone);
+  text-align: left;
+  white-space: nowrap;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-counts > button:enabled:hover,
+.docket-counts > button[aria-pressed="true"] {
+  background-size: 100% 100%;
+}
+.docket-counts > button:disabled {
+  cursor: default;
+}
+.docket-counts b {
+  margin-right: 3px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+}
+
+.docket-meter {
+  position: relative;
+  display: block;
+  width: 100%;
+  --amount: var(--tone, var(--data-1));
+}
+.docket-meter-track {
+  height: 14px;
+  background: var(--press);
+}
+.docket-meter-fill {
+  background: var(--amount);
+  transform-origin: 0 50%;
+  animation: docket-stretch var(--time-move) var(--ease) both;
+}
+.docket-meter > i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  background: var(--text);
+}
+.docket-meter[data-indeterminate] .docket-meter-fill {
+  width: 100%;
+  background: linear-gradient(var(--amount), var(--amount)) 0 0 / 30% 100% no-repeat;
+  animation: docket-to-and-fro var(--time-wait) var(--ease-sweep) infinite alternate;
+}
+
+.docket-silhouette {
+  display: block;
+  width: 100%;
+  animation: docket-wipe-right var(--time-move) var(--ease-sweep) both;
+}
+.docket-silhouette rect {
+  fill: var(--data-1);
+}
+.docket-silhouette rect[data-tone] {
+  fill: var(--tone);
+}
+.docket-silhouette-over {
+  opacity: 0.35;
+}
+/* On the plane of a state there is one ink, and what is missing is the plane itself. */
+[data-plane="state"] .docket-silhouette rect {
+  fill: var(--on-state);
+}
+[data-plane="state"] .docket-silhouette rect[data-tone] {
+  opacity: 0.22;
+}
+
+.docket-chart {
+  --course: var(--data-1);
+}
+.docket-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 24px;
+  margin-bottom: 14px;
+}
+.docket-chart figcaption > dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+}
+.docket-chart figcaption time {
+  margin-left: auto;
+  color: var(--text-2);
+}
+.docket-chart dl > div {
+  padding-left: 14px;
+  background: linear-gradient(var(--course), var(--course)) 0 0 / 6px 100% no-repeat;
+}
+.docket-chart dt {
+  font-size: var(--size-note);
+  line-height: 1.2;
+}
+.docket-chart dd {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.docket-chart dd > small {
+  margin-left: 3px;
+  font-weight: var(--weight-name);
+  letter-spacing: 0;
+}
+.docket-chart [data-course="2"] {
+  --course: var(--data-2);
+}
+.docket-chart [data-course="3"] {
+  --course: var(--data-3);
+}
+.docket-chart [data-course="4"] {
+  --course: var(--data-4);
+}
+.docket-chart [data-course="5"] {
+  --course: var(--data-5);
+}
+.docket-chart [data-course="6"] {
+  --course: var(--data-6);
+}
+.docket-chart-plot {
+  position: relative;
+}
+.docket-chart-plot > svg {
+  display: block;
+  overflow: visible;
+}
+.docket-chart-band {
+  fill: var(--band);
+}
+.docket-chart-gap {
+  fill: var(--stop);
+}
+.docket-chart-limit {
+  fill: var(--stop);
+  opacity: 0.22;
+}
+.docket-chart-now {
+  fill: var(--text);
+  opacity: 0.14;
+}
+.docket-chart-line {
+  fill: none;
+  stroke: var(--course);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.docket-chart-dot {
+  fill: var(--course);
+}
+.docket-chart-shape {
+  fill: var(--course);
+  transform-origin: 0 100%;
+  transform-box: fill-box;
+  animation: docket-grow-up var(--time-move) var(--ease) both;
+}
+.docket-chart-curtain {
+  transform-origin: 0 50%;
+  animation: docket-stretch var(--time-move) var(--ease-sweep) both;
+}
+.docket-chart-value,
+.docket-chart-gap-word,
+.docket-chart-limit-word {
+  position: absolute;
+  pointer-events: none;
+  line-height: 1;
+}
+.docket-chart-value {
+  right: 0;
+  padding: 5px 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.docket-chart-gap-word {
+  top: 0;
+  overflow: hidden;
+  padding: 9px 8px;
+  color: var(--on-state);
+  font-weight: var(--weight-name);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docket-chart-limit-word {
+  left: 0;
+  padding: 0 8px 7px;
+  font-weight: var(--weight-name);
+  transform: translateY(-100%);
+}
+.docket-chart-moments {
+  position: relative;
+  height: 24px;
+}
+.docket-chart-moments > small {
+  position: absolute;
+  bottom: 0;
+  color: var(--text-2);
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+.docket-chart-pointer {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  inset: 0;
+  appearance: none;
+  background: none;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.docket-chart-pointer::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+}
+.docket-chart-pointer::-moz-range-thumb {
+  width: 1px;
+  border: 0;
+  background: none;
+}

@@ -22,6 +22,7 @@
     "@biomejs/biome": "catalog:",
     "@openlinkos/livery-cli": "workspace:*",
     "@openlinkos/livery-example": "workspace:*",
+    "@openlinkos/livery-style-docket": "workspace:*",
     "@openlinkos/livery-style-ledger": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

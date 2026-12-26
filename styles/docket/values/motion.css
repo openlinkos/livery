@@ -1,0 +1,271 @@
+/* Movement. Everything that moves is a plane: it crosses the page, stretches from its edge, or comes up
+   from behind one. How one view gives way to the next is in lib/move.ts, and told here by its step. */
+@keyframes docket-sweep-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes docket-sweep-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes docket-sweep-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes docket-sweep-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes docket-wipe-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes docket-come-up {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes docket-plane-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+@keyframes docket-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes docket-foot-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes docket-stop-in {
+  from {
+    background-color: var(--stop);
+  }
+}
+@keyframes docket-stretch {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes docket-grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes docket-sign-in {
+  from {
+    opacity: 0;
+    transform: translate(12%, -50%);
+  }
+}
+@keyframes docket-to-and-fro {
+  to {
+    background-position: 100% 0;
+  }
+}
+@keyframes docket-fill-wait {
+  from {
+    background-size: 0 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes docket-wait {
+  to {
+    opacity: 0.4;
+  }
+}
+
+/* ---- From view to view. Only what is named moves, and the rest changes at once */
+:root[data-docket-step] {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--time-move);
+  animation-timing-function: var(--ease-sweep);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+}
+
+/* Another page crosses the one that was there, from the side on which it lies. */
+:root:is(
+    [data-docket-step="right"],
+    [data-docket-step="left"],
+    [data-docket-step="beside-right"],
+    [data-docket-step="beside-left"]
+  )
+  [data-docket-page] {
+  view-transition-name: docket-page;
+}
+::view-transition-old(docket-page) {
+  animation-name: docket-stay;
+}
+::view-transition-new(docket-page) {
+  animation-name: docket-sweep-up;
+}
+:root[data-docket-step="left"]::view-transition-new(docket-page) {
+  animation-name: docket-sweep-down;
+}
+:root[data-docket-step="beside-right"]::view-transition-new(docket-page) {
+  animation-name: docket-sweep-left;
+}
+:root[data-docket-step="beside-left"]::view-transition-new(docket-page) {
+  animation-name: docket-sweep-right;
+}
+@keyframes docket-stay {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The list draws together to a column, and the matter takes the rest. */
+:root:is([data-docket-step="open"], [data-docket-step="close"]) [data-docket-list] {
+  view-transition-name: docket-list;
+}
+:root:is([data-docket-step="open"], [data-docket-step="close"]) [data-docket-case] {
+  view-transition-name: docket-case;
+}
+::view-transition-group(docket-list) {
+  overflow: clip;
+}
+::view-transition-old(docket-list),
+::view-transition-new(docket-list) {
+  width: auto;
+  height: auto;
+}
+::view-transition-old(docket-list) {
+  animation-name: docket-leave;
+}
+::view-transition-new(docket-list) {
+  animation-name: docket-arrive;
+}
+:root[data-docket-step="open"]::view-transition-new(docket-case) {
+  animation-name: docket-sweep-left;
+}
+:root[data-docket-step="close"]::view-transition-old(docket-case) {
+  animation-name: docket-sweep-away;
+}
+@keyframes docket-sweep-away {
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes docket-leave {
+  60%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes docket-arrive {
+  from,
+  30% {
+    opacity: 0;
+  }
+}
+
+/* The next matter pushes the last one out, in the direction in which the list goes. */
+:root:is([data-docket-step="next"], [data-docket-step="previous"]) [data-docket-case] {
+  view-transition-name: docket-case;
+}
+:root:is([data-docket-step="next"], [data-docket-step="previous"])::view-transition-group(
+  docket-case
+) {
+  overflow: clip;
+}
+:root[data-docket-step="next"]::view-transition-old(docket-case) {
+  animation-name: docket-push-out;
+}
+:root[data-docket-step="next"]::view-transition-new(docket-case) {
+  animation-name: docket-push-in;
+}
+:root[data-docket-step="previous"]::view-transition-old(docket-case) {
+  animation-name: docket-push-in;
+  animation-direction: reverse;
+}
+:root[data-docket-step="previous"]::view-transition-new(docket-case) {
+  animation-name: docket-push-out;
+  animation-direction: reverse;
+}
+@keyframes docket-push-out {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes docket-push-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* The foot stays where it is while the page above it changes. */
+:root[data-docket-step]:not([data-docket-step="mode"]) .docket-foot {
+  view-transition-name: docket-foot;
+}
+::view-transition-group(docket-foot) {
+  z-index: 5;
+}
+::view-transition-old(docket-foot),
+::view-transition-new(docket-foot) {
+  animation-duration: var(--time-open);
+}
+
+/* Light and dark: the new one comes down like a blind. */
+:root[data-docket-step="mode"] {
+  view-transition-name: root;
+}
+:root[data-docket-step="mode"]::view-transition-old(root) {
+  animation-name: docket-stay;
+}
+:root[data-docket-step="mode"]::view-transition-new(root) {
+  animation-name: docket-sweep-down;
+}
+
+/* Who asked the system for less movement sees things change and not move. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,137 @@
+/* What only the screens of the example need. A project has a file like this too, outside every layer. */
+.station-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  font-variant-numeric: tabular-nums;
+}
+.station-amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  white-space: nowrap;
+}
+.station-amount > .docket-meter {
+  width: 72px;
+}
+.station-time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.station-time > small {
+  color: var(--text-2);
+}
+.station-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .station-time {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+}
+
+/* The picture of the station: a sun behind the ice, in three tones of the frame and one of the day. */
+.station-horizon {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.station-horizon > circle {
+  fill: var(--day);
+  animation: docket-rise var(--time-move) var(--ease) both;
+}
+.station-horizon > path {
+  fill: light-dark(oklch(0.55 0.075 200), oklch(0.36 0.055 200));
+}
+.station-horizon > path:last-child {
+  fill: light-dark(oklch(0.42 0.062 199), oklch(0.27 0.045 199));
+}
+
+.station-year > .docket-silhouette {
+  background: var(--night);
+}
+.station-year > .docket-silhouette rect {
+  fill: var(--day);
+}
+.station-year > p {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+}
+.station-life {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 28px 40px;
+}
+.station-life dt {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: 1.1;
+}
+.station-life dd {
+  margin-top: 8px;
+}
+.station-apply {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+#science .docket-lines td:nth-child(2) {
+  width: 36%;
+}
+@media (max-width: 760px) {
+  .station-apply {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  #science .docket-lines :is(td, thead th):nth-child(2) {
+    display: none;
+  }
+}
+
+/* ---- the page of all parts, which the checks and the pages about the style go through */
+.docket-parts {
+  min-height: 100dvh;
+  background: var(--case);
+}
+.docket-parts > section {
+  display: grid;
+  gap: 14px;
+  padding: 22px var(--edge) 28px;
+}
+.docket-parts > section:nth-of-type(even) {
+  background: var(--evidence);
+}
+.docket-parts[data-only] > section {
+  align-content: center;
+  min-height: 100dvh;
+  background: var(--case);
+}
+.docket-parts-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.docket-parts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}

@@ -1,0 +1,20 @@
+/* Docket. Import this file once, before the project's own style sheets: rules outside a layer win over it. */
+@layer docket.base, docket.components, docket.recipes;
+
+@import "./values/fonts.css";
+@import "./values/values.css";
+@import "./values/planes.css";
+@import "./values/base.css" layer(docket.base);
+@import "./components/button.css" layer(docket.components);
+@import "./components/field.css" layer(docket.components);
+@import "./components/choice.css" layer(docket.components);
+@import "./components/identity.css" layer(docket.components);
+@import "./components/overlay.css" layer(docket.components);
+@import "./components/numbers.css" layer(docket.components);
+@import "./components/plane.css" layer(docket.components);
+@import "./components/list.css" layer(docket.components);
+@import "./recipes/frame.css" layer(docket.recipes);
+@import "./recipes/matter.css" layer(docket.recipes);
+@import "./recipes/desk.css" layer(docket.recipes);
+@import "./recipes/page.css" layer(docket.recipes);
+@import "./values/motion.css" layer(docket.recipes);

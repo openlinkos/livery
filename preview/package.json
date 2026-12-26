@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@openlinkos/livery-example": "workspace:*",
+    "@openlinkos/livery-style-docket": "workspace:*",
     "@openlinkos/livery-style-ledger": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
