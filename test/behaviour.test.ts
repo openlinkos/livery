@@ -294,4 +294,36 @@ describe("the preview", () => {
     }
     expect(page.url()).toContain("mode=dark");
   });
+
+  it("does not move the page around the stage when the style is changed", async () => {
+    const page = await show("/");
+    const around = () =>
+      page.evaluate(() => ({
+        height: document.documentElement.scrollHeight,
+        width: document.documentElement.scrollWidth,
+        scrolled: window.scrollY,
+        bar: document.querySelector("header")?.getBoundingClientRect().height,
+        choice: document.querySelector("select")?.getBoundingClientRect().toJSON(),
+      }));
+    const shown = page.frameLocator("iframe").getByRole("heading", { level: 1 }).first();
+    // In a small window the stage gets smaller, and it is still the only thing that changes.
+    for (const size of [
+      { width: 1440, height: 900 },
+      { width: 760, height: 520 },
+    ]) {
+      await page.setViewportSize(size);
+      await shown.waitFor();
+      await page.mouse.wheel(0, 200);
+      const before = await around();
+      for (const screen of ["overview", "experiments", "public"]) {
+        await page.getByLabel("Screen").selectOption(screen);
+        for (const { id, name } of styles) {
+          await page.getByLabel("Style").selectOption(id);
+          await page.frameLocator("iframe").locator("html").first().waitFor();
+          await shown.waitFor();
+          expect(await around(), `${name}, ${screen}`).toEqual(before);
+        }
+      }
+    }
+  });
 });
