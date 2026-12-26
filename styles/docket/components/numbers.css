@@ -232,6 +232,17 @@
   stroke-width: 3.5;
   stroke-linejoin: round;
 }
+.docket-chart-empty {
+  display: grid;
+  align-content: end;
+  height: 100%;
+  padding-bottom: 20px;
+  color: var(--text-2);
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  line-height: 1;
+}
 .docket-chart-dot {
   fill: var(--course);
 }

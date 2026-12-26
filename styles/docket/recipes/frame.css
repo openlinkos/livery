@@ -1,6 +1,5 @@
 /* The column of functions, the page, and the bar at its foot. The window scrolls, and these stay. */
 .docket-frame {
-  --tabs: 0px;
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);
   min-height: 100dvh;
@@ -12,8 +11,8 @@
   left: 8px;
   padding: 10px 20px;
   border-radius: 999px;
-  background: var(--act);
-  color: var(--on-act);
+  background: var(--chosen);
+  color: var(--on-chosen);
   font-weight: var(--weight-name);
 }
 .docket-skip:not(:focus) {
@@ -217,12 +216,12 @@
   }
 }
 @media (max-width: 760px) {
-  .docket-frame {
+  /* The row of functions under the foot. An open matter hides it, and a message stands above it. */
+  :root:has(.docket-frame):not(:has(.docket-page[data-open])) {
     --tabs: 60px;
-    display: block;
   }
-  .docket-frame:has(.docket-page[data-open]) {
-    --tabs: 0px;
+  .docket-frame {
+    display: block;
   }
   .docket-rail {
     flex-direction: row;
@@ -240,7 +239,7 @@
     left: 0;
     display: flex;
     overflow: visible;
-    height: var(--tabs);
+    height: var(--tabs, 0px);
     background: var(--frame);
   }
   .docket-frame:has(.docket-page[data-open]) .docket-rail nav {
@@ -278,10 +277,10 @@
   }
   .docket-page {
     min-height: calc(100dvh - 52px);
-    padding-bottom: var(--tabs);
+    padding-bottom: var(--tabs, 0px);
   }
   .docket-page .docket-foot {
-    bottom: var(--tabs);
+    bottom: var(--tabs, 0px);
   }
   .docket-head {
     align-items: center;

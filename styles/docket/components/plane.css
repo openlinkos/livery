@@ -413,6 +413,9 @@
     padding: 0 13px;
     transition: flex-grow var(--time-open) var(--ease);
   }
+  .docket-foot-place > .docket-group[data-search] > .docket-kbd {
+    display: none;
+  }
   .docket-foot-place > .docket-group[data-search]:not(:only-child) > input::placeholder {
     color: transparent;
   }

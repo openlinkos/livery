@@ -426,6 +426,7 @@ function ExperimentPage({
             series={shown.series}
             gaps={shown.gaps.map((gap) => ({ ...gap, label: words.gap }))}
             unit={measure.unit}
+            empty={words.noReadings}
             height={226}
             write={write}
             moment={format.dateTime}

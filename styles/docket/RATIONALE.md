@@ -52,7 +52,7 @@ A shop would choose the opposite of the first, because there people compare befo
 
 **Sign-in.** The name of the place on two thirds of the window, with a picture made from planes, and the fields on the last third. The button is at the foot, as inside.
 
-**Public page.** The same picture at the full width, with the name as wide as the window. The parts follow as planes with large titles. The name and the picture are the example's own. The recipe gives the place for them.
+**Public page.** The same picture at the full width, with the name as wide as the window. It takes at most three quarters of the window, so that the first part can be seen to follow. The parts are planes with large titles. The name and the picture are the example's own. The recipe gives the place for them.
 
 **Empty, no match, loading, error.** The sign of what is missing is drawn so large that the plane cuts it off, in a tone just beside that of the ground, and one large sentence stands on it. An error does the same on the plane of what is wrong, and has its button there. While a list is loading, title, foot and rows have their places already.
 
@@ -104,9 +104,9 @@ In dark the planes are darker and carry white ink. A plane as bright as in light
 
 "Well" is a plane like the others, although it needs nobody. It is close to the hue of the surfaces, so that it steps back behind orange and amber, and its area shows how much of the whole is well.
 
-The main action is a yellow-green (111) that occurs nowhere else: no state, chart, picture or mark has it. It stands on the dark frame in both modes at 10:1 and more, so that it is the first thing found at the foot.
+The main action is a yellow-green (111) that occurs nowhere else: no state, chart, picture or mark has it. It stands on the dark frame in both modes at 10:1 and more, so that it is the first thing found at the foot. The ring of the focus on dark planes has nearly the same yellow, because it too says where the next press goes.
 
-Charts have six courses of their own. The first is a dark blue-green in light and a light one in dark. The shape of an amount is filled and has no outline.
+Charts have six courses of their own. The first is a dark blue-green in light and a light one in dark. The shape of an amount is filled and has no outline. A line is 3.5 pixels thick, because a thinner one is lost beside filled planes. The first three courses have three lightnesses, so that they stay apart in grey.
 
 ## 7. Space and density
 
@@ -124,7 +124,7 @@ A tick box that is empty is a ring of ink, because a square of a neighbouring to
 
 ## 9. Icons and imagery
 
-Signs are solid, from one set, because an outline of one pixel is lost between large planes. They stand with their word: in the column of functions, in a menu, before the name of a kind. A button with a word has no sign. A few signs that are lines by nature, such as the magnifying glass and the cross, are drawn with heavy lines.
+Signs are solid, from one set, because an outline of one pixel is lost between large planes. They stand with their word: in the column of functions, in a menu, before the name of a kind. A button with a word has no sign. A link inside a page is underlined in a thin tone and in full ink under the pointer, because it has no ground that a second tone could run through. A few signs that are lines by nature, such as the magnifying glass and the cross, are drawn with heavy lines.
 
 Drawn larger than the plane that holds it, a sign is the picture of a page that has nothing to show. There are no other illustrations and no photographs.
 
@@ -165,7 +165,7 @@ The large sentence of an empty page is a statement: "No samples". The sentence u
 
 Kept, and checked by a script on every screen in both modes:
 
-- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.7:1, on the amber of dark mode. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
+- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.6:1, of a placeholder and of what is read second on the red of dark mode. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
 - A state has its word on its plane, on every page and at every size. Where only the plane is left, in the column of the desk, the sentence beside it says the state.
 - Everything that can be done with a pointer can be done with the keyboard. The focus is a ring of 3 pixels in the ink of the frame on light planes (12:1), in yellow on dark ones (12.6:1), and in the ink of the state on the plane of a state.
 - What is pressed has at least 34 pixels, in the foot 44.

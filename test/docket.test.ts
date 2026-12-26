@@ -248,3 +248,27 @@ describe("Docket: the frame", () => {
     await title(page, "Ozone column");
   });
 });
+
+describe("Docket: a strict content security policy", () => {
+  it("is kept without an exception on every kind of page", async () => {
+    const context = await served.open(1440, "light", {});
+    const page = await context.newPage();
+    pages.push(page);
+    await page.route("**/view/**", async (route) => {
+      const answer = await route.fetch();
+      const headers = { ...answer.headers() };
+      const policy = headers["content-security-policy"] ?? "";
+      headers["content-security-policy"] = policy.replace(/ 'sha256-[^']+'/, "");
+      await route.fulfill({ response: answer, headers });
+    });
+    const refused: string[] = [];
+    page.on("console", (one) => {
+      if (one.type() === "error" || one.type() === "warning") refused.push(one.text());
+    });
+    for (const address of ["", "/experiments", "/experiments/new", "/settings", "/public"]) {
+      await page.goto(`${served.origin}/view/docket${address}`);
+      await settled(page);
+    }
+    expect(refused).toEqual([]);
+  });
+});

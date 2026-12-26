@@ -81,6 +81,8 @@ export interface LineChartProps extends TimeWords {
   now?: { at: number; label: string };
   /** A value that must not be passed, and its words. */
   limit?: { value: number; label: string };
+  /** Said in place of the lines while there is no value at all, such as "No readings yet". */
+  empty?: string;
   /** At the end of the row of numbers, such as the choice of a range. */
   end?: ReactNode;
 }
@@ -101,12 +103,14 @@ export function LineChart({
   write,
   moment,
   tick,
+  empty,
   end,
 }: LineChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const clip = useId();
   const all = series.flatMap((one) => one.values.filter((value) => value !== null));
+  const nothing = all.length === 0;
   if (limit) all.push(limit.value);
   const { scale, ticks } = scaleOf(Math.min(...all), Math.max(...all), height, 4);
   const [first = 0, last = 1] = [times[0], times.at(-1)];
@@ -147,7 +151,8 @@ export function LineChart({
         {end}
       </figcaption>
       <div ref={ref} className="docket-chart-plot" style={{ height }}>
-        {width > 0 && (
+        {nothing && <p className="docket-chart-empty">{empty}</p>}
+        {width > 0 && !nothing && (
           <svg width={width} height={height} aria-hidden>
             <clipPath id={clip}>
               <rect className="docket-chart-curtain" width={width} height={height} />

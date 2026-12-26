@@ -197,7 +197,7 @@
   position: fixed;
   z-index: 70;
   right: 0;
-  bottom: var(--foot);
+  bottom: calc(var(--foot) + var(--tabs, 0px));
   display: grid;
   width: min(460px, 100vw);
   outline: 0;
