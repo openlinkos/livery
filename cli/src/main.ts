@@ -6,6 +6,7 @@ import { type Count, checkProject, checkStyle } from "./check.ts";
 import { readJson } from "./files.ts";
 import {
   compare,
+  countCalls,
   countHandlers,
   countPages,
   type Inventory,
@@ -27,7 +28,7 @@ const help = `livery: brings a style into a project and counts what a change of 
                                     a link, { "press": "Name", "number": 2 } when several have that name,
                                     { "fill": "Name of a field", "with": "Text" } or { "key": "Escape" }.
                                     "only": 390 is for a state that exists at one width
-                                    It also names words that are cut off or lie on others, at 768 too
+                                    It also names words that are cut off or lie on others, at 1280 and 768 too
       --pictures <dir>              Takes a picture of each page at both widths, in light and in dark
       --source <dir>                Where the source is. Default: src
   livery compare <before> <after>   What the first inventory has and the second has not, and where it is now
@@ -110,13 +111,12 @@ async function run() {
         ? readJson<ProjectRecord>(join(root, recordFile))
         : undefined;
       const pages = values.pages ? readJson<PageToCount[]>(resolve(values.pages)) : [];
+      const folders = values.source ?? record?.source ?? ["src"];
+      const without = record ? [record.path] : [];
       const inventory: Inventory = {
         ...(await countPages(pages, root, values.pictures && resolve(values.pictures))),
-        handlers: countHandlers(
-          root,
-          values.source ?? record?.source ?? ["src"],
-          record ? [record.path] : [],
-        ),
+        handlers: countHandlers(root, folders, without),
+        called: countCalls(root, folders, without),
       };
       const written = `${JSON.stringify(inventory, null, 2)}\n`;
       if (values.out) writeFileSync(resolve(values.out), written);
@@ -153,6 +153,7 @@ async function run() {
         `${names.slice(0, 3).join("; ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
       const kinds = [...new Set(lost.map((one) => one.kind))];
       const moved = lost.filter((one) => one.now.length > 0).length;
+      const words = lost.filter((one) => one.words.length > 0).length;
       say(
         lost.length === 0
           ? "Nothing is lost."
@@ -161,15 +162,16 @@ async function run() {
                 const names = lost.filter((one) => one.kind === kind);
                 return [
                   `${kind}: ${names.length}`,
-                  ...names.flatMap(({ name, on, now }) => [
+                  ...names.flatMap(({ name, on, now, words }) => [
                     `  ${name}`,
                     ...(on.length > 0 ? [`      was on: ${few(on)}`] : []),
                     ...(now.length > 0 ? [`      is on: ${few(now)}`] : []),
+                    ...(words.length > 0 ? [`      only its words are on: ${few(words)}`] : []),
                   ]),
                 ];
               }),
               "",
-              `${lost.length} are not where they were. ${moved} of them are on another page now, and ${lost.length - moved} are on none.`,
+              `${lost.length} are not where they were. ${moved} of them are on another page now, of ${words} only the words are there, and ${lost.length - moved - words} are nowhere.`,
             ].join("\n"),
         lost,
       );

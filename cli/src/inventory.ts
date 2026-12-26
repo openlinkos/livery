@@ -18,10 +18,12 @@ export interface Inventory {
   failed: string[];
   /** Steps whose name belongs to more than one thing. */
   questions: string[];
-  /** Words that are cut off or lie on other words, at 1440, 768 and 390. */
+  /** Words that are cut off or lie on other words, at 1440, 1280, 768 and 390. */
   faults: string[];
   /** What the handlers of the source call, by name. */
   handlers: string[];
+  /** What is called anywhere in the source. A handler can stand above the button that it belongs to. */
+  called: string[];
 }
 
 /** The name of something to press, the second or third of that name, a field to fill in, or a key. */
@@ -130,7 +132,9 @@ async function take(page: Page, step: Step): Promise<string | undefined> {
   return unsure;
 }
 
-const widths = { 1440: 900, 768: 1024, 390: 844 };
+const widths = { 1440: 900, 1280: 720, 768: 1024, 390: 844 };
+/** Things are counted and pictured at these two. At the others only the words are looked at. */
+const isCounted = (width: number) => width === 1440 || width === 390;
 /** The name of a page as the name of a file. */
 const asFile = (name: string) => name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 
@@ -139,8 +143,8 @@ export async function countPages(
   pages: PageToCount[],
   root: string,
   pictures?: string,
-): Promise<Omit<Inventory, "handlers">> {
-  const counted: Omit<Inventory, "handlers"> = {
+): Promise<Omit<Inventory, "handlers" | "called">> {
+  const counted: Omit<Inventory, "handlers" | "called"> = {
     pages: {},
     phone: {},
     failed: [],
@@ -150,10 +154,10 @@ export async function countPages(
   if (pages.length === 0) return counted;
   if (pictures) mkdirSync(pictures, { recursive: true });
   const jobs = pages.flatMap((page) =>
-    ([1440, 768, 390] as const)
+    ([1440, 1280, 768, 390] as const)
       .filter((width) => !page.only || page.only === width)
       .flatMap((width) =>
-        (pictures && width !== 768 ? ["light", "dark"] : ["light"]).map((mode) => ({
+        (pictures && isCounted(width) ? ["light", "dark"] : ["light"]).map((mode) => ({
           page,
           width,
           mode,
@@ -175,7 +179,7 @@ export async function countPages(
       const page = await browser.newPage({
         viewport: { width, height: widths[width] },
         colorScheme: mode,
-        hasTouch: width !== 1440,
+        hasTouch: width < 1000,
         reducedMotion: "reduce",
       });
       page.setDefaultTimeout(5000);
@@ -183,7 +187,7 @@ export async function countPages(
         await page.goto(wanted.url, { waitUntil: "networkidle", timeout: 30_000 });
         for (const step of wanted.press ?? []) {
           const unsure = await take(page, step);
-          if (unsure && mode === "light" && width !== 768)
+          if (unsure && mode === "light" && isCounted(width))
             questions.set(at, `${wanted.name}, at ${width}: ${unsure}`);
         }
       } catch (error) {
@@ -191,7 +195,7 @@ export async function countPages(
           failed.set(at, `${wanted.name}, at ${width}: ${(error as Error).message.split("\n")[0]}`);
       }
       if (mode === "light") {
-        if (width !== 768)
+        if (isCounted(width))
           (width === 390 ? counted.phone : counted.pages)[wanted.name] =
             await page.evaluate(countPage);
         const found = await page.evaluate(faultsOfPage);
@@ -200,7 +204,7 @@ export async function countPages(
           found.map((one) => `${wanted.name}, at ${width}: ${one}`),
         );
       }
-      if (pictures && width !== 768)
+      if (pictures && isCounted(width))
         await page.screenshot({
           path: join(pictures, `${asFile(wanted.name)}-${width}-${mode}.png`),
         });
@@ -252,6 +256,15 @@ const language = new Set([
   "void",
 ]);
 
+const call = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g;
+/** What belongs to the language and the browser and does nothing for a person. */
+const isPlain = (name: string) =>
+  language.has(name) ||
+  /^(event|e|window|document|console|Math|Number|String|Object|Array|Date|JSON)(\.|$)/.test(name) ||
+  /\.(preventDefault|stopPropagation|focus|blur|getTime|indexOf|findIndex|includes|trim|toString|toFixed|slice|concat|toLowerCase|getBoundingClientRect|closest|contains|matches|scrollTo|scrollIntoView)$/.test(
+    name,
+  );
+
 /** The names that handlers in the source call or are: `onClick={save}`, `onChoose: () => remove(id)`, `@click="open"`. */
 export function countHandlers(root: string, folders: string[], without: string[] = []): string[] {
   const found = new Set<string>();
@@ -265,19 +278,22 @@ export function countHandlers(root: string, folders: string[], without: string[]
           : expression(text, start)
       ).trim();
       if (/^[A-Za-z_$][\w$.]*$/.test(body)) found.add(body);
-      for (const called of body.matchAll(/([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g))
-        found.add(called[1] ?? "");
+      for (const called of body.matchAll(call)) found.add(called[1] ?? "");
     }
   }
-  return [...found]
-    .filter(
-      (name) =>
-        name &&
-        !language.has(name) &&
-        !/^(event|e|window|document|console)\./.test(name) &&
-        !/\.(preventDefault|stopPropagation|focus)$/.test(name),
-    )
-    .sort();
+  return [...found].filter((name) => name && !isPlain(name)).sort();
+}
+
+/** The names that the source calls anywhere, without those that it only declares. */
+export function countCalls(root: string, folders: string[], without: string[] = []): string[] {
+  const found = new Set<string>();
+  for (const file of sources(root, folders, without)) {
+    const text = withoutComments(file.text);
+    for (const match of text.matchAll(call))
+      if (!/\bfunction\s*$/.test(text.slice(Math.max(0, match.index - 12), match.index)))
+        found.add(match[1] ?? "");
+  }
+  return [...found].filter((name) => name && !isPlain(name)).sort();
 }
 
 export interface Lost {
@@ -287,6 +303,8 @@ export interface Lost {
   on: string[];
   /** Other pages on which it is now. */
   now: string[];
+  /** When it is on none: pages that have its words, such as a heading that names a group of fields now. */
+  words: string[];
 }
 
 const address = (link: string) => link.split(" → ").at(-1) ?? link;
@@ -314,7 +332,7 @@ export function compare(before: Inventory, after: Inventory): Lost[] {
   const lost = new Map<string, Lost>();
   const add = (kind: Lost["kind"], name: string, on?: string) => {
     const key = `${kind} ${kind === "links" ? address(name) : plain(name) || name}`;
-    const known = lost.get(key) ?? { kind, name, on: [], now: [] };
+    const known = lost.get(key) ?? { kind, name, on: [], now: [], words: [] };
     if (on && !known.on.includes(on)) known.on.push(on);
     lost.set(key, known);
   };
@@ -353,18 +371,38 @@ export function compare(before: Inventory, after: Inventory): Lost[] {
         ? [page]
         : [],
     );
-  const textsOf = ({ pages, phone }: Inventory) =>
-    [...Object.values(pages), ...Object.values(phone)].flatMap((one) => [
-      ...one.texts,
-      ...one.headings,
-      ...one.buttons,
-      ...one.fields,
-      ...one.links.map((link) => link.split(" → ")[0] ?? ""),
-    ]);
-  // A style can put two texts into one line.
-  const said = textsOf(after).map(plain).join("\n");
+  const saidOn = (one: PageCount | undefined) =>
+    one
+      ? [
+          ...one.texts,
+          ...one.headings,
+          ...one.buttons,
+          ...one.fields,
+          ...one.links.map((link) => link.split(" → ")[0] ?? ""),
+        ]
+          .map((line) => ` ${plain(line)} `)
+          .join("\n")
+      : "";
+  /** Whole words, so that "late" is not found in "plate". */
+  const holds = (lines: string, words: string) => lines.includes(` ${plain(words)} `);
+  const said = new Map(
+    Object.keys(after.pages).map((page) => [
+      page,
+      `${saidOn(after.pages[page])}\n${saidOn(after.phone[page])}`,
+    ]),
+  );
+  for (const one of lost.values())
+    if (one.now.length === 0 && one.kind !== "links" && plain(one.name))
+      one.words = [...said].flatMap(([page, words]) => (holds(words, one.name) ? [page] : []));
+  // A style can put two texts into one line, and one text into two.
+  const all = [...said.values()].join("\n");
+  const isSaid = (text: string) =>
+    holds(all, text) || text.split(/[,;:·|–—]\s/).every((part) => !plain(part) || holds(all, part));
   const texts = Object.values(before.pages).flatMap((one) => one.texts);
-  for (const text of new Set(texts)) if (!said.includes(plain(text))) add("texts", text);
-  for (const name of before.handlers) if (!after.handlers.includes(name)) add("handlers", name);
+  for (const text of new Set(texts))
+    if (/\p{L}\P{L}+\p{L}/u.test(text) && !/\d/.test(text) && !isSaid(text)) add("texts", text);
+  for (const name of before.handlers)
+    if (!isPlain(name) && !after.handlers.includes(name) && !after.called?.includes(name))
+      add("handlers", name);
   return [...lost.values()];
 }

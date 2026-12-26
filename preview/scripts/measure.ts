@@ -374,17 +374,24 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
         }
 
         if (width === 1440 && mode === "light") {
-          // A width between the two, where columns go and planes move under each other.
-          await page.setViewportSize({ width: 768, height: 1024 });
-          for (const screen of screens) {
-            await page.goto(at(screen.address));
-            await settled(page);
-            note(
-              "overlap",
-              "No words lie on other words or are cut off without a sign of it",
-              "",
-              (await page.evaluate(faultsOfPage)).map((one) => `${screen.id} at 768: ${one}`),
-            );
+          // Widths between the two, where columns go and planes move under each other.
+          for (const [between, height] of [
+            [1280, 720],
+            [768, 1024],
+          ] as const) {
+            await page.setViewportSize({ width: between, height });
+            for (const screen of screens) {
+              await page.goto(at(screen.address));
+              await settled(page);
+              note(
+                "overlap",
+                "No words lie on other words or are cut off without a sign of it",
+                "",
+                (await page.evaluate(faultsOfPage)).map(
+                  (one) => `${screen.id} at ${between}: ${one}`,
+                ),
+              );
+            }
           }
           await page.setViewportSize(sizes[width]);
         }

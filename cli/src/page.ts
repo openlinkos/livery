@@ -5,7 +5,7 @@ export interface PageCount {
   fields: string[];
   buttons: string[];
   headings: string[];
-  /** Labels and sentences of two words or more, without those that hold a number. */
+  /** Every line of words. A comparison looks for those that hold no number, and looks among all of them. */
   texts: string[];
 }
 
@@ -70,7 +70,7 @@ export function countPage(): PageCount {
           .flatMap((one) => [...one.childNodes])
           .filter((node) => node.nodeType === Node.TEXT_NODE)
           .map((node) => (node.nodeValue ?? "").replace(/\s+/g, " ").trim())
-          .filter((line) => /\p{L}\P{L}+\p{L}/u.test(line) && !/\d/.test(line)),
+          .filter((line) => /\p{L}{2}/u.test(line)),
       ),
     ],
   };
@@ -82,7 +82,7 @@ export function countPage(): PageCount {
  * out, and so is what can be scrolled into view.
  */
 export function faultsOfPage(): string[] {
-  const seen: { one: HTMLElement; box: DOMRect; words: string }[] = [];
+  const seen: { one: HTMLElement; lines: DOMRect[]; words: string }[] = [];
   const found: string[] = [];
   if (document.documentElement.scrollWidth > innerWidth + 1)
     found.push(
@@ -99,7 +99,8 @@ export function faultsOfPage(): string[] {
     let { left, top, right, bottom } = range.getBoundingClientRect();
     // The box of a line has room over and under its letters, and large type shares that room.
     const letters = Number.parseFloat(getComputedStyle(one).fontSize) * 0.72;
-    const room = Math.max(0, ((range.getClientRects()[0]?.height ?? 0) - letters) / 2);
+    const drawn = [...range.getClientRects()];
+    const room = Math.max(0, ((drawn[0]?.height ?? 0) - letters) / 2);
     top += room;
     bottom -= room;
     let stays = false;
@@ -125,7 +126,14 @@ export function faultsOfPage(): string[] {
     }
     if (right - left < 4 || bottom - top < 4) continue;
     if (cut) found.push(`"${words}" is cut ${cut}`);
-    if (!stays) seen.push({ one, box: new DOMRect(left, top, right - left, bottom - top), words });
+    // A sentence that runs on in the next line lies on nothing that stands beside its first line.
+    const lines = drawn.flatMap((line) => {
+      const [x, y] = [Math.max(left, line.left), Math.max(top, line.top + room)];
+      const wide = Math.min(right, line.right) - x;
+      const high = Math.min(bottom, line.bottom - room) - y;
+      return wide > 0 && high > 0 ? [new DOMRect(x, y, wide, high)] : [];
+    });
+    if (!stays) seen.push({ one, lines, words });
   }
   /** A menu lies over the page on purpose: its own ground is between its words and those under it. */
   const isCovered = (one: Element, other: Element, x: number, y: number) => {
@@ -143,22 +151,17 @@ export function faultsOfPage(): string[] {
       );
     });
   };
-  seen.forEach(({ one, box, words }, index) => {
+  seen.forEach(({ one, lines, words }, index) => {
     for (const other of seen.slice(index + 1)) {
-      const wide = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
-      const high = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
-      if (
-        wide > 4 &&
-        high > 6 &&
-        !one.contains(other.one) &&
-        !other.one.contains(one) &&
-        !isCovered(
-          one,
-          other.one,
-          Math.max(box.left, other.box.left) + wide / 2,
-          Math.max(box.top, other.box.top) + high / 2,
-        )
-      )
+      const isOn = lines.some((line) =>
+        other.lines.some((under) => {
+          const [x, y] = [Math.max(line.left, under.left), Math.max(line.top, under.top)];
+          const wide = Math.min(line.right, under.right) - x;
+          const high = Math.min(line.bottom, under.bottom) - y;
+          return wide > 4 && high > 6 && !isCovered(one, other.one, x + wide / 2, y + high / 2);
+        }),
+      );
+      if (isOn && !one.contains(other.one) && !other.one.contains(one))
         found.push(`"${words}" lies on "${other.words}"`);
     }
   });

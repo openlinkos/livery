@@ -60,7 +60,8 @@ export function checkProject(root: string): Count[] {
     : [];
   const classes = names(style.filter(isCss), /\.([a-z][\w-]*)/g);
   const ids = names(style, /\bid="([a-z][\w-]*)"/g);
-  const properties = declaredIn([...style, ...files]);
+  const own = declaredIn(files);
+  const properties = new Set([...declaredIn(style), ...own]);
   const prefixed = new RegExp(`(?<![\\w-])(${escaped(manifest.prefix)}[\\w-]*[\\w])`);
   return [
     ...(record.old
@@ -77,7 +78,11 @@ export function checkProject(root: string): Count[] {
       ? [
           {
             what: "left of the old style",
-            found: find([...files, ...packages], anyOf(record.replaces), (match) => match[0]),
+            found: find([...files, ...packages], anyOf(record.replaces), (match) =>
+              own.has(match[0])
+                ? `${match[0]}, which the project declares itself: give it another name`
+                : match[0],
+            ),
           },
         ]
       : []),

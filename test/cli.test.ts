@@ -174,6 +174,16 @@ describe("livery check", () => {
     expect(livery("check").status).toBe(0);
   });
 
+  it("says when a value with an old name is one of the project's own", () => {
+    livery("add", "ledger");
+    const record = JSON.parse(readFileSync(join(project, "livery.json"), "utf8"));
+    write("livery.json", JSON.stringify({ ...record, replaces: ["--stop"] }));
+    write("src/page.css", ".stop {\n  --stop: 1;\n}\n");
+    expect(check()["left of the old style"]).toEqual([
+      "src/page.css:2 --stop, which the project declares itself: give it another name",
+    ]);
+  });
+
   it("counts what is left of the old style, raw values and names that do not exist", () => {
     livery("add", "ledger");
     const record = JSON.parse(readFileSync(join(project, "livery.json"), "utf8"));
@@ -259,12 +269,12 @@ describe("livery inventory and compare", () => {
       links: ["First → /orders/1"],
       fields: ["Name"],
       buttons: ["Add order", "Export"],
-      texts: ["Add order"],
+      texts: ["Orders", "First", "Add order", "Export", "Name"],
     });
     const { status, stdout } = run("compare", before, after);
     expect(status).toBe(1);
     expect(stdout).toBe(
-      "buttons: 1\n  Export\n      was on: orders\n\n1 are not where they were. 0 of them are on another page now, and 1 are on none.\n",
+      "buttons: 1\n  Export\n      was on: orders\n\n1 are not where they were. 0 of them are on another page now, of 0 only the words are there, and 1 are nowhere.\n",
     );
   });
 
@@ -350,7 +360,7 @@ describe("livery inventory and compare", () => {
 
   it("names words that are cut off or lie on others, and not those that a menu covers", () => {
     const words =
-      "<div style=\"width:90px;overflow:hidden;white-space:nowrap\">Insured for 1,022k</div><p style='position:absolute;top:60px;left:10px'>Late loans</p><p style='position:absolute;top:62px;left:14px'>Reports</p><p style='position:absolute;top:160px;left:10px'>Under a menu</p><div style='position:absolute;top:150px;left:0;padding:9px;background:white'>Export</div><div style='width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>Cut with a sign</div>";
+      "<div style=\"width:90px;overflow:hidden;white-space:nowrap\">Insured for 1,022k</div><p style='position:absolute;top:60px;left:10px'>Late loans</p><p style='position:absolute;top:62px;left:14px'>Reports</p><p style='position:absolute;top:160px;left:10px'>Under a menu</p><div style='position:absolute;top:150px;left:0;padding:9px;background:white'>Export</div><div style='width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>Cut with a sign</div><div style='position:absolute;top:220px;left:10px;width:200px;line-height:20px'><small>2026-029</small> <span>Humidity 63 % since the morning, and it goes on</span></div>";
     write("pages.json", JSON.stringify([{ name: "words", url: page(words) }]));
     const out = join(project, "counted.json");
     const { status, stderr } = spawnSync(
@@ -369,7 +379,7 @@ describe("livery inventory and compare", () => {
     );
     expect(status).toBe(0);
     expect(JSON.parse(readFileSync(out, "utf8")).faults).toEqual(
-      [1440, 768, 390].flatMap((width) => [
+      [1440, 1280, 768, 390].flatMap((width) => [
         `words, at ${width}: "Insured for 1,022k" is cut at its side`,
         `words, at ${width}: "Late loans" lies on "Reports"`,
       ]),
@@ -429,7 +439,7 @@ describe("livery inventory and compare", () => {
         "texts: 1",
         "  Nothing is late",
         "",
-        "4 are not where they were. 2 of them are on another page now, and 2 are on none.",
+        "4 are not where they were. 2 of them are on another page now, of 0 only the words are there, and 2 are nowhere.",
         "",
       ].join("\n"),
     );
@@ -468,6 +478,68 @@ describe("livery inventory and compare", () => {
     );
   });
 
+  it("finds a text that was put together or taken apart, and a heading that only names a group now", () => {
+    const count = (one: object) => ({
+      links: [],
+      fields: [],
+      buttons: [],
+      headings: [],
+      texts: [],
+      ...one,
+    });
+    const inventory = (loan: object) =>
+      JSON.stringify({ pages: { loan: count(loan) }, phone: {}, handlers: [], failed: [] });
+    write(
+      "before.json",
+      inventory({
+        headings: ["Who borrows"],
+        texts: ["Hughes and Son", "To Skerrow, by lorry", "Due on 4 Oct", "Late again"],
+      }),
+    );
+    write(
+      "after.json",
+      inventory({
+        texts: [
+          "Who borrows",
+          "1904-16, Hughes and Son, 1865",
+          "To Skerrow",
+          "by lorry",
+          "Plate again",
+        ],
+      }),
+    );
+    expect(livery("compare", "before.json", "after.json").said).toBe(
+      [
+        "headings: 1",
+        "  Who borrows",
+        "      was on: loan",
+        "      only its words are on: loan",
+        "texts: 1",
+        "  Late again",
+        "",
+        "2 are not where they were. 0 of them are on another page now, of 1 only the words are there, and 1 are nowhere.",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("does not take a calculation for a handler, nor one that stands above its button for lost", () => {
+    write(
+      "src/page.tsx",
+      "export const Page = () => <Button onClick={() => remove(Math.max(0, order.id))} />;\n",
+    );
+    write(
+      "after/page.tsx",
+      "export function Page() {\n  const answer = () => {\n    remove(order.id);\n  };\n  return <Button onClick={answer} />;\n}\n",
+    );
+    livery("inventory", "--source", "src", "--out", "before.json");
+    livery("inventory", "--source", "after", "--out", "after.json");
+    expect(JSON.parse(readFileSync(join(project, "before.json"), "utf8")).handlers).toEqual([
+      "remove",
+    ]);
+    expect(livery("compare", "before.json", "after.json").said).toBe("Nothing is lost.\n");
+  });
+
   it("follows a handler to its new name for a press", () => {
     write(
       "src/page.tsx",
@@ -484,7 +556,7 @@ describe("livery inventory and compare", () => {
       "remove",
     ]);
     expect(livery("compare", "before.json", "after.json").said).toBe(
-      "handlers: 1\n  highlight\n\n1 are not where they were. 0 of them are on another page now, and 1 are on none.\n",
+      "handlers: 1\n  highlight\n\n1 are not where they were. 0 of them are on another page now, of 0 only the words are there, and 1 are nowhere.\n",
     );
   });
 });
