@@ -752,13 +752,13 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
   },
   panel: () => (
     <Planes>
-      <Plane span={7} ground="evidence" title={words.lastHours} with="100%">
+      <Plane span={5} ground="evidence" title={words.lastHours} with="100%">
         <Silhouette height={64} columns={readingColumns(hoursOf(some))} label={words.lastHours} />
       </Plane>
-      <Plane span={5} ground="evidence-2" title={words.lead}>
+      <Plane span={4} ground="evidence-2" title={words.lead}>
         <Person name={personOf(some.lead).name} note={personOf(some.lead).role} />
       </Plane>
-      <Plane title={words.instruments} none={words.noReadings} />
+      <Plane span={3} title={words.instruments} none={words.noReadings} />
     </Planes>
   ),
   facts: () => {
