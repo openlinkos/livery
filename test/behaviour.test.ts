@@ -313,6 +313,8 @@ describe("the preview", () => {
     ]) {
       await page.setViewportSize(size);
       await shown.waitFor();
+      // The stage takes its new size one frame after the window.
+      await expect.poll(async () => (await around()).height).toBe(size.height);
       await page.mouse.wheel(0, 200);
       const before = await around();
       for (const screen of ["overview", "experiments", "public"]) {
