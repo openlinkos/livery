@@ -1,0 +1,370 @@
+/* A list from edge to edge of its sheet. Its lines, its first column and the title of the page stand on one edge. */
+.ledger-table {
+  min-width: 0;
+}
+.ledger-table > table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.ledger-table thead > tr > * {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 34px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--head);
+  color: var(--text-3);
+  font-size: var(--size-note);
+  font-weight: var(--weight-text);
+  text-align: left;
+  white-space: nowrap;
+}
+.ledger-table tbody td {
+  height: var(--row);
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--line-faint);
+  color: var(--text-2);
+  vertical-align: middle;
+  transition: background var(--time-touch) ease;
+}
+.ledger-table tbody > tr:last-child > td {
+  border-bottom-color: transparent;
+}
+.ledger-table td[data-first] {
+  color: var(--text);
+}
+.ledger-table [data-align="end"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ledger-table td small {
+  color: var(--text-3);
+}
+.ledger-table tbody > tr:not(.ledger-row-detail) {
+  animation: ledger-row-in var(--time-move) var(--ease-out) calc(var(--turn) * 16ms) backwards;
+}
+.ledger-table tr[data-opens] {
+  cursor: pointer;
+}
+.ledger-table tbody > tr:hover > td {
+  background: var(--faint);
+}
+.ledger-table tbody > tr[data-chosen] > td {
+  background: var(--chosen-soft);
+}
+.ledger-table tr:has(.ledger-name-link:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-2);
+}
+.ledger-name-link:focus-visible {
+  outline: 0;
+}
+
+.ledger-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.ledger-table th[data-align="end"] .ledger-sort {
+  flex-direction: row-reverse;
+}
+.ledger-sort > svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0;
+}
+.ledger-sort:is(:hover, :focus-visible) > svg {
+  opacity: 0.6;
+}
+.ledger-sort[data-on] {
+  color: var(--text);
+}
+.ledger-sort[data-on] > svg {
+  opacity: 1;
+}
+.ledger-sort:hover {
+  color: var(--text);
+}
+
+.ledger-table .ledger-cell-tick {
+  width: 40px;
+  padding-right: 0;
+}
+.ledger-cell-tick > .ledger-tick {
+  display: grid;
+}
+.ledger-table .ledger-cell-unfold {
+  width: 44px;
+  padding-right: 0;
+}
+.ledger-cell-unfold .ledger-icon {
+  transition: transform var(--time-open) var(--ease-out);
+}
+.ledger-cell-unfold [aria-expanded="true"] .ledger-icon {
+  transform: rotate(90deg);
+}
+.ledger-table .ledger-cell-actions {
+  width: 1px;
+  text-align: right;
+  white-space: nowrap;
+}
+.ledger-cell-actions > span {
+  display: inline-flex;
+  gap: 4px;
+}
+/* They are there before the row is pointed at, and faint until then. */
+.ledger-cell-actions .ledger-icon-button {
+  color: var(--text-4);
+}
+.ledger-table tr:is(:hover, :focus-within) .ledger-cell-actions .ledger-icon-button {
+  color: var(--text-2);
+}
+.ledger-table .ledger-cell-actions:last-child {
+  padding-right: calc(var(--page-edge) - 8px);
+}
+
+/* the rest of a record, folded out under its row */
+.ledger-table tr[data-unfolded] > td {
+  background: var(--faint);
+  border-bottom-color: transparent;
+}
+.ledger-table tbody .ledger-row-detail > td {
+  height: auto;
+  padding: 0;
+  border-bottom: 1px solid var(--line-faint);
+}
+.ledger-table .ledger-row-detail:hover > td {
+  background: none;
+}
+.ledger-row-detail > td > div {
+  padding: 2px var(--page-edge) 18px calc(var(--page-edge) + 32px);
+  background: var(--faint);
+  animation: ledger-unfold var(--time-open) var(--ease-out) both;
+}
+
+/* ---- the first cell */
+.ledger-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ledger-name-copy {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  line-height: 19px;
+}
+.ledger-name-line {
+  display: flex;
+  align-items: center;
+  min-height: 19px;
+  gap: 8px;
+  min-width: 0;
+}
+.ledger-name-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+.ledger-name-words {
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+.ledger-name-line > .ledger-name-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ledger-name-line > .ledger-state {
+  flex: none;
+  line-height: inherit;
+}
+.ledger-name[data-code] .ledger-name-words {
+  font-family: var(--font-code);
+  font-size: var(--size-body);
+}
+.ledger-name-copy > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A long name is cut, and does not widen the table past its sheet. */
+.ledger-table td[data-first] {
+  width: 34%;
+  min-width: 190px;
+  max-width: 0;
+}
+.ledger-table td > .ledger-person,
+.ledger-table td .ledger-state {
+  white-space: nowrap;
+}
+
+/* ---- where a list stands: its rows run to the edges of the sheet */
+.ledger-table :is(th, td):first-child {
+  padding-left: var(--page-edge);
+}
+.ledger-table :is(th, td):last-child {
+  padding-right: var(--page-edge);
+}
+.ledger-table .ledger-cell-tick:first-child {
+  width: calc(var(--page-edge) + 28px);
+}
+
+/* A narrow sheet leaves out the columns that are needed least, instead of squeezing all of them. */
+@container sheet (max-width: 980px) {
+  .ledger-table [data-from="wide"] {
+    display: none;
+  }
+}
+@container sheet (max-width: 760px) {
+  .ledger-table [data-from="medium"] {
+    display: none;
+  }
+}
+@container sheet (max-width: 560px) {
+  .ledger-table [data-from="narrow"] {
+    display: none;
+  }
+}
+
+/* A phone: a row on two lines, the name and what stands beside it on the first. */
+@media (max-width: 760px) {
+  .ledger-table > table,
+  .ledger-table tbody {
+    display: block;
+  }
+  .ledger-table thead {
+    display: none;
+  }
+  .ledger-table tbody > tr:not(.ledger-row-detail) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 14px;
+    padding: 11px var(--page-edge);
+    border-bottom: 1px solid var(--line-faint);
+  }
+  .ledger-table tbody > tr:not(.ledger-row-detail)::after {
+    content: "";
+    order: 1;
+    flex: 1 0 100%;
+    height: 0;
+  }
+  .ledger-table tbody > tr:not(.ledger-row-detail) > td {
+    order: 2;
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-3);
+    text-align: left;
+  }
+  .ledger-table tbody > tr:not(.ledger-row-detail) > td[data-first] {
+    order: 0;
+    flex: 1 1 0;
+    color: var(--text);
+  }
+  .ledger-table
+    tbody
+    > tr:not(.ledger-row-detail)
+    > :is([data-phone="beside"], .ledger-cell-actions) {
+    order: 0;
+    flex: none;
+    color: var(--text-2);
+  }
+  .ledger-table tbody > tr:not(.ledger-row-detail) > .ledger-cell-actions {
+    margin-right: -10px;
+  }
+  .ledger-table tbody > tr:not(.ledger-row-detail) > .ledger-cell-unfold {
+    order: 0;
+    flex: none;
+    width: 24px;
+    margin: 0 -6px 0 -8px;
+  }
+  /* An amount or a heartbeat has a line of its own, as wide as the row. */
+  .ledger-table
+    tbody
+    > tr:not(.ledger-row-detail)
+    > td:has(> :is(.ledger-heartbeat, .ledger-meter)) {
+    flex: 1 0 100%;
+    margin-block: 3px 2px;
+  }
+  /* The declared widths of the sheet are for a table. On a phone each column says itself where it goes. */
+  .ledger-table
+    tbody
+    > tr:not(.ledger-row-detail)
+    > td:is([data-phone="hide"], .ledger-cell-tick, :empty) {
+    display: none;
+  }
+  .ledger-table tbody > tr:hover {
+    background: var(--faint);
+  }
+  .ledger-name-line {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .ledger-name-line .ledger-name-words {
+    white-space: normal;
+  }
+  .ledger-row-detail,
+  .ledger-row-detail > td {
+    display: block;
+  }
+  .ledger-row-detail > td > div {
+    padding-left: var(--page-edge);
+  }
+}
+
+/* ---- what can be done with the ticked rows */
+.ledger-bulk {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 32px);
+  padding: 5px 5px 5px 16px;
+  border-radius: var(--radius-4);
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: var(--shadow-menu);
+  transform: translateX(-50%);
+  animation: ledger-rise-centred var(--time-open) var(--ease-out) both;
+}
+.ledger-bulk > span:first-child {
+  margin-right: 8px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.ledger-pages-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px var(--page-edge);
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+}
+.ledger-pages-row > span {
+  margin-right: auto;
+}
+.ledger-flip > .ledger-icon {
+  transform: scaleX(-1);
+}

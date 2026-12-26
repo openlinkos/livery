@@ -1,0 +1,33 @@
+{
+  "name": "@openlinkos/livery-style-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ledger, an official Livery style for people who look after many things at once.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./style.css": "./style.css",
+    "./*": "./*"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "@number-flow/react": "0.6.2",
+    "@tanstack/react-table": "9.3.7",
+    "cmdk": "1.1.1",
+    "d3-scale": "4.0.3",
+    "d3-shape": "3.2.1",
+    "lucide-react": "1.95.0",
+    "number-flow": "0.6.2",
+    "react-day-picker": "10.0.3",
+    "react-dropzone": "20.2.3"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@openlinkos/livery-example": "workspace:*",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.2.0"
+  }
+}

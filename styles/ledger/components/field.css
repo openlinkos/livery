@@ -1,0 +1,396 @@
+/* A field is white with one line around it. The line is as strong as the edge of a button; what says that
+   it is a field is the name over it, the ground in it and the ring around it when it has the focus. */
+.ledger-input,
+.ledger-input-group,
+.ledger-search > input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--field-height);
+  padding: 7px 11px;
+  border: 0;
+  border-radius: var(--radius-2);
+  outline: 0;
+  background: var(--field);
+  color: var(--text);
+  font-size: var(--size-body);
+  line-height: 20px;
+  text-align: left;
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  transition:
+    background-color var(--time-touch) ease,
+    box-shadow var(--time-touch) ease;
+}
+:is(.ledger-input, .ledger-input-group, .ledger-search > input):hover {
+  box-shadow: inset 0 0 0 1px var(--field-edge-hover);
+}
+:is(.ledger-input, .ledger-search > input):focus,
+.ledger-input-group:focus-within,
+.ledger-select[data-popup-open] {
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 3px var(--focus-soft);
+}
+:is(.ledger-input, .ledger-input-group)[data-invalid],
+.ledger-field:has(> .ledger-field-error)
+  :is(.ledger-input, .ledger-input-group):not(:focus, :focus-within) {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.ledger-input[data-code] {
+  font-family: var(--font-code);
+}
+.ledger-textarea {
+  min-height: 76px;
+  max-height: 320px;
+  field-sizing: content;
+  resize: vertical;
+  line-height: var(--leading);
+}
+.ledger-placeholder {
+  color: var(--text-4);
+}
+
+/* a field with something in it beside what is typed */
+.ledger-input-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 0;
+  padding-right: 4px;
+}
+.ledger-input-bare {
+  flex: 1;
+  min-width: 0;
+  height: var(--field-height);
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+}
+.ledger-input-bare::-ms-reveal {
+  display: none;
+}
+.ledger-input-group .ledger-icon-button svg {
+  display: block;
+}
+
+.ledger-number {
+  display: inline-flex;
+}
+.ledger-number > .ledger-input-group {
+  width: auto;
+  min-width: 108px;
+}
+.ledger-number .ledger-input-bare {
+  flex: 0 1 auto;
+  field-sizing: content;
+  width: auto;
+  min-width: 2ch;
+}
+.ledger-input-unit {
+  flex: 1;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.ledger-number-steps {
+  display: grid;
+  gap: 1px;
+  margin-left: 6px;
+}
+.ledger-number-step {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tick);
+  background: none;
+  color: var(--text-4);
+}
+.ledger-number-step:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.ledger-number-step > svg {
+  width: 13px;
+  height: 13px;
+}
+.ledger-fields-row .ledger-number {
+  display: flex;
+}
+.ledger-fields-row .ledger-number > .ledger-input-group {
+  flex: 1;
+}
+
+/* A touch screen has a keyboard of numbers for this field, and the two small steps are too small to be hit. */
+@media (pointer: coarse) {
+  .ledger-number-steps {
+    display: none;
+  }
+  .ledger-number > .ledger-input-group {
+    padding-right: 11px;
+  }
+}
+
+.ledger-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+.ledger-select > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ledger-select > span span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-select > .ledger-icon {
+  color: var(--text-4);
+}
+.ledger-select[data-small] {
+  min-height: var(--control);
+  padding-block: 4px;
+}
+
+.ledger-code-field {
+  display: flex;
+  gap: 8px;
+}
+.ledger-code-field > .ledger-input {
+  width: 42px;
+  height: 46px;
+  padding: 0;
+  font-size: var(--size-title);
+  text-align: center;
+}
+
+/* a search box: its icon lies in the field */
+.ledger-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.ledger-search > input {
+  min-height: var(--control);
+  height: var(--control);
+  padding: 4px 12px 4px 34px;
+  appearance: none;
+}
+.ledger-search > input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.ledger-search > .ledger-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-4);
+  pointer-events: none;
+}
+.ledger-search > .ledger-kbd {
+  position: absolute;
+  right: 9px;
+}
+.ledger-search:focus-within > .ledger-kbd {
+  opacity: 0;
+}
+.ledger-kbd {
+  color: var(--text-4);
+  font-family: var(--font-text);
+  font-size: var(--size-note);
+  font-weight: var(--weight-text);
+}
+@media (pointer: coarse) {
+  .ledger-search > .ledger-kbd {
+    display: none;
+  }
+}
+
+/* ---- the name over a field, and the words under it */
+.ledger-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ledger-field-label {
+  width: fit-content;
+  color: var(--text-2);
+  font-weight: var(--weight-text);
+  line-height: 20px;
+}
+.ledger-field-control {
+  min-width: 0;
+}
+.ledger-field-help,
+.ledger-field-error {
+  font-size: var(--size-note);
+  line-height: 18px;
+  color: var(--text-3);
+}
+.ledger-field-error {
+  color: var(--danger);
+  animation: ledger-rise var(--time-open) var(--ease-out);
+}
+.ledger-fields {
+  display: grid;
+  gap: 16px;
+}
+.ledger-fields > .ledger-fields-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px 12px;
+  align-items: start;
+}
+
+/* ---- files */
+.ledger-files {
+  border-radius: var(--radius-2);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  transition: background var(--time-touch) ease;
+}
+.ledger-files[data-over] {
+  background: var(--chosen-soft);
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+.ledger-files > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: var(--field-height);
+  padding: 6px 11px;
+  color: var(--text-3);
+}
+.ledger-files > p > .ledger-icon {
+  margin-right: 2px;
+  color: var(--text-4);
+}
+.ledger-files li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 4px 0 11px;
+  border-top: 1px solid var(--line);
+}
+.ledger-files li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-files li > small {
+  margin-left: auto;
+  color: var(--text-3);
+}
+.ledger-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  cursor: pointer;
+}
+.ledger-text-button:hover {
+  color: var(--link-hover);
+}
+
+/* ---- a day */
+.ledger-calendar {
+  width: auto;
+  padding: 12px;
+}
+.ledger-calendar .rdp-months {
+  position: relative;
+}
+.ledger-calendar .rdp-nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 2px;
+}
+.ledger-calendar :is(.rdp-button_previous, .rdp-button_next) {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--text-3);
+}
+.ledger-calendar :is(.rdp-button_previous, .rdp-button_next):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.ledger-calendar .rdp-month_caption {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-left: 8px;
+  font-weight: var(--weight-strong);
+}
+.ledger-calendar table {
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+.ledger-calendar th {
+  width: 34px;
+  height: 28px;
+  color: var(--text-3);
+  font-size: var(--size-note);
+  font-weight: var(--weight-text);
+}
+.ledger-calendar td {
+  padding: 1px;
+}
+.ledger-calendar .rdp-day_button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  font-variant-numeric: tabular-nums;
+  transition: background var(--time-touch) ease;
+}
+.ledger-calendar .rdp-day_button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.ledger-calendar .rdp-day_button:disabled,
+.ledger-calendar .rdp-outside {
+  color: var(--text-4);
+}
+.ledger-calendar .rdp-day_button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ledger-calendar .rdp-today .rdp-day_button {
+  color: var(--link);
+  font-weight: var(--weight-strong);
+}
+.ledger-calendar .rdp-selected .rdp-day_button {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
+/* A phone enlarges the page for a field whose text is smaller than this. */
+@media (pointer: coarse) {
+  .ledger-input,
+  .ledger-input-bare,
+  .ledger-search > input,
+  .ledger-palette-head input {
+    font-size: var(--size-touch);
+  }
+}

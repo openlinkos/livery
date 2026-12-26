@@ -1,0 +1,224 @@
+import { type LucideIcon, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { IconButton } from "../components/button";
+import { Glide } from "../components/glide";
+import { Kbd } from "../components/kbd";
+import { Link } from "../components/link";
+import { Popover } from "../components/popover";
+import { Tooltip } from "../components/tooltip";
+
+export interface FramePage {
+  path: string;
+  label: string;
+  icon: LucideIcon;
+  /** How many things on it somebody has to see to. */
+  count?: number;
+}
+
+export interface FrameArea {
+  key: string;
+  label: string;
+  pages: FramePage[];
+  /** Functions for the running of the application itself stand after a line. */
+  upkeep?: boolean;
+}
+
+export interface FrameProps {
+  brand: { name: string; mark: ReactNode; to: string };
+  areas: FrameArea[];
+  /** The page that is shown, also while an object of it is open. */
+  page: string | undefined;
+  search: { label: string; hint: string; onOpen: () => void };
+  /** A short fact that everybody works by, such as the time at the place. */
+  fact?: ReactNode;
+  account: { name: string; label: string; content: ReactNode };
+  words: { skip: string; functions: string; fold: string; unfold: string };
+  children: ReactNode;
+  /** The page of an object. It lies over its list, and the list keeps its place under it. */
+  object?: ReactNode;
+}
+
+const foldKey = "ledger-menu";
+
+/**
+ * The frame of an application: the functions in words in the bar, the pages of the function in use at the
+ * left, and one sheet that holds the page.
+ */
+export function Frame({
+  brand,
+  areas,
+  page,
+  search,
+  fact,
+  account,
+  words,
+  children,
+  object,
+}: FrameProps) {
+  const area = areas.find((one) => one.pages.some((other) => other.path === page));
+  const [folded, setFolded] = useState(() => window.localStorage.getItem(foldKey) === "folded");
+  const firstArea = useRef(area?.key);
+  const sheet = useRef<HTMLDivElement>(null);
+  const over = useRef<HTMLDivElement>(null);
+  const before = useRef<HTMLElement | null>(null);
+  const hasObject = Boolean(object);
+
+  // The focus goes with the person: into the object that opened, and back to its row.
+  useLayoutEffect(() => {
+    if (hasObject) {
+      before.current = document.activeElement as HTMLElement | null;
+      over.current?.focus({ preventScroll: true });
+      return () => before.current?.focus({ preventScroll: true });
+    }
+    return undefined;
+  }, [hasObject]);
+  // Another page begins at its top.
+  useEffect(() => {
+    sheet.current?.scrollTo({ top: 0 });
+  }, [page]);
+
+  const fold = () => {
+    window.localStorage.setItem(foldKey, folded ? "open" : "folded");
+    setFolded(!folded);
+  };
+  const upkeep = areas.findIndex((one) => one.upkeep);
+  return (
+    <div className="ledger-frame">
+      <a className="ledger-skip" href="#ledger-page">
+        {words.skip}
+      </a>
+      <header className="ledger-bar">
+        <Link to={brand.to} className="ledger-brand" aria-label={brand.name}>
+          {brand.mark}
+        </Link>
+        <nav className="ledger-functions" aria-label={words.functions}>
+          <Glide className="ledger-functions-row">
+            {areas.map((one, index) => {
+              const count = one.pages.reduce((sum, other) => sum + (other.count ?? 0), 0);
+              return (
+                <span key={one.key} className="ledger-function-place">
+                  {index === upkeep && <i className="ledger-bar-line" aria-hidden="true" />}
+                  <Link
+                    to={one.pages[0]?.path ?? "/"}
+                    className="ledger-function"
+                    aria-current={one === area ? "page" : undefined}
+                  >
+                    {one.label}
+                    {count > 0 && <small className="ledger-bar-count">{count}</small>}
+                  </Link>
+                </span>
+              );
+            })}
+          </Glide>
+        </nav>
+        <button type="button" className="ledger-bar-search" onClick={search.onOpen}>
+          <Search className="ledger-icon" aria-hidden />
+          <span>{search.label}</span>
+          <Kbd>{search.hint}</Kbd>
+        </button>
+        {fact && <span className="ledger-bar-fact">{fact}</span>}
+        <Popover
+          label={account.label}
+          className="ledger-account-panel"
+          trigger={
+            <button type="button" className="ledger-account" aria-label={account.label}>
+              {[...account.name][0]}
+            </button>
+          }
+        >
+          {account.content}
+        </Popover>
+      </header>
+      <div className="ledger-body">
+        {area && area.pages.length > 1 && (
+          <nav
+            key={area.key}
+            className="ledger-pages"
+            aria-label={area.label}
+            data-folded={folded || undefined}
+            data-comes={area.key === firstArea.current ? undefined : ""}
+          >
+            <h2>{area.label}</h2>
+            <Glide className="ledger-pages-list">
+              {area.pages.map((one, index) => {
+                const link = (
+                  <Link
+                    key={one.path}
+                    to={one.path}
+                    className="ledger-page-link"
+                    aria-current={one.path === page ? "page" : undefined}
+                    style={{ "--turn": index } as CSSProperties}
+                  >
+                    <one.icon className="ledger-icon" aria-hidden />
+                    <span>{one.label}</span>
+                    {one.count ? <small className="ledger-page-count">{one.count}</small> : null}
+                  </Link>
+                );
+                return folded ? (
+                  <Tooltip key={one.path} words={one.label} side="right">
+                    {link}
+                  </Tooltip>
+                ) : (
+                  link
+                );
+              })}
+            </Glide>
+            <IconButton
+              className="ledger-fold"
+              label={folded ? words.unfold : words.fold}
+              icon={folded ? PanelLeftOpen : PanelLeftClose}
+              aria-expanded={!folded}
+              onClick={fold}
+            />
+          </nav>
+        )}
+        <main
+          id="ledger-page"
+          tabIndex={-1}
+          className="ledger-sheets"
+          data-alone={!area || area.pages.length < 2 || undefined}
+        >
+          <div ref={sheet} className="ledger-sheet" data-under={hasObject || undefined}>
+            {children}
+          </div>
+          {object && (
+            <div ref={over} tabIndex={-1} className="ledger-sheet" data-ledger-object>
+              {object}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export interface AccountPanelProps {
+  name: string;
+  role: string;
+  mode: { label: string; control: ReactNode };
+  children: ReactNode;
+}
+
+/** What opens from the disc in the bar: who is signed in, light or dark, and the way out. */
+export function AccountPanel({ name, role, mode, children }: AccountPanelProps) {
+  return (
+    <>
+      <p className="ledger-account-who">
+        <strong>{name}</strong>
+        <small>{role}</small>
+      </p>
+      <div className="ledger-account-mode">
+        <span>{mode.label}</span>
+        {mode.control}
+      </div>
+      {children}
+    </>
+  );
+}

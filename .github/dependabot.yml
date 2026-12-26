@@ -1,19 +1,24 @@
 # Dependency updates: npm packages, whose versions are in pnpm-workspace.yaml, GitHub Actions, which are
 # pinned by commit, and the image that the site is served with.
+#
+# The limit of 0 switches them off while the repository is private, because every pull request runs all
+# of CI. The three lines go when it is opened: .opening/README.md.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
     groups:
-      # What the published packages bring with them is looked at apart from what is only used here.
+      # What a style brings into projects is looked at apart from what is only used here.
       development:
         dependency-type: development
       production:
         dependency-type: production
   - package-ecosystem: github-actions
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
     groups:
@@ -21,5 +26,6 @@ updates:
         patterns: ["*"]
   - package-ecosystem: docker
     directory: /site
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly

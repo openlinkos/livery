@@ -1,8 +1,0 @@
-/* The `layers` in packages/spec/src/tokens.ts, which a test compares. The same in every style. */
-@layer livery.tokens {
-  :root {
-    --lv-layer-sticky: 10;
-    --lv-layer-overlay: 100;
-    --lv-layer-toast: 200;
-  }
-}

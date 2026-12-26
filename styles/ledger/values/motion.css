@@ -1,0 +1,172 @@
+/* Movement: how parts come, and how one place gives way to the next (lib/move.ts). */
+@keyframes ledger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ledger-rise-centred {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+@keyframes ledger-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes ledger-unfold {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-6px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ledger-name-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--across, 1) * 14px));
+  }
+}
+@keyframes ledger-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -6px 0 0);
+  }
+}
+@keyframes ledger-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes ledger-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ledger-seek {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@keyframes ledger-lit {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes ledger-shine {
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes ledger-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* ---- from place to place: only what moves is named, and the rest changes at once */
+:root[data-ledger-move] {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: var(--time-move);
+  animation-timing-function: var(--ease-sheet);
+}
+:root[data-ledger-move="page"] .ledger-sheet {
+  view-transition-name: ledger-page;
+}
+::view-transition-old(ledger-page) {
+  animation: ledger-page-out var(--time-touch) ease both;
+}
+::view-transition-new(ledger-page) {
+  animation: ledger-page-in var(--time-move) var(--ease-out) both;
+}
+@keyframes ledger-page-out {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--across) * -10px), calc(var(--along) * -8px));
+  }
+}
+@keyframes ledger-page-in {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--across) * 26px), calc(var(--along) * 18px));
+    filter: blur(3px);
+  }
+}
+
+/* the page of an object comes up over its list, and goes back down */
+:root:is([data-ledger-move="open"], [data-ledger-move="close"], [data-ledger-move="swap"])
+  [data-ledger-object] {
+  view-transition-name: ledger-object;
+}
+::view-transition-new(ledger-object) {
+  animation: ledger-rise var(--time-move) var(--ease-out) both;
+}
+::view-transition-old(ledger-object) {
+  animation: ledger-out var(--time-touch) ease both;
+}
+::view-transition-group(ledger-name) {
+  z-index: 9;
+  animation-duration: var(--time-move);
+}
+::view-transition-old(ledger-name),
+::view-transition-new(ledger-name) {
+  width: auto;
+  height: 100%;
+}
+@keyframes ledger-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* light and dark: the new one spreads from the button */
+:root[data-ledger-move="mode"] {
+  view-transition-name: root;
+}
+:root[data-ledger-move="mode"]::view-transition-old(root) {
+  animation: none;
+}
+:root[data-ledger-move="mode"]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: ledger-spread var(--time-spread) var(--ease-across) both;
+}
+@keyframes ledger-spread {
+  from {
+    clip-path: circle(0 at var(--from-x) var(--from-y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--from-x) var(--from-y));
+  }
+}
+
+/* Who asked the system for less movement sees things change and not move. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color !important;
+    scroll-behavior: auto !important;
+  }
+}

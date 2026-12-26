@@ -1,0 +1,53 @@
+/* The room around the stage. It is plain on purpose: what is judged stands in the middle. */
+:root {
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+  background: light-dark(#dfe2e6, #26282c);
+  color: light-dark(#1b1d21, #e9eaec);
+  font:
+    13px / 1.5 system-ui,
+    sans-serif;
+}
+.stage-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+.stage-page > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 20px;
+}
+.stage-page label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stage-page select {
+  height: 28px;
+}
+.stage-page > header > a {
+  margin-left: auto;
+  color: inherit;
+}
+.stage-place {
+  display: grid;
+  place-items: center;
+  margin: 4px 20px 20px;
+}
+.stage {
+  overflow: clip;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.14),
+    0 18px 50px rgb(0 0 0 / 0.16);
+}
+.stage > iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}

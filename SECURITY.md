@@ -1,35 +1,26 @@
 # Security
 
-Livery runs in the pages of other products, with the rights of whoever is signed in there. A hole in it is a hole in each of them. Please report one privately.
+The source of a style runs in the applications that take it over, with the rights of whoever is signed in there. Please report a vulnerability privately.
 
-## Reporting a vulnerability
+## Report a vulnerability
 
-Write to **security@linkos.io**. Do not open a public issue or pull request for it.
+Open the [Security page of this repository](https://github.com/openlinkos/livery/security/advisories/new) and choose "Report a vulnerability". Only the maintainers see what you write there. Do not open a public issue or pull request for it.
 
-Please include what you can of:
+Please say:
 
-- the package and its version
-- what an attacker gains: a script that runs, data that leaves the page, a check that is passed over
-- how to reproduce it: the smallest page, and what is entered into it
-- whether it is already public or being used, as far as you know
+- which style, component or command it is in, and its version or commit
+- what an attacker gains
+- the smallest page that shows it, and what is entered into it
+- whether it is known or used already, as far as you know
 - how you would like to be credited
 
-## What to expect
-
-- An answer within three working days.
-- An assessment within a week: whether it is a vulnerability, how serious, and a plan.
-- A corrected version, with you informed before it is published, and credit in the changelog unless you prefer none. Please keep the details private until then.
-
-## Supported versions
-
-The latest version on npm. Before 1.0 there are no corrections for earlier ones.
+You get an answer within three working days, and an assessment within a week. When it is corrected, you hear of it before it is published. Please keep the details private until then.
 
 ## Scope
 
-- the packages `@openlinkos/livery` and `@openlinkos/livery-*`
+- the styles, the `livery` command and the specification in this repository
 - the site livery.openlinkos.com
-- the release: how the packages get from this repository to npm, and their provenance
 
-Examples of what counts: text that a component shows and that runs as code, an address with `javascript:` that a link follows, a component that does not work under `style-src 'self'` and `script-src 'self'`, a secret that `SecretInput` shows or leaves in the page.
+Examples: text that a component shows and that runs as code, a link that follows `javascript:`, a component that does not work under `style-src 'self'` and `script-src 'self'`, a secret that a field shows or leaves in the page.
 
-Mistakes in the libraries that Livery uses are best reported to them. If Livery can protect its users before they are corrected, we want to know too.
+The newest version is corrected. Because a project owns its copy of a style, `CHANGES.md` of the style says which files to replace.

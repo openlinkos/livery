@@ -1,0 +1,443 @@
+/* What opens over the page. A menu grows from what was pressed, a dialog comes to the middle, and a message
+   comes to the corner. */
+.ledger-layer {
+  z-index: 60;
+  outline: 0;
+}
+
+.ledger-menu,
+.ledger-popover {
+  max-height: min(420px, var(--available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-4);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-menu);
+  outline: 0;
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--time-touch) ease,
+    transform var(--time-open) var(--ease-out);
+}
+.ledger-menu[data-starting-style],
+.ledger-popover[data-starting-style] {
+  opacity: 0;
+  transform: scale(0.96) translateY(-4px);
+}
+.ledger-menu[data-ending-style],
+.ledger-popover[data-ending-style] {
+  opacity: 0;
+  transition-duration: 100ms;
+}
+.ledger-menu[data-instant],
+.ledger-popover[data-instant] {
+  transition: none;
+}
+.ledger-menu {
+  min-width: max(180px, var(--anchor-width));
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 5px;
+}
+.ledger-menu[data-width="content"] {
+  min-width: 180px;
+}
+.ledger-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--size-body);
+  text-align: left;
+  cursor: pointer;
+  outline: 0;
+  user-select: none;
+}
+.ledger-menu-item > .ledger-icon {
+  color: var(--text-4);
+}
+.ledger-menu-item > small {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--text-3);
+}
+.ledger-menu-item[data-highlighted] {
+  background: var(--hover);
+  color: var(--text);
+}
+.ledger-menu-item[data-tone="danger"],
+.ledger-menu-item[data-tone="danger"] > .ledger-icon {
+  color: var(--danger);
+}
+.ledger-menu-item[data-tone="danger"][data-highlighted] {
+  background: var(--danger-soft);
+}
+.ledger-menu-item[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ledger-menu-tick {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  margin-left: auto;
+  color: var(--chosen);
+}
+.ledger-menu-line {
+  height: 1px;
+  margin: 5px 10px;
+  background: var(--line);
+}
+.ledger-menu-none {
+  padding: 10px;
+  color: var(--text-3);
+}
+.ledger-menu-none:empty {
+  display: none;
+}
+@media (pointer: coarse) {
+  .ledger-menu-item {
+    min-height: 42px;
+  }
+}
+
+.ledger-popover {
+  width: 268px;
+  max-width: calc(100vw - 24px);
+  padding: 16px;
+}
+
+.ledger-tooltip {
+  max-width: 280px;
+  padding: 5px 9px;
+  border-radius: var(--radius-2);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--size-note);
+  box-shadow: var(--shadow-menu);
+  transition:
+    opacity var(--time-touch) ease,
+    transform var(--time-touch) var(--ease-out);
+}
+.ledger-tooltip[data-starting-style],
+.ledger-tooltip[data-ending-style] {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+.ledger-tooltip[data-instant] {
+  transition: none;
+}
+
+/* ---- a dialog: a form, or a question before something is gone */
+.ledger-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--veil);
+  transition: opacity var(--time-open) ease;
+}
+.ledger-veil:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.ledger-dialog-place {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.ledger-dialog {
+  container: sheet / inline-size;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(860px, 100%);
+  border-radius: var(--radius-5);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+  outline: 0;
+  transition:
+    opacity var(--time-open) ease,
+    transform var(--time-move) var(--ease-out);
+}
+.ledger-dialog[data-wide] {
+  width: min(800px, 100%);
+}
+.ledger-dialog[data-starting-style] {
+  opacity: 0;
+  transform: scale(0.97) translateY(10px);
+}
+.ledger-dialog[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.985);
+  transition-duration: 130ms;
+}
+.ledger-dialog-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 16px 12px 24px;
+}
+.ledger-dialog-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.ledger-dialog > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ledger-dialog-title {
+  font-size: var(--size-title);
+  font-weight: var(--weight-title);
+  line-height: 1.4;
+  letter-spacing: var(--track-title);
+  overflow-wrap: anywhere;
+}
+.ledger-dialog-note {
+  color: var(--text-3);
+}
+.ledger-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ledger-dialog-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--faint);
+}
+.ledger-dialog-foot .ledger-button {
+  min-height: calc(var(--control) + 4px);
+  padding-inline: 16px;
+}
+.ledger-confirm {
+  width: min(440px, 100%);
+}
+.ledger-confirm .ledger-dialog-head {
+  padding: 20px 24px 6px;
+}
+.ledger-confirm .ledger-dialog-body {
+  padding-bottom: 20px;
+  color: var(--text-2);
+}
+.ledger-confirm .ledger-dialog-foot {
+  border: 0;
+  background: none;
+  padding: 0 20px 20px;
+}
+/* The last question before something is gone: the button that does it is filled. */
+.ledger-confirm .ledger-button[data-kind="danger"] {
+  background: var(--danger);
+  color: var(--on-danger);
+  font-weight: var(--weight-strong);
+  box-shadow: none;
+}
+.ledger-confirm .ledger-button[data-kind="danger"]:hover {
+  background: color-mix(in oklab, var(--danger) 88%, var(--text));
+}
+@media (max-width: 640px) {
+  .ledger-dialog-place:not(:has(.ledger-confirm)) {
+    place-items: end center;
+    padding: 24px 0 0;
+  }
+  .ledger-dialog:not(.ledger-confirm) {
+    width: 100%;
+    max-height: 100%;
+    border-radius: var(--radius-5) var(--radius-5) 0 0;
+  }
+  .ledger-dialog:not(.ledger-confirm)[data-starting-style] {
+    transform: translateY(40px);
+  }
+  .ledger-dialog-head {
+    padding: 16px 10px 10px var(--page-edge);
+  }
+  .ledger-dialog-body {
+    padding: 4px var(--page-edge) 20px;
+  }
+  .ledger-dialog-foot {
+    padding: 12px var(--page-edge) calc(12px + env(safe-area-inset-bottom));
+  }
+  .ledger-dialog:not(.ledger-confirm) .ledger-dialog-foot .ledger-button {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---- the palette */
+.ledger-palette {
+  width: min(640px, 100%);
+  max-height: min(520px, 100%);
+  align-self: start;
+  margin-top: min(9vh, 88px);
+}
+.ledger-palette [cmdk-root] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ledger-palette-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px 12px;
+  color: var(--text-3);
+}
+.ledger-palette-head input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-title);
+  letter-spacing: var(--track-title);
+}
+.ledger-palette [cmdk-list] {
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  scroll-padding-block: 8px;
+}
+.ledger-palette [cmdk-group-heading] {
+  padding: 10px 12px 5px;
+  color: var(--text-3);
+  font-size: var(--size-note);
+}
+.ledger-palette [cmdk-item] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-2);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.ledger-palette [cmdk-item] > small {
+  margin-left: auto;
+  color: var(--text-3);
+}
+.ledger-palette [cmdk-item] > .ledger-icon {
+  color: var(--text-4);
+}
+.ledger-palette [cmdk-item][data-selected="true"] {
+  background: var(--under);
+  color: var(--text);
+}
+.ledger-palette [cmdk-empty] {
+  padding: 20px;
+  text-align: center;
+  color: var(--text-3);
+}
+
+/* ---- messages, in the corner, away from the button that saves a page */
+.ledger-toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 80;
+  width: min(380px, calc(100vw - 32px));
+  outline: 0;
+}
+.ledger-toast {
+  --gap: 8px;
+  --shrink: calc(1 - (var(--toast-index) * 0.05));
+  --tall: var(--toast-frontmost-height, var(--toast-height));
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: calc(100 - var(--toast-index));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 5px 6px 5px 14px;
+  border-radius: var(--radius-3);
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(1.5);
+  color: var(--text);
+  box-shadow: var(--shadow-menu);
+  transform-origin: 50% 100%;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(calc(var(--toast-swipe-movement-y) + var(--toast-index) * -10px))
+    scale(var(--shrink));
+  transition:
+    transform var(--time-settle) var(--ease-spring),
+    opacity var(--time-move) ease,
+    filter var(--time-move) ease;
+}
+.ledger-toast[data-expanded] {
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(
+        var(--toast-offset-y) *
+        -1 +
+        var(--toast-index) *
+        var(--gap) *
+        -1 +
+        var(--toast-swipe-movement-y)
+      )
+    );
+}
+.ledger-toast[data-expanded]::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 9px;
+}
+.ledger-toast[data-starting-style] {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(18px) scale(0.92);
+}
+.ledger-toast[data-ending-style] {
+  opacity: 0;
+  transition-duration: 200ms;
+}
+.ledger-toast[data-limited] {
+  opacity: 0;
+}
+.ledger-toast-words {
+  flex: 1;
+  min-width: 0;
+}
+.ledger-toast-words > * {
+  margin: 0;
+  font-size: var(--size-body);
+  font-weight: var(--weight-text);
+}
+.ledger-toast[data-type="success"] > .ledger-icon {
+  color: var(--success);
+}
+.ledger-toast[data-type="danger"] > .ledger-icon {
+  color: var(--danger);
+}
+.ledger-toast[data-type="info"] > .ledger-icon {
+  color: var(--info);
+}
+@media (max-width: 640px) {
+  .ledger-toasts {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}

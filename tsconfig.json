@@ -1,19 +1,10 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./scripts" },
-    { "path": "./packages/tokens-build" },
-    { "path": "./packages/tokens-build/test" },
-    { "path": "./packages/spec" },
-    { "path": "./packages/spec/test" },
-    { "path": "./packages/conformance" },
-    { "path": "./packages/conformance/test" },
-    { "path": "./packages/livery" },
-    { "path": "./packages/livery/test" },
-    { "path": "./packages/cli" },
-    { "path": "./packages/cli/test" },
-    { "path": "./pages" },
-    { "path": "./pages/test" },
-    { "path": "./site" }
-  ]
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": ["example", "styles", "preview", "test", "vitest.config.ts"],
+  "exclude": ["**/dist", "**/node_modules"]
 }

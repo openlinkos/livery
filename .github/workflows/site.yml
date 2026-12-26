@@ -21,10 +21,8 @@ concurrency:
 env:
   IMAGE: ghcr.io/openlinkos/livery-site
   PUBLISHES: ${{ github.event_name != 'pull_request' }}
-  # Docker writes the event that started this into the log and into a record of the build that everybody
-  # can download, with the address of whoever pushed.
+  # Docker writes the event that started this into the log, with the address of whoever pushed.
   BUILDX_METADATA_PROVENANCE: disabled
-  DOCKER_BUILD_RECORD_UPLOAD: false
 
 jobs:
   image:

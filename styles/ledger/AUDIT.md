@@ -1,0 +1,68 @@
+# Ledger: what the checks found
+
+Version 1.0.0, 26 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test` or `pnpm audit-styles`. "Agent" means the agent that made the style, looking at pictures. It judged its own work, and no person has judged anything yet.
+
+## Reasons
+
+| No. | Result | By |
+| --- | --- | --- |
+| 1 | Twenty values and placements were drawn at random. Five had no design in them, such as `min-height: 0`. Seven led to a reason. Five did not (a curve, a line height, the ground of the present place, and what a link and a button do under the pointer), and the rationale was completed. Three are taste: two distances and a line height. | Script drew, agent |
+| 2 | Not done | |
+| 3 | One page broke a rule: the overview had a red entry after amber ones. It was corrected. The list of field parties has no counts, and rule 5 now says when a list needs them. | Agent |
+| 4 | Not done, because there is no second style yet | |
+
+## Tasks
+
+| No. | Result | By |
+| --- | --- | --- |
+| 5 | Find what is wrong: the first entry of the overview, the counts and the first rows of each list say it. Read one object: state, reason, last hours and figures are in the first window. Find by name: `/` in a list, `⌘K` everywhere. No step failed. | Agent |
+| 6 | An experiment is found, opened, read and left with the keyboard, and the focus returns to its name in the list | Script |
+| 7 | Named first from a picture 1000 pixels wide: the seismometer array. The agent knew the data, so this has to be repeated by one that does not. | Agent |
+
+## What is seen
+
+| No. | Result | By |
+| --- | --- | --- |
+| 8 | With a list, an object, the overview and a dark list blurred by 8 pixels, the main action and what is red are found first, then the title. On the overview the blue chart is as strong as the red entries. | Agent |
+| 9 | Failed at first: in grey, amber bars of a heartbeat looked like green ones in light, and red ones like green ones in dark. The bars got colours of three lightnesses. Now passed in grey, and with simulated blindness to red and to green, in both modes. | Agent |
+| 10 | Passed on 80 pictures of 20 screens | Script |
+| 11 | Passed. Sizes 12, 13.5, 15, 16, 17, 20, 24 and the display size at 34 and 54; weights 400, 450, 500, 560; corners 2, 4, 6, 8, 10, 12, 14 | Script |
+| 12 | 14 rows, as promised | Script |
+| 13 | The same place on every list at 1440 pixels | Script |
+
+## What is measured
+
+| No. | Result | By |
+| --- | --- | --- |
+| 14 | Lowest 4.55:1 in light, 5.71:1 in dark. By APCA, text that is read has at least Lc 69 in light and Lc 55 in dark | Script |
+| 15 | In light the green dot has 2.9:1 and the amber one 2.1:1, always beside a word. All others have at least 3:1. The rationale gives the reason, and the numbers for the bars of a heartbeat | Script |
+| 16 | Nothing found on 80 pictures of 20 screens | Script |
+| 17 | Passed | Script |
+| 18 | Passed at 390, at 1440 and at 200 per cent. A name of 60 characters breaks into lines on the page of an object and is cut off in a list at 1440 | Script, agent |
+| 19 | Nothing moves | Script |
+| 20 | 1.4:1 in light and 1.6:1 in dark, with the reason in section 12 of the rationale. 4.9:1 and more when the system asks for more contrast | Agent |
+
+## Movement
+
+| No. | Result | By |
+| --- | --- | --- |
+| 21 | None is longer than 900 ms, apart from what repeats while something goes on. Each has its line in the table of the rationale | Script, agent |
+| 22 | A second press during the movement of a page is followed | Script |
+| 23 | Nothing moves and nothing is missing | Script |
+
+## Files
+
+| No. | Result | By |
+| --- | --- | --- |
+| 24 | Nothing found | Script |
+| 26 | Read through once | Agent |
+| 27 | Failed at first: the policy refused the rules of the library that rolls the digits, and every count read 0123456789. Corrected, and now passed. The browser still reports the refusal unless the hash from the rules is allowed | Script |
+| 28 | A small application of a tree nursery was built with one list. It looks as it should at both widths and in both modes, and `livery check` finds nothing | Agent |
+
+## Not checked
+
+- With a screen reader, in Safari and in Firefox. All checks ran in Chromium.
+- On a real phone. The pictures at 390 pixels come from Chromium with a touch screen.
+- With more than a few hundred rows.
+- In a language that is written from right to left.
+- Replacing the style of a real project that had another one. The counting before and after is tested on small pages only.

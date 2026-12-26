@@ -1,0 +1,51 @@
+/* What only the screens of the example need. A project has a file like this too, outside every layer. */
+.ledger-low {
+  color: var(--danger);
+}
+.ledger-amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.ledger-amount > .ledger-meter {
+  width: 64px;
+}
+.ledger-short-field {
+  width: 124px;
+}
+@media (pointer: coarse) {
+  .ledger-short-field {
+    width: 148px;
+  }
+}
+.ledger-account-panel .ledger-button[data-kind="quiet"] {
+  width: 100%;
+  justify-content: flex-start;
+}
+.ledger-parts-page {
+  container: sheet / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  max-width: 1080px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px var(--page-edge) 64px;
+  background: var(--page);
+}
+.ledger-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.ledger-parts-stack {
+  display: grid;
+  gap: 40px;
+}
+.ledger-parts-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 18px;
+}

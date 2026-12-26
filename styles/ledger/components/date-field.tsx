@@ -1,0 +1,74 @@
+import { Field as BaseField } from "@base-ui/react/field";
+import { Popover } from "@base-ui/react/popover";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { DayPicker, getDefaultClassNames } from "react-day-picker";
+
+export interface DateFieldProps {
+  value: Date | null;
+  onChange: (value: Date) => void;
+  /** Writes a day the way the application does. */
+  write: (value: Date) => string;
+  placeholder: string;
+  /** The day that counts as today. */
+  today?: Date;
+  from?: Date;
+}
+
+const names = getDefaultClassNames();
+
+export function DateField({ value, onChange, write, placeholder, today, from }: DateFieldProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <BaseField.Control
+        render={(props) => (
+          // The day in the button is part of its name, after the name of the field.
+          <Popover.Trigger
+            {...(props as object)}
+            aria-labelledby={`${props["aria-labelledby"] ?? ""} ${props.id ?? ""}`.trim()}
+            className="ledger-input ledger-select"
+          >
+            {value ? (
+              <span>{write(value)}</span>
+            ) : (
+              <span className="ledger-placeholder">{placeholder}</span>
+            )}
+            <CalendarDays className="ledger-icon" aria-hidden />
+          </Popover.Trigger>
+        )}
+      />
+      <Popover.Portal>
+        <Popover.Positioner className="ledger-layer" align="start" sideOffset={4}>
+          <Popover.Popup aria-label={placeholder} className="ledger-popover ledger-calendar">
+            <DayPicker
+              mode="single"
+              selected={value ?? undefined}
+              defaultMonth={value ?? today}
+              today={today}
+              disabled={from && { before: from }}
+              weekStartsOn={1}
+              timeZone="UTC"
+              autoFocus
+              showOutsideDays
+              onSelect={(day) => {
+                if (!day) return;
+                onChange(day);
+                setOpen(false);
+              }}
+              classNames={{ root: names.root }}
+              components={{
+                Chevron: ({ orientation }) =>
+                  orientation === "left" ? (
+                    <ChevronLeft className="ledger-icon" />
+                  ) : (
+                    <ChevronRight className="ledger-icon" />
+                  ),
+              }}
+            />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

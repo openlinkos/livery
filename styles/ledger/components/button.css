@@ -1,0 +1,153 @@
+.ledger-button {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: var(--plain);
+  color: var(--text);
+  font-size: var(--size-body);
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    var(--shadow-button);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--time-touch) ease,
+    color var(--time-touch) ease,
+    box-shadow var(--time-touch) ease,
+    opacity var(--time-touch) ease,
+    transform var(--time-touch) var(--ease-out);
+}
+.ledger-button:has(> .ledger-icon:first-child) {
+  padding-left: 10px;
+}
+.ledger-button:hover {
+  background: var(--plain-hover);
+  box-shadow:
+    inset 0 0 0 1px var(--field-edge-hover),
+    var(--shadow-button);
+}
+.ledger-button:active,
+.ledger-icon-button:active {
+  transform: scale(0.965);
+}
+.ledger-button[data-small] {
+  min-height: var(--control-small);
+  padding: 0 10px;
+}
+.ledger-button[data-kind="main"] {
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: var(--weight-strong);
+  box-shadow: var(--shadow-action);
+}
+.ledger-button[data-kind="main"]:hover {
+  background: var(--action-hover);
+}
+.ledger-button[data-kind="quiet"] {
+  background: none;
+  color: var(--text-2);
+  box-shadow: none;
+}
+.ledger-button[data-kind="quiet"]:hover,
+.ledger-button[data-kind="quiet"][data-popup-open] {
+  background: var(--hover);
+  color: var(--text);
+}
+.ledger-button[data-kind="danger"] {
+  background: none;
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--danger-mark) 34%, transparent);
+}
+.ledger-button[data-kind="danger"]:hover {
+  background: var(--danger-soft);
+}
+.ledger-button[data-disabled],
+.ledger-icon-button[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.ledger-button[aria-busy] {
+  opacity: 1;
+  cursor: progress;
+}
+.ledger-button[aria-busy] > :not(.ledger-button-busy) {
+  opacity: 0;
+}
+.ledger-button-busy {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in oklab, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: ledger-turn var(--time-turn) linear infinite;
+}
+
+.ledger-icon-button {
+  flex: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+  transition:
+    background var(--time-touch) ease,
+    color var(--time-touch) ease,
+    transform var(--time-touch) var(--ease-out);
+}
+.ledger-icon-button:hover,
+.ledger-icon-button[data-popup-open] {
+  background: var(--hover);
+  color: var(--text);
+}
+.ledger-icon-button[data-edged] {
+  width: var(--control);
+  height: var(--control);
+  background: var(--plain);
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    var(--shadow-button);
+}
+/* What a finger can hit is larger than what is seen. */
+@media (pointer: coarse) {
+  .ledger-icon-button:not([data-edged]) {
+    width: 34px;
+    height: 34px;
+  }
+  .ledger-icon-button::after,
+  .ledger-button::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+}
+@container sheet (max-width: 560px) {
+  .ledger-button[data-shrinks] {
+    width: var(--control);
+    padding: 0;
+  }
+  .ledger-button[data-shrinks] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

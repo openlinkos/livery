@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "style.json of a Livery style, specification version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec",
+    "id",
+    "name",
+    "version",
+    "summary",
+    "for",
+    "notFor",
+    "signature",
+    "decisions",
+    "prefix",
+    "css",
+    "promises",
+    "values",
+    "components",
+    "own",
+    "recipes",
+    "fonts",
+    "example"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "spec": {
+      "const": 1,
+      "description": "The version of the specification that the style was made to."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The name of its folder."
+    },
+    "name": { "type": "string" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "summary": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "What a person sees, in one sentence."
+    },
+    "for": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "notFor": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "signature": {
+      "type": "string",
+      "description": "How the style is recognised, without colour, font or radius."
+    },
+    "decisions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The answers to the eighteen questions in difference.md.",
+      "required": [
+        "work",
+        "shell",
+        "main-action",
+        "containment",
+        "opening",
+        "numbers",
+        "state",
+        "density",
+        "hierarchy",
+        "type",
+        "hue",
+        "action-colour",
+        "separation",
+        "shape",
+        "icons",
+        "motion",
+        "touch",
+        "voice"
+      ],
+      "patternProperties": { "^[a-z-]+$": { "type": "string", "minLength": 10 } }
+    },
+    "prefix": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*-$",
+      "description": "How every class of the style begins. What is left of the style in a project is found by it."
+    },
+    "css": { "type": "string", "description": "The one style sheet that a project imports." },
+    "promises": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Numbers that the checks hold the style to, measured on the example application.",
+      "required": ["sizes", "weights", "radii", "rows", "mainAction", "longest"],
+      "properties": {
+        "sizes": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Every size of text in pixels."
+        },
+        "weights": { "type": "array", "items": { "type": "number" } },
+        "radii": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Every corner in pixels, apart from round ends."
+        },
+        "rows": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["screen", "selector", "count"],
+          "description": "How many rows of which screen are in view at 1440 by 900.",
+          "properties": {
+            "screen": { "type": "string" },
+            "selector": { "type": "string" },
+            "count": { "type": "integer" }
+          }
+        },
+        "mainAction": {
+          "type": "string",
+          "description": "A selector that finds every main action."
+        },
+        "longest": {
+          "type": "integer",
+          "description": "The longest movement in milliseconds. What goes on while something is under way does not count."
+        }
+      }
+    },
+    "values": {
+      "type": "object",
+      "description": "A name from the vocabulary, and the custom property that has its job.",
+      "patternProperties": { "^[a-z0-9-]+$": { "type": "string", "pattern": "^--" } },
+      "additionalProperties": false
+    },
+    "components": { "$ref": "#/$defs/places" },
+    "recipes": { "$ref": "#/$defs/places" },
+    "own": {
+      "type": "object",
+      "description": "Components that only this style has.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "what"],
+        "properties": { "file": { "$ref": "#/$defs/place" }, "what": { "type": "string" } }
+      }
+    },
+    "without": {
+      "type": "object",
+      "description": "Names of the vocabulary that the style does not have, and what to use instead.",
+      "additionalProperties": { "type": "string" }
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["family", "licence", "files"],
+        "properties": {
+          "family": { "type": "string" },
+          "licence": { "type": "string" },
+          "files": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "example": {
+      "type": "string",
+      "description": "The file that shows the example application in this style."
+    }
+  },
+  "$defs": {
+    "place": {
+      "type": "string",
+      "pattern": "^[\\w./-]+#\\w+$",
+      "description": "A file of the style and the name that it exports."
+    },
+    "places": {
+      "type": "object",
+      "description": "A name from the vocabulary, and where it is.",
+      "patternProperties": { "^[a-z0-9-]+$": { "$ref": "#/$defs/place" } },
+      "additionalProperties": false
+    }
+  }
+}
