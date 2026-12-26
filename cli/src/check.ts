@@ -47,6 +47,7 @@ export function checkProject(root: string): Count[] {
   const files = sources(root, record.source, [record.path]);
   const style = sources(root, [record.path]);
   const classes = names(style.filter(isCss), /\.([a-z][\w-]*)/g);
+  const ids = names(style, /\bid="([a-z][\w-]*)"/g);
   const properties = names([...style, ...files], /(--[\w-]+)["']?\s*\]?\s*:/g);
   const prefixed = new RegExp(`(?<![\\w-])(${escaped(manifest.prefix)}[\\w-]*[\\w])`);
   return [
@@ -67,6 +68,7 @@ export function checkProject(root: string): Count[] {
       what: "class names that the style does not have",
       found: find(files, prefixed, (match) =>
         classes.has(match[1] ?? "") ||
+        ids.has(match[1] ?? "") ||
         files.some((one) => isCss(one) && one.text.includes(`.${match[1]}`))
           ? null
           : (match[1] ?? ""),

@@ -7,6 +7,6 @@ for (const folder of ["styles", "spec"]) {
   rmSync(to, { recursive: true, force: true });
   cpSync(new URL(`../../${folder}`, import.meta.url).pathname, to, {
     recursive: true,
-    filter: (from) => !["node_modules", "example"].includes(basename(from)),
+    filter: (from) => basename(from) !== "node_modules",
   });
 }

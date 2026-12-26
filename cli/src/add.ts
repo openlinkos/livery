@@ -66,6 +66,8 @@ export function add(name: string, to: string | undefined, root: string): string 
     `   ${listed(named("devDependencies").filter(([one]) => one.startsWith("@types/")))}`,
     `2. Import ${path}/${manifest.css} once, where the application starts.`,
     `3. Read ${path}/RULES.md, and ${path}/RATIONALE.md for the reasons.`,
-    `4. livery read use says how to go on in a new project, livery read replace in one that has a style already.`,
+    `4. Whole pages, from the data to the frame, are in the example application of the style. It stays where it is:`,
+    `   ${join(folder, "example")}`,
+    `5. livery read use says how to go on in a new project, livery read replace in one that has a style already.`,
   ].join("\n");
 }

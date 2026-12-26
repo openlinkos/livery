@@ -1,5 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -63,6 +71,9 @@ describe("livery add", () => {
       ]),
     );
     expect(copied).not.toContain("example");
+    // It is not copied, and an agent that wants to see whole pages has to find it.
+    const shown = /^ +(\/.*example)$/m.exec(said)?.[1] ?? "";
+    expect(readdirSync(shown)).toContain("app.tsx");
     expect(livery("add", "ledger").said).toContain("exists");
   });
 
@@ -110,7 +121,7 @@ describe("livery check", () => {
     );
     write(
       "src/page.tsx",
-      'export const Page = () => <p className="ledger-digits chart-note">#12 of 40</p>;\n',
+      'export const Page = () => <p className="ledger-digits chart-note"><a href="#ledger-page">#12 of 40</a></p>;\n',
     );
     expect(livery("check").status).toBe(0);
   });
