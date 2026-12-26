@@ -126,7 +126,7 @@ export function valuesOf(id: string, jobs: Record<string, string>) {
     group.values.push({
       name: one.name,
       written: one.written,
-      usedBy: job ? [] : usedBy(one.name),
+      usedBy: usedBy(one.name),
       ...(job && { job }),
       ...(one.note && { note: one.note }),
       ...(colour.test(light) && colour.test(dark) && { light, dark }),

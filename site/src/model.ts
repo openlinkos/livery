@@ -130,7 +130,7 @@ export interface Value {
   /** What the style itself says about it. */
   note?: string;
   what?: string;
-  /** For a value that the vocabulary does not name: what in the style uses it. */
+  /** What in the style uses it. The page says this of a value that neither the style nor the vocabulary explains. */
   usedBy: string[];
   /** As it is written in the style. */
   written: string;
