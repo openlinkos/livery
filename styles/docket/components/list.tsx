@@ -35,7 +35,7 @@ export interface Column<Row> {
   sort?: (row: Row) => string | number | null;
   /** Numbers stand at the end of their column. */
   end?: boolean;
-  /** Such as "140px" or "22%". Without it the columns share what is left. Under 961 pixels it is a fifth less. */
+  /** Such as "140px" or "22%". Without it the columns share what is left. Under 1101 pixels it is a fifth less. */
   width?: string;
   /** The window from which the column is there: 961 pixels, or 1281. The first one always is. */
   from?: "medium" | "wide";
@@ -134,6 +134,7 @@ export function List<Row>({
 }: ListProps<Row>) {
   // The cell of a folded group goes over all columns, so their number has to be that of the window.
   const [isPhone, isMedium, isSmall] = [useNarrow(), useNarrow(960), useNarrow(1280)];
+  const isTight = useNarrow(1100);
   const columns = useMemo(
     () =>
       every.filter(({ from }) => isPhone || !from || (from === "medium" ? !isMedium : !isSmall)),
@@ -171,7 +172,7 @@ export function List<Row>({
         <colgroup>
           <col className="docket-list-head-width" />
           {columns.map((column) => (
-            <col key={column.key} style={{ width: isMedium ? less(column.width) : column.width }} />
+            <col key={column.key} style={{ width: isTight ? less(column.width) : column.width }} />
           ))}
         </colgroup>
         <thead>

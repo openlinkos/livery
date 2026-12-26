@@ -154,6 +154,7 @@
   background: var(--evidence);
 }
 .docket-course {
+  container: docket-course / inline-size;
   position: relative;
   display: flex;
   flex: 1 1 0;
@@ -204,6 +205,23 @@
 }
 .docket-course > header > p > span[data-course="2"] {
   background-image: linear-gradient(var(--data-2), var(--data-2));
+}
+/* Without room for all of it in one line, what the colours mean stands under the number. */
+@container docket-course (max-width: 540px) {
+  .docket-course > header {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding-block: 14px 10px;
+  }
+  .docket-course > header > p {
+    display: flex;
+    flex: 1 0 100%;
+    gap: 14px;
+    order: 1;
+  }
+  .docket-course > header > :last-child {
+    margin-left: auto;
+  }
 }
 .docket-course[data-open] .docket-chart {
   padding: 0 0 8px;
@@ -314,6 +332,9 @@
   .docket-desk {
     display: block;
   }
+  .docket-desk-waiting > h2 {
+    padding-inline: var(--edge);
+  }
 }
 /* Below this width a number of six signs has no room beside the others. */
 @media (max-width: 960px) {
@@ -331,9 +352,19 @@
     display: block;
   }
 }
-@media (max-width: 760px) {
+/* Under the title the strip begins where the title does. */
+@media (max-width: 860px) {
+  .docket-head > div:has(> .docket-strip) {
+    width: 100%;
+  }
   .docket-strip {
     justify-content: space-between;
+  }
+}
+@media (max-width: 760px) {
+  .docket-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px 14px;
   }
   .docket-strip dd {
@@ -349,9 +380,5 @@
   .docket-desk-matter > div:not(.docket-desk-evidence) {
     align-self: stretch;
     margin-top: auto;
-  }
-  .docket-course > header {
-    flex-wrap: wrap;
-    padding: 14px var(--edge) 10px;
   }
 }

@@ -60,6 +60,9 @@
   .docket-figures {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .docket-figures > div:nth-child(3n + 1) {
+    padding-left: var(--edge);
+  }
 }
 @media (max-width: 760px) {
   .docket-figures {

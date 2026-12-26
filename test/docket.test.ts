@@ -71,18 +71,22 @@ describe("Docket: a list", () => {
 
   it("keeps its columns when groups are folded and the window has no room for all of them", async () => {
     const page = await show("/experiments?state=gaps");
-    for (const width of [1440, 1200, 900, 768]) {
+    for (const width of [1440, 1200, 1024, 900, 768]) {
       await page.setViewportSize({ width, height: 900 });
-      const [list, row, name] = await Promise.all([
+      // The columns go one frame after the window.
+      await expect
+        .poll(async () => (await page.locator(".docket-name").first().boundingBox())?.width, {
+          message: `the name at ${width}`,
+        })
+        .toBeGreaterThan(130);
+      const [list, row] = await Promise.all([
         page.locator("[data-docket-list] table").boundingBox(),
         page.locator(".docket-row").first().boundingBox(),
-        page.locator(".docket-name").first().boundingBox(),
       ]);
       expect((row?.x ?? 0) + (row?.width ?? 0), `the row at ${width}`).toBeCloseTo(
         (list?.x ?? 0) + (list?.width ?? 0),
         0,
       );
-      expect(name?.width, `the name at ${width}`).toBeGreaterThan(130);
     }
   });
 
