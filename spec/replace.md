@@ -30,7 +30,7 @@ Do this before you change anything, on a branch of its own.
    Go through the steps that it could not take and correct them. Look at some of the pictures, to see that each one shows the state that it is named after.
 
 3. Run the tests of the project and keep the result.
-4. Find what the project has changed in its copy of the old style. `livery changes` shows it line by line. Each change was made for a reason, and the reason has to be met in the new style too.
+4. Find what the project has changed in its copy of the old style. `livery changes` shows it line by line. It compares with the official style of today. When the copy is older, compare it with the commit that brought the style in. Each change was made for a reason, and the reason has to be met in the new style too.
 5. When the old interface is not a Livery style, write down what only it has: the path of its components, the prefix of its classes, the names of its values, its packages. `livery add` finds these for a Livery style.
 
 ## 2. Bring the new style in
@@ -45,11 +45,12 @@ Do this before you change anything, on a branch of its own.
 ## 3. Change it
 
 1. Import the sheet of the new style in place of the old one. Both at once set each other's values and give no true picture. A page that has not changed yet looks broken until its turn comes.
-2. The frame first, then one list with its object and its form. Compare them with the pictures of the example before you go on.
+2. The frame first, then one list with its object and its form. Compare them with the pictures of the example before you go on. When the pages import each other and nothing builds until all are written, write them all, and look at these four first.
 3. Then page by page, following the table. Compose each page anew from its recipe. Exchanging the components inside the old composition gives neither the old style nor the new one.
 4. Keep every handler, every field and every link. Where the new composition has no place for something, look in the rationale for where the style puts things of that kind.
 5. Keep the texts. Change one only where the new style says the thing in another way, and note each change.
-6. Remove the old style: its folder, its packages, its fonts, and what the project had built on its values. A package that the project itself uses stays, and its name comes out of `replaces`.
+6. Remove the old style: its folder, its packages, its fonts, and what the project had built on its values. A package that the project itself uses stays, and its name comes out of `replaces`. The rest of `replaces` stays in `livery.json`, so that `livery check` finds what comes back later.
+7. Go through what lies outside of the source: the icon of the site, the colours in its manifest and in the head of the page, e-mails, documents that describe the interface. `livery check` does not read them.
 
 ## 4. Verify
 
@@ -68,10 +69,14 @@ The change is complete when all of these hold:
 
 The steps to a state can be others in the new style, for example when a dialog has become a page. Keep the name of the page in the file and change its address or its steps.
 
-Things can change their place or their name on purpose, for example when a filter becomes a count. The comparison says on which other page a name is now. Go through the rest of its list and write beside each entry where the thing is. An entry without such a place is a loss.
+Things can change their place or their name on purpose, for example when a filter becomes a count. The comparison says on which other page a name is now, and when only its words are there, such as a heading that names a group of fields. Go through its list, begin with what is nowhere, and write beside each entry where the thing is. An entry without such a place is a loss.
+
+The inventory counts an entry at two widths. A thing that is there at 1440 pixels and not at 390 is a loss for whoever works on a phone.
 
 A test can take another way to the same thing. What it expects of the behaviour does not change. Note each test that you change and why.
 
-Look at the pictures yourself, each page at a size at which you can read it. The scripts find what is cut off and what lies on other words. They do not find a page that is weak, empty or crowded.
+Look at the pictures yourself, each page at a size at which you can read it. The scripts find what is cut off and what lies on other words. They do not find a page that is weak, empty or crowded. Look at 1280 and 768 pixels too: that is where columns are cut and planes break into a new row.
 
-Report the counts, the two tables, the changed tests, what is lost and the pictures to the person who asked for the change.
+Report the counts, the two tables, the changed tests, what is lost and the pictures to the person who asked for the change. Two styles do not have room for the same things, so expect losses, and name each one.
+
+[A style replaced in a small application, and back](../trials/loans.md) shows what this came to in one case.
