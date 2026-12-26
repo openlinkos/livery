@@ -1,4 +1,5 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { along } from "../lib/along";
 
 /** How one stretch of time went. */
 export type BeatTone = "fine" | "partly" | "wrong" | "paused" | "none";
@@ -44,28 +45,23 @@ export function Heartbeat({ beats, label, large, ends }: HeartbeatProps) {
   }, [beats.length]);
 
   const shown = beats.slice(-fits);
-  const step = (event: KeyboardEvent) => {
-    const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!way) return;
-    event.preventDefault();
-    setAt((now) =>
-      Math.max(0, Math.min(shown.length - 1, now === null ? shown.length - 1 : now + way)),
-    );
-  };
   const current = at === null ? undefined : shown[at];
   return (
     <div className="ledger-heartbeat" data-large={large || undefined}>
-      {/* It is drawn with elements that answer to the pointer. */}
+      {/* It is drawn with elements that answer to the pointer. In a row of a list it is no stop of the Tab
+          key, because the page of the object has the same one, and there the arrow keys go along it. */}
       <div
         ref={box}
         className="ledger-beats"
-        role="img"
-        aria-label={label}
-        // In a row of a list it is no stop of the Tab key, because the page of the object has the same one.
-        // The arrow keys go from bar to bar.
-        tabIndex={large ? 0 : undefined}
-        onKeyDown={step}
-        onBlur={() => setAt(null)}
+        {...(large
+          ? along({
+              label,
+              count: shown.length,
+              at,
+              words: (index) => shown[index]?.words ?? "",
+              onMove: setAt,
+            })
+          : { role: "img", "aria-label": label })}
         onPointerLeave={() => setAt(null)}
       >
         {shown.map((beat, index) => (
@@ -81,7 +77,6 @@ export function Heartbeat({ beats, label, large, ends }: HeartbeatProps) {
       {current && at !== null && (
         <span
           className="ledger-tip ledger-beat-tip"
-          role="status"
           data-side={
             at > shown.length * 0.75 ? "end" : at < shown.length * 0.25 ? "start" : undefined
           }

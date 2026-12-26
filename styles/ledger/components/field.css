@@ -385,6 +385,18 @@
   color: var(--on-chosen);
 }
 
+/* The days and the arrows can be hit with a finger. */
+@media (pointer: coarse) {
+  .ledger-calendar .rdp-day_button,
+  .ledger-calendar :is(.rdp-button_previous, .rdp-button_next) {
+    width: 36px;
+    height: 36px;
+  }
+  .ledger-calendar .rdp-month_caption {
+    height: 36px;
+  }
+}
+
 /* A phone enlarges the page for a field whose text is smaller than this. */
 @media (pointer: coarse) {
   .ledger-input,

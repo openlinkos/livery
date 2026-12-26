@@ -217,8 +217,11 @@ export function Search({ label, value, onChange, hint, ref }: SearchProps) {
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
-          if (value) onChange("");
-          else event.currentTarget.blur();
+          if (value) {
+            onChange("");
+            // A dialog around the search does not hear of it.
+            event.stopPropagation();
+          } else event.currentTarget.blur();
         }}
       />
       {hint && !value && <Kbd>{hint}</Kbd>}

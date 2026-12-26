@@ -1,6 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import { curveMonotoneX, line } from "d3-shape";
-import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import { along } from "../lib/along";
 
 function useWidth() {
   const box = useRef<HTMLDivElement>(null);
@@ -96,22 +97,15 @@ function LinePlot({
       ),
     );
   };
-  const step = (event: KeyboardEvent) => {
-    const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!way) return;
-    event.preventDefault();
-    setAt((now) =>
-      Math.max(
-        0,
-        Math.min(
-          times.length - 1,
-          now === null ? times.length - 1 : now + way * (event.shiftKey ? 10 : 1),
-        ),
-      ),
-    );
-  };
   const time = at === null ? undefined : times[at];
   const inGap = time !== undefined && gaps.some((gap) => time > gap.from && time < gap.to);
+  const wordsOf = (index: number) => {
+    const values = series.map((one) => {
+      const value = one.values[index];
+      return `${one.label} ${value === null || value === undefined ? "–" : write(value)}`;
+    });
+    return `${writeTime(times[index] ?? 0)}: ${values.join(", ")}`;
+  };
   const split = expectedFrom === undefined ? undefined : x(expectedFrom);
   return (
     <div className="ledger-chart">
@@ -128,15 +122,10 @@ function LinePlot({
       <div
         ref={box}
         className="ledger-plot"
-        role="img"
-        aria-label={label}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys go along the values.
-        tabIndex={0}
+        {...along({ label, count: times.length, at, words: wordsOf, onMove: setAt, far: 10 })}
         style={{ height }}
         onPointerMove={(event: PointerEvent) => setAt(nearest(event.clientX, event.currentTarget))}
         onPointerLeave={() => setAt(null)}
-        onKeyDown={step}
-        onBlur={() => setAt(null)}
       >
         {width > 0 && (
           <svg width={width} height={height} aria-hidden="true">
@@ -234,7 +223,6 @@ function LinePlot({
         {at !== null && time !== undefined && (
           <div
             className="ledger-tip ledger-plot-tip"
-            role="status"
             data-side={x(time) > width / 2 ? "end" : undefined}
             style={{ left: x(time) }}
           >
@@ -287,15 +275,12 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
   const left = Math.max(...marks.map((mark) => write(mark).length)) * 6.9 + 12;
   const room = Math.max(1, (width - left) / bars.length);
   const every = Math.max(1, Math.ceil(64 / room));
-  const step = (event: KeyboardEvent) => {
-    const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!way) return;
-    event.preventDefault();
-    setAt((now) =>
-      Math.max(0, Math.min(bars.length - 1, now === null ? bars.length - 1 : now + way)),
-    );
-  };
   const current = at === null ? undefined : bars[at];
+  const wordsOf = (index: number) => {
+    const bar = bars[index];
+    if (!bar) return "";
+    return `${writeTime(bar.from)}: ${parts.map((part, place) => `${part} ${write(bar.values[place] ?? 0)}`).join(", ")}`;
+  };
   return (
     <div className="ledger-chart">
       <ul className="ledger-chart-key" data-square>
@@ -309,13 +294,8 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
       <div
         ref={box}
         className="ledger-plot"
-        role="img"
-        aria-label={label}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys go from bar to bar.
-        tabIndex={0}
+        {...along({ label, count: bars.length, at, words: wordsOf, onMove: setAt })}
         style={{ height }}
-        onKeyDown={step}
-        onBlur={() => setAt(null)}
         onPointerLeave={() => setAt(null)}
       >
         {width > 0 && (
@@ -356,7 +336,6 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
             {at !== null && current && (
               <div
                 className="ledger-tip ledger-plot-tip"
-                role="status"
                 data-side={at > bars.length / 2 ? "end" : undefined}
                 style={{ left: left + room * (at + 0.5) }}
               >

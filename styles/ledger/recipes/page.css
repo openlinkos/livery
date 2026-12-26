@@ -40,6 +40,22 @@
   color: var(--link);
   font-weight: var(--weight-strong);
 }
+/* How many filters are on is seen on a phone as well. */
+@container sheet (max-width: 560px) {
+  .ledger-filters-button[data-on]::before {
+    content: attr(data-on);
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 16px;
+    border-radius: var(--radius-2);
+    background: var(--chosen);
+    color: var(--on-chosen);
+    font-size: var(--size-note);
+    font-weight: var(--weight-strong);
+    line-height: 16px;
+  }
+}
 .ledger-page-body {
   display: grid;
   gap: 16px;
@@ -192,6 +208,12 @@
     gap: 10px 8px;
     padding-block: 12px;
   }
+  /* A title is at the same height with an action beside it and without one. */
+  .ledger-page-head > h1 {
+    display: grid;
+    align-items: center;
+    min-height: var(--control);
+  }
   .ledger-page-actions {
     margin-left: auto;
   }
@@ -208,5 +230,14 @@
   }
   .ledger-object-actions > .ledger-button {
     flex: 1 1 0;
+  }
+}
+/* In the narrowest window two actions and the menu still have one line. */
+@container sheet (max-width: 350px) {
+  .ledger-object-actions > .ledger-button {
+    padding-inline: 8px;
+  }
+  .ledger-object-actions > .ledger-button:not(:only-child) > .ledger-icon {
+    display: none;
   }
 }

@@ -321,6 +321,10 @@
   .ledger-name-line .ledger-name-words {
     white-space: normal;
   }
+  /* What tells a row from others is read in full. */
+  .ledger-name-copy > small {
+    white-space: normal;
+  }
   .ledger-row-detail,
   .ledger-row-detail > td {
     display: block;

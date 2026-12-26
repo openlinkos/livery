@@ -17,6 +17,17 @@ Corrected, after an application for the loans of a museum had been built with 1.
 - `DateField` opens in the month of the first day that can be chosen, says its days as the application writes them, and takes a `locale`.
 - `Table` leaves its order to the page when it gets `onSort`, so that the address can keep it. In the overview, what needs somebody comes first in the document. `NumberField` has `steps` for the names of its buttons.
 - The rules have a small router, and say what is left to the project: the key of the palette and the last address of a list.
+- The search and the account of the `Frame` can be left out.
+- The choice of light or dark is kept under one name in all styles, `livery-mode`. An application that takes 1.1.0 begins once with the mode of the system.
+
+Corrected, after the same application had been given another style and then Ledger again:
+
+- A screen reader reads the values of `LineChart`, `BarChart` and a large `Heartbeat`, one with each press of an arrow key. `Home` and `End` go to the first and the last. These charts have the role `slider`. A test that looked for an `img` has to look for that.
+- An object that takes the place of another begins at its top: give `Frame` the address of the object as `objectAt`. A form that has its address under that of the object no longer moves the page.
+- `Rolling` writes a number in the language of the page. `Courses` takes a `format` for it.
+- A form in a dialog and the lists of the overview have names. `Escape` empties a search and leaves the dialog around it open.
+- On a phone the second line of a row is read in full, the button of the filters says how many are on, two actions and the menu of an object fit into 320 pixels, and the days of a calendar are 36 pixels large.
+- Six figures stand in one row or in two of three.
 
 ## 1.0.0, 26 December 2026
 

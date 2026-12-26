@@ -77,9 +77,9 @@
   border-top: 1px solid var(--line);
   background: var(--page);
 }
-/* A field that the keyboard comes to is not under the bar. */
+/* A field that the keyboard comes to is not under the bar. Nor is its message. */
 .ledger-settings :is(input, button, textarea) {
-  scroll-margin-block: 80px;
+  scroll-margin-block: 108px;
 }
 @container sheet (max-width: 900px) {
   .ledger-settings-group {

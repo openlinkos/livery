@@ -151,6 +151,12 @@
 .ledger-figures [data-tone="warning"] dd > span {
   color: var(--warning);
 }
+/* Six figures are one row or two of three, and never five and one. */
+@container sheet (min-width: 641px) and (max-width: 900px) {
+  .ledger-figures:has(> :last-child:nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @container sheet (max-width: 640px) {
   .ledger-counts,
   .ledger-figures {

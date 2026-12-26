@@ -67,7 +67,8 @@ export function Dialog({
             }
           >
             {onSubmit ? (
-              <form noValidate onSubmit={send}>
+              // The form has the name of its dialog.
+              <form noValidate aria-label={title} onSubmit={send}>
                 {inside}
               </form>
             ) : (

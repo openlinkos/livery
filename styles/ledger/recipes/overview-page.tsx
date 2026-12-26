@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { Link } from "../components/link";
 import { Rolling } from "../components/numbers";
 
@@ -47,6 +47,8 @@ export interface Course {
   key: string;
   label: string;
   value: number;
+  /** How the number is written, such as a sum of money. */
+  format?: ComponentProps<typeof Rolling>["format"];
   unit?: string;
   /** The same stretch of time before this one. */
   before?: string;
@@ -76,7 +78,7 @@ export function Courses({ courses, chosen, onChoose, label, children }: CoursesP
           >
             <span>{course.label}</span>
             <strong>
-              <Rolling value={course.value} />
+              <Rolling value={course.value} format={course.format} />
               {course.unit && <small>{course.unit}</small>}
               {course.before && <em>{course.before}</em>}
             </strong>
@@ -108,9 +110,10 @@ export interface ShortListProps {
 
 /** A few lines that lead somewhere: what it is, what is the matter, and since when. */
 export function ShortList({ title, count, none, items }: ShortListProps) {
+  const id = useId();
   return (
-    <section className="ledger-short">
-      <h2>
+    <section className="ledger-short" aria-labelledby={id}>
+      <h2 id={id}>
         {title}
         {count !== undefined && <small className="ledger-digits">{count}</small>}
       </h2>

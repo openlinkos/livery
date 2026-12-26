@@ -55,6 +55,14 @@ export function stepBetween(from: string, to: string): Move {
     };
   }
   if (pathOf(from) === pathOf(to)) return { kind: "none" };
+  // A form over an object has its address under that of the object, which stays
+  // where it is.
+  if (before.own !== pathOf(from) && after.own !== pathOf(to)) {
+    const [short, long] = [pathOf(from), pathOf(to)].sort(
+      (one, other) => one.length - other.length,
+    );
+    if (long?.startsWith(`${short}/`)) return { kind: "none" };
+  }
   if (before.own === pathOf(from)) return { kind: "open" };
   if (after.own === pathOf(to)) return { kind: "close" };
   return { kind: "swap" };

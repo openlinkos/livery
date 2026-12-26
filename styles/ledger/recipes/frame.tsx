@@ -44,6 +44,8 @@ export interface FrameProps {
   children: ReactNode;
   /** The page of an object. It lies over its list, and the list keeps its place under it. */
   object?: ReactNode;
+  /** The address of the object. When another takes its place, that one begins at its top. */
+  objectAt?: string;
 }
 
 const foldKey = "ledger-menu";
@@ -62,6 +64,7 @@ export function Frame({
   words,
   children,
   object,
+  objectAt,
 }: FrameProps) {
   const area = areas.find((one) => one.pages.some((other) => other.path === page));
   const [folded, setFolded] = useState(() => window.localStorage.getItem(foldKey) === "folded");
@@ -80,6 +83,13 @@ export function Frame({
     }
     return undefined;
   }, [hasObject]);
+  // An object takes the place of another. What was pressed can still be there, and then keeps the focus.
+  useLayoutEffect(() => {
+    if (!objectAt) return;
+    over.current?.scrollTo({ top: 0 });
+    if (!over.current?.contains(document.activeElement))
+      over.current?.focus({ preventScroll: true });
+  }, [objectAt]);
   useEffect(() => keepFocus(() => over.current ?? sheet.current?.parentElement ?? null), []);
   // Another page begins at its top.
   useEffect(() => {

@@ -73,7 +73,13 @@ export function ListPage({
               <Popover
                 label={filters.label}
                 trigger={
-                  <Button icon={SlidersHorizontal} shrinks className="ledger-filters-button">
+                  <Button
+                    icon={SlidersHorizontal}
+                    shrinks
+                    className="ledger-filters-button"
+                    // The number stays where the words are hidden.
+                    data-on={filters.on || undefined}
+                  >
                     {filters.label}
                     {filters.on > 0 && <small className="ledger-digits"> {filters.on}</small>}
                   </Button>
