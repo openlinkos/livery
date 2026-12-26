@@ -63,7 +63,7 @@ Each recipe MUST work with nothing in it, with one thing, with the usual number 
 
 ## empty, no-match, loading, error
 
-- `empty` says what will be here and how the first one gets there.
+- `empty` says what will be here and how the first one gets there. An address that does not exist is composed with it too, and says where to go instead.
 - `no-match` offers the way back to everything. It MUST NOT look as if the data were gone.
 - `loading` has the shape of what comes, at the same height. Nothing moves when it has come. What is already known stays in sight.
 - `error` says what failed, what is still true and what can be done. It MUST NOT look like `empty`.

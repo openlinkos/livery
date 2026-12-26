@@ -100,8 +100,8 @@ A style may name its files, its classes and its custom properties as it likes.
 | Name | It says | Examples |
 | --- | --- | --- |
 | `success` | It is well | running, enough, open |
-| `warning` | It needs care soon | slow, low, late |
-| `danger` | It is wrong now | stopped, failed, none left |
+| `warning` | It needs care soon | slow, low, due today |
+| `danger` | It is wrong now | stopped, failed, late, none left |
 | `info` | It is under way | sending, in the air |
 | `neutral` | None of these holds | paused, planned, done |
 
