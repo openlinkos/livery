@@ -16,24 +16,29 @@ export interface Inventory {
   phone: Record<string, PageCount>;
   /** Pages that could not be reached or not with every step, and why. They are counted as far as they came. */
   failed: string[];
+  /** Steps whose name belongs to more than one thing. */
+  questions: string[];
   /** Words that are cut off or lie on other words, at 1440, 768 and 390. */
   faults: string[];
   /** What the handlers of the source call, by name. */
   handlers: string[];
 }
 
-/** The name of something to press, a field to fill in, or a key. */
-export type Step = string | { fill: string; with: string } | { key: string };
+/** The name of something to press, the second or third of that name, a field to fill in, or a key. */
+export type Step =
+  string | { press: string; number: number } | { fill: string; with: string } | { key: string };
 
 export interface PageToCount {
   name: string;
   url: string;
   /** What is done first, one after the other, such as pressing the button that opens a form. */
   press?: Step[];
+  /** The only width at which this state exists, such as filters that lie behind a button on a phone. */
+  only?: 1440 | 390;
 }
 
 type Found = {
-  first: () => Found;
+  nth: (index: number) => Found;
   count: () => Promise<number>;
   click: () => Promise<void>;
   fill: (text: string) => Promise<void>;
@@ -83,34 +88,46 @@ const pressed = [
   "switch",
   "radio",
   "option",
+  "combobox",
   "link",
 ];
 const filled = ["textbox", "searchbox", "combobox", "spinbutton"];
 
-/** The first thing with one of the roles and this name. It can come a moment later, after the step before. */
-async function named(page: Page, roles: string[], name: string): Promise<Found | undefined> {
+/** What has one of the roles and this name. It can come a moment later, after the step before. */
+async function named(page: Page, roles: string[], name: string): Promise<Found[]> {
   for (let tries = 0; tries < 10; tries++) {
-    for (const exact of [true, false])
+    for (const exact of [true, false]) {
+      const all: Found[] = [];
       for (const role of roles) {
-        const one = page.getByRole(role, { name, exact }).first();
-        if (await one.count()) return one;
+        const found = page.getByRole(role, { name, exact });
+        const count = await found.count();
+        for (let index = 0; index < count; index++) all.push(found.nth(index));
       }
+      if (all.length > 0) return all;
+    }
     await page.waitForTimeout(200);
   }
-  return undefined;
+  return [];
 }
 
-async function take(page: Page, step: Step) {
-  if (typeof step === "string") {
-    const one = await named(page, pressed, step);
-    if (!one) throw new Error(`nothing that can be pressed is named "${step}"`);
+/** Takes the step, and says so when the name was not enough to know which thing is meant. */
+async function take(page: Page, step: Step): Promise<string | undefined> {
+  let unsure: string | undefined;
+  if (typeof step === "string" || "press" in step) {
+    const [name, number] = typeof step === "string" ? [step, 1] : [step.press, step.number];
+    const all = await named(page, pressed, name);
+    const one = all[number - 1];
+    if (!one) throw new Error(`nothing that can be pressed is named "${name}"`);
+    if (typeof step === "string" && all.length > 1)
+      unsure = `${all.length} things are named "${name}", and the first was pressed`;
     await one.click();
   } else if ("fill" in step) {
-    const one = await named(page, filled, step.fill);
+    const [one] = await named(page, filled, step.fill);
     if (!one) throw new Error(`no field is named "${step.fill}"`);
     await one.fill(step.with);
   } else await page.keyboard.press(step.key);
   await page.waitForTimeout(300);
+  return unsure;
 }
 
 const widths = { 1440: 900, 768: 1024, 390: 844 };
@@ -123,17 +140,25 @@ export async function countPages(
   root: string,
   pictures?: string,
 ): Promise<Omit<Inventory, "handlers">> {
-  const counted: Omit<Inventory, "handlers"> = { pages: {}, phone: {}, failed: [], faults: [] };
+  const counted: Omit<Inventory, "handlers"> = {
+    pages: {},
+    phone: {},
+    failed: [],
+    questions: [],
+    faults: [],
+  };
   if (pages.length === 0) return counted;
   if (pictures) mkdirSync(pictures, { recursive: true });
   const jobs = pages.flatMap((page) =>
-    ([1440, 768, 390] as const).flatMap((width) =>
-      (pictures && width !== 768 ? ["light", "dark"] : ["light"]).map((mode) => ({
-        page,
-        width,
-        mode,
-      })),
-    ),
+    ([1440, 768, 390] as const)
+      .filter((width) => !page.only || page.only === width)
+      .flatMap((width) =>
+        (pictures && width !== 768 ? ["light", "dark"] : ["light"]).map((mode) => ({
+          page,
+          width,
+          mode,
+        })),
+      ),
   );
   // Every page has its place in the result before the first one is ready.
   for (const { name } of pages)
@@ -141,6 +166,7 @@ export async function countPages(
       all[name] = { links: [], fields: [], buttons: [], headings: [], texts: [] };
   const failed = new Map<number, string>();
   const faults = new Map<number, string[]>();
+  const questions = new Map<number, string>();
   const browser = await (await browserOf(root)).launch();
   let next = 0;
   const work = async () => {
@@ -155,7 +181,11 @@ export async function countPages(
       page.setDefaultTimeout(5000);
       try {
         await page.goto(wanted.url, { waitUntil: "networkidle", timeout: 30_000 });
-        for (const step of wanted.press ?? []) await take(page, step);
+        for (const step of wanted.press ?? []) {
+          const unsure = await take(page, step);
+          if (unsure && mode === "light" && width !== 768)
+            questions.set(at, `${wanted.name}, at ${width}: ${unsure}`);
+        }
       } catch (error) {
         if (mode === "light")
           failed.set(at, `${wanted.name}, at ${width}: ${(error as Error).message.split("\n")[0]}`);
@@ -185,6 +215,7 @@ export async function countPages(
   const inOrder = <Value>(found: Map<number, Value>) =>
     [...found].sort(([one], [other]) => one - other).map(([, words]) => words);
   counted.failed = inOrder(failed);
+  counted.questions = inOrder(questions);
   counted.faults = inOrder(faults).flat();
   return counted;
 }

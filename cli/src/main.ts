@@ -23,8 +23,10 @@ const help = `livery: brings a style into a project and counts what a change of 
                                     new one. In the folder of a style: whether it holds what the specification asks for
   livery inventory --out <file>     Counts links, fields, buttons, headings, texts and handlers, at 1440 and at 390
       --pages <pages.json>          The pages to count: [{ "name", "url", "press": ["Add order"] }]. A step in
-                                    "press" is the name of a button, a tab, a line of a menu, a box or a link,
-                                    { "fill": "Name of a field", "with": "Text" } or { "key": "Escape" }
+                                    "press" is the name of a button, a tab, a line of a menu, a box, a select or
+                                    a link, { "press": "Name", "number": 2 } when several have that name,
+                                    { "fill": "Name of a field", "with": "Text" } or { "key": "Escape" }.
+                                    "only": 390 is for a state that exists at one width
                                     It also names words that are cut off or lie on others, at 768 too
       --pictures <dir>              Takes a picture of each page at both widths, in light and in dark
       --source <dir>                Where the source is. Default: src
@@ -130,6 +132,10 @@ async function run() {
         );
         process.exitCode = 1;
       }
+      if (inventory.questions.length > 0)
+        console.error(
+          `See in a picture whether this was meant, or write { "press": "Name", "number": 2 }:\n${inventory.questions.map((one) => `  ${one}`).join("\n")}`,
+        );
       if (inventory.faults.length > 0)
         console.error(
           `Look at these places in the window:\n${inventory.faults.map((one) => `  ${one}`).join("\n")}`,

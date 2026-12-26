@@ -313,6 +313,41 @@ describe("livery inventory and compare", () => {
     expect(readdirSync(join(project, "pictures"))).toHaveLength(8);
   });
 
+  it("presses the second of a name, opens a select, and leaves out a width where the state is not", () => {
+    const two =
+      "<button onclick=\"document.title='one'\">Edit</button><button onclick=\"document.body.insertAdjacentHTML('beforeend', '<h1>Second</h1>')\">Edit</button><div role=combobox aria-label=Lead tabindex=0 onclick=\"document.body.insertAdjacentHTML('beforeend', '<h1>Open</h1>')\">Nobody</div>";
+    write(
+      "pages.json",
+      JSON.stringify([
+        { name: "first", url: page(two), press: ["Edit"], only: 1440 },
+        { name: "second", url: page(two), press: [{ press: "Edit", number: 2 }, "Lead"] },
+      ]),
+    );
+    const out = join(project, "counted.json");
+    const { status, stderr } = spawnSync(
+      "node",
+      [
+        command,
+        "inventory",
+        "--pages",
+        join(project, "pages.json"),
+        "--source",
+        "none",
+        "--out",
+        out,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(status).toBe(0);
+    const counted = JSON.parse(readFileSync(out, "utf8"));
+    expect(counted.questions).toEqual([
+      'first, at 1440: 2 things are named "Edit", and the first was pressed',
+    ]);
+    expect(stderr).toContain("See in a picture");
+    expect(counted.pages.second.headings).toEqual(["Second", "Open"]);
+    expect(counted.phone.first.buttons).toEqual([]);
+  });
+
   it("names words that are cut off or lie on others, and not those that a menu covers", () => {
     const words =
       "<div style=\"width:90px;overflow:hidden;white-space:nowrap\">Insured for 1,022k</div><p style='position:absolute;top:60px;left:10px'>Late loans</p><p style='position:absolute;top:62px;left:14px'>Reports</p><p style='position:absolute;top:160px;left:10px'>Under a menu</p><div style='position:absolute;top:150px;left:0;padding:9px;background:white'>Export</div><div style='width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>Cut with a sign</div>";

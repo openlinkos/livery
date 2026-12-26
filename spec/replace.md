@@ -19,7 +19,7 @@ Do this before you change anything, on a branch of its own.
    ]
    ```
 
-   A step is the name of something to press, a field with its text, or `{ "key": "Escape" }`.
+   A step is the name of something to press, a field with its text, or `{ "key": "Escape" }`. When several things have the name, `{ "press": "Edit", "number": 2 }` takes the second. A state that exists at one width gets `"only": 390` or `"only": 1440`.
 
 2. Start the project as it is built for use, and count and picture every page at 1440 and 390 pixels:
 
