@@ -9,7 +9,7 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 | 1 | Twenty values and placements were drawn at random. Five had no design in them, such as `min-height: 0`. Seven led to a reason. Five did not (a curve, a line height, the ground of the present place, and what a link and a button do under the pointer), and the rationale was completed. Three are taste: two distances and a line height. | Script drew, agent |
 | 2 | Not done | |
 | 3 | One page broke a rule: the overview had a red entry after amber ones. It was corrected. The list of field parties has no counts, and rule 5 now says when a list needs them. | Agent |
-| 4 | Not done, because there is no second style yet | |
+| 4 | Passed against Docket 1.0.0: 10 of 10 pairs with the values exchanged, 10 of 10 without colour and text, and two descriptions that share no sentence. [Its audit](../docket/AUDIT.md#difference-from-ledger) has the details | Script, another agent |
 
 ## Tasks
 
