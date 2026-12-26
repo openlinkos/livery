@@ -53,9 +53,12 @@ export interface ListProps<Row> {
   columns: Column<Row>[];
   /** The address at which a row is open. */
   to: (row: Row) => string;
-  /** What the rows of each group are put in order by at first. */
-  sorted?: { key: string; down?: boolean };
-  /** Called when the head of a column has changed the order, so that it can be kept in the address. */
+  /** What the rows of each group are put in order by. Without `onSort` it is the first order, and the list goes on by itself. */
+  sorted?: { key: string; down?: boolean } | null;
+  /**
+   * With this the page keeps the order, for example in the address. It is called with the next one when the
+   * head of a column is pressed. Null is the order in which the rows were given.
+   */
   onSort?: (sorted: { key: string; down: boolean } | null) => void;
   /** The one group that is shown. The others are folded to a strip with their count. */
   only?: string | null;
@@ -87,15 +90,14 @@ export function List<Row>({
   groupOf,
   columns,
   to,
-  sorted: first,
+  sorted: given = null,
   onSort,
   only = null,
   onOnly,
   ticked,
 }: ListProps<Row>) {
-  const [order, setOrder] = useState<{ key: string; down: boolean } | null>(
-    first ? { key: first.key, down: first.down ?? false } : null,
-  );
+  const [kept, setKept] = useState(given);
+  const order = onSort ? given : kept;
   const sorted = useMemo(() => {
     const by = columns.find((column) => column.key === order?.key)?.sort;
     if (!by || !order) return rows;
@@ -109,7 +111,7 @@ export function List<Row>({
   const turn = (key: string) => {
     const next =
       order?.key !== key ? { key, down: false } : order.down ? null : { key, down: true };
-    setOrder(next);
+    setKept(next);
     onSort?.(next);
   };
   const press = (event: MouseEvent, row: Row) => {
