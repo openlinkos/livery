@@ -72,13 +72,7 @@ export function HomeView({ kind, title, lead, start, stage, contains, replace }:
         title={replace.title}
         what={
           <>
-            {replace.text}
-            {replace.more.map((one) => (
-              <Fragment key={one.to}>
-                {" "}
-                <a href={one.to}>{one.label}</a>
-              </Fragment>
-            ))}
+            {replace.text} <a href={replace.more.to}>{replace.more.label}</a>
           </>
         }
       >
@@ -106,6 +100,9 @@ export function HomeView({ kind, title, lead, start, stage, contains, replace }:
             </tbody>
           </ProseTable>
         </div>
+        <p>
+          <a href={replace.trial.record.to}>{replace.trial.record.label}</a>
+        </p>
       </PublicPart>
     </PublicPage>
   );

@@ -175,6 +175,13 @@
   .ledger-prose-table :is(td, th) {
     min-width: 108px;
   }
+  .ledger-prose-table :is(thead, tbody) th {
+    white-space: normal;
+  }
+  /* A web address has no place to break of its own. */
+  .ledger-prose-table a {
+    overflow-wrap: anywhere;
+  }
   .ledger-prose-table[data-stacks] {
     & :is(table, tbody, tr, th, td) {
       display: block;

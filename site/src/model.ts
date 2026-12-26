@@ -74,9 +74,8 @@ export interface HomePage extends Base {
     title: string;
     text: string;
     /** What was measured when an application got another style and the first one again. */
-    trial: { head: string[]; rows: string[][]; language: Language };
-    /** The guide, and the record of the trial. */
-    more: Place[];
+    trial: { head: string[]; rows: string[][]; language: Language; record: Place };
+    more: Place;
   };
 }
 

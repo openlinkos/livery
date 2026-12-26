@@ -127,11 +127,11 @@ function home(language: Language): HomePage {
     replace: {
       title: text.replace,
       text: text.replaceText,
-      trial: trialTable(language, ["time", "files", "failed", "nowhere"]),
-      more: [
-        { to: place("/replace", language), label: text.replaceMore },
-        { to: place(trialPath, language), label: words.replace.record },
-      ],
+      trial: {
+        ...trialTable(language, ["time", "files", "failed", "nowhere"]),
+        record: { to: place(trialPath, language), label: words.replace.record },
+      },
+      more: { to: place("/replace", language), label: text.replaceMore },
     },
   };
 }

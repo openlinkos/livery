@@ -117,6 +117,10 @@ a.ledger-public-brand {
   line-height: var(--leading-open);
   text-wrap: pretty;
 }
+/* What leads on from the part, such as the source of its numbers. */
+.ledger-public-part > div > p:last-child {
+  margin-top: 14px;
+}
 .ledger-public-part .ledger-table {
   --page-edge: 0px;
 }

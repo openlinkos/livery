@@ -60,7 +60,8 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         `## ${page.replace.title}`,
         page.replace.text,
         table(page.replace.trial.head, page.replace.trial.rows),
-        list(page.replace.more.map(link)),
+        link(page.replace.trial.record),
+        link(page.replace.more),
       ];
     case "gallery":
       return [
