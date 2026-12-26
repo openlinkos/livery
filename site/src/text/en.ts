@@ -285,7 +285,7 @@ export const en = {
       "The agent gives you the counts from before and after, a table with the recipe of every page, a table with the new part for every old one, and pictures of every page at two widths, in light and in dark.",
     limits: "Not tested yet",
     limitsText:
-      "The counting has been tested on small pages. No large application has been given another style with it yet. Keep the branch until your own tests have passed and you have used the application.",
+      "The counting has been tested on small pages. No large application has been given another style with it yet. Merge the branch when your own tests have passed and you have used the application.",
   },
   contribute: {
     title: "Make a style",
