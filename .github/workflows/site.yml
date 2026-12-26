@@ -12,8 +12,7 @@ permissions:
   contents: read
   packages: write
 
-# One after the other, and the newest of those that wait. Each says what is new since the last one.
-# Of a pull request only the newest counts.
+# One after the other, and the newest of those that wait. Of a pull request only the newest counts.
 concurrency:
   group: site-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -23,6 +22,7 @@ env:
   PUBLISHES: ${{ github.event_name != 'pull_request' }}
   # Docker writes the event that started this into the log, with the address of whoever pushed.
   BUILDX_METADATA_PROVENANCE: disabled
+  DOCKER_BUILD_RECORD_UPLOAD: false
 
 jobs:
   image:
@@ -32,8 +32,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The page of the changes lists the commits since the last image.
-          fetch-depth: 0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - if: env.PUBLISHES == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -42,31 +40,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: Find the commit of the last image
-        if: env.PUBLISHES == 'true'
-        run: |
-          previous=$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Image}}' \
-            | jq -r '[.. | objects | .["org.opencontainers.image.revision"]? // empty][0] // empty') || true
-          if [ -n "$previous" ] && git merge-base --is-ancestor "$previous" HEAD; then
-            echo "LIVERY_PREVIOUS=$previous" >> "$GITHUB_ENV"
-            echo "The last image is of $previous."
-          else
-            echo "There is no last image that this commit comes after."
-          fi
-
-      # The pictures of the screens take longer than everything else here. They stay the same until a
-      # screen or a style changes, and scripts/shots.ts looks whether these are the right ones.
+      # The pictures of the screens and the components take longer than everything else here. They stay the
+      # same until a style or the example changes, and the build looks whether these are the right ones.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: pictures
         with:
-          path: |
-            site/public/assets/shots
-            site/src/shots.generated.json
+          path: site/pictures
           key: >-
             pictures-${{ hashFiles(
-              'pnpm-lock.yaml', 'scripts/**', 'packages/spec/src/**', 'packages/livery/src/**',
-              'packages/livery/css/**', 'packages/livery/tokens/**', 'pages/src/**',
-              'styles/*/src/**', 'styles/*/css/**', 'styles/*/fonts/**', 'styles/*/tokens/**',
-              'site/scripts/**', 'site/src/shots.ts') }}
+              'pnpm-lock.yaml', 'styles/**', 'example/**', 'preview/src/**', 'site/scripts/pictures.ts') }}
+          restore-keys: pictures-
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -76,15 +59,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The runner has what Chromium needs. The fonts that --with-deps adds can take many minutes.
       - run: pnpm exec playwright install --only-shell chromium
-      - run: pnpm run build:packages
-      # Taking them needs a font with Chinese, and stops when there is none.
-      - name: Take the pictures of the screens, when they are not there
+      # A name in the example is Chinese, and the runner has no font for it.
+      - if: steps.pictures.outputs.cache-hit != 'true'
         run: |
-          node site/scripts/shots.ts || {
-            sudo apt-get update
-            sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
-            node site/scripts/shots.ts
-          }
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
       - run: pnpm --filter ./site run build
 
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0

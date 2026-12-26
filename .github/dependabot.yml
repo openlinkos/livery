@@ -1,8 +1,8 @@
 # Dependency updates: npm packages, whose versions are in pnpm-workspace.yaml, GitHub Actions, which are
 # pinned by commit, and the image that the site is served with.
 #
-# The limit of 0 switches them off while the repository is private, because every pull request runs all
-# of CI. The three lines go when it is opened: .opening/README.md.
+# The limit of 0 switches them off while the styles and the site are being rebuilt, because every pull
+# request runs all of CI. The three lines go when that is done.
 version: 2
 updates:
   - package-ecosystem: npm
