@@ -61,7 +61,7 @@ These hold for every look, and `site/test` checks them:
 - On a machine at a quarter of the speed of a laptop, no task takes 200 ms, every press is answered within 200 ms, another style is there within 400 ms, and nothing shifts (`speed.test.ts`).
 - The page can be read without scripts, and nothing in it needs a style or a script in the HTML. The policy of the server refuses both.
 - Nothing is wider than a window of 390 pixels, and axe finds nothing in light or in dark.
-- The first page loads at most 215 kB before it can be used.
+- The first page loads at most 215 kB before it can be used, and at most 900 kB with its pictures and the application in every style.
 
 ## The application on a page
 
