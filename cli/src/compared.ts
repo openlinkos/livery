@@ -97,7 +97,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       walked.map((one) => ({ ...one, sum: "" })),
     ),
     from: record.from,
-    to: own ? `${own.manifest.name} ${own.manifest.version}` : "the interface",
+    to: own ? `${own.manifest.name} ${own.manifest.version}` : "The interface",
     recorded: record.on,
     pages: gathered.pages.length,
     notLooked: gathered.notLooked,

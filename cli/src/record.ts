@@ -347,7 +347,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
         '  "goal"   what somebody wants, in their words',
         '  "start"  an address, such as "/orders"',
         '  "steps"  names of what is pressed, { "fill": "Weight", "with": "4" }, or { "key": "Enter" }',
-        '  "end"    what is so afterwards: what is true of the data, and not how a page shows it: "at" an address (/orders/:one is any order), "reads" and "gone" words, "sends" requests such as "POST /api/orders", "keeps" names in the storage of the browser',
+        '  "end"    what is true afterwards, of the data and not of how a page shows it: "at" an address (/orders/:one is any order), "reads" and "gone" words, "sends" requests such as "POST /api/orders", "keeps" names in the storage of the browser',
         '  "onPhone" other steps at 390, or "only": "desktop"',
         ...(summary.submits.some((one) => one.effect?.sends.length)
           ? [
@@ -464,7 +464,7 @@ function recordedOf(
   return {
     livery: content.version,
     on: new Date().toISOString().slice(0, 10),
-    from: current ? `${current.manifest.name} ${current.manifest.version}` : "the interface",
+    from: current ? `${current.manifest.name} ${current.manifest.version}` : "the interface before",
     how: gathered.how,
     ...summary,
     flows: walked.map(({ texts: _, ...one }) => ({
