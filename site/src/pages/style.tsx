@@ -35,7 +35,7 @@ export function StyleView({
   return (
     <Sheet title={title} style={style} lead={<span lang={lang}>{style.summary}</span>}>
       <Behind language={style.language} />
-      <Showing styles={[style]} shown={screens} size="page" />
+      <Showing style={style} shown={screens} size="page" />
       <Prose>
         <ProseHeading level={2} id="start">
           {start.title}

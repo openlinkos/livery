@@ -1,24 +1,20 @@
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
+import { Button } from "@openlinkos/livery-style-ledger/components/button.tsx";
 import { SegmentedControl } from "@openlinkos/livery-style-ledger/components/choice.tsx";
-import { Select } from "@openlinkos/livery-style-ledger/components/select.tsx";
-import { Stage } from "@openlinkos/livery-style-ledger/components/stage.tsx";
+import { Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Shown } from "../model.ts";
-
-export interface Still {
-  light: string;
-  dark: string;
-  width: number;
-  height: number;
-}
+import { Apps, calm, type Mode } from "./apps.ts";
+import { type Still, StillPicture } from "./still.tsx";
 
 export interface ShowcaseProps {
-  styles: { id: string; name: string }[];
-  shown: Shown[];
+  style: { id: string; name: string };
+  shown: (Shown & { small?: Still })[];
   size: "page" | "part";
   /** The first of them as pictures, until it runs. */
   stills?: { desktop: Still; phone?: Still };
   words: {
-    style: string;
     screen: string;
     device: string;
     desktop: string;
@@ -27,13 +23,16 @@ export interface ShowcaseProps {
     light: string;
     dark: string;
     alone: string;
+    back: string;
+    use: string;
+    /** With {name} in it: what was pressed in a component, where nothing else would answer. */
+    pressed: string;
     /** With {screen} and {style} in it. */
     title: string;
   };
 }
 
 type Device = "desktop" | "phone";
-type Mode = "light" | "dark";
 const windows = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const inBrowser = typeof window !== "undefined";
 const matches = (query: string) => inBrowser && window.matchMedia(query).matches;
@@ -46,171 +45,172 @@ function whenIdle(work: () => void) {
 }
 
 /**
- * The example application in the styles of the repository. The style, the screen, the width and the mode
- * are chosen above it. The same screen stays when the style changes, wherever a person has gone in it.
+ * The example application in one style, or one of its components. The screen, the width and the mode are chosen around
+ * it. It is one application that goes from screen to screen, so what is chosen is there at once.
  */
-export function Showcase({ styles, shown, size, stills, words }: ShowcaseProps) {
-  const box = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
+export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
+  const place = useRef<HTMLDivElement>(null);
+  const pictures = useRef<HTMLDivElement>(null);
+  const apps = useRef<Apps | null>(null);
   const [asked] = useState(() => new URLSearchParams(inBrowser ? window.location.search : ""));
-  const first = shown[0]?.address ?? "/";
-  const [style, setStyle] = useState(
-    () => styles.find((one) => one.id === asked.get("style"))?.id ?? styles[0]?.id ?? "",
-  );
   /** Where the application is now, also when a person went there inside it. */
   const [address, setAddress] = useState(
-    () => shown.find((one) => one.id === asked.get("screen"))?.address ?? first,
+    () => (shown.find((one) => one.id === asked.get("screen")) ?? shown[0])?.address ?? "/",
   );
-  const [src, setSrc] = useState(`/view/${style}${address}`);
-  const [near, setNear] = useState(false);
+  const [pressed, setPressed] = useState({ name: "", count: 0 });
   const [device, setDevice] = useState<Device>(() =>
     matches("(max-width: 760px)") ? "phone" : "desktop",
   );
   const [mode, setMode] = useState<Mode>(() =>
     matches("(prefers-color-scheme: dark)") ? "dark" : "light",
   );
+  const screen = shown.find((one) => one.address === address);
+  const title = words.title
+    .replace("{screen}", screen?.title ?? address)
+    .replace("{style}", style.name);
 
-  // The page is read first. The application is loaded when it comes near the window.
+  // What it begins with is read once. A later choice is told to it below.
   useEffect(() => {
-    const place = box.current;
-    if (!place) return;
+    if (!place.current) return;
+    const mine = new Apps(place.current, {
+      title: () => title,
+      onAddress: setAddress,
+      onPress: (name) => size === "part" && setPressed(({ count }) => ({ name, count: count + 1 })),
+    });
+    apps.current = mine;
+    mine.setMode(mode);
+    mine.go(address);
+    // The page is read first. The application is loaded when it comes near the window, and rests out of sight.
+    let asked = false;
     const watch = new IntersectionObserver(
-      (seen) => {
-        if (!seen.some((one) => one.isIntersecting)) return;
-        watch.disconnect();
-        whenIdle(() => setNear(true));
+      ([entry]) => {
+        const near = entry?.isIntersecting ?? false;
+        mine.rest(!near);
+        if (!near) mine.hold(true);
+        if (!near || asked) return;
+        asked = true;
+        whenIdle(() => void mine.show(style.id));
       },
       { rootMargin: "240px" },
     );
-    watch.observe(place);
-    return () => watch.disconnect();
-  }, []);
+    watch.observe(place.current);
+    return () => {
+      watch.disconnect();
+      mine.end();
+    };
+  }, [style.id]);
 
   useEffect(() => {
-    const hear = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || typeof event.data?.at !== "string") return;
-      if (event.source === frame.current?.contentWindow) setAddress(event.data.at);
-    };
-    window.addEventListener("message", hear);
-    return () => window.removeEventListener("message", hear);
-  }, []);
-
-  const show = (nextStyle: string, nextAddress: string) => {
-    setStyle(nextStyle);
-    setAddress(nextAddress);
-    setSrc(`/view/${nextStyle}${nextAddress}`);
+    const seen =
+      size === "page" ? windows[device] : device === "phone" ? { width: 390 } : undefined;
+    apps.current?.setWindow(seen);
+  }, [device, size]);
+  useEffect(() => apps.current?.setMode(mode), [mode]);
+  useEffect(() => {
+    const frame = apps.current?.frameOf(style.id);
+    if (frame) frame.title = title;
     const query = new URLSearchParams(window.location.search);
-    const screen = shown.find((one) => one.address === nextAddress);
-    if (styles.length > 1) query.set("style", nextStyle);
-    if (screen && shown.length > 1) query.set("screen", screen.id);
+    const id = shown.find((one) => one.address === address)?.id;
+    if (!id || shown.length < 2 || query.get("screen") === id) return;
+    if (id === shown[0]?.id && !query.has("screen")) return;
+    query.set("screen", id);
     window.history.replaceState(window.history.state, "", `?${query}${window.location.hash}`);
-  };
-  const put = (next: Mode, page = frame.current) => {
-    const root = page?.contentDocument?.documentElement;
-    if (root) root.dataset.mode = next;
+  }, [address, shown, style.id, title]);
+
+  // The screen is also chosen inside the application. Its picture comes into sight, and nothing else moves.
+  useEffect(() => {
+    const row = pictures.current;
+    const one = row?.querySelector<HTMLElement>(`[data-screen="${screen?.id}"]`);
+    if (!row || !one) return;
+    const [from, to] = [one.offsetLeft, row.scrollLeft];
+    if (from >= to && from + one.offsetWidth <= to + row.clientWidth) return;
+    row.scrollTo({ left: from - one.offsetWidth, behavior: calm() ? "auto" : "smooth" });
+  }, [screen?.id]);
+
+  const show = (next: string) => {
+    setAddress(next);
+    apps.current?.go(next);
   };
 
-  const screen = shown.find((one) => one.address === address);
-  const name = styles.find((one) => one.id === style)?.name ?? "";
-  const seen = size === "page" ? windows[device] : device === "phone" ? { width: 390 } : undefined;
   return (
-    <div ref={box}>
-      <Stage
-        src={near ? src : null}
-        title={words.title.replace("{screen}", screen?.title ?? address).replace("{style}", name)}
-        window={seen}
-        size={size}
-        still={stills && <StillPicture {...stills} />}
-        onReady={(page) => {
-          frame.current = page;
-          put(mode, page);
-        }}
-        controls={
-          <>
-            {styles.length > 1 && styles.length < 5 && (
-              <SegmentedControl
-                label={words.style}
-                value={style}
-                onChange={(next) => show(next, address)}
-                options={styles.map((one) => ({ value: one.id, label: one.name }))}
-              />
+    <div className="site-showcase">
+      {shown.length > 1 && (
+        <RadioGroup
+          ref={pictures}
+          className="site-screens"
+          aria-label={words.screen}
+          value={address}
+          onValueChange={(next) => show(String(next))}
+        >
+          {shown.map((one) => (
+            <Radio.Root
+              key={one.id}
+              value={one.address}
+              className="site-screen"
+              data-screen={one.id}
+            >
+              <i>{one.small && <SmallPicture still={one.small} mode={mode} />}</i>
+              <span>{one.title}</span>
+            </Radio.Root>
+          ))}
+        </RadioGroup>
+      )}
+      <div className="site-showcase-controls">
+        <SegmentedControl
+          label={words.device}
+          value={device}
+          onChange={(next) => setDevice(next as Device)}
+          options={[
+            { value: "desktop", label: words.desktop },
+            { value: "phone", label: words.phone },
+          ]}
+        />
+        <SegmentedControl
+          label={words.mode}
+          value={mode}
+          onChange={(next) => setMode(next as Mode)}
+          options={[
+            { value: "light", label: words.light },
+            { value: "dark", label: words.dark },
+          ]}
+        />
+        {/* Where there is no other screen to choose, a link inside it would lead away for good. */}
+        {shown.length === 1 && address !== shown[0]?.address && (
+          <Button small icon={Undo2} onClick={() => show(shown[0]?.address ?? "/")}>
+            {words.back}
+          </Button>
+        )}
+      </div>
+      <div ref={place} className="site-stage" data-size={size} data-window={device}>
+        <div className="site-stage-still">{stills && <StillPicture {...stills} />}</div>
+      </div>
+      <p className="site-showcase-hint">
+        {words.use}{" "}
+        <a href={`/view/${style.id}${address}`} target="_blank" rel="noreferrer">
+          {words.alone}
+        </a>
+        {size === "part" && (
+          <output>
+            {pressed.count > 0 && (
+              <span key={pressed.count}>{words.pressed.replace("{name}", pressed.name)}</span>
             )}
-            {styles.length > 4 && (
-              <Select
-                label={words.style}
-                value={style}
-                onChange={(next) => show(next, address)}
-                options={styles.map((one) => ({ value: one.id, label: one.name }))}
-              />
-            )}
-            {shown.length > 1 && (
-              <Select
-                label={words.screen}
-                placeholder={words.screen}
-                value={screen?.address ?? null}
-                onChange={(next) => show(style, next)}
-                options={shown.map((one) => ({ value: one.address, label: one.title }))}
-              />
-            )}
-            <SegmentedControl
-              label={words.device}
-              value={device}
-              onChange={(next) => setDevice(next as Device)}
-              options={[
-                { value: "desktop", label: words.desktop },
-                { value: "phone", label: words.phone },
-              ]}
-            />
-            <SegmentedControl
-              label={words.mode}
-              value={mode}
-              onChange={(next) => {
-                setMode(next as Mode);
-                put(next as Mode);
-              }}
-              options={[
-                { value: "light", label: words.light },
-                { value: "dark", label: words.dark },
-              ]}
-            />
-            <a href={`/view/${style}${address}`} target="_blank" rel="noreferrer">
-              {words.alone}
-            </a>
-          </>
-        }
-      />
+          </output>
+        )}
+      </p>
     </div>
   );
 }
 
-/** A screen as a picture, for the width of the window and the mode of the system. */
-export function StillPicture({ desktop, phone }: { desktop: Still; phone?: Still }) {
+/** The small pictures are in the mode in which the application is shown. */
+function SmallPicture({ still, mode }: { still: Still; mode: Mode }) {
   return (
-    <picture>
-      {phone && (
-        <>
-          <source
-            media="(max-width: 760px) and (prefers-color-scheme: dark)"
-            srcSet={phone.dark}
-            width={phone.width}
-            height={phone.height}
-          />
-          <source
-            media="(max-width: 760px)"
-            srcSet={phone.light}
-            width={phone.width}
-            height={phone.height}
-          />
-        </>
-      )}
-      <source media="(prefers-color-scheme: dark)" srcSet={desktop.dark} />
-      <img
-        src={desktop.light}
-        width={desktop.width}
-        height={desktop.height}
-        alt=""
-        loading="lazy"
-      />
-    </picture>
+    <img
+      src={still[mode]}
+      width={still.width}
+      height={still.height}
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
   );
 }

@@ -1,0 +1,210 @@
+/* The place in which the example application runs. Its height follows from its width alone, and nothing that is shown
+   in it can change it. */
+.site-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1440 / 900;
+  border-radius: var(--radius-3);
+  background: var(--ground);
+  overflow: clip;
+  isolation: isolate;
+  contain: layout paint;
+}
+.site-stage[data-size="part"] {
+  aspect-ratio: auto;
+  height: 460px;
+}
+.site-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+}
+.site-app {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: var(--app-width, 100%);
+  height: var(--app-height, 100%);
+  border: 0;
+  background: var(--ground);
+  transform: translate(-50%, -50%) scale(var(--app-scale, 1));
+  visibility: hidden;
+}
+.site-app[data-leaving] {
+  z-index: 2;
+  visibility: visible;
+}
+.site-app[data-shown] {
+  z-index: 3;
+  visibility: visible;
+}
+/* A phone stands in the middle, with a line around it. */
+.site-stage[data-window="phone"] .site-app {
+  box-shadow: 0 0 0 1px var(--line);
+}
+.site-stage-still {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.site-stage-still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.site-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+/* As many rows as they need. No width in it follows from what is chosen, so nothing on the page moves. */
+.site-showcase-controls > .ledger-button {
+  margin-left: auto;
+}
+.site-showcase-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.site-showcase-hint {
+  line-height: 1.6;
+  color: var(--text-3);
+  font-size: var(--size-note);
+}
+:is(.site-showcase-hint, .site-player-note) > a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentcolor 45%, transparent);
+  text-underline-offset: 3px;
+}
+.site-showcase-hint > output {
+  float: right;
+  max-width: 40%;
+}
+.site-showcase-hint > output > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  animation: ledger-rise var(--time-open) var(--ease-out);
+}
+
+/* Every screen of the application as a small picture. One row, which scrolls sideways. */
+.site-screens {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+  scroll-padding: 4px;
+}
+.site-screen {
+  flex: none;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  width: 132px;
+  border-radius: var(--radius-2);
+  color: var(--text-3);
+  font-size: var(--size-note);
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.site-screen > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-screen > i {
+  display: block;
+  aspect-ratio: 1440 / 900;
+  border-radius: var(--radius-1);
+  background: var(--ground);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: clip;
+  transition:
+    box-shadow var(--time-touch) ease,
+    transform var(--time-open) var(--ease-out);
+}
+.site-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.site-screen:hover {
+  color: var(--text);
+}
+.site-screen:hover > i {
+  box-shadow: 0 0 0 1px var(--field-edge-hover);
+  transform: translateY(-2px);
+}
+.site-screen:active > i {
+  transform: scale(0.98);
+}
+.site-screen[data-checked] {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+.site-screen[data-checked] > i {
+  box-shadow: 0 0 0 2px var(--chosen);
+}
+.site-screen:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .site-stage:not([data-size="part"]) {
+    aspect-ratio: auto;
+    height: 580px;
+  }
+  .site-stage-still img {
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+  .site-screen {
+    width: 108px;
+  }
+  /* A line of its own, which is there before anything is pressed. */
+  .site-showcase-hint > output {
+    float: none;
+    display: block;
+    max-width: none;
+    min-height: 1.6em;
+  }
+}
+
+/* Two labels in one place, of which one is seen. The place is as wide as the longer one. */
+.site-either {
+  display: grid;
+}
+.site-either > span {
+  grid-area: 1 / 1;
+  transition: opacity var(--time-touch) ease;
+}
+.site-either:not([data-second]) > span:last-child,
+.site-either[data-second] > span:first-child {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* A block of code without a name has its button at the same side as every other one. */
+.ledger-code > div:first-child > :only-child {
+  margin-left: auto;
+}

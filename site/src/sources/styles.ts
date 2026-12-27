@@ -1,6 +1,7 @@
 import { styles as shown } from "@openlinkos/livery-preview/styles";
-import type { Language, StyleSummary } from "../model.ts";
+import type { Language, Paint, StyleSummary } from "../model.ts";
 import { chineseJson, readJson } from "./repository.ts";
+import { valuesOf } from "./values.ts";
 
 export interface Manifest {
   spec: number;
@@ -55,6 +56,22 @@ export function sentencesOf(id: string, language: Language): Sentences & { langu
   };
 }
 
+/** Names of the vocabulary whose colours tell two styles apart: what they stand on, and what stands out. */
+const telling = ["page", "ground", "data-1", "data-2", "danger-mark", "action"];
+const paints = new Map<string, Paint[]>();
+export function paintsOf(id: string): Paint[] {
+  const known = paints.get(id);
+  if (known) return known;
+  const { values } = manifestOf(id);
+  const all = valuesOf(id, values).flatMap((one) => one.values);
+  const found = telling.flatMap((name) => {
+    const { light, dark } = all.find((one) => one.name === values[name]) ?? {};
+    return light && dark ? [{ name, light, dark }] : [];
+  });
+  paints.set(id, found);
+  return found;
+}
+
 export function summaryOf(id: string, language: Language): StyleSummary {
   const { name, version } = manifestOf(id);
   const sentences = sentencesOf(id, language);
@@ -65,5 +82,6 @@ export function summaryOf(id: string, language: Language): StyleSummary {
     summary: sentences.summary,
     for: sentences.for,
     language: sentences.language,
+    paints: paintsOf(id),
   };
 }

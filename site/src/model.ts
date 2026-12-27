@@ -52,6 +52,14 @@ export interface Shown {
   title: string;
 }
 
+/** A colour of a style, as a browser paints it in each mode. */
+export interface Paint {
+  /** Its name in the vocabulary. */
+  name: string;
+  light: string;
+  dark: string;
+}
+
 export interface StyleSummary {
   id: string;
   name: string;
@@ -60,15 +68,38 @@ export interface StyleSummary {
   summary: string;
   for: string[];
   language: Language;
+  /** The colours by which one knows it again. */
+  paints: Paint[];
+}
+
+/** One sentence that a person says to an agent, and what comes of it. */
+export interface DemoAct {
+  /** The style in which the interface is at the end. */
+  style: string;
+  name: string;
+  /** What happens in it, in a few words. */
+  label: string;
+  /** The first sentence of the text, which is what a person has to say. */
+  says: string;
+  /** The whole text for the agent, to copy. */
+  text: string;
+  /** What the agent does, in the order of the specification. */
+  steps: string[];
+  /** How much of the style is copied into the project. */
+  holds: string;
+  paints: Paint[];
 }
 
 export interface HomePage extends Base {
   type: "home";
   kind: string;
   lead: string;
+  /** The first act builds an interface, and each later one gives it another style. */
+  demo: { title: string; acts: DemoAct[]; screens: Shown[]; note: string; record: Place };
+  /** Every style with a finished screen, so that all of them are seen together. */
+  styles: { title: string; text: string; styles: StyleSummary[]; screens: Shown[] };
   /** What works today, to copy. */
-  start: { code: Code; note: string };
-  stage: { title: string; text: string; styles: StyleSummary[]; screens: Shown[] };
+  start: { title: string; code: Code; note: string };
   contains: { title: string; text: string; parts: FolderPart[]; more: Place };
   replace: {
     title: string;
@@ -92,8 +123,8 @@ export interface GalleryPage extends Base {
   type: "gallery";
   lead: string;
   styles: StyleSummary[];
-  /** The screen of which the pictures are. */
-  screen: Shown;
+  /** The screens of which there are pictures. The first is the large one. */
+  screens: Shown[];
   make: { text: string; more: Place };
 }
 

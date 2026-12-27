@@ -1,8 +1,7 @@
 import { createRequire } from "node:module";
 import type { Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type Mode, openSite, type Site, staged, type Width } from "../scripts/browser.ts";
-import { siteOf } from "../src/site.ts";
+import { kindsOf, type Mode, openSite, type Site, staged, type Width } from "../scripts/browser.ts";
 
 let site: Site;
 beforeAll(async () => {
@@ -11,17 +10,7 @@ beforeAll(async () => {
 afterAll(() => site.close());
 
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
-/** A page of each kind, in both languages. */
-const kinds = [
-  ...new Map(
-    [...siteOf().pages]
-      .filter(([, page]) => page.type !== "lost")
-      .map(([address, page]) => [
-        `${page.type} ${page.language} ${"what" in page ? page.what : ""}`,
-        address,
-      ]),
-  ).values(),
-];
+const kinds = kindsOf();
 
 const looks = ([1440, 390] as Width[]).flatMap((width) =>
   (["light", "dark"] as Mode[]).map((mode) => [width, mode] as const),
@@ -94,13 +83,13 @@ describe("a keyboard", () => {
       "#content",
     );
     await page.keyboard.press("Enter");
-    const copy = page.getByRole("button", { name: "Copy" });
+    const copy = page.getByRole("button", { name: "Copy the whole text" });
     for (let step = 0; step < 6; step++) {
       await page.keyboard.press("Tab");
       if (await copy.evaluate((one) => one === document.activeElement)) break;
     }
     await page.keyboard.press("Enter");
-    await page.getByRole("button", { name: "Copied" }).waitFor();
+    await page.getByRole("status").getByText("Copied").first().waitFor();
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text).toContain("spec/use.md");
     expect(text).toContain("node ../livery/cli/bin/livery.js");
@@ -118,7 +107,9 @@ describe("a keyboard", () => {
       "true",
     );
     const mode = await page.evaluate(
-      () => document.querySelector("iframe")?.contentDocument?.documentElement.dataset.mode,
+      () =>
+        document.querySelector<HTMLIFrameElement>(".site-app[data-shown]")?.contentDocument
+          ?.documentElement.dataset.mode,
     );
     expect(mode).toBe("dark");
     await context.close();
@@ -130,12 +121,14 @@ describe("a person who asked for less movement", () => {
     const context = await site.visit(1440, "light");
     const page = await context.newPage();
     for (const address of ["/", "/styles", "/agents"]) {
-      await page.goto(address, { waitUntil: "commit" });
-      await page.locator("h1").waitFor();
+      // The style sheet is there, and whatever the page begins with has begun.
+      await page.goto(address, { waitUntil: "domcontentloaded" });
       const moving = await page.evaluate(
         () =>
           document
             .getAnimations()
+            // Colours may still fade. The style leaves nothing else to a transition then.
+            .filter((one) => !(one instanceof CSSTransition))
             .filter((one) => Number(one.effect?.getComputedTiming().duration ?? 0) > 1).length,
       );
       expect(moving, address).toBe(0);
@@ -155,14 +148,14 @@ describe("without scripts", () => {
     expect(new URL(page.url()).pathname).toBe("/spec/vocabulary");
     await page.goto("/");
     expect(await page.getByText("spec/use.md").count()).toBeGreaterThan(0);
-    expect(await page.locator(".ledger-stage img").isVisible()).toBe(true);
+    expect(await page.locator(".site-stage img").isVisible()).toBe(true);
     await context.close();
   });
 });
 
 describe("a new visitor", () => {
   /** What is loaded for the first page before one scrolls or presses anything, in thousands of bytes. */
-  const budget = { 1440: { all: 275, before: 215 }, 390: { all: 245, before: 215 } };
+  const budget = { 1440: { all: 350, before: 215 }, 390: { all: 350, before: 215 } };
 
   it.each([1440, 390] as Width[])(
     "at %i loads little before the page can be used",

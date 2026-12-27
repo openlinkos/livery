@@ -90,11 +90,23 @@ describe("the source of the site", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("has no look of its own", () => {
-    const styles = sources.filter((one) => one.endsWith(".css"));
-    expect(styles).toEqual(["site/src/style.css"]);
-    const text = readFileSync(join(root, "site/src/style.css"), "utf8");
-    expect(text.replace(/\/\*[\s\S]*?\*\/|@import [^;]+;|@layer [^;{]+;/g, "").trim()).toBe("");
+  it("takes every colour, size of text, corner and time from the values of the style", () => {
+    const styles = sources.filter((one) => one.startsWith("site/src/look/"));
+    expect(styles.length).toBeGreaterThan(0);
+    const own = styles.flatMap((file) =>
+      readFileSync(join(root, file), "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, (remark) => remark.replace(/[^\n]/g, ""))
+        .split("\n")
+        .map((line, index) => ({ line: line.trim(), at: `${file}:${index + 1}` }))
+        .filter(
+          ({ line }) =>
+            /#[0-9a-f]{3,8}\b|\b(rgb|hsl|oklch|oklab)a?\(|font-family|cubic-bezier/i.test(line) ||
+            /^(font-size|border-radius): (?!inherit|0|var\(|clamp\()/.test(line) ||
+            /^(font-weight): (?!inherit|var\()/.test(line),
+        )
+        .map(({ line, at }) => `${at} ${line}`),
+    );
+    expect(own).toEqual([]);
   });
 
   it("has a Chinese text for each document of the specification", () => {

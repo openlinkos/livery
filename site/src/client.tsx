@@ -15,6 +15,14 @@ above.addEventListener("change", follow);
 const here = menu?.querySelector<HTMLElement>("[aria-current]");
 if (menu && here) menu.scrollTop = here.offsetTop - menu.clientHeight / 2;
 
+/** A table or a block of code is a stop of the keyboard so that the keys can scroll it. When all of it is seen, it is none. */
+const wide = document.querySelectorAll<HTMLElement>("main :is(pre, figure)[tabindex]");
+const stops = new ResizeObserver((all) => {
+  for (const { target } of all)
+    (target as HTMLElement).tabIndex = target.scrollWidth > target.clientWidth ? 0 : -1;
+});
+for (const one of wide) stops.observe(one);
+
 /**
  * Each part that a person can operate stands in the page as HTML already. React draws it again in the same
  * moment and with the same size. It is not hydrated, because the first picture depends on the window and on

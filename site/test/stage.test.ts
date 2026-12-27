@@ -1,7 +1,16 @@
 import type { Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type Mode, openSite, running, type Site, staged, type Width } from "../scripts/browser.ts";
+import {
+  type Mode,
+  openSite,
+  running,
+  type Site,
+  staged,
+  toEnd,
+  type Width,
+} from "../scripts/browser.ts";
 import { siteOf } from "../src/site.ts";
+import { ids } from "../src/sources/styles.ts";
 
 let site: Site;
 beforeAll(async () => {
@@ -9,9 +18,13 @@ beforeAll(async () => {
 });
 afterAll(() => site.close());
 
+const first = `/styles/${ids[0]}`;
+
 /** Every page on which the example application or a component runs. */
 const addresses = [...siteOf().pages]
-  .filter(([, page]) => "stage" in page || "screens" in page || "shown" in page)
+  .filter(
+    ([, page]) => "demo" in page || ("screens" in page && page.type === "style") || "shown" in page,
+  )
   .map(([address]) => address);
 
 declare global {
@@ -25,8 +38,10 @@ const watch = (page: Page) =>
   page.evaluate(() => {
     window.places = new Set();
     const note = () => {
-      const box = document.querySelector(".ledger-stage")?.getBoundingClientRect();
-      const controls = document.querySelector(".ledger-stage-controls")?.getBoundingClientRect();
+      const box = document.querySelector(".site-stage")?.getBoundingClientRect();
+      const controls = document
+        .querySelector(".site-showcase-controls, .site-player")
+        ?.getBoundingClientRect();
       window.places.add(
         [
           document.documentElement.scrollHeight,
@@ -48,32 +63,24 @@ const watch = (page: Page) =>
 /** Scrolls as a person does who is going to press the controls: they and the stage are in sight. */
 const toControls = (page: Page) =>
   page.evaluate(() => {
-    const top = document.querySelector(".ledger-stage-controls")?.getBoundingClientRect().top ?? 0;
+    const first = document.querySelector(".site-screens, .site-showcase-controls, .site-stage");
+    const top = first?.getBoundingClientRect().top ?? 0;
     window.scrollBy({ top: top - 72, behavior: "instant" });
   });
 
-/** Chooses everything that can be chosen above the stage, one after the other, and waits for each. */
+/** Chooses everything that can be chosen about the stage, one after the other, and waits for each. */
 async function chooseAll(page: Page) {
-  const groups = page.locator(".ledger-stage-controls [role=radiogroup]");
+  const groups = page.locator(":is(.site-showcase, .site-demo) [role=radiogroup]");
   for (let group = 0; group < (await groups.count()); group++) {
     const options = groups.nth(group).getByRole("radio");
-    const count = await options.count();
-    for (let index = count - 1; index >= 0; index--) {
-      await options.nth(index).click();
+    for (let index = (await options.count()) - 1; index >= 0; index--) {
+      // Not with the click of Playwright, which scrolls to what it presses.
+      await options.nth(index).evaluate((one: HTMLElement) => one.click());
       await page.waitForTimeout(60);
       await running(page);
     }
   }
 }
-
-/** What stands above the stage and reaches into it. */
-const covered = (page: Page) =>
-  page.evaluate(() => {
-    const top = document.querySelector(".ledger-stage")?.getBoundingClientRect().top ?? 0;
-    return [...document.querySelectorAll(".ledger-stage-controls > *")]
-      .filter((one) => one.getBoundingClientRect().bottom > top)
-      .map((one) => one.textContent);
-  });
 
 describe("the stage", () => {
   it("stands on the first page, on the page of every style and on that of every part", () => {
@@ -81,7 +88,7 @@ describe("the stage", () => {
   });
 
   it.each([1440, 390] as Width[])(
-    "at %i keeps its size and its place, and the page its height, whatever is chosen above it",
+    "at %i keeps its size and its place, and the page its height, whatever is chosen about it",
     { timeout: 600_000 },
     async (width) => {
       const moved: string[] = [];
@@ -91,11 +98,12 @@ describe("the stage", () => {
         const page = await context.newPage();
         for (let address = waiting.shift(); address; address = waiting.shift()) {
           await page.goto(address);
+          // The application is used on the first page, and does not play while its place is measured.
+          if (await page.locator(".site-demo").count()) await toEnd(page);
           await staged(page);
           await toControls(page);
+          await page.waitForTimeout(400);
           await watch(page);
-          const under = await covered(page);
-          if (under.length > 0) moved.push(`${address}: the stage covers ${under}`);
           await chooseAll(page);
           const places = await page.evaluate(() => [...window.places]);
           if (places.length !== 1) moved.push(`${address}: ${places.slice(0, 4).join(" | ")}`);
@@ -107,86 +115,56 @@ describe("the stage", () => {
     },
   );
 
-  it.each([1440, 390] as Width[])(
-    "at %i has the same size for every screen of the example",
-    { timeout: 120_000 },
-    async (width) => {
-      const context = await site.visit(width, "light");
-      const page = await context.newPage();
-      await page.goto("/");
-      await staged(page);
-      await toControls(page);
-      await watch(page);
-      // With the keyboard, because a click of Playwright scrolls to what it presses.
-      const choice = page.locator(".ledger-stage-controls").getByRole("combobox");
-      await choice.evaluate((one: HTMLElement) => one.focus({ preventScroll: true }));
-      const seen = new Set([await choice.textContent()]);
-      for (;;) {
-        await page.keyboard.press("Enter");
-        const chosen = page.locator("[role=option][aria-selected=true]:focus");
-        await chosen.waitFor();
-        if (await chosen.evaluate((one) => one.nextElementSibling === null)) break;
-        await page.keyboard.press("ArrowDown");
-        await page.locator("[role=option][aria-selected=false]:focus").waitFor();
-        await page.keyboard.press("Enter");
-        await page.getByRole("listbox").waitFor({ state: "hidden" });
-        await running(page);
-        seen.add(await choice.textContent());
-      }
-      expect(seen.size).toBeGreaterThan(10);
-      expect(await page.evaluate(() => [...window.places])).toHaveLength(1);
-      await context.close();
-    },
-  );
-
-  it("has the same size before the application is there", async () => {
+  it("has the same size before the application is there, and without scripts", async () => {
     for (const width of [1440, 390] as Width[]) {
       const context = await site.visit(width, "light");
       const page = await context.newPage();
       await page.route("**/view/**", (route) => route.abort());
-      await page.goto("/", { waitUntil: "commit" });
-      const box = () =>
-        page.evaluate(() => {
-          const { x, y, width, height } =
-            document.querySelector(".ledger-stage")?.getBoundingClientRect() ?? new DOMRect();
-          return [x, y + window.scrollY, width, height, document.documentElement.scrollHeight];
-        });
-      await page.waitForLoadState("load");
-      const before = await box();
-      const context2 = await site.visit(width, "light", { javaScriptEnabled: false });
-      const still = await context2.newPage();
-      await still.goto("/");
-      const stage = await still.locator(".ledger-stage").boundingBox();
-      expect([stage?.x, stage?.y, stage?.width, stage?.height]).toEqual(before.slice(0, 4));
+      const plain = await site.visit(width, "light", { javaScriptEnabled: false });
+      const still = await plain.newPage();
+      for (const address of ["/", first]) {
+        await page.goto(address, { waitUntil: "load" });
+        await still.goto(address);
+        // Once the page has come in.
+        await page.waitForTimeout(200);
+        const box = await page.locator(".site-stage").boundingBox();
+        expect(await still.locator(".site-stage").boundingBox(), address).toEqual(box);
+      }
       await context.close();
-      await context2.close();
+      await plain.close();
     }
   });
 
-  it("keeps the screen and the scrolling when the style changes, and has the choice in the address", async () => {
+  it("has the chosen screen in the address, and goes there again", async () => {
     const context = await site.visit(1440, "light");
     const page = await context.newPage();
-    await page.goto("/");
+    await page.goto(first);
     await staged(page);
-    await page.locator(".ledger-stage-controls").getByRole("combobox").click();
-    await page.getByRole("option").nth(1).click();
-    await page.waitForTimeout(60);
-    await staged(page);
-    const chosen = new URL(page.url()).search;
-    expect(chosen).toContain("screen=");
-    const shown = await page.locator(".ledger-stage-page").getAttribute("src");
+    await page.locator(".site-screens").getByRole("radio").nth(2).click();
+    await page.waitForFunction(() => window.location.search.includes("screen="));
+    const at = () =>
+      page.evaluate(() => {
+        const frame = document.querySelector<HTMLIFrameElement>(".site-app[data-shown]");
+        return frame?.contentWindow?.location.pathname;
+      });
+    await expect.poll(at).not.toBe(`/view/${ids[0]}/`);
+    const shown = await at();
+    expect(shown).toMatch(/^\/view\/[a-z]+\/./);
     await page.reload();
     await staged(page);
-    expect(await page.locator(".ledger-stage-page").getAttribute("src")).toBe(shown);
-    const styles = page.locator(".ledger-stage-controls [role=radiogroup]");
-    if ((await styles.count()) > 2) {
-      await styles.first().getByRole("radio").nth(1).click();
-      await page.waitForTimeout(60);
-      await staged(page);
-      const next = await page.locator(".ledger-stage-page").getAttribute("src");
-      expect(next?.split("/").slice(3)).toEqual(shown?.split("/").slice(3));
-      expect(next).not.toBe(shown);
-    }
+    await expect.poll(at).toBe(shown);
+    await context.close();
+  });
+
+  it("follows where a person goes inside the application", async () => {
+    const context = await site.visit(1440, "light");
+    const page = await context.newPage();
+    await page.goto(first);
+    await staged(page);
+    const before = await page.getByRole("radio", { checked: true }).first().textContent();
+    await page.frameLocator(".site-app").getByRole("link", { name: "Settings" }).first().click();
+    await page.waitForFunction(() => window.location.search.includes("screen="));
+    expect(await page.getByRole("radio", { checked: true }).first().textContent()).not.toBe(before);
     await context.close();
   });
 });

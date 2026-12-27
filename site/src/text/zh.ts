@@ -12,7 +12,7 @@ export const zh: Words = {
     skip: "跳到正文",
     styles: "风格",
     spec: "风格规范",
-    agents: "Agent 接入",
+    agents: "使用风格",
     replace: "替换风格",
     contribute: "制作风格",
     changes: "更新记录",
@@ -44,8 +44,41 @@ export const zh: Words = {
     mode: "明暗",
     light: "浅色",
     dark: "深色",
-    alone: "单独打开",
+    alone: "在新标签页打开",
+    back: "回到开头",
+    use: "应用就在本页运行，点一下就可以操作。",
+    usePart: "组件就在本页运行，可以直接操作。",
+    pressed: (name) => `按下了：${name}`,
     title: (screen, style) => `${style} 风格的界面：${screen}`,
+  },
+  demo: {
+    title: "演示",
+    you: "你",
+    copy: "复制全文",
+    agent: "你的编码 Agent",
+    steps: {
+      build: [
+        "把风格复制到项目里",
+        "搭好导航和页面框架",
+        "用你的数据编排每个页面",
+        "运行 livery check 检查",
+      ],
+      replace: ["清点链接、按钮和字段", "复制新的风格", "重新编排每个页面", "再清点一次并对照"],
+    },
+    labels: {
+      build: (style) => `用 ${style} 搭建`,
+      replace: (style) => `换成 ${style}`,
+    },
+    empty: "你的项目，还没有界面",
+    use: "演示里的应用真实运行在本页，点一下就可以自己操作。",
+    used: "现在由你操作。按播放键可以重新观看演示。",
+    note: (time) =>
+      `演示缩短了 Agent 的工作过程。在一次试验中，为一个 3,700 行代码的应用换一套风格，用了 ${time}。`,
+    pause: "暂停",
+    play: "播放",
+    back: "上一步",
+    on: "下一步",
+    app: (style) => `${style} 风格的示例应用`,
   },
   agent: {
     name: "发给 Agent 的文字",
@@ -62,12 +95,15 @@ export const zh: Words = {
     title: "Agent 原生界面基础设施",
     kind: "开源 · Agent UI Infra",
     description:
-      "挑一套看中的风格，你的编码 Agent 就能照着它搭建界面，也能把现有项目的界面整体换成这套风格。",
-    lead: "挑一套看中的风格，你的编码 Agent 就能照着它搭建界面。Livery 由公开的风格规范、按规范制作的官方风格和供 Agent 使用的工具组成。",
+      "Livery 为编码 Agent 提供成套的界面风格。说出想用哪一套，Agent 就用它搭建界面，也能把现有的应用整体换过去。",
+    lead: "Livery 为编码 Agent 提供成套的界面风格。告诉 Agent 想用哪一套，它就用这套风格的页面模板、组件和规则搭建界面。以后想换，再说一句，整个应用就会换成另一套。",
+    choose: "挑选风格",
+    copy: "复制发给 Agent 的文字",
+    styles: "官方风格",
+    stylesText:
+      "主要按钮放在哪里、列表怎样操作，界面上的各种决定都由风格给出。可以按应用要处理的工作来挑选，再打开它，在示例应用里实际操作一遍。",
+    start: "发给 Agent 的文字",
     note: "把这段文字发给能在你的项目里运行命令的编码 Agent。Agent 会克隆仓库，并从那里直接运行命令，机器上需要装好 Git 和 Node 24。",
-    stage: "示例应用",
-    stageText:
-      "示例是一座极地科考站的运行管理系统。每套风格都用同样的内容实现它，方便逐个界面对比。应用就在本页运行，可以打开列表、详情和表单，实际操作一遍。",
     contains: "风格包含的内容",
     containsText:
       "搭建界面时，Agent 需要决定每个页面、每处细节的外观和操作方式。风格把这些决定写成文档和源码，放在一个文件夹里，你也可以直接阅读。",
@@ -80,9 +116,10 @@ export const zh: Words = {
   gallery: {
     title: "风格",
     description: "Livery 的官方风格，每套都用同一个应用的真实界面展示。",
-    lead: "下面的图片都是同一个应用的同一个页面。打开一套风格，可以在里面使用整个应用，也可以了解它为什么这样设计。",
+    lead: "图片是同一个应用在每套风格下的界面。打开一套风格，可以在里面使用整个应用，也可以了解它为什么这样设计。",
     all: "官方风格",
     for: "适合",
+    open: (style) => `打开 ${style}`,
     make: "制作风格",
     makeText:
       "如果现有的风格都不适合你的工作场景，欢迎为这个仓库制作一套新的。规范写明了需要包含的内容，命令可以检查是否齐全。",
@@ -217,7 +254,7 @@ export const zh: Words = {
     examples: "举例",
   },
   agents: {
-    title: "Agent 接入",
+    title: "使用风格",
     description: "发给 Agent 的文字、它会阅读的文档和会运行的命令。",
     lead: "编码 Agent 通过文件和一个命令使用 Livery。本页提供可以直接发给它的文字，并说明它随后会读什么、运行什么。",
     text: "发给 Agent 的文字",

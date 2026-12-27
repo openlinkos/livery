@@ -8,8 +8,8 @@ Every page is in English and, below `/zh`, in Chinese. Every page is also there 
 
 | Address | Kind | What it says, and from where |
 | --- | --- | --- |
-| `/` | `home` | What Livery is, the text for an agent, the example in every style, what a style contains and how a change of style is counted |
-| `/styles` | `gallery` | Every style of `preview/src/styles.ts` with the same screen of the example |
+| `/` | `home` | What Livery is, with a demonstration that plays by itself. Every style with a finished screen, what it is like and what it is made for. The text for an agent, what a style contains and how a change of style is counted |
+| `/styles` | `gallery` | The same cards of every style in `preview/src/styles.ts` |
 | `/styles/<style>` | `style` | Every screen, whom the style suits, its answers to the eighteen questions: `style.json` |
 | `/styles/<style>/rationale`, `/rules` | `document` | `RATIONALE.md` and `RULES.md` |
 | `/styles/<style>/values` | `values` | The custom properties in `values/`, in the groups of their comments |
@@ -36,18 +36,57 @@ A new style needs no work here: its line in `preview/src/styles.ts` adds its pag
 | `src/pages/` | Turns a page into HTML with the components and recipes of a style |
 | `src/text.ts` | Turns the same page into Markdown |
 | `src/islands/` | The parts that a person operates |
+| `src/look/` | The style sheets of the stage, the demonstration and the cards |
 | `server/nginx.conf`, `Dockerfile` | How it is served |
 
 ## Change the look
 
-The look is in `src/pages/`, `src/islands/` and the style. `src/style.css` imports the style and adds nothing. The words, their order within a slot and the addresses come from the model and stay as they are when the look changes.
+The look is in `src/pages/`, `src/islands/`, `src/look/` and the style that `src/style.css` imports. The words, their order within a slot and the addresses come from the model, and stay as they are when the look changes. A new look can replace every file in these folders. It gets each page as one object of `src/model.ts`, and `pnpm typecheck` names what it does not use correctly.
+
+What each kind of page has to say is written in `model.ts` beside its slots. For the first page that is:
+
+| Slot | What a visitor learns from it |
+| --- | --- |
+| `title`, `lead` | What Livery is and what one does with it |
+| `demo` | What happens when one says a sentence to an agent. The first act builds an interface, and each later act gives it another style. Every act has its sentence, the four steps of the agent, and the colours of its style |
+| `styles` | Which styles there are, seen beside each other: a finished screen, one line about the character, whom it is for |
+| `start` | The text to copy |
+| `contains`, `replace` | What is in a style, and what a change of style was measured to take |
 
 These hold for every look, and `site/test` checks them:
 
-- What is chosen above a stage changes nothing outside it: not the height of the page, not the place of the stage, not the scrolling.
+- Everything that looks as if it could be pressed answers (`press.test.ts`).
+- What is chosen about a stage changes nothing outside it: not the height of the page, not the place of the stage, not the scrolling (`stage.test.ts`).
+- The wheel over the application moves the page until somebody uses the application (`demo.test.ts`).
+- On a machine at a quarter of the speed of a laptop, no task takes 200 ms, every press is answered within 200 ms, another style is there within 400 ms, and nothing shifts (`speed.test.ts`).
 - The page can be read without scripts, and nothing in it needs a style or a script in the HTML. The policy of the server refuses both.
 - Nothing is wider than a window of 390 pixels, and axe finds nothing in light or in dark.
 - The first page loads at most 215 kB before it can be used.
+
+## The application on a page
+
+`/view/<style>/<address>` is the example application alone in one style. A stage shows it in a frame, and `src/islands/apps.ts` holds the frames: one for each style, all in the same place and at the same address. Another style is therefore there when it is chosen, and another screen is a step inside the application.
+
+`preview/src/view.tsx` hears three messages from the page around it:
+
+| Message | What the application does |
+| --- | --- |
+| `{ go: "/science" }` | Goes to an address |
+| `{ hold: true }` | Scrolls none of its lists, so that the wheel and the finger move the page. A press inside it ends that |
+| `{ rest: true }` | Stops every movement, because nobody sees it |
+
+It tells the page its own address with `{ at: "/science" }`.
+
+`src/islands/moves.ts` reads what the application shows: its words, its planes, its drawings and its controls. With that it lets one style grow out of another. A word that both say moves from its old place to its new one. It knows nothing about a style, so a new one needs no work there.
+
+## The demonstration
+
+`src/islands/player.ts` is its clock and `src/islands/demo.tsx` what one sees of it. All of its times stand at the top of `player.ts`. Its sentence is the first sentence of the text for an agent in `src/text/`, so the two cannot differ.
+
+- It wakes when a letter or a step is due, and nothing runs in between.
+- It stands while less than a third of the stage is seen, and while the window is hidden.
+- A press or a key inside the application ends it, and the application stays as it is. The buttons below then change the style of what is being used.
+- Who asked for less movement sees every act as it ends, and chooses between them. Without scripts there is a picture.
 
 ## Chinese texts
 

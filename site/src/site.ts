@@ -4,6 +4,7 @@ import type {
   ChangesPage,
   ChecksPage,
   Code,
+  DemoAct,
   DocumentPage,
   GalleryPage,
   GuidePage,
@@ -35,7 +36,7 @@ import { leadFrom, place, type SpecDocument, specification, specPath } from "./s
 import { sections, titled, withLinks } from "./sources/markdown.ts";
 import { partAt, usersOf } from "./sources/parts.ts";
 import { chineseJson, readJson, repository, root, textOf } from "./sources/repository.ts";
-import { ids, manifestOf, sentencesOf, summaryOf } from "./sources/styles.ts";
+import { ids, manifestOf, paintsOf, sentencesOf, summaryOf } from "./sources/styles.ts";
 import { valuesOf } from "./sources/values.ts";
 import { vocabularyOf } from "./sources/vocabulary.ts";
 import { en, type Words } from "./text/en.ts";
@@ -68,6 +69,10 @@ const agentText = (kind: "build" | "replace", style: string, words: Words): Code
   syntax: "words",
 });
 
+/** The whole text for an agent, for a button that copies it. */
+export const textFor = (kind: "build" | "replace", id: string, language: Language) =>
+  agentText(kind, manifestOf(id).name, wordsOf(language)).lines;
+
 /** The commands with which a change of style is counted, as spec/replace.md names them. */
 const counting = ({ agent }: Words): Code => ({
   name: agent.terminal,
@@ -95,10 +100,52 @@ function trialTable(language: Language, names: Measured[]) {
   };
 }
 
+/** What a person says. The rest of the text tells the agent where everything is. */
+const sentenceOf = (text: string) => /^.+?(?:\.(?=\s)|。|$)/.exec(text)?.[0] ?? text;
+
+/** How many components and recipes a style has, with those that only it has. */
+function holdsOf(id: string, words: Words) {
+  const manifest = manifestOf(id);
+  const count = (of: Record<string, unknown>) => Object.keys(of).length;
+  const own = Object.values(manifest.own);
+  const ownRecipes = own.filter((one) => one.file.startsWith("recipes/")).length;
+  return words.style.counted(
+    count(manifest.components) + own.length - ownRecipes,
+    count(manifest.recipes) + ownRecipes,
+  );
+}
+
+/** One screen for each of these recipes: the kinds of page that differ most between two styles. */
+const showing: Recipe[] = ["overview", "list", "object", "form", "settings"];
+const screensToShow = (language: Language) =>
+  showing.flatMap((recipe) => {
+    const found = screens.find((one) => one.recipe === recipe);
+    return found ? [shownScreen(found, language)] : [];
+  });
+
+/** An interface is built in the first style and then gets every other one. */
+const actsOf = (words: Words): DemoAct[] =>
+  ids.map((id, index) => {
+    const { name } = manifestOf(id);
+    const kind = index === 0 ? "build" : "replace";
+    const text = words.agent[kind](name, repository);
+    return {
+      style: id,
+      name,
+      label: words.demo.labels[kind](name),
+      says: sentenceOf(text),
+      text,
+      steps: words.demo.steps[kind],
+      holds: holdsOf(id, words),
+      paints: paintsOf(id),
+    };
+  });
+
 function home(language: Language): HomePage {
   const words = wordsOf(language);
   const text = words.home;
   const folder = folderOf(language, first);
+  const { measured } = trialOf(language);
   return {
     type: "home",
     path: "/",
@@ -108,15 +155,23 @@ function home(language: Language): HomePage {
     description: text.description,
     kind: text.kind,
     lead: text.lead,
+    demo: {
+      title: words.demo.title,
+      acts: actsOf(words),
+      screens: screensToShow(language).slice(0, 3),
+      note: words.demo.note(measured.time[0] ?? ""),
+      record: { to: place(trialPath, language), label: words.replace.record },
+    },
+    styles: {
+      title: text.styles,
+      text: text.stylesText,
+      styles: ids.map((id) => summaryOf(id, language)),
+      screens: screensToShow(language),
+    },
     start: {
+      title: text.start,
       code: { ...agentText("build", manifestOf(first).name, words), name: words.agent.name },
       note: text.note,
-    },
-    stage: {
-      title: text.stage,
-      text: text.stageText,
-      styles: ids.map((id) => summaryOf(id, language)),
-      screens: screens.map((one) => shownScreen(one, language)),
     },
     contains: {
       title: text.contains,
@@ -138,8 +193,6 @@ function home(language: Language): HomePage {
 
 function gallery(language: Language): GalleryPage {
   const words = wordsOf(language);
-  const list = screens.find((one) => one.recipe === "list") ?? screens[0];
-  if (!list) throw new Error("The example application has no screens.");
   return {
     type: "gallery",
     path: "/styles",
@@ -149,7 +202,7 @@ function gallery(language: Language): GalleryPage {
     description: words.gallery.description,
     lead: words.gallery.lead,
     styles: ids.map((id) => summaryOf(id, language)),
-    screen: shownScreen(list, language),
+    screens: screensToShow(language),
     make: {
       text: words.gallery.makeText,
       more: { to: place("/contribute", language), label: words.gallery.make },
@@ -167,9 +220,6 @@ function overview(id: string, language: Language): StylePage {
     dependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
   }>(`styles/${id}/package.json`);
-  const count = (of: Record<string, unknown>) => Object.keys(of).length;
-  const own = Object.values(manifest.own);
-  const ownRecipes = own.filter((one) => one.file.startsWith("recipes/")).length;
   return {
     type: "style",
     path: `/styles/${id}`,
@@ -209,13 +259,7 @@ function overview(id: string, language: Language): StylePage {
           to: place(`/styles/${id}/changes`, language),
         },
         { label: text.made, value: text.madeTo(manifest.spec), to: place("/spec", language) },
-        {
-          label: text.holds,
-          value: text.counted(
-            count(manifest.components) + own.length - ownRecipes,
-            count(manifest.recipes) + ownRecipes,
-          ),
-        },
+        { label: text.holds, value: holdsOf(id, words) },
         {
           label: text.fonts,
           value: manifest.fonts.map((one) => `${one.family} (${one.licence})`).join(", ") || "—",
