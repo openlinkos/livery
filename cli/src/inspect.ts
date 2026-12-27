@@ -4,7 +4,16 @@ import type { Measured, Room } from "./measure.ts";
 import { type Box, Pictures } from "./picture.ts";
 import type { Cause, Places } from "./places.ts";
 import { ruleOf } from "./rules.ts";
-import { ask, type Device, desktop, drawn, type Mode, type Opened, phone } from "./visit.ts";
+import {
+  ask,
+  type Device,
+  desktop,
+  drawn,
+  type Mode,
+  type Opened,
+  phone,
+  redrawn,
+} from "./visit.ts";
 
 export interface Finding extends Measured {
   /** Where it was seen first. */
@@ -239,7 +248,6 @@ export class Inspector {
       const clip = await ask(page, "spot", ref);
       if (!clip) continue;
       await ask(page, "hide", ref, true);
-      await drawn(page);
       const ground = await page.screenshot({ clip });
       await ask(page, "hide", ref, false);
       const ratio = await this.pictures.contrastOn(ground, ink);
@@ -332,10 +340,7 @@ export class Inspector {
 
   private async resize(stop: Stop, width: number, height: number) {
     await stop.opened.page.setViewportSize({ width, height });
-    await drawn(stop.opened.page);
-    // Components that measure their own width draw themselves anew after that.
-    await stop.opened.page.waitForTimeout(40);
-    await drawn(stop.opened.page);
+    await redrawn(stop.opened.page);
   }
 
   async look(stop: Stop) {

@@ -108,8 +108,8 @@ interface Reached {
 
 /** How many controls that look the same are pressed: every tab, and of the heads of a table two. */
 const most: Record<Control["kind"], number> = { tab: 8, sort: 2, fold: 3, layer: 6, button: 5 };
-/** How many pages are open at once. */
-const workers = Math.min(8, Math.max(3, Math.floor(availableParallelism() / 2)));
+/** How many pages are open at once. A page waits most of its time, so there is one for every core, and at least six. */
+export const workers = Math.min(16, Math.max(6, availableParallelism()));
 /** An address that no application has, to see what it says then. */
 export const missing = "/no-such-address-0";
 /** Leaving is no state of the application, and neither is printing. */
