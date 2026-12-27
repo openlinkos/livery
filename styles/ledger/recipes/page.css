@@ -7,12 +7,16 @@
   min-height: 58px;
   padding: 0 var(--page-edge);
 }
+/* A long title breaks into lines before it takes the room of what stands beside it. */
 .ledger-page-head > h1 {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: min-content;
+  padding-block: 8px;
   font-size: var(--size-title);
   line-height: 1.25;
   letter-spacing: var(--track-title);
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 .ledger-page-actions {
   flex: none;
@@ -21,12 +25,12 @@
   gap: 6px;
 }
 .ledger-page-tools {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  min-width: 0;
+  min-width: min-content;
 }
 .ledger-page-tools > .ledger-search {
   flex: 0 1 270px;
@@ -228,6 +232,7 @@
     display: grid;
     align-items: center;
     min-height: var(--control);
+    padding-block: 0;
   }
   .ledger-page-actions {
     margin-left: auto;
