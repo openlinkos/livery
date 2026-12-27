@@ -15,3 +15,6 @@ __screenshots__/
 .env.*
 .idea/
 .vscode/
+
+# What the tool writes when it runs in this repository
+.livery/

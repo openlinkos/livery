@@ -1,0 +1,222 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { sha256 } from "./archive.ts";
+import type { FileFinding } from "./check.ts";
+import type { Explored } from "./explore.ts";
+import type { Finding } from "./inspect.ts";
+import type { Place, Places } from "./places.ts";
+import { type Exception, paths } from "./project.ts";
+import { ruleOf } from "./rules.ts";
+import { count, list, short } from "./say.ts";
+
+/** A finding as it is written into the report, for a program and for the text. */
+export interface Entry {
+  rule: string;
+  level: "error" | "look";
+  /** The page and the state, or nothing for something in a file. */
+  on?: string;
+  widths?: string;
+  modes?: string;
+  element: string;
+  measured: string;
+  required?: string;
+  file?: string;
+  line?: number;
+  selector?: string;
+  usedIn?: string;
+  fix: string;
+  picture?: string;
+  /** Other places with the same cause. */
+  also: string[];
+  /** The file came with the style and nobody has changed it. */
+  ofStyle?: boolean;
+  /** Why it is right here, from the file of the project. */
+  excepted?: string;
+}
+
+export interface Report {
+  /** 0 when nothing was found, 1 with errors, 2 when something was not looked at. */
+  code: 0 | 1 | 2;
+  verdict: string;
+  entries: Entry[];
+  notLooked: Explored["notLooked"];
+}
+
+const at = (place: Place) => `${place.file}:${place.line}`;
+
+/** The widths as a person would say them: "from 760 to 960". */
+export function widthsOf(all: Set<number>): string {
+  const sorted = [...all].sort((one, other) => one - other);
+  const [first, last] = [sorted[0], sorted.at(-1)];
+  return first === last ? `${first}px` : `${first} to ${last}px`;
+}
+
+const order = (entry: Entry) =>
+  [
+    entry.excepted ? 2 : entry.level === "error" ? 0 : 1,
+    entry.rule === "page-error" ? 0 : 1,
+  ] as const;
+
+export function entriesOf(
+  files: FileFinding[],
+  pages: Finding[],
+  places: Places | undefined,
+  exceptions: Exception[] = [],
+): Entry[] {
+  const why = (rule: string, words: string) =>
+    exceptions.find((one) => one.rule === rule && words.includes(one.where))?.reason;
+  // The same words in one file are one cause.
+  const grouped = new Map<string, FileFinding[]>();
+  for (const one of files) {
+    const key = `${one.rule} ${one.path} ${one.words}`;
+    grouped.set(key, [...(grouped.get(key) ?? []), one]);
+  }
+  const inFiles = [...grouped.values()].flatMap(([first, ...more]): Entry[] => {
+    if (!first) return [];
+    const { level, fix } = ruleOf(first.rule);
+    const excepted = why(first.rule, `${first.path}:${first.line} ${first.words}`);
+    return [
+      {
+        rule: first.rule,
+        level,
+        element: first.words,
+        measured: "",
+        file: first.path,
+        line: first.line,
+        fix,
+        also: more.map((one) => `line ${one.line}`),
+        ...(excepted && { excepted }),
+      },
+    ];
+  });
+  const onPages = pages.map((one): Entry => {
+    const { level, fix } = ruleOf(one.rule);
+    const { cause } = one;
+    const excepted = why(
+      one.rule,
+      `${[...one.places].join(" ")} ${one.element} ${one.measured} ${cause.at?.file ?? ""} ${cause.selector ?? ""}`,
+    );
+    return {
+      rule: one.rule,
+      level,
+      on: one.on,
+      widths: widthsOf(one.widths),
+      modes: list([...one.modes]),
+      element: one.element,
+      measured: one.measured,
+      required: one.required,
+      ...(cause.at && { file: cause.at.file, line: cause.at.line }),
+      ...(cause.selector && { selector: short(cause.selector, 80) }),
+      ...(cause.usedIn && { usedIn: at(cause.usedIn) }),
+      fix: one.hint ? `${one.hint}. ${fix}` : fix,
+      also: [...one.places].filter((name) => name !== one.on),
+      ...(cause.at && places?.isOfStyle(cause.at.file, sha256) && { ofStyle: true }),
+      ...(excepted && { excepted }),
+    };
+  });
+  return [...inFiles, ...onPages].sort((one, other) => {
+    const [a, b] = [order(one), order(other)];
+    return a[0] - b[0] || a[1] - b[1];
+  });
+}
+
+/** Writes the pictures and the whole report into the folder that Git leaves out. */
+export function write(root: string, report: Report, pages: Finding[]) {
+  const folder = `${paths.out}/check`;
+  rmSync(join(root, folder), { recursive: true, force: true });
+  mkdirSync(join(root, folder), { recursive: true });
+  let number = 0;
+  for (const entry of report.entries) {
+    const found = pages.find(
+      (one) => one.rule === entry.rule && one.element === entry.element && one.on === entry.on,
+    );
+    if (!found?.picture) continue;
+    number++;
+    entry.picture = `${folder}/${String(number).padStart(2, "0")}-${entry.rule}.png`;
+    writeFileSync(join(root, entry.picture), found.picture);
+  }
+  writeFileSync(join(root, folder, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+}
+
+const linesOf = (entry: Entry, number: number) => {
+  const { rule, on, widths, modes, element, measured, required, file, line, selector, usedIn } =
+    entry;
+  const place = file ? `${file}:${line}${selector ? `  ${selector}` : ""}` : "";
+  const also =
+    entry.also.length > 0
+      ? `. Also ${on ? "on" : "in"} ${list(entry.also.slice(0, 3))}${entry.also.length > 3 ? ` and ${entry.also.length - 3} more` : ""}`
+      : "";
+  return [
+    `${number}. ${rule}${on ? `  ${on}  ${widths}, ${modes}` : `  ${place}`}`,
+    `   ${element}`,
+    measured && `   Measured: ${measured}. Required: ${required}`,
+    on &&
+      (place || usedIn) &&
+      `   In ${place || usedIn}${usedIn && place ? `, used in ${usedIn}` : ""}${entry.ofStyle ? ". This file is as the style brought it: correct it in the copy" : ""}`,
+    `   Fix: ${entry.fix}`,
+    (entry.picture || also) &&
+      `   ${entry.picture ? `Picture: ${entry.picture}` : ""}${entry.picture ? also : also.slice(2)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+};
+
+/** The report as text, with as much of it as somebody can work on at once. */
+export function textOf(report: Report, most = 12): string {
+  const open = report.entries.filter((one) => !one.excepted);
+  const shown = open.slice(0, most);
+  return [
+    report.verdict,
+    ...shown.map((one, index) => linesOf(one, index + 1)),
+    ...(open.length > shown.length
+      ? [
+          `${open.length - shown.length} more are in ${paths.out}/check/report.json. Correct these first: one cause often has several.`,
+        ]
+      : []),
+    ...(report.notLooked.length > 0
+      ? [
+          [
+            "Not looked at, and so not passed:",
+            ...report.notLooked.slice(0, 8).map((one) => `- ${one.what}: ${short(one.why, 220)}`),
+            ...(report.notLooked.length > 8 ? [`- and ${report.notLooked.length - 8} more`] : []),
+          ].join("\n"),
+        ]
+      : []),
+  ].join("\n\n");
+}
+
+export interface Coverage {
+  files: boolean;
+  pages?: Explored & { how: string };
+}
+
+/** Puts the findings and what was looked at together, and says in one line how it stands. */
+export function reportOf(
+  entries: Entry[],
+  { files, pages }: Coverage,
+  notLooked: Explored["notLooked"],
+): Report {
+  const open = entries.filter((one) => !one.excepted);
+  const errors = open.filter((one) => one.level === "error").length;
+  const looks = open.length - errors;
+  const excepted = entries.length - open.length;
+  const code = errors > 0 ? 1 : notLooked.length > 0 ? 2 : 0;
+  const counted = [
+    errors > 0
+      ? count(errors, "error")
+      : code === 2
+        ? "Nothing found where it was looked"
+        : "No errors",
+    looks > 0 && `${looks} to look at`,
+    excepted > 0 && `${excepted} excepted with a reason`,
+  ].filter(Boolean);
+  const looked = pages
+    ? `Looked at ${files ? "the source, " : ""}${count(pages.pages.length, "page")} and ${count(pages.states, "state")}, at 28 widths from 360 to 1440 and as a phone, in light and dark (${pages.how}).`
+    : "Looked at the source alone.";
+  return {
+    code,
+    verdict: `${counted.join(", ")}. ${looked}${notLooked.length > 0 ? ` ${notLooked.length} not looked at.` : ""}`,
+    entries,
+    notLooked,
+  };
+}

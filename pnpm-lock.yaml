@@ -288,7 +288,14 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12))
 
-  cli: {}
+  cli:
+    devDependencies:
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.1
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.5(@types/node@26.6.12)
 
   example:
     dependencies:

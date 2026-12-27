@@ -91,8 +91,7 @@ describe("a keyboard", () => {
     await page.keyboard.press("Enter");
     await page.getByRole("status").getByText("Copied").first().waitFor();
     const text = await page.evaluate(() => navigator.clipboard.readText());
-    expect(text).toContain("spec/use.md");
-    expect(text).toContain("node ../livery/cli/bin/livery.js");
+    expect(text).toMatch(/https:\/\/livery\.openlinkos\.com\/[a-z]+\.md/);
     await context.close();
   });
 
@@ -147,7 +146,7 @@ describe("without scripts", () => {
     await page.getByRole("link", { name: "Vocabulary" }).click();
     expect(new URL(page.url()).pathname).toBe("/spec/vocabulary");
     await page.goto("/");
-    expect(await page.getByText("spec/use.md").count()).toBeGreaterThan(0);
+    expect(await page.getByText("https://livery.openlinkos.com/").count()).toBeGreaterThan(0);
     expect(await page.locator(".site-stage img").isVisible()).toBe(true);
     await context.close();
   });

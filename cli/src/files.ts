@@ -1,9 +1,9 @@
-import { globSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, normalize } from "node:path";
 
 /** The files in which an interface is written. */
-const written = "**/*.{css,scss,less,ts,tsx,js,jsx,mjs,vue,svelte,astro,html}";
-const skipped = /(^|\/)(node_modules|dist|build|out|coverage|\.[^/]+)(\/|$)/;
+const written = /\.(css|scss|less|ts|tsx|js|jsx|mjs|vue|svelte|astro|html)$/;
+const skipped = /^(node_modules|dist|build|out|coverage|\..+)$/;
 
 export interface Source {
   /** Relative to the folder it was looked for in, with forward slashes. */
@@ -13,15 +13,20 @@ export interface Source {
 
 /** Every source file below the folders, without what is built, installed, hidden or in one of `without`. */
 export function sources(root: string, folders: string[], without: string[] = []): Source[] {
-  const seen = new Set<string>();
-  for (const folder of folders)
-    for (const file of globSync(join(folder, written), { cwd: root })) {
-      const path = relative(root, join(root, file)).split(sep).join("/");
-      if (skipped.test(path) || without.some((one) => path === one || path.startsWith(`${one}/`)))
-        continue;
-      seen.add(path);
+  const found = new Set<string>();
+  const walk = (folder: string) => {
+    for (const one of readdirSync(join(root, folder), { withFileTypes: true })) {
+      const path = folder ? `${folder}/${one.name}` : one.name;
+      if (skipped.test(one.name) || without.includes(path)) continue;
+      if (one.isDirectory()) walk(path);
+      else if (one.isFile() && written.test(one.name)) found.add(path);
     }
-  return [...seen].sort().map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
+  };
+  for (const folder of folders) {
+    const from = normalize(folder).split("\\").join("/").replace(/\/$/, "");
+    if (!without.includes(from) && existsSync(join(root, from))) walk(from === "." ? "" : from);
+  }
+  return [...found].sort().map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
 }
 
 export const readJson = <Value>(path: string): Value =>

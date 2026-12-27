@@ -35,7 +35,7 @@ import {
 import { leadFrom, place, type SpecDocument, specification, specPath } from "./sources/links.ts";
 import { sections, titled, withLinks } from "./sources/markdown.ts";
 import { partAt, usersOf } from "./sources/parts.ts";
-import { chineseJson, readJson, repository, root, textOf } from "./sources/repository.ts";
+import { chineseJson, origin, readJson, repository, root, textOf } from "./sources/repository.ts";
 import { ids, manifestOf, paintsOf, sentencesOf, summaryOf } from "./sources/styles.ts";
 import { valuesOf } from "./sources/values.ts";
 import { vocabularyOf } from "./sources/vocabulary.ts";
@@ -63,15 +63,18 @@ const shownPart = (name: string): Shown => ({
 /** The style that a new visitor sees first: the first of the list in the preview. */
 const first = ids[0] ?? "";
 
-const agentText = (kind: "build" | "replace", style: string, words: Words): Code => ({
+/** The short page of a style, with the two lines that bring it into a project. */
+const shortPageOf = (id: string) => `${origin}/${id}.md`;
+
+const agentText = (kind: "build" | "replace", id: string, words: Words): Code => ({
   name: words.agent.names[kind],
-  lines: words.agent[kind](style, repository),
+  lines: words.agent[kind](manifestOf(id).name, shortPageOf(id)),
   syntax: "words",
 });
 
 /** The whole text for an agent, for a button that copies it. */
 export const textFor = (kind: "build" | "replace", id: string, language: Language) =>
-  agentText(kind, manifestOf(id).name, wordsOf(language)).lines;
+  agentText(kind, id, wordsOf(language)).lines;
 
 /** The commands with which a change of style is counted, as spec/replace.md names them. */
 const counting = ({ agent }: Words): Code => ({
@@ -128,7 +131,7 @@ const actsOf = (words: Words): DemoAct[] =>
   ids.map((id, index) => {
     const { name } = manifestOf(id);
     const kind = index === 0 ? "build" : "replace";
-    const text = words.agent[kind](name, repository);
+    const text = words.agent[kind](name, shortPageOf(id));
     return {
       style: id,
       name,
@@ -170,7 +173,7 @@ function home(language: Language): HomePage {
     },
     start: {
       title: text.start,
-      code: { ...agentText("build", manifestOf(first).name, words), name: words.agent.name },
+      code: { ...agentText("build", first, words), name: words.agent.name },
       note: text.note,
     },
     contains: {
@@ -232,7 +235,7 @@ function overview(id: string, language: Language): StylePage {
     start: {
       title: text.start,
       text: text.startText,
-      code: [agentText("build", manifest.name, words), agentText("replace", manifest.name, words)],
+      code: [agentText("build", manifest.id, words), agentText("replace", manifest.id, words)],
     },
     suits: {
       title: text.suits,
@@ -555,7 +558,7 @@ const table = (head: string[], rows: string[][]) =>
 function agents(language: Language): GuidePage {
   const words = wordsOf(language);
   const text = words.agents;
-  const { name, id } = manifestOf(first);
+  const { id } = manifestOf(first);
   const to = (path: string, label: string) => `[${label}](${place(path, language)})`;
   const onGitHub = (path: string) => `[\`${path}\`](${repository}/blob/main/${path})`;
   const found =
@@ -574,7 +577,7 @@ function agents(language: Language): GuidePage {
       {
         id: "text",
         title: text.text,
-        blocks: [agentText("build", name, words), agentText("replace", name, words), text.textMore],
+        blocks: [agentText("build", id, words), agentText("replace", id, words), text.textMore],
       },
       {
         id: "documents",
@@ -602,7 +605,7 @@ function agents(language: Language): GuidePage {
         title: text.commands,
         blocks: [
           text.commandsText,
-          { name: "node ../livery/cli/bin/livery.js", lines: helpText(), syntax: "text" },
+          { name: "node .livery/livery.mjs", lines: helpText(), syntax: "text" },
         ],
       },
       {
@@ -653,7 +656,7 @@ function replace(language: Language): GuidePage {
       {
         id: "start",
         title: text.start,
-        blocks: [text.startText, agentText("replace", manifestOf(first).name, words)],
+        blocks: [text.startText, agentText("replace", first, words)],
       },
       {
         id: "what",

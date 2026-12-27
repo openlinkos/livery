@@ -86,10 +86,10 @@ export const zh: Words = {
     before: "替换之前",
     after: "替换之后",
     names: { build: "新项目", replace: "已经有界面的项目" },
-    build: (style, repository) =>
-      `用 Livery 的 ${style} 风格搭建这个项目的界面。把 ${repository} 克隆到 ../livery，阅读 ../livery/spec/use.md 并按其中的步骤完成。livery 命令这样运行：node ../livery/cli/bin/livery.js`,
-    replace: (style, repository) =>
-      `把这个项目的界面替换成 Livery 的 ${style} 风格。把 ${repository} 克隆到 ../livery，阅读 ../livery/spec/replace.md 并按其中的步骤完成。livery 命令这样运行：node ../livery/cli/bin/livery.js。动手前先清点现有的页面，完成后把前后两次的统计结果给我看。`,
+    build: (style, page) =>
+      `用 Livery 的 ${style} 风格搭建这个项目的界面。打开 ${page}，按其中的步骤完成。`,
+    replace: (style, page) =>
+      `把这个项目的界面替换成 Livery 的 ${style} 风格。打开 ${page}，按其中的步骤完成。动手前先清点现有的页面，完成后把前后两次的统计结果给我看。`,
   },
   home: {
     title: "Agent 原生界面基础设施",
@@ -103,7 +103,7 @@ export const zh: Words = {
     stylesText:
       "主要按钮放在哪里、列表怎样操作，界面上的各种决定都由风格给出。可以按应用要处理的工作来挑选，再打开它，在示例应用里实际操作一遍。",
     start: "发给 Agent 的文字",
-    note: "把这段文字发给能在你的项目里运行命令的编码 Agent。Agent 会克隆仓库，并从那里直接运行命令，机器上需要装好 Git 和 Node 24。",
+    note: "把这段文字发给能在你的项目里运行命令的编码 Agent。文字里的页面给出了要运行的两行命令，机器上需要装好 Node 22。",
     contains: "风格包含的内容",
     containsText:
       "搭建界面时，Agent 需要决定每个页面、每处细节的外观和操作方式。风格把这些决定写成文档和源码，放在一个文件夹里，你也可以直接阅读。",
@@ -259,7 +259,7 @@ export const zh: Words = {
     lead: "编码 Agent 通过文件和一个命令使用 Livery。本页提供可以直接发给它的文字，并说明它随后会读什么、运行什么。",
     text: "发给 Agent 的文字",
     textMore:
-      "选了其他风格，就把文字里的风格名换掉。Agent 会把仓库克隆到项目旁边，命令直接从克隆的仓库里运行，无需安装。机器上需要有 Git 和 Node 24。如果要统计运行中页面的链接和按钮，项目里还需要安装 Playwright。",
+      "选了其他风格，就把文字里的风格名换掉。文字里的页面给出了要运行的两行命令，它们把风格和 livery 命令复制到项目里，机器上需要装好 Node 22。如果要打开应用的页面进行检查，项目里还需要安装 Playwright。",
     reads: "Agent 阅读的文档",
     readsText: "按下面的顺序阅读，路径相对于仓库根目录。",
     document: "文档",
@@ -276,7 +276,7 @@ export const zh: Words = {
     commandsText: "不带参数运行 livery，会输出这份说明。",
     note: "留给下一个 Agent 的说明",
     noteText:
-      "项目以后还会由其他 Agent 修改。把这几行写进项目的 AGENTS.md 或 CLAUDE.md，后来的 Agent 就知道该遵守哪些规则。",
+      "项目以后还会由其他 Agent 修改。livery 命令会把这几行写进项目的 AGENTS.md，后来的 Agent 就知道该怎样继续。",
     web: "网站的纯文本版",
     webText: "Agent 无需浏览器也能阅读本站。每个页面都有 Markdown 版，在地址末尾加上 .md 即可。",
     index: "全部页面的列表",
@@ -367,7 +367,7 @@ export const zh: Words = {
   llms: {
     pages: "页面",
     work: "在项目中使用",
-    clone: "Agent 使用的文件都在仓库里，命令可以从克隆的仓库直接运行",
+    clone: "风格和命令的源码",
   },
 };
 

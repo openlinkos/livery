@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { type ProjectRecord, recordFile } from "./add.ts";
 import {
   anyOf,
   declared as declaredIn,
@@ -12,6 +11,8 @@ import {
   sources,
   withoutComments,
 } from "./files.ts";
+import type { Lock } from "./project.ts";
+import type { RuleName } from "./rules.ts";
 import { type Manifest, styleAt } from "./styles.ts";
 
 export interface Count {
@@ -36,7 +37,11 @@ const isCss = (one: Source) => /\.(css|scss|less)$/.test(one.path);
 
 /** Colours, sizes of text, corners and times that are written where they are used and not taken from the style. */
 const rawValues = (files: Source[]): Finding[] => [
-  ...find(files, new RegExp(colour, "gi"), (match) => match[0].replace(/\($/, "()")),
+  ...find(
+    files,
+    new RegExp(colour, "gi"),
+    (match) => /^[a-z]+\([^)]*\)/i.exec(match.input.slice(match.index))?.[0] ?? match[0],
+  ),
   ...find(files.filter(isCss), measured, (match) =>
     plain(match[2] ?? "") ? null : `${match[1]}: ${match[2]?.trim().replace(/\s+/g, " ")}`,
   ),
@@ -49,12 +54,17 @@ const names = (files: Source[], pattern: RegExp) =>
     ),
   );
 
-/** What a change of style left behind in a project, and what is not from the style. All of it has to be none. */
-export function checkProject(root: string): Count[] {
-  const record = readJson<ProjectRecord>(join(root, recordFile));
-  const { manifest } = styleAt(join(root, record.path));
-  const files = sources(root, record.source, [record.path, ...(record.old ? [record.old] : [])]);
-  const style = sources(root, [record.path]);
+export interface FileFinding extends Finding {
+  rule: RuleName;
+}
+
+/** What a change of style left behind in a project, and what is not from the style. */
+export function checkFiles(root: string, lock: Lock): FileFinding[] {
+  const { manifest } = styleAt(join(root, lock.path));
+  const files = sources(root, lock.source, [lock.path, ...(lock.old ? [lock.old] : [])]).filter(
+    (one) => !/(^|\/)(tests?|e2e|__tests__)\/|\.(test|spec|stories)\./.test(one.path),
+  );
+  const style = sources(root, [lock.path]);
   const packages = existsSync(join(root, "package.json"))
     ? [{ path: "package.json", text: readFileSync(join(root, "package.json"), "utf8") }]
     : [];
@@ -63,46 +73,39 @@ export function checkProject(root: string): Count[] {
   const own = declaredIn(files);
   const properties = new Set([...declaredIn(style), ...own]);
   const prefixed = new RegExp(`(?<![\\w-])(${escaped(manifest.prefix)}[\\w-]*[\\w])`);
+  const as = (rule: RuleName, found: Finding[]): FileFinding[] =>
+    found.map((one) => ({ rule, ...one }));
   return [
-    ...(record.old
-      ? [
-          {
-            what: "folders of the old style",
-            found: existsSync(join(root, record.old))
-              ? [{ path: record.old, line: 1, words: "it is still there" }]
-              : [],
-          },
-        ]
+    ...(lock.old && existsSync(join(root, lock.old))
+      ? as("old-style", [{ path: lock.old, line: 1, words: "the folder of the old style" }])
       : []),
-    ...(record.replaces.length > 0
-      ? [
-          {
-            what: "left of the old style",
-            found: find([...files, ...packages], anyOf(record.replaces), (match) =>
-              own.has(match[0])
-                ? `${match[0]}, which the project declares itself: give it another name`
-                : match[0],
-            ),
-          },
-        ]
+    ...(lock.replaces.length > 0
+      ? as(
+          "old-style",
+          find([...files, ...packages], anyOf(lock.replaces), (match) =>
+            own.has(match[0])
+              ? `${match[0]}, which the project declares itself: give it another name`
+              : match[0],
+          ),
+        )
       : []),
-    { what: "values that are not from the style", found: rawValues(files) },
-    {
-      what: "class names that the style does not have",
-      found: find(files, prefixed, (match) =>
+    ...as("raw-value", rawValues(files)),
+    ...as(
+      "unknown-class",
+      find(files, prefixed, (match) =>
         classes.has(match[1] ?? "") ||
         ids.has(match[1] ?? "") ||
         files.some((one) => isCss(one) && one.text.includes(`.${match[1]}`))
           ? null
           : (match[1] ?? ""),
       ),
-    },
-    {
-      what: "values that nothing declares",
-      found: find(files, /var\((--[\w-]+)\)/, (match) =>
+    ),
+    ...as(
+      "undeclared-value",
+      find(files, /var\((--[\w-]+)\)/, (match) =>
         properties.has(match[1] ?? "") ? null : (match[1] ?? ""),
       ),
-    },
+    ),
   ];
 }
 

@@ -1,24 +1,25 @@
 {
   "name": "@openlinkos/livery-cli",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "The livery command: brings a style into a project and counts what a change of style left behind.",
+  "description": "The livery command: brings a style into a project, checks what was built with it, and accompanies a change of style.",
   "license": "MIT",
   "type": "module",
   "bin": {
     "livery": "./bin/livery.js"
   },
-  "files": [
-    "bin",
-    "dist",
-    "spec",
-    "styles"
-  ],
+  "exports": {
+    "./releases": "./scripts/releases.ts"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "prepack": "pnpm run build && node scripts/content.ts"
+    "build": "node scripts/build.ts",
+    "release": "node scripts/release.ts"
+  },
+  "devDependencies": {
+    "playwright": "catalog:",
+    "vite": "catalog:"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=22"
   }
 }

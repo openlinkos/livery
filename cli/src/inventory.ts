@@ -1,9 +1,10 @@
 import { mkdirSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { openBrowser } from "./browser.ts";
 import { sources, withoutComments } from "./files.ts";
 import { countPage, faultsOfPage, type PageCount } from "./page.ts";
+import type { Step } from "./project.ts";
+import { take } from "./visit.ts";
 
 export type { PageCount } from "./page.ts";
 
@@ -26,10 +27,6 @@ export interface Inventory {
   called: string[];
 }
 
-/** The name of something to press, the second or third of that name, a field to fill in, or a key. */
-export type Step =
-  string | { press: string; number: number } | { fill: string; with: string } | { key: string };
-
 export interface PageToCount {
   name: string;
   url: string;
@@ -37,99 +34,6 @@ export interface PageToCount {
   press?: Step[];
   /** The only width at which this state exists, such as filters that lie behind a button on a phone. */
   only?: 1440 | 390;
-}
-
-type Found = {
-  nth: (index: number) => Found;
-  count: () => Promise<number>;
-  click: () => Promise<void>;
-  fill: (text: string) => Promise<void>;
-};
-type Page = {
-  goto: (url: string, options: object) => Promise<unknown>;
-  getByRole: (role: string, options: object) => Found;
-  waitForTimeout: (time: number) => Promise<void>;
-  setDefaultTimeout: (time: number) => void;
-  evaluate: <Value>(work: () => Value) => Promise<Value>;
-  screenshot: (options: object) => Promise<unknown>;
-  keyboard: { press: (key: string) => Promise<void> };
-  close: () => Promise<void>;
-};
-type Chromium = {
-  launch: () => Promise<{
-    newPage: (options: object) => Promise<Page>;
-    close: () => Promise<void>;
-  }>;
-};
-
-async function browserOf(root: string): Promise<Chromium> {
-  for (const name of ["playwright", "@playwright/test", "playwright-core"])
-    try {
-      const path = createRequire(join(root, "package.json")).resolve(name);
-      const found = (await import(pathToFileURL(path).href)) as {
-        chromium?: Chromium;
-        default?: { chromium: Chromium };
-      };
-      const chromium = found.chromium ?? found.default?.chromium;
-      if (chromium) return chromium;
-    } catch {
-      // The next name is tried.
-    }
-  throw new Error(
-    "Pages are counted in a browser, and playwright is not installed in this project. Install it, or count only the source.",
-  );
-}
-
-const pressed = [
-  "button",
-  "menuitem",
-  "menuitemcheckbox",
-  "menuitemradio",
-  "tab",
-  "checkbox",
-  "switch",
-  "radio",
-  "option",
-  "combobox",
-  "link",
-];
-const filled = ["textbox", "searchbox", "combobox", "spinbutton"];
-
-/** What has one of the roles and this name. It can come a moment later, after the step before. */
-async function named(page: Page, roles: string[], name: string): Promise<Found[]> {
-  for (let tries = 0; tries < 10; tries++) {
-    for (const exact of [true, false]) {
-      const all: Found[] = [];
-      for (const role of roles) {
-        const found = page.getByRole(role, { name, exact });
-        const count = await found.count();
-        for (let index = 0; index < count; index++) all.push(found.nth(index));
-      }
-      if (all.length > 0) return all;
-    }
-    await page.waitForTimeout(200);
-  }
-  return [];
-}
-
-/** Takes the step, and says so when the name was not enough to know which thing is meant. */
-async function take(page: Page, step: Step): Promise<string | undefined> {
-  let unsure: string | undefined;
-  if (typeof step === "string" || "press" in step) {
-    const [name, number] = typeof step === "string" ? [step, 1] : [step.press, step.number];
-    const all = await named(page, pressed, name);
-    const one = all[number - 1];
-    if (!one) throw new Error(`nothing that can be pressed is named "${name}"`);
-    if (typeof step === "string" && all.length > 1)
-      unsure = `${all.length} things are named "${name}", and the first was pressed`;
-    await one.click();
-  } else if ("fill" in step) {
-    const [one] = await named(page, filled, step.fill);
-    if (!one) throw new Error(`no field is named "${step.fill}"`);
-    await one.fill(step.with);
-  } else await page.keyboard.press(step.key);
-  await page.waitForTimeout(300);
-  return unsure;
 }
 
 const widths = { 1440: 900, 1280: 720, 768: 1024, 390: 844 };
@@ -157,11 +61,13 @@ export async function countPages(
     ([1440, 1280, 768, 390] as const)
       .filter((width) => !page.only || page.only === width)
       .flatMap((width) =>
-        (pictures && isCounted(width) ? ["light", "dark"] : ["light"]).map((mode) => ({
-          page,
-          width,
-          mode,
-        })),
+        (pictures && isCounted(width) ? (["light", "dark"] as const) : (["light"] as const)).map(
+          (mode) => ({
+            page,
+            width,
+            mode,
+          }),
+        ),
       ),
   );
   // Every page has its place in the result before the first one is ready.
@@ -171,7 +77,7 @@ export async function countPages(
   const failed = new Map<number, string>();
   const faults = new Map<number, string[]>();
   const questions = new Map<number, string>();
-  const browser = await (await browserOf(root)).launch();
+  const browser = await openBrowser(root);
   let next = 0;
   const work = async () => {
     for (let at = next++; at < jobs.length; at = next++) {
@@ -405,4 +311,29 @@ export function compare(before: Inventory, after: Inventory): Lost[] {
     if (!isPlain(name) && !after.handlers.includes(name) && !after.called?.includes(name))
       add("handlers", name);
   return [...lost.values()];
+}
+
+/** The comparison as text, kind by kind, with a count at its end. */
+export function lostText(lost: Lost[]): string {
+  if (lost.length === 0) return "Nothing is lost.";
+  const few = (names: string[]) =>
+    `${names.slice(0, 3).join("; ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
+  const moved = lost.filter((one) => one.now.length > 0).length;
+  const words = lost.filter((one) => one.words.length > 0).length;
+  return [
+    ...[...new Set(lost.map((one) => one.kind))].flatMap((kind) => {
+      const names = lost.filter((one) => one.kind === kind);
+      return [
+        `${kind}: ${names.length}`,
+        ...names.flatMap(({ name, on, now, words }) => [
+          `  ${name}`,
+          ...(on.length > 0 ? [`      was on: ${few(on)}`] : []),
+          ...(now.length > 0 ? [`      is on: ${few(now)}`] : []),
+          ...(words.length > 0 ? [`      only its words are on: ${few(words)}`] : []),
+        ]),
+      ];
+    }),
+    "",
+    `${lost.length} are not where they were. ${moved} of them are on another page now, of ${words} only the words are there, and ${lost.length - moved - words} are nowhere.`,
+  ].join("\n");
 }

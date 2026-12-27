@@ -94,10 +94,10 @@ export const en = {
     before: "before the change",
     after: "after the change",
     names: { build: "For a new project", replace: "For a project that has an interface" },
-    build: (style: string, repository: string) =>
-      `Build this project's interface in the Livery style ${style}. Clone ${repository} into ../livery, read ../livery/spec/use.md and follow it. The livery command is: node ../livery/cli/bin/livery.js`,
-    replace: (style: string, repository: string) =>
-      `Replace the interface of this project with the Livery style ${style}. Clone ${repository} into ../livery, read ../livery/spec/replace.md and follow it. The livery command is: node ../livery/cli/bin/livery.js. Begin with the count of what is there, and show me the counts from before and after when you are done.`,
+    build: (style: string, page: string) =>
+      `Build this project's interface in the Livery style ${style}. Open ${page} and do what it says.`,
+    replace: (style: string, page: string) =>
+      `Replace the interface of this project with the Livery style ${style}. Open ${page} and do what it says. Begin with the count of what is there, and show me the counts from before and after when you are done.`,
   },
   home: {
     title: "Agent-native UI infrastructure",
@@ -111,7 +111,7 @@ export const en = {
     stylesText:
       "A style decides everything about an interface, from the place of the main button to the way a list behaves. Choose the one that was made for work like yours, and open it to use the example application in it.",
     start: "Text for your agent",
-    note: "Give this text to a coding agent that can run commands in your project. The agent clones the repository and runs the command from there. It needs Git and Node 24.",
+    note: "Give this text to a coding agent that can run commands in your project. The page that it names has two lines to run. They need Node 22.",
     contains: "What a style contains",
     containsText:
       "Your agent has to decide how each page and each detail of your project looks and behaves. A style has the answers in one folder, as text and source code that you can read as well.",
@@ -278,7 +278,7 @@ export const en = {
     lead: "A coding agent works with Livery through files and one command. This page has the text to give it, and what it then reads and runs.",
     text: "Text for your agent",
     textMore:
-      "Put the name of another style in its place when you have chosen one. The agent clones the repository beside your project, and the command runs from the clone without an installation. It needs Git and Node 24. To count the links and buttons of running pages, it also needs Playwright in your project.",
+      "Put the name of another style in its place when you have chosen one. The page that it names has two lines to run. They copy the style and the livery command into your project, and they need Node 22. To open the pages of your application and measure them, the command also needs Playwright in your project.",
     reads: "What the agent reads",
     readsText: "In this order. The paths are those of the repository.",
     document: "Document",
@@ -295,7 +295,7 @@ export const en = {
     commandsText: "This is what the command prints without an argument.",
     note: "A note for the next agent",
     noteText:
-      "Another agent will change the project later. These lines in its AGENTS.md or CLAUDE.md tell it which rules hold.",
+      "Another agent will change the project later. The livery command writes these lines into AGENTS.md, so that it knows how to go on.",
     web: "This site as text",
     webText:
       "An agent can read this site without a browser. Every page is also there as Markdown, at its address with .md at the end.",
@@ -389,7 +389,7 @@ export const en = {
   llms: {
     pages: "Pages",
     work: "To work in a project",
-    clone: "The files that an agent uses are in the repository, and the command runs from a clone",
+    clone: "The source of the styles and of the command",
   },
 };
 

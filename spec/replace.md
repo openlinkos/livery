@@ -31,11 +31,11 @@ Do this before you change anything, on a branch of its own.
 
 3. Run the tests of the project and keep the result.
 4. Find what the project has changed in its copy of the old style. `livery changes` shows it line by line. It compares with the official style of today. When the copy is older, compare it with the commit that brought the style in. Each change was made for a reason, and the reason has to be met in the new style too.
-5. When the old interface is not a Livery style, write down what only it has: the path of its components, the prefix of its classes, the names of its values, its packages. `livery add` finds these for a Livery style.
+5. When the old interface is not a Livery style, write down what only it has: the path of its components, the prefix of its classes, the names of its values, its packages. `livery use` finds these for a Livery style.
 
 ## 2. Bring the new style in
 
-1. `livery add <style>` copies it. The old one stays in its folder until the last page has changed, so that you can read it. The command writes what only the old style has into `replaces` in `livery.json`. It also prints the names of values that both styles have. The same name can have another job in the new style, so look at every place that it prints. For an interface that is not a Livery style, write your own list into `replaces`.
+1. `livery use <style>` copies it. The old one stays in its folder until the last page has changed, so that you can read it. The command writes what only the old style has into `replaces` in `.livery/lock.json`. It also prints the names of values that both styles have. The same name can have another job in the new style, so look at every place that it prints. For an interface that is not a Livery style, write your own list into `replaces`.
 2. Read `RULES.md`, "Page composition" in `RATIONALE.md`, and `style.json`. Look at the pictures of the example and read its source. The command prints where they are.
 3. Write a table with one line for each page: the page, the recipe it becomes, what moves to another place, what the new style shows in another way. An example: "Orders: `list`. The filter by state in the side column becomes the counts. Export goes into the menu after the main action."
 4. Write a second table for the components: old part, its name in the vocabulary, the part of the new style. When both styles have a `style.json`, the two maps give it. Then compare what the two parts can do, such as ticking all rows, an order by a column, or keys. The maps do not say when the new part does less.
@@ -50,7 +50,7 @@ Do this before you change anything, on a branch of its own.
 3. Then page by page, following the table. Compose each page anew from its recipe. Exchanging the components inside the old composition gives neither the old style nor the new one.
 4. Keep every handler, every field and every link. Where the new composition has no place for something, look in the rationale for where the style puts things of that kind.
 5. Keep the texts. Change one only where the new style says the thing in another way, and note each change.
-6. Remove the old style: its folder, its packages, its fonts, and what the project had built on its values. A package that the project itself uses stays, and its name comes out of `replaces`. The rest of `replaces` stays in `livery.json`, so that `livery check` finds what comes back later.
+6. Remove the old style: its folder, its packages, its fonts, and what the project had built on its values. A package that the project itself uses stays, and its name comes out of `replaces`. The rest of `replaces` stays in `.livery/lock.json`, so that `livery check` finds what comes back later.
 7. Go through what lies outside of the source: the icon of the site, the colours in its manifest and in the head of the page, e-mails, documents that describe the interface. `livery check` does not read them.
 
 ## 4. Verify

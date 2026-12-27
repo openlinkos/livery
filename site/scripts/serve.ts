@@ -35,9 +35,18 @@ const types: Record<string, string> = {
   ".webp": "image/webp",
   ".jpg": "image/jpeg",
   ".woff2": "font/woff2",
+  ".mjs": "text/javascript; charset=utf-8",
 };
+/** A version of the command or of a style that was released, and the files whose name changes with them. */
+const lasting = /^\/assets\/|^\/v\/(\S+-)?\d+\.\d+\.\d+(\.tgz|\/livery\.mjs)$/;
 
-export async function serveSite(port = 0) {
+/** With `trial` the texts name this server and not the published site, to try what an agent is told to do. */
+export async function serveSite(port = 0, { trial = false } = {}) {
+  let own = "";
+  const forTrial = (text: string) =>
+    text
+      .replaceAll("https://livery.openlinkos.com", own)
+      .replace(/^(node livery\.mjs use \S+)$/gm, `$1 --from ${own}`);
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://site");
     const path = decodeURI(url.pathname);
@@ -46,18 +55,20 @@ export async function serveSite(port = 0) {
         ...Object.fromEntries(headers),
         "Content-Security-Policy": path.startsWith("/view/") ? policies.view : policies.page,
         "Cache-Control":
-          path.startsWith("/assets/") && status === 200
-            ? "public, max-age=31536000, immutable"
-            : "no-cache",
+          lasting.test(path) && status === 200 ? "public, max-age=31536000, immutable" : "no-cache",
         ...(hidden && { "X-Robots-Tag": "noindex, nofollow" }),
         ...more,
       };
       response.writeHead(status, all).end(request.method === "HEAD" ? "" : body);
     };
     const accepts = String(request.headers["accept-encoding"] ?? "");
-    const send = (status: number, file: string) => {
+    const send = (status: number, file: string, vary = "Accept-Encoding") => {
       const full = join(dist, file);
       const type = types[extname(file)] ?? "application/octet-stream";
+      if (trial && /\.(md|txt)$/.test(file)) {
+        const text = forTrial(readFileSync(full, "utf8"));
+        return say(status, { "Content-Type": type, Vary: vary }, text);
+      }
       const [ending, encoding] = /\bbr\b/.test(accepts)
         ? [".br", "br"]
         : /\bgzip\b/.test(accepts)
@@ -68,7 +79,7 @@ export async function serveSite(port = 0) {
         status,
         {
           "Content-Type": type,
-          Vary: path === "/" ? "Accept-Encoding, Accept-Language, Referer" : "Accept-Encoding",
+          Vary: vary,
           ...(packed && { "Content-Encoding": encoding }),
         },
         readFileSync(packed ? full + ending : full),
@@ -91,16 +102,27 @@ export async function serveSite(port = 0) {
       const here = referer.replace(/^https?:\/\//, "").startsWith(`${host}/`);
       if (!here && /^zh/i.test(request.headers["accept-language"] ?? ""))
         return say(302, { Location: `/zh${url.search}`, Vary: "Accept-Language, Referer" });
-      return send(200, "/index.html");
+      return send(200, "/index.html", "Accept-Encoding, Accept-Language, Referer");
     }
     if (/\.\w+$/.test(path)) return has(path) ? send(200, path) : lost();
-    const page = `${path.replace(/\/$/, "")}.html`;
-    if (/\/lost\/?$/.test(path) || !has(page)) return lost();
-    send(200, page);
+    const page = path.replace(/\/$/, "");
+    if (/\/lost\/?$/.test(path)) return lost();
+    const vary = /^\/[a-z0-9-]+$/.test(page)
+      ? "Accept, Accept-Encoding, Accept-Language"
+      : "Accept-Encoding";
+    if (has(`${page}.html`)) return send(200, `${page}.html`, vary);
+    // Only the short page of a style is there as text alone.
+    if (!has(`${page}.md`)) return lost();
+    const { accept = "", "accept-language": language = "" } = request.headers;
+    if (/text\/markdown/i.test(accept) || !/text\/html/i.test(accept))
+      return send(200, `${page}.md`, vary);
+    const styles = /^zh/i.test(language) ? "/zh/styles" : "/styles";
+    say(302, { Location: `${styles}${page}${url.search}`, Vary: vary });
   });
   await new Promise<void>((done) => server.listen(port, "127.0.0.1", done));
+  own = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
-    origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    origin: own,
     close: () =>
       new Promise<void>((done) => {
         server.closeAllConnections();
@@ -110,6 +132,7 @@ export async function serveSite(port = 0) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { origin } = await serveSite(Number(process.env.PORT ?? 4761));
+  const trial = process.argv.includes("--trial");
+  const { origin } = await serveSite(Number(process.env.PORT ?? 4761), { trial });
   console.log(`The built site is on ${origin}`);
 }

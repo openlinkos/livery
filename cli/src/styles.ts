@@ -1,6 +1,6 @@
-import { existsSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import type { Files } from "./archive.ts";
+import { content } from "./content.ts";
 import { readJson } from "./files.ts";
 
 export interface Manifest {
@@ -9,11 +9,16 @@ export interface Manifest {
   name: string;
   version: string;
   summary: string;
+  for: string[];
+  notFor: string[];
+  signature: string;
   prefix: string;
   css: string;
+  promises?: { mainAction?: string };
   values: Record<string, string>;
   components: Record<string, string>;
   own: Record<string, { file: string; what: string }>;
+  without?: Record<string, string>;
   recipes: Record<string, string>;
   example: string;
 }
@@ -23,44 +28,79 @@ export interface Style {
   manifest: Manifest;
 }
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-/** Where a folder of this repository lies: at its root, or beside the built command in a package. */
-const placeOf = (name: string) =>
-  [join(here, "../..", name), join(here, "..", name)].find((one) =>
-    existsSync(join(one, name === "spec" ? "style.schema.json" : ".")),
-  );
-
 export const styleAt = (folder: string): Style => ({
   folder,
   manifest: readJson<Manifest>(join(folder, "style.json")),
 });
 
-export function officialStyles(): Style[] {
-  const place = placeOf("styles");
-  if (!place) return [];
-  return readdirSync(place)
-    .filter((name) => existsSync(join(place, name, "style.json")))
-    .map((name) => styleAt(join(place, name)));
+export const textIn = (files: Files, path: string) => files.get(path)?.toString("utf8") ?? "";
+export const manifestIn = (files: Files) => JSON.parse(textIn(files, "style.json")) as Manifest;
+
+/** Something of a style that has a name: a recipe, a component, or what only this style has. */
+export interface Part {
+  name: string;
+  kind: "recipe" | "component" | "own";
+  what: string;
+  zh: string;
+  aliases: string[];
+  /** Relative to the folder of the style. */
+  file: string;
+  /** How it is called in the source. */
+  export: string;
 }
 
-/** The documents of the specification by name. */
-export function documents(): Record<string, string> {
-  const place = placeOf("spec");
-  if (!place) return {};
-  const names = readdirSync(place).filter((name) => name.endsWith(".md") && name !== "CHANGES.md");
-  return Object.fromEntries(
-    names.map((name) => [name.replace(".md", "").toLowerCase(), join(place, name)]),
-  );
+export function partsOf(manifest: Manifest): Part[] {
+  const place = (at: string) => {
+    const [file = "", name = ""] = at.split("#");
+    return { file, export: name };
+  };
+  const known = (kind: "recipe" | "component", all: Record<string, string>) =>
+    Object.entries(all).map(([name, at]) => {
+      const entry = content.entries.find((one) => one.name === name && one.kind === kind);
+      const { what = "", zh = "", aliases = [] } = entry ?? {};
+      return { name, kind, what, zh, aliases, ...place(at) };
+    });
+  return [
+    ...known("recipe", manifest.recipes),
+    ...known("component", manifest.components),
+    ...Object.entries(manifest.own).map(([name, one]) => ({
+      name,
+      kind: "own" as const,
+      what: one.what,
+      zh: "",
+      aliases: [],
+      ...place(one.file),
+    })),
+  ];
 }
 
-/** A style by its id, or by the path of its folder. */
-export function styleNamed(name: string): Style {
-  const official = officialStyles().find((one) => one.manifest.id === name);
-  if (official) return official;
-  const folder = resolve(name);
-  if (existsSync(join(folder, "style.json"))) return styleAt(folder);
-  const known = officialStyles().map((one) => one.manifest.id);
-  throw new Error(
-    `There is no style "${name}". Official styles: ${known.join(", ")}. A path to a folder with a style.json works too.`,
-  );
+export interface Section {
+  title: string;
+  level: number;
+  text: string;
+}
+/** The sections of a Markdown document, each without those below it. */
+export function sectionsOf(markdown: string): Section[] {
+  const found: Section[] = [];
+  let isCode = false;
+  for (const line of markdown.split("\n")) {
+    if (/^\s*```/.test(line)) isCode = !isCode;
+    const [, marks, title] = (!isCode && /^(#+) (.+)$/.exec(line)) || [];
+    if (marks && title) found.push({ title, level: marks.length, text: "" });
+    else if (found.length > 0) (found.at(-1) as Section).text += `${line}\n`;
+  }
+  return found.map((one) => ({ ...one, text: one.text.trim() }));
+}
+/** A section with everything below it. */
+export function sectionOf(markdown: string, title: string): string | undefined {
+  const all = sectionsOf(markdown);
+  const at = all.findIndex((one) => one.title.replace(/^\d+\.? /, "") === title);
+  const head = all[at];
+  if (!head) return undefined;
+  const parts = [head.text];
+  for (const one of all.slice(at + 1)) {
+    if (one.level <= head.level) break;
+    parts.push(`${"#".repeat(one.level)} ${one.title}\n\n${one.text}`);
+  }
+  return parts.join("\n\n").trim();
 }

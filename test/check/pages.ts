@@ -1,0 +1,387 @@
+import type { RuleName } from "../../cli/src/rules.ts";
+
+/**
+ * Pages for `livery check`. Each bad one has one mistake that somebody planted, and has to be found by that rule and
+ * by no other. Each good one looks like a mistake to a careless measurement, and nothing may be found on it.
+ */
+export interface Page {
+  name: string;
+  /** What is planted. Nothing on a good page. */
+  finds?: RuleName;
+  /** Words that the report has to have for it, such as the state in which it is seen. */
+  says?: RegExp;
+  css?: string;
+  body: string;
+}
+
+/** An `h1` and one paragraph stand on every page, so that none is empty. */
+export const documentOf = ({ name, css = "", body }: Page) => `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>${name}</title>
+<style>
+  :root { color-scheme: light dark; --ink: light-dark(#1a1a1a, #f0f0f0); --soft: light-dark(#5c5c5c, #b0b0b0); --plane: light-dark(#fff, #161616); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--plane); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 16px; font-size: 24px; overflow-wrap: anywhere; }
+  button, input, select { min-height: 40px; padding: 0 14px; border: 1px solid var(--soft); border-radius: 6px; background: var(--plane); color: var(--ink); font: inherit; }
+  a { color: light-dark(#0b57d0, #a8c7fa); }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  ${css}
+</style>
+<main class="${name}"><h1>Orders</h1><p>What was ordered this week.</p>
+${body}
+</main>`;
+
+/** Shows one thing and hides it again. */
+const toggles = (id: string) =>
+  `onclick="const it = document.getElementById('${id}'); it.hidden = !it.hidden; this.setAttribute('aria-expanded', !it.hidden)"`;
+
+export const bad: Page[] = [
+  {
+    name: "faint",
+    finds: "contrast",
+    says: /2\.\d+:1, #9a9a9a on #ffffff/,
+    css: ".hint { color: #9a9a9a; background: #fff; }",
+    body: '<p class="hint">Sent on Tuesday</p>',
+  },
+  {
+    name: "faint-in-the-dark",
+    finds: "contrast",
+    says: /, dark\n/,
+    css: ".hint { color: light-dark(#444, #555); }",
+    body: '<p class="hint">Sent on Tuesday</p>',
+  },
+  {
+    name: "faint-on-a-picture",
+    finds: "contrast",
+    says: /where its ground is worst/,
+    css: ".cover { padding: 20px; background: linear-gradient(90deg, #111, #ddd); color: #fff; }",
+    body: '<p class="cover">A long line of white words that runs from the dark end to the light one</p>',
+  },
+  {
+    name: "faint-placeholder",
+    finds: "contrast",
+    says: /the placeholder/,
+    css: ".find::placeholder { color: light-dark(#c4c4c4, #555); opacity: 1; }",
+    body: '<input class="find" aria-label="Search" placeholder="Search orders">',
+  },
+  {
+    name: "faint-in-a-menu",
+    finds: "contrast",
+    says: /after "More"/,
+    css: ".menu { position: absolute; padding: 8px; background: #fff; border: 1px solid #777; } .off { color: #aaa; background: none; border: 0; }",
+    body: `<button aria-haspopup="menu" aria-expanded="false" ${toggles("menu")}>More</button>
+      <div id="menu" class="menu" role="menu" hidden><button class="off" role="menuitem">Export</button></div>`,
+  },
+  {
+    name: "faint-in-a-dialog",
+    finds: "contrast",
+    says: /after "Remove"/,
+    css: "dialog { background: var(--plane); color: var(--ink); } .loss { color: light-dark(#b0b0b0, #555); }",
+    body: `<button onclick="document.querySelector('dialog').showModal()">Remove</button>
+      <dialog aria-label="Remove the order"><p class="loss">It cannot be brought back.</p><form method="dialog"><button>Keep</button></form></dialog>`,
+  },
+  {
+    name: "faint-under-the-pointer",
+    finds: "contrast-hover",
+    css: ".send { background: #eee; color: #222; } .send:hover { background: #555; }",
+    body: '<button class="send">Send</button>',
+  },
+  {
+    name: "faint-row-under-the-pointer",
+    finds: "contrast-hover",
+    css: "li { padding: 8px; } li:hover { background: #888; } .when { color: light-dark(#555, #bbb); }",
+    body: '<ul><li>Rope <span class="when">Tuesday</span></li><li>Tape <span class="when">Friday</span></li></ul>',
+  },
+  {
+    name: "faint-on-a-ground-that-grows",
+    finds: "contrast-hover",
+    css: ".go { background: linear-gradient(#777, #777) 0 0 / 0 100% no-repeat; } .go:hover { background-size: 100% 100%; }",
+    body: '<button class="go">Go on</button>',
+  },
+  {
+    name: "faint-with-the-focus",
+    finds: "contrast-focus",
+    css: ".next { background: #fff; color: #111; } .next:focus { color: #bbb; }",
+    body: '<button class="next">Next</button>',
+  },
+  {
+    name: "cut",
+    finds: "truncated",
+    css: ".who { width: 90px; overflow: hidden; white-space: nowrap; }",
+    body: '<div class="who">Hughes and Son, Skerrow</div>',
+  },
+  {
+    name: "cut-at-its-height",
+    finds: "truncated",
+    css: ".note { width: 200px; height: 30px; overflow: hidden; }",
+    body: '<div class="note">Three crates of rope and a box of tape for the boat in the yard</div>',
+  },
+  {
+    name: "cut-in-the-middle",
+    finds: "truncated",
+    says: /7\d\d to \d+px/,
+    css: ".who { width: 300px; overflow: hidden; white-space: nowrap; } @media (min-width: 700px) and (max-width: 900px) { .who { width: 80px; } }",
+    body: '<div class="who">Hughes and Son, Skerrow</div>',
+  },
+  {
+    name: "long",
+    finds: "long-name",
+    css: "table { width: 100%; table-layout: fixed; } td { overflow: hidden; white-space: nowrap; }",
+    body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}">${one}</a></td><td>12</td></tr>`).join("")}</tbody></table>`,
+  },
+  {
+    name: "words-on-words",
+    finds: "overlap",
+    css: ".pair { position: relative; height: 40px; } .pair p { position: absolute; margin: 0; } .late { left: 30px; top: 4px; }",
+    body: '<div class="pair"><p>Late loans</p><p class="late">Reports</p></div>',
+  },
+  {
+    name: "words-on-words-later",
+    finds: "overlap",
+    says: /after "Show the note"/,
+    css: ".pair { position: relative; height: 60px; } .pair p { position: absolute; margin: 0; } #note { top: 8px; }",
+    body: `<button aria-expanded="false" ${toggles("note")}>Show the note</button><div class="pair"><p>Due on Friday</p><p id="note" hidden>By lorry</p></div>`,
+  },
+  {
+    name: "button-on-button",
+    finds: "overlap",
+    css: ".bar { position: relative; height: 50px; } .bar button { position: absolute; width: 44px; } .bar button + button { left: 26px; }",
+    body: '<div class="bar"><button aria-label="Back">‹</button><button aria-label="On">›</button></div>',
+  },
+  {
+    name: "wide",
+    finds: "overflow",
+    css: ".plan { min-width: 700px; height: 40px; background: light-dark(#ddd, #444); }",
+    body: '<div class="plan"></div>',
+  },
+  {
+    name: "wide-in-the-middle",
+    finds: "overflow",
+    says: /8\d\dpx/,
+    css: "@media (min-width: 800px) and (max-width: 900px) { .plan { width: 1000px; } } .plan { height: 40px; background: light-dark(#ddd, #444); }",
+    body: '<div class="plan"></div>',
+  },
+  {
+    name: "lonely",
+    finds: "uneven-row",
+    says: /rows of 5 and 1/,
+    css: ".figures { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; } .figures div { padding: 12px 4px; border: 1px solid var(--soft); } @media (max-width: 700px) { .figures { grid-template-columns: 1fr; } }",
+    body: `<div class="figures">${[12, 8, 40, 3, 7, 21].map((one) => `<div>${one} sent</div>`).join("")}</div>`,
+  },
+  {
+    name: "fewer-bars",
+    finds: "chart-marks",
+    says: /10 marks are drawn/,
+    css: ".bars { display: flex; gap: 3px; align-items: end; height: 60px; } .bars i { width: 8px; height: 40px; background: light-dark(#246, #8ac); }",
+    body: `<section><h2>Last 14 days</h2><div class="bars" role="img" aria-label="Orders for each day">${"<i></i>".repeat(10)}</div></section>`,
+  },
+  {
+    name: "fewer-bars-than-values",
+    finds: "chart-marks",
+    says: /9 marks are drawn for 12 values/,
+    css: ".bars { display: flex; gap: 3px; align-items: end; height: 60px; } .bars i { width: 8px; height: 40px; background: light-dark(#246, #8ac); }",
+    body: `<div class="bars" data-values="12" role="img" aria-label="Orders">${"<i></i>".repeat(9)}</div>`,
+  },
+  {
+    name: "same-grey",
+    finds: "grey-neighbours",
+    css: ".share { display: flex; height: 20px; } .share i { width: 90px; } .share i:first-child { background: #c0392b; } .share i:last-child { background: #2e7d32; }",
+    body: '<div class="share" role="img" aria-label="Nine late, nine sent"><i></i><i></i></div>',
+  },
+  {
+    name: "no-ring",
+    finds: "focus-style",
+    says: /No pixel changes/,
+    css: ".plain:focus-visible { outline: none; }",
+    body: '<button class="plain">Save</button>',
+  },
+  {
+    name: "pale-ring",
+    finds: "focus-style",
+    css: ".plain:focus-visible { outline: 2px solid light-dark(#eee, #222); }",
+    body: '<button class="plain">Save</button>',
+  },
+  {
+    name: "ring-cut-off",
+    finds: "focus-style",
+    css: ".tight { width: max-content; overflow: hidden; } .tight button { border: 0; }",
+    body: '<div class="tight"><button>Save</button></div>',
+  },
+  {
+    name: "behind-the-bar",
+    finds: "focus-covered",
+    css: ".foot { position: sticky; bottom: 0; padding: 14px; background: var(--plane); border-top: 1px solid var(--soft); } .line { margin: 0 0 60px; }",
+    body: `${Array.from({ length: 24 }, (_, at) => `<p class="line"><button>Order ${at + 1}</button></p>`).join("")}<div class="foot">24 orders</div>`,
+  },
+  {
+    name: "small",
+    finds: "target-size",
+    css: ".signs { display: flex; gap: 2px; } .signs button { width: 16px; min-height: 16px; height: 16px; padding: 0; font-size: 12px; line-height: 1; }",
+    body: '<div class="signs"><button aria-label="Up">+</button><button aria-label="Down">-</button></div>',
+  },
+  {
+    name: "low-on-a-phone",
+    finds: "target-size",
+    says: /on a phone/,
+    css: ".low { min-height: 26px; height: 26px; }",
+    body: '<button class="low">Send the order</button>',
+  },
+  {
+    name: "pointer-only",
+    finds: "keyboard",
+    css: ".card { padding: 12px; border: 1px solid var(--soft); cursor: pointer; }",
+    body: `<div class="card" onclick="document.title = 'open'">Rope, 12 metres</div>`,
+  },
+  {
+    name: "no-name",
+    finds: "nameless",
+    body: '<button class="sign"><svg width="16" height="16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor" stroke-width="2"/></svg></button>',
+  },
+  {
+    name: "moves",
+    finds: "shift",
+    css: ".come { height: 180px; background: light-dark(#eee, #333); }",
+    body: `<div id="place"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("place").classList.add("come"), 300)</script>`,
+  },
+  {
+    name: "two-main",
+    finds: "main-action",
+    css: ".ledger-button { background: light-dark(#111, #eee); color: light-dark(#fff, #111); }",
+    body: '<button class="ledger-button" data-kind="main">Add order</button> <button class="ledger-button" data-kind="main">Send all</button>',
+  },
+  {
+    name: "breaks",
+    finds: "page-error",
+    says: /orders is not defined/,
+    body: "<script>orders.map(String)</script>",
+  },
+];
+
+export const good: Page[] = [
+  {
+    name: "cut-with-a-sign",
+    css: ".who { width: 90px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .lines { display: -webkit-box; width: 160px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .fades { width: 90px; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, #000 70%, transparent); }",
+    body: '<div class="who">Hughes and Son, Skerrow</div><div class="lines">Three crates of rope and a box of tape for the boat in the yard</div><div class="fades">Hughes and Son, Skerrow</div>',
+  },
+  {
+    name: "scrolls-in-its-box",
+    css: ".box { overflow-x: auto; } td { padding: 4px 20px; white-space: nowrap; }",
+    body: `<div class="box" tabindex="0" role="region" aria-label="Orders"><table><tbody>${["Rope", "Tape", "Nails", "Paint"].map((one) => `<tr><td><a href="#${one}">${one}</a></td>${"<td>Twelve metres of it</td>".repeat(9)}</tr>`).join("")}</tbody></table></div>`,
+  },
+  {
+    name: "menu-over-words",
+    css: ".menu { position: absolute; display: grid; padding: 8px; background: var(--plane); border: 1px solid var(--soft); } .menu button { border: 0; }",
+    body: `<button aria-haspopup="menu" aria-expanded="false" ${toggles("over")}>More</button>
+      <div id="over" class="menu" role="menu" hidden><button role="menuitem">Export the list</button><button role="menuitem">Print the list</button></div>
+      <p>Rope, tape and nails</p><p><button>Open the rope</button></p>`,
+  },
+  {
+    name: "sheet-over-list",
+    css: ".under { height: 200px; } .sheet { position: absolute; inset: 60px 0 auto; min-height: 240px; padding: 20px; background: var(--plane); }",
+    body: '<div class="under" inert><p><button>Rope</button></p><p>Twelve metres</p></div><p>In the yard</p><div class="sheet"><p><button>Tape</button></p><p>Six rolls</p></div>',
+  },
+  {
+    name: "menu-below-the-window",
+    css: ".place { position: absolute; top: 1500px; } .list { padding: 8px; background: var(--plane); border: 1px solid var(--soft); } .far { margin-top: 1400px; }",
+    body: '<p class="far">Rope, tape and nails</p><p>Twelve metres</p><p>Six rolls</p><div class="place"><div class="list"><p>Everything</p><p>Only what is late</p></div></div>',
+  },
+  {
+    name: "line-that-grows",
+    css: ".go { background: linear-gradient(var(--ink), var(--ink)) 0 100% / 0 3px no-repeat; color: var(--ink); font-size: 32px; font-weight: 700; } .go:hover { background-size: 100% 3px; }",
+    body: '<a class="go" href="#on">Everything that was sent</a>',
+  },
+  {
+    name: "scrolls-under-a-bar",
+    css: ".top { position: sticky; top: 0; padding: 10px; background: var(--plane); } html { scroll-padding: 70px 0 90px; } .foot { position: sticky; bottom: 0; padding: 14px; background: var(--plane); } .line { margin: 0 0 60px; }",
+    body: `<div class="top"><button>Filter</button></div>${Array.from({ length: 24 }, (_, at) => `<p class="line"><button>Order ${at + 1}</button></p>`).join("")}<div class="foot"><button>Save</button></div>`,
+  },
+  {
+    name: "scrolls-inside",
+    css: ".head { height: 60px; } .inner { height: 400px; overflow: auto; } .inner p { margin: 0 0 30px; }",
+    body: `<div class="head"><button>Add order</button></div><div class="inner" tabindex="0" role="region" aria-label="Orders">${Array.from({ length: 24 }, (_, at) => `<p><button>Order ${at + 1}</button></p>`).join("")}</div>`,
+  },
+  {
+    name: "small-in-a-text",
+    css: "p a { font-size: 13px; }",
+    body: '<p>The rope is in <a href="#yard">the yard</a>, and the tape is in <a href="#shed">the shed</a> beside it.</p>',
+  },
+  {
+    name: "small-with-room",
+    css: ".sign { position: relative; width: 16px; min-height: 16px; height: 16px; padding: 0; border: 0; line-height: 1; } .sign::after { position: absolute; inset: -12px; content: ''; }",
+    body: '<button class="sign" aria-label="Close">×</button><p>Three crates</p>',
+  },
+  {
+    name: "box-with-a-label",
+    css: "label { display: flex; gap: 8px; align-items: center; min-height: 40px; } input[type=checkbox] { width: 16px; min-height: 16px; height: 16px; padding: 0; }",
+    body: '<label><input type="checkbox"> Only what is late</label><label><input type="checkbox"> Only what is sent</label>',
+  },
+  {
+    name: "off",
+    css: ":disabled { color: #999; }",
+    body: "<button disabled>Send</button>",
+  },
+  {
+    name: "loud-on-a-picture",
+    css: ".cover { padding: 20px; background: linear-gradient(90deg, #111, #333); color: #fff; }",
+    body: '<p class="cover">White words on a ground that is dark from one end to the other</p>',
+  },
+  {
+    name: "only-for-ears",
+    css: ".ears { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: #eee; }",
+    body: '<p>12 <span class="ears">orders that were sent this week</span></p>',
+  },
+  {
+    name: "even-rows",
+    css: ".figures { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; } .figures div { padding: 12px 4px; border: 1px solid var(--soft); } @media (max-width: 1100px) { .figures { grid-template-columns: repeat(3, 1fr); } } @media (max-width: 500px) { .figures { grid-template-columns: repeat(2, 1fr); } }",
+    body: `<div class="figures">${[12, 8, 40, 3, 7, 21].map((one) => `<div>${one} sent</div>`).join("")}</div>`,
+  },
+  {
+    name: "tags-in-rows",
+    css: ".tags { display: flex; flex-wrap: wrap; gap: 6px; width: 260px; } .tags span { padding: 2px 8px; border: 1px solid var(--soft); }",
+    body: `<div class="tags">${["Rope 1", "Tape 22", "Nails 3", "Paint 41", "Glue 5"].map((one) => `<span>${one}</span>`).join("")}</div>`,
+  },
+  {
+    name: "all-bars",
+    css: ".bars { display: flex; gap: 3px; align-items: end; height: 60px; } .bars i { width: 8px; height: 40px; background: light-dark(#246, #8ac); }",
+    body: `<section><h2>Last 14 days</h2><div class="bars" role="img" aria-label="Orders for each day">${"<i></i>".repeat(14)}</div></section>`,
+  },
+  {
+    name: "two-hours-a-bar",
+    css: ".bars { display: flex; gap: 3px; align-items: end; height: 60px; } .bars i { width: 8px; height: 40px; background: light-dark(#246, #8ac); }",
+    body: `<section><h2>Last 24 hours</h2><div class="bars" role="img" aria-label="Orders for every two hours">${"<i></i>".repeat(12)}</div></section>`,
+  },
+  {
+    name: "other-grey",
+    css: ".share { display: flex; height: 20px; } .share i { width: 90px; } .share i:first-child { background: #7b1f14; } .share i:last-child { background: #7cc47f; }",
+    body: '<div class="share" role="img" aria-label="Nine late, nine sent"><i></i><i></i></div>',
+  },
+  {
+    name: "row-with-a-link",
+    css: "li { padding: 10px; cursor: pointer; }",
+    body: `<ul><li onclick="this.querySelector('a').click()"><a href="#rope">Rope</a> <span>12 metres</span></li></ul>`,
+  },
+  {
+    name: "ground-as-focus",
+    css: ".item { background: var(--plane); border: 0; } .item:focus-visible { outline: none; background: var(--ink); color: var(--plane); }",
+    body: '<button class="item">Rope</button>',
+  },
+  {
+    name: "keeps-its-place",
+    css: "#later { height: 180px; }",
+    body: `<div id="later"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("later").textContent = "Twelve orders", 300)</script>`,
+  },
+  {
+    name: "one-main",
+    css: ".ledger-button { background: var(--plane); } .ledger-button[data-kind=main] { background: light-dark(#111, #eee); color: light-dark(#fff, #111); }",
+    body: '<button class="ledger-button" data-kind="main">Add order</button> <button class="ledger-button">Export</button>',
+  },
+  {
+    name: "long-names-break",
+    css: "table { width: 100%; table-layout: fixed; } td { overflow-wrap: anywhere; }",
+    body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}">${one}</a></td><td>12</td></tr>`).join("")}</tbody></table>`,
+  },
+];
