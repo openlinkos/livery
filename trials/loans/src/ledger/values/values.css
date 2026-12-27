@@ -83,9 +83,10 @@
 
   /* ---- type: seven sizes, and 16px where a phone would zoom into a smaller field */
   --font-text:
-    "Geist", ui-sans-serif, system-ui, "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC",
-    "Microsoft YaHei", sans-serif;
-  --font-code: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    "Geist", "Geist stand-in", ui-sans-serif, system-ui, "PingFang SC", "Hiragino Sans",
+    "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-code:
+    "Geist Mono", "Geist Mono stand-in", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --size-note: 12px;
   --size-body: 13.5px;
   --size-lead: 15px;

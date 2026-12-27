@@ -66,6 +66,7 @@ When there is little room, columns go in the order that each list declares. On a
 - A press anywhere in a row opens the object. The name is a link, so that it can be opened in another tab and read by a screen reader. A row that has no page of its own unfolds in place.
 - The arrow keys go from name to name. On the page of an object `J` goes to the next one of the list and `K` to the one before. `/` goes to the search of the list, `⌘K` finds every page and object. `Escape` closes what lies on top.
 - Actions for one row stand at its end as faint icons and darken when the row is pointed at. Actions for ticked rows come up in a bar over the end of the list, so that a tick moves nothing.
+- With a mouse the value of a chart, a heartbeat or a band is seen while the pointer is over it. A tap shows the value there, and it stays until something else is pressed. A finger lies over what it touches, so the value can only be read when the finger is gone. A finger that is drawn along them reads one value after the other.
 - Something that can be taken back is done at once, and a message offers to undo it. Something that cannot be taken back is asked about once. The question names the object, and the button repeats the verb.
 - A form is checked when it is sent. The focus goes to the first field that is wrong, and from then on a message leaves as soon as its field is right. Nothing is called wrong while it is still being filled in.
 - A button never appears where another one stood a moment before.
@@ -76,7 +77,7 @@ One family, Geist, in seven sizes that each have a job: 12 for notes and the hea
 
 13.5 pixels is smaller than the usual 14. At the width of a name column it cuts fewer names, and these texts are names and not sentences. A public page is for reading and uses 15 and 17.
 
-There are three weights for text: 400, 500 for names, 560 for titles. Large numbers have 450, because 500 looks heavy at that size (taste). Numbers have figures of equal width wherever they stand above each other or change. Lines are 1.5 times as high as the text, and 1.65 times where sentences are read. Titles are set a little closer than the font comes, since it is drawn for small sizes. Geist Mono sets what is read letter by letter: codes, addresses, keys. Chinese and Japanese text uses the fonts of the system, which are drawn for small sizes.
+There are three weights for text: 400, 500 for names, 560 for titles. Large numbers have 450, because 500 looks heavy at that size (taste). Numbers have figures of equal width wherever they stand above each other or change. Lines are 1.5 times as high as the text, and 1.65 times where sentences are read. Titles are set a little closer than the font comes, since it is drawn for small sizes. Geist Mono sets what is read letter by letter: codes, addresses, keys. Chinese and Japanese text uses the fonts of the system, which are drawn for small sizes. Until Geist has come, Arial or a font with its measures stands in, scaled to the length that the words have in Geist, so that a line breaks at the same place before and after.
 
 ## 6. Colour
 
@@ -86,7 +87,7 @@ A hue says one of three things. *State*: green, amber, red, blue for something u
 
 Blue is also what is chosen, what is a link and what has the focus. The main action is ink, nearly black in light and nearly white in dark. A coloured button would be stronger than a red dot, against the first principle.
 
-A heartbeat has three colours of its own. The green is paler than that of the dot, because a list has several hundred bars, and in full green they would be stronger than a red dot. All bars have one height, since they are stretches of time and not amounts. Their state is therefore told twice by colour: green, amber and red differ in lightness as much as in hue, and stay apart in grey and for people who do not see red or green.
+A heartbeat has three colours of its own. The green is paler than that of the dot, because a list has several hundred bars, and in full green they would be stronger than a red dot. All bars have one height, since they are stretches of time and not amounts. When a stretch of time has no room at the full distance between its bars, they come closer, and only then the oldest ones are left out: a head that says "Last 48 hours" is wrong over 42 bars. Their state is told twice by colour: green, amber and red differ in lightness as much as in hue, and stay apart in grey and for people who do not see red or green.
 
 Code has no hue. None of its words is a state, a kind or a person, and a page with coloured code beside a red dot has two things that call. Remarks are lighter, words of the language are heavier.
 
@@ -146,7 +147,7 @@ Things have the names of the trade in which the application is used. A button is
 Kept, and checked by a script on every screen in both modes:
 
 - Text has at least 4.5:1 on every ground on which it stands, also under the pointer. The names of columns and fields have 6.3:1 in light and 8.5:1 in dark on the page. In dark mode the older formula rates grey text too well, so it is held to APCA as well: the first text has at least Lc 95 on the page there, the text beside it Lc 71, and names Lc 55.
-- Everything that can be done with a pointer can be done with the keyboard. The focus is a blue ring with at least 5:1.
+- Everything that can be done with a pointer can be done with the keyboard. The focus is a blue ring with at least 5:1. What gets it is never behind a bar or a head that stays in the window.
 - A state is a word as well as a colour. Where a list shows only the dot, the word is read aloud and shown when the dot is pointed at. A paused object has a ring where others have a dot, and its bars are lower.
 - A heartbeat has a sentence that says how many stretches were bad. On the page of an object the arrow keys read it bar by bar.
 - At 200 per cent and at 390 pixels nothing is cut off and nothing scrolls sideways, apart from the rows of the frame.

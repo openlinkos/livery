@@ -348,6 +348,9 @@
   .ledger-back {
     height: 34px;
   }
+  .ledger-disclosure-head {
+    min-height: 40px;
+  }
   /* An address among the facts can be hit with a finger. */
   .ledger-facts dd > a {
     display: inline-block;

@@ -233,16 +233,19 @@
 }
 
 /* ---- the line at the foot */
+/* The figures stand in one row, or two and two, and never three and one. */
 .ledger-overview > footer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   border-top: 1px solid var(--line);
 }
 .ledger-overview > footer > a {
-  flex: 1 1 200px;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 0 10px;
+  min-width: 0;
   padding: 14px var(--page-edge);
   color: var(--text-3);
   transition: background var(--time-touch) ease;
@@ -252,6 +255,9 @@
 }
 .ledger-overview > footer > a:hover {
   background: var(--hover);
+}
+.ledger-overview > footer > a:focus-visible {
+  outline-offset: -3px;
 }
 .ledger-overview > footer strong {
   color: var(--text);
@@ -269,6 +275,16 @@
   .ledger-overview-body > aside {
     padding: 0;
     border: 0;
+  }
+}
+/* Five or six figures are two rows of three before they are three rows of two. */
+@container sheet (min-width: 640.02px) and (max-width: 1000px) {
+  .ledger-overview > footer:has(> :nth-child(5)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ledger-overview > footer:has(> :nth-child(5)) > a:nth-child(n + 4) {
+    border-top: 1px solid var(--line);
   }
 }
 @container sheet (max-width: 640px) {
@@ -291,13 +307,19 @@
   .ledger-courses-chart {
     padding: 12px 14px 10px;
   }
+  .ledger-overview > footer {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .ledger-overview > footer > a {
-    flex-basis: 50%;
     flex-direction: column;
     gap: 2px;
     padding-block: 12px;
   }
   .ledger-overview > footer > a:nth-child(n + 3) {
     border-top: 1px solid var(--line);
+  }
+  .ledger-overview > footer > a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }

@@ -53,7 +53,7 @@ export const useAddress = () =>
 
 Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of an object leads to the list as it was, with its search and its order.
 
-Load the font before the first page is drawn, so that no word moves when it comes. With Vite this line in `index.html` is enough:
+Load the font before the first page is drawn. Without this the words are seen in a font of the system first, which has the same width, and change once. With Vite this line in `index.html` is enough:
 
 ```html
 <link rel="preload" href="/src/ledger/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -96,7 +96,7 @@ Ledger works under the content security policy `style-src 'self'`. The rolling d
     <Name name={one.name} state={<State tone={tone} label={word} dot={tone === "success"} />} />
     ```
 12. `dot` MUST be set only for the state in which all is well. Every other state shows its word.
-13. Every bar of a heartbeat MUST stand for the same length of time, and the last bar for the present. A bar MUST NOT say an amount by its height. For amounts use `BarChart`. A list of things that have no such time, such as people or addresses, has no heartbeat. In a narrow column the oldest bars are left out. When the head of the column says how many there are, such as "Last 26 weeks", give it `whole`.
+13. Every bar of a heartbeat MUST stand for the same length of time, such as an hour or a week, and the last bar for the present. A bar MUST NOT say an amount by its height. For amounts use `BarChart`. A list of things that have no such time, such as people or addresses, has no heartbeat. In a narrow column the bars come closer, and when even that is too little, the oldest ones are left out. 48 bars have room from 143 pixels on. When the head of the column says how many there are, such as "Last 26 weeks", and the column can be narrower than that, give it `whole`.
 14. A name MUST be a link when the object has a page. Give `open` to the table as well, so that the row can be pressed. A name MUST NOT be cut off or shortened by the page: it goes on in the next line.
 15. Numbers MUST be aligned at the end (`align: "end"`) and have their unit, unless the head of the column says it.
 16. Each column beyond the first two MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`).
