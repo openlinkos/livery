@@ -52,7 +52,7 @@ const columns: Column<Experiment>[] = [
   {
     key: "hours",
     label: text.experiments.columns.hours,
-    width: "34%",
+    width: "44%",
     from: "narrow",
     cell: (one) => (
       <Heartbeat

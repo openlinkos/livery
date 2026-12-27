@@ -27,6 +27,12 @@
 .ledger-heartbeat[data-large] > .ledger-beats {
   height: 32px;
 }
+.ledger-heartbeat[data-between="2"] > .ledger-beats {
+  gap: 2px;
+}
+.ledger-heartbeat[data-between="1"] > .ledger-beats {
+  gap: 1px;
+}
 .ledger-beat {
   flex: 1 1 3px;
   min-width: 0;
