@@ -1,0 +1,338 @@
+{
+  "id": "agent-workspace",
+  "status": "draft",
+  "for": "A person who hands work to agents and follows several pieces of it at once",
+  "example": "agent-workspace.example.json",
+  "capabilities": [
+    {
+      "id": "back.turn",
+      "what": "See whose turn each piece of work is: one's own, an agent's, somebody else's, or nobody's.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "back.waiting",
+      "what": "See what waits for oneself without opening anything, the most pressing first, and how long it has waited.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "back.missed",
+      "what": "See what has happened since one was last here.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "back.far",
+      "what": "See how far a piece of work has come, as a counted amount or as the step it is at.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "back.many",
+      "what": "Do all of this with 48 pieces of work, and reach each of them.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "back.replay",
+      "what": "See the time that one missed again, in order.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "hand.over",
+      "what": "Hand over a piece of work in one's own words from any place in the application.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "hand.keys",
+      "what": "Do this without a pointer, and go on with something else.",
+      "widths": [1440],
+      "keyboard": true,
+      "required": true
+    },
+    {
+      "id": "hand.with",
+      "what": "Give files, records or earlier results along with it.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "hand.after",
+      "what": "Let a piece of work begin when another one is done, and see what it waits for.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "hand.order",
+      "what": "See what begins next when more was handed over than runs at once, and change the order.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "hand.plan",
+      "what": "Read what an agent means to do before it begins, and change it.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "answer.choose",
+      "what": "Answer a question with one of the answers that are offered, without leaving the page.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "answer.own",
+      "what": "Answer it in one's own words.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "answer.follows",
+      "what": "Read before one says yes what will happen, what it costs and what cannot be taken back.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "answer.until",
+      "what": "See until when an answer is of use, and what happens without one.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "answer.undo",
+      "what": "Take an answer back as long as nothing has followed from it, and be told when it is too late.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "answer.known",
+      "what": "Read what the agent found out about the question without looking for it elsewhere.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "steer.stop",
+      "what": "Interrupt a piece of work at once. What was made is kept.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "steer.resume",
+      "what": "Let it go on from where it stopped.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "steer.redirect",
+      "what": "Tell an agent something while it works, and see that it has taken it in.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "steer.retry",
+      "what": "Try again after a failure, in the same way or in another.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "steer.branch",
+      "what": "Try a second way beside the first and keep both.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "steer.limits",
+      "what": "Say what agents may do without asking, such as how much they may spend.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "result.early",
+      "what": "Look at a result while it is being made, and see which part is not there yet.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "result.take",
+      "what": "Take a finished result, and take that back.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "result.doubt",
+      "what": "See what the agent was not sure of, at the place where it is.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "result.sources",
+      "what": "See what a part of a result was made from.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "result.change",
+      "what": "Ask for a change to one part of a result. The rest stays as it is.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "result.compare",
+      "what": "See two results for the same piece of work beside each other.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "work.story",
+      "what": "Read what was done, in order and with times, in words that name no tool.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "work.said",
+      "what": "Read what one has said oneself, in the same order.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "work.cost",
+      "what": "See what the work of the agent cost, and apart from it what was spent on one's behalf.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "work.find",
+      "what": "Find an earlier piece of work by a word of its name or of its result.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "work.away",
+      "what": "Be told outside the application that something waits for oneself.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "live.still",
+      "what": "Read, point and type while news arrives. What one reads or points at stays where it is.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "live.new",
+      "what": "See that something has changed out of sight, and go there.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "live.lost",
+      "what": "See that the connection is lost, and how old the page is.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "live.calm",
+      "what": "Ask for less movement and still learn everything that a movement says.",
+      "widths": [1440, 390],
+      "required": true
+    }
+  ],
+  "turns": {
+    "you": "The person who looks",
+    "agent": "The agent that has the work",
+    "others": "Somebody outside, such as a hotel",
+    "nobody": "Nobody. It is over, or it begins by itself"
+  },
+  "states": [
+    {
+      "id": "asks",
+      "turn": "you",
+      "what": "The agent cannot go on without an answer.",
+      "example": "Asks you"
+    },
+    {
+      "id": "approval",
+      "turn": "you",
+      "what": "The agent knows what to do and may not do it alone.",
+      "example": "Needs your yes"
+    },
+    {
+      "id": "failed",
+      "turn": "you",
+      "what": "The agent has tried and has no other way.",
+      "example": "Stuck, your move"
+    },
+    {
+      "id": "ready",
+      "turn": "you",
+      "what": "The result is there and nobody has looked at it.",
+      "example": "Ready to take"
+    },
+    {
+      "id": "working",
+      "turn": "agent",
+      "what": "The agent is at work.",
+      "example": "Working"
+    },
+    {
+      "id": "outside",
+      "turn": "others",
+      "what": "The agent has asked somebody outside and waits.",
+      "example": "Waits for others"
+    },
+    {
+      "id": "queued",
+      "turn": "nobody",
+      "what": "It begins when something else is done.",
+      "example": "Starts by itself"
+    },
+    {
+      "id": "stopped",
+      "turn": "nobody",
+      "what": "The person interrupted it. What was made is kept.",
+      "example": "Stopped by you"
+    },
+    {
+      "id": "taken",
+      "turn": "nobody",
+      "what": "The person has the result.",
+      "example": "Taken"
+    }
+  ],
+  "core": {
+    "unchanged": [
+      "frame.reach",
+      "frame.find",
+      "frame.mode",
+      "frame.account",
+      "frame.focus",
+      "frame.skip",
+      "frame.lost",
+      "form.keys",
+      "form.wrong",
+      "form.leave",
+      "form.find",
+      "form.day",
+      "form.files",
+      "settings.save",
+      "settings.undo",
+      "sign-in.wrong",
+      "sign-in.enter",
+      "public.read"
+    ],
+    "replaced": {
+      "frame.waiting": "back.waiting",
+      "overview.waiting": "back.waiting",
+      "overview.act": "answer.choose",
+      "object.state": "back.turn",
+      "object.act": "steer.stop",
+      "object.history": "work.story",
+      "object.course": "back.far",
+      "form.add": "hand.over",
+      "list.search": "work.find"
+    }
+  }
+}
