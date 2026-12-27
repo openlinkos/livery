@@ -55,9 +55,7 @@ export async function serveSite(port = 0, { trial = false } = {}) {
         ...Object.fromEntries(headers),
         "Content-Security-Policy": path.startsWith("/view/") ? policies.view : policies.page,
         "Cache-Control":
-          lasting.test(path) && status === 200
-            ? "public, max-age=31536000, immutable"
-            : "no-cache",
+          lasting.test(path) && status === 200 ? "public, max-age=31536000, immutable" : "no-cache",
         ...(hidden && { "X-Robots-Tag": "noindex, nofollow" }),
         ...more,
       };

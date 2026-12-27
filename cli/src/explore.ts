@@ -98,7 +98,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   let storage: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
   let lost = "";
   const isSkipped = (address: string) =>
-    (wishes.skip ?? []).some((one) => address === one || address.startsWith(`${one.replace(/\*$/, "")}`));
+    (wishes.skip ?? []).some(
+      (one) => address === one || address.startsWith(`${one.replace(/\*$/, "")}`),
+    );
   const enter = (address: string, device: Device) =>
     open(browser, origin + start + address, { device, storage });
   const fail = (what: string, error: unknown) =>
@@ -209,7 +211,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         if (!wishes.only) return;
       }
       const key = `${device.width} ${after.url} ${after.layers.join()} ${after.words}`;
-      if (shownWords.has(key) || (after.words === base.words && after.layers.join() === base.layers.join()))
+      if (
+        shownWords.has(key) ||
+        (after.words === base.words && after.layers.join() === base.layers.join())
+      )
         return;
       shownWords.add(key);
       const controls = await ask(page, "controls");
@@ -251,9 +256,12 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     for (const address of wishes.only)
       queue.push({ name: address, address, device: desktop, chain: [] });
   else {
-    await work({ name: "an address that does not exist", address: missing, device: desktop, chain: [] }).catch(
-      () => undefined,
-    );
+    await work({
+      name: "an address that does not exist",
+      address: missing,
+      device: desktop,
+      chain: [],
+    }).catch(() => undefined);
     // An application need not have a page for this.
     found.notLooked = found.notLooked.filter((one) => !one.what.startsWith("an address"));
     addPages(["/"]);

@@ -1,11 +1,22 @@
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { changedIn, changesText } from "./changes.ts";
 import { type Count, checkStyle } from "./check.ts";
 import { checkProject } from "./check-project.ts";
 import { content } from "./content.ts";
+import { readJson } from "./files.ts";
 import { findText, guide } from "./guide.ts";
-import { lockOf, paths, readLock } from "./project.ts";
+import {
+  compare,
+  countCalls,
+  countHandlers,
+  countPages,
+  type Inventory,
+  lostText,
+  type PageToCount,
+} from "./inventory.ts";
+import { lockOf, paths, readLock, sourceOf } from "./project.ts";
 import { textOf } from "./report.ts";
 import { rulesText } from "./rules.ts";
 import { UserError } from "./say.ts";
@@ -16,7 +27,7 @@ const help = `livery ${content.version}: brings a style into a project, and chec
 
   livery list                    The styles, with one line about each
   livery use <style>             Brings a style into this project and says what to do next. It is the same for a
-                                 new project and for one that has an interface
+                                 new project, for one that has an interface, and for one with another style
       --to <folder>              Where it goes. Without it: src/<style>
       --new, --existing          What the project is, when the command takes it for the other
   livery guide [<topic>]         How a recipe or a component is used, the rules, the values and more
@@ -25,6 +36,16 @@ const help = `livery ${content.version}: brings a style into a project, and chec
       --url <address>            Where the application runs. Without it the command starts it itself
       --page <address>           Only this page, such as /orders. It can be given more than once
       --files                    Only the source, without a browser
+      --most <number>            How many states are opened at most. Without it: 200
+  livery changes                 What this project has changed in its copy of the style
+
+For a change of the whole interface:
+
+  livery inventory --out <file>  Counts links, fields, buttons, headings, texts and handlers, at 1440 and at 390
+      --pages <file>             The pages to count: [{ "name", "url", "press": ["Add order"] }]
+      --pictures <folder>        Takes a picture of each page at both widths, in light and in dark
+      --source <folder>          Where the source is. Without it: src
+  livery compare <before> <after>  What the first inventory has and the second has not, and where it is now
 
   --json prints what a program can read. A command ends with 0 when all is well, with 1 when it found something
   and with 2 when it could not do or see something.`;
@@ -40,6 +61,10 @@ const { values, positionals } = parseArgs({
     page: { type: "string", multiple: true },
     files: { type: "boolean" },
     most: { type: "string" },
+    out: { type: "string" },
+    pages: { type: "string" },
+    pictures: { type: "string" },
+    source: { type: "string", multiple: true },
     json: { type: "boolean" },
     help: { type: "boolean", short: "h" },
     version: { type: "boolean" },
@@ -72,6 +97,38 @@ function reportStyle(counts: Count[]) {
   if (counts.some((one) => one.found.length > 0)) process.exitCode = 1;
 }
 
+async function takeInventory() {
+  const lock = readLock(root);
+  const pages = values.pages ? readJson<PageToCount[]>(resolve(values.pages)) : [];
+  const folders = values.source ?? lock?.source ?? sourceOf(root);
+  const without = lock ? [lock.path] : [];
+  const inventory: Inventory = {
+    ...(await countPages(pages, root, values.pictures && resolve(values.pictures))),
+    handlers: countHandlers(root, folders, without),
+    called: countCalls(root, folders, without),
+  };
+  const written = `${JSON.stringify(inventory, null, 2)}\n`;
+  if (values.out) {
+    mkdirSync(dirname(resolve(values.out)), { recursive: true });
+    writeFileSync(resolve(values.out), written);
+  }
+  say(
+    values.out
+      ? `${Object.keys(inventory.pages).length} pages and ${inventory.handlers.length} handlers are in ${values.out}.`
+      : written,
+    inventory,
+  );
+  const more = (words: string, all: string[]) =>
+    all.length > 0 && console.error(`${words}\n${all.map((one) => `  ${one}`).join("\n")}`);
+  more("Not reached, and counted only as far as they came:", inventory.failed);
+  more(
+    'See in a picture whether this was meant, or write { "press": "Name", "number": 2 }:',
+    inventory.questions,
+  );
+  more("Look at these places in the window:", inventory.faults);
+  if (inventory.failed.length > 0) process.exitCode = 1;
+}
+
 async function run() {
   if (values.version) return console.log(content.version);
   switch (values.help ? undefined : command) {
@@ -85,7 +142,8 @@ async function run() {
       );
     }
     case "use": {
-      if (!rest[0]) throw new UserError("Name a style: livery use <style>. livery list shows them.");
+      if (!rest[0])
+        throw new UserError("Name a style: livery use <style>. livery list shows them.");
       const as = values.new ? "new" : values.existing ? "existing" : undefined;
       return console.log(await use(root, rest[0], storeHere(), { to: values.to, as }));
     }
@@ -94,8 +152,7 @@ async function run() {
       return console.log(await guide(root, lockOf(root), storeHere(), rest[0], rest[1]));
     }
     case "find": {
-      if (!rest[0])
-        throw new UserError('Say what you need: livery find "success message".');
+      if (!rest[0]) throw new UserError('Say what you need: livery find "success message".');
       return console.log(findText(root, lockOf(root), rest.join(" ")));
     }
     case "check": {
@@ -109,6 +166,22 @@ async function run() {
       });
       say(textOf(report), report);
       process.exitCode = report.code;
+      return;
+    }
+    case "changes": {
+      const lock = lockOf(root);
+      if (values.json) return say("", changedIn(root, lock));
+      return console.log(await changesText(root, lock, storeHere()));
+    }
+    case "inventory":
+      return takeInventory();
+    case "compare": {
+      const [before, after] = rest.map((one) => readJson<Inventory>(resolve(one)));
+      if (!before || !after)
+        throw new UserError("Name two inventories: livery compare <before> <after>.");
+      const lost = compare(before, after);
+      say(lostText(lost), lost);
+      if (lost.length > 0) process.exitCode = 1;
       return;
     }
     default:

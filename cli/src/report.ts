@@ -52,7 +52,10 @@ export function widthsOf(all: Set<number>): string {
 }
 
 const order = (entry: Entry) =>
-  [entry.excepted ? 2 : entry.level === "error" ? 0 : 1, entry.rule === "page-error" ? 0 : 1] as const;
+  [
+    entry.excepted ? 2 : entry.level === "error" ? 0 : 1,
+    entry.rule === "page-error" ? 0 : 1,
+  ] as const;
 
 export function entriesOf(
   files: FileFinding[],
@@ -124,7 +127,9 @@ export function write(root: string, report: Report, pages: Finding[]) {
   mkdirSync(join(root, folder), { recursive: true });
   let number = 0;
   for (const entry of report.entries) {
-    const found = pages.find((one) => one.rule === entry.rule && one.element === entry.element && one.on === entry.on);
+    const found = pages.find(
+      (one) => one.rule === entry.rule && one.element === entry.element && one.on === entry.on,
+    );
     if (!found?.picture) continue;
     number++;
     entry.picture = `${folder}/${String(number).padStart(2, "0")}-${entry.rule}.png`;
@@ -134,7 +139,8 @@ export function write(root: string, report: Report, pages: Finding[]) {
 }
 
 const linesOf = (entry: Entry, number: number) => {
-  const { rule, on, widths, modes, element, measured, required, file, line, selector, usedIn } = entry;
+  const { rule, on, widths, modes, element, measured, required, file, line, selector, usedIn } =
+    entry;
   const place = file ? `${file}:${line}${selector ? `  ${selector}` : ""}` : "";
   const also =
     entry.also.length > 0
@@ -144,9 +150,12 @@ const linesOf = (entry: Entry, number: number) => {
     `${number}. ${rule}${on ? `  ${on}  ${widths}, ${modes}` : `  ${place}`}`,
     `   ${element}`,
     measured && `   Measured: ${measured}. Required: ${required}`,
-    on && (place || usedIn) && `   In ${place || usedIn}${usedIn && place ? `, used in ${usedIn}` : ""}${entry.ofStyle ? ". This file is as the style brought it: correct it in the copy" : ""}`,
+    on &&
+      (place || usedIn) &&
+      `   In ${place || usedIn}${usedIn && place ? `, used in ${usedIn}` : ""}${entry.ofStyle ? ". This file is as the style brought it: correct it in the copy" : ""}`,
     `   Fix: ${entry.fix}`,
-    (entry.picture || also) && `   ${entry.picture ? `Picture: ${entry.picture}` : ""}${entry.picture ? also : also.slice(2)}`,
+    (entry.picture || also) &&
+      `   ${entry.picture ? `Picture: ${entry.picture}` : ""}${entry.picture ? also : also.slice(2)}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -182,14 +191,22 @@ export interface Coverage {
 }
 
 /** Puts the findings and what was looked at together, and says in one line how it stands. */
-export function reportOf(entries: Entry[], { files, pages }: Coverage, notLooked: Explored["notLooked"]): Report {
+export function reportOf(
+  entries: Entry[],
+  { files, pages }: Coverage,
+  notLooked: Explored["notLooked"],
+): Report {
   const open = entries.filter((one) => !one.excepted);
   const errors = open.filter((one) => one.level === "error").length;
   const looks = open.length - errors;
   const excepted = entries.length - open.length;
   const code = errors > 0 ? 1 : notLooked.length > 0 ? 2 : 0;
   const counted = [
-    errors > 0 ? count(errors, "error") : code === 2 ? "Nothing found where it was looked" : "No errors",
+    errors > 0
+      ? count(errors, "error")
+      : code === 2
+        ? "Nothing found where it was looked"
+        : "No errors",
     looks > 0 && `${looks} to look at`,
     excepted > 0 && `${excepted} excepted with a reason`,
   ].filter(Boolean);
@@ -203,4 +220,3 @@ export function reportOf(entries: Entry[], { files, pages }: Coverage, notLooked
     notLooked,
   };
 }
-

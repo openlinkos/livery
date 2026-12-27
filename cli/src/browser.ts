@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Browser, BrowserType } from "playwright";
 import { browserLine } from "./bring.ts";
-import { managerOf, packageOf, type ProjectFile, paths } from "./project.ts";
+import { managerOf, type ProjectFile, packageOf, paths } from "./project.ts";
 import { UserError } from "./say.ts";
 
 /** Pages could not be looked at, and that is not the same as nothing found. */
@@ -76,7 +76,8 @@ export async function runningOf(
   if (named) {
     const at = named.replace(/\/$/, "");
     if (await answers(at)) return { url: at, how: `at ${at}`, stop: () => undefined };
-    if (said || !start) throw new NotLooked(`Nothing answers at ${at}. Start the application first.`);
+    if (said || !start)
+      throw new NotLooked(`Nothing answers at ${at}. Start the application first.`);
   }
   const scripts = packageOf(root)?.scripts ?? {};
   const script = ["dev", "start", "serve", "preview"].find((one) => scripts[one]);

@@ -88,7 +88,12 @@ export interface Tools {
   where: (
     ref: number,
     properties: string[],
-  ) => { frames: Frame[][]; rule?: { selector: string; file?: string }; classes: string[]; words: string };
+  ) => {
+    frames: Frame[][];
+    rule?: { selector: string; file?: string };
+    classes: string[];
+    words: string;
+  };
   shifts: () => Measured[];
   still: () => void;
   links: () => string[];
@@ -164,7 +169,11 @@ export function install() {
   const keyOf = (one: Element) => {
     const parts: string[] = [];
     let classed = 0;
-    for (let up: Element | null = one; up && up !== document.body && classed < 2; up = up.parentElement) {
+    for (
+      let up: Element | null = one;
+      up && up !== document.body && classed < 2;
+      up = up.parentElement
+    ) {
       parts.unshift(short(up));
       if (up.classList.length > 0) classed++;
       if (parts.length > 4) break;
@@ -176,11 +185,10 @@ export function install() {
     const labels = (one as HTMLInputElement).labels;
     return trim(
       one.getAttribute("aria-label") ||
-        (by &&
-          by
-            .split(" ")
-            .map((id) => document.getElementById(id)?.textContent ?? "")
-            .join(" ")) ||
+        by
+          ?.split(" ")
+          .map((id) => document.getElementById(id)?.textContent ?? "")
+          .join(" ") ||
         (labels?.length ? labels[0]?.textContent : "") ||
         (one.matches("input, select, textarea")
           ? one.getAttribute("placeholder") || one.getAttribute("name")
@@ -311,7 +319,9 @@ export function install() {
       if (one.closest("script, style, [aria-hidden=true], noscript") || !isShown(one) || isOff(one))
         continue;
       const style = getComputedStyle(one);
-      const isField = one.matches("input:not([type=checkbox], [type=radio], [type=range]), textarea");
+      const isField = one.matches(
+        "input:not([type=checkbox], [type=radio], [type=range]), textarea",
+      );
       const field = one as HTMLInputElement;
       const isWaiting = isField && !field.value && Boolean(field.placeholder);
       const boxes = isField ? [one.getBoundingClientRect()] : linesOf(one);
@@ -360,7 +370,9 @@ export function install() {
           `${least}:1`,
           {
             properties: ["color", "opacity", "background-color", "background"],
-            ...(better && { hint: `var(${better.name}) has ${better.ratio.toFixed(1)}:1 on this ground` }),
+            ...(better && {
+              hint: `var(${better.name}) has ${better.ratio.toFixed(1)}:1 on this ground`,
+            }),
           },
         ),
       );
@@ -568,7 +580,11 @@ export function install() {
   const overflow = (): Measured[] => {
     const wide = document.documentElement.scrollWidth - innerWidth;
     const clips = (one: Element | null) => {
-      for (let up = one; up && up !== document.body && up !== document.documentElement; up = up.parentElement)
+      for (
+        let up = one;
+        up && up !== document.body && up !== document.documentElement;
+        up = up.parentElement
+      )
         if (/auto|scroll|hidden|clip/.test(getComputedStyle(up).overflowX)) return true;
       return false;
     };
@@ -584,7 +600,9 @@ export function install() {
     };
     const past = [...document.querySelectorAll<HTMLElement>("body *")].filter(isPast);
     // The innermost one is the cause, and those around it only follow it.
-    const cause = past.filter((one) => ![...one.children].some((child) => past.includes(child as HTMLElement)))[0];
+    const cause = past.filter(
+      (one) => ![...one.children].some((child) => past.includes(child as HTMLElement)),
+    )[0];
     if (wide <= 1 && !cause) return [];
     const one = cause ?? document.body;
     const by = Math.round(Math.max(wide, one.getBoundingClientRect().right - innerWidth));
@@ -603,7 +621,8 @@ export function install() {
   const uneven = (): Measured[] =>
     [...document.querySelectorAll<HTMLElement>("body *")].flatMap((one) => {
       const items = [...one.children].filter((child) => isShown(child));
-      if (items.length < 4 || items.length > 8 || one.closest("svg, table, nav, [role=menu]")) return [];
+      if (items.length < 4 || items.length > 8 || one.closest("svg, table, nav, [role=menu]"))
+        return [];
       if (!/grid|flex/.test(getComputedStyle(one).display)) return [];
       const [first] = items;
       if (!first || items.some((item) => short(item) !== short(first))) return [];
@@ -612,7 +631,8 @@ export function install() {
       if (boxes.some((box) => box.height < 32 || box.width < 48)) return [];
       if (!items.every((item) => /\d/.test(item.textContent ?? ""))) return [];
       const rows = new Map<number, number>();
-      for (const box of boxes) rows.set(Math.round(box.top), (rows.get(Math.round(box.top)) ?? 0) + 1);
+      for (const box of boxes)
+        rows.set(Math.round(box.top), (rows.get(Math.round(box.top)) ?? 0) + 1);
       const counts = [...rows].sort(([a], [b]) => a - b).map(([, count]) => count);
       const [most = 0, last = 0] = [counts[0], counts.at(-1)];
       if (counts.length < 2 || most < 3 || most - last < 2) return [];
@@ -622,7 +642,9 @@ export function install() {
           one,
           `${items.length} parts stand in rows of ${counts.join(" and ")}`,
           "Rows that are equally long, such as " +
-            (items.length % 3 === 0 ? `${items.length / 3} rows of 3` : `rows of ${Math.ceil(items.length / 2)}`),
+            (items.length % 3 === 0
+              ? `${items.length / 3} rows of 3`
+              : `rows of ${Math.ceil(items.length / 2)}`),
           { properties: ["grid-template-columns", "flex-wrap", "flex"] },
         ),
       ];
@@ -646,7 +668,9 @@ export function install() {
     const areaOf = (one: HTMLElement) => {
       const label = one.closest("label") ?? (one as HTMLInputElement).labels?.[0];
       const own = one.getBoundingClientRect();
-      const other = (label ?? (one.matches("input") ? one.parentElement : null))?.getBoundingClientRect();
+      const other = (
+        label ?? (one.matches("input") ? one.parentElement : null)
+      )?.getBoundingClientRect();
       const box = other && other.height > own.height ? other : own;
       // A layer that is laid over it makes the place larger than the thing that is seen.
       const more = ["::before", "::after"].map((part) => {
@@ -699,8 +723,15 @@ export function install() {
           ];
       }
       const isInRow = one.closest("tr, li, p, dd, h1, small, [role=row], [role=option]");
-      if (phone && !isInRow && (height < 33.5 || width < 23.5) && one.matches("button, select, input, textarea, [role=button], [role=combobox], [role=tab]"))
-        return [note("target-size", one, `${size} on a touch screen`, "34px high for a finger", fix)];
+      if (
+        phone &&
+        !isInRow &&
+        (height < 33.5 || width < 23.5) &&
+        one.matches("button, select, input, textarea, [role=button], [role=combobox], [role=tab]")
+      )
+        return [
+          note("target-size", one, `${size} on a touch screen`, "34px high for a finger", fix),
+        ];
       return [];
     });
   };
@@ -712,7 +743,10 @@ export function install() {
           isShown(one) &&
           !one.closest("[aria-hidden=true]") &&
           !nameOf(one) &&
-          !(one.matches("input") && one.closest("label, [role=checkbox], [role=switch], [role=radio]")),
+          !(
+            one.matches("input") &&
+            one.closest("label, [role=checkbox], [role=switch], [role=radio]")
+          ),
       )
       .map((one) => note("nameless", one, "It has no name", "Visible words, or an aria-label"));
 
@@ -721,7 +755,9 @@ export function install() {
     const reached = `${pressable}, [tabindex]:not([tabindex='-1']), label, [contenteditable=true]`;
     const handlers = (one: Element) => {
       const key = Object.keys(one).find((name) => name.startsWith("__reactProps$"));
-      const props = key ? (one as unknown as Record<string, Record<string, unknown>>)[key] : undefined;
+      const props = key
+        ? (one as unknown as Record<string, Record<string, unknown>>)[key]
+        : undefined;
       return Boolean(props?.onClick) || one.hasAttribute("onclick");
     };
     return [...document.querySelectorAll<HTMLElement>("body *")]
@@ -835,7 +871,9 @@ export function install() {
         const cell = one.closest("td, th");
         const head =
           cell &&
-          one.closest("table")?.querySelectorAll("thead th")[(cell as HTMLTableCellElement).cellIndex];
+          one.closest("table")?.querySelectorAll("thead th")[
+            (cell as HTMLTableCellElement).cellIndex
+          ];
         const around = one.closest("figure, section, [role=group], [role=img], [role=figure]");
         const words = [
           head?.textContent,
@@ -909,8 +947,14 @@ export function install() {
 
   const pathOf = (one: Element) => {
     const parts: string[] = [];
-    for (let up: Element | null = one; up && up !== document.documentElement; up = up.parentElement) {
-      const same = [...(up.parentElement?.children ?? [])].filter((it) => it.tagName === up?.tagName);
+    for (
+      let up: Element | null = one;
+      up && up !== document.documentElement;
+      up = up.parentElement
+    ) {
+      const same = [...(up.parentElement?.children ?? [])].filter(
+        (it) => it.tagName === up?.tagName,
+      );
       parts.unshift(`${up.tagName.toLowerCase()}:nth-of-type(${same.indexOf(up) + 1})`);
     }
     return parts.join(" > ");
@@ -1060,7 +1104,9 @@ export function install() {
       .map((one) => trim(one.textContent))
       .join("\n");
     const states = [
-      ...document.querySelectorAll("[aria-expanded], [aria-selected], [aria-pressed], [aria-sort], [aria-checked]"),
+      ...document.querySelectorAll(
+        "[aria-expanded], [aria-selected], [aria-pressed], [aria-sort], [aria-checked]",
+      ),
     ]
       .map((one) =>
         ["aria-expanded", "aria-selected", "aria-pressed", "aria-sort", "aria-checked"]
@@ -1089,7 +1135,9 @@ export function install() {
     let fiber = key ? (one as unknown as Record<string, Fiber>)[key] : undefined;
     while (fiber && frames.length < 12) {
       const stack =
-        typeof fiber._debugStack === "string" ? fiber._debugStack : (fiber._debugStack?.stack ?? "");
+        typeof fiber._debugStack === "string"
+          ? fiber._debugStack
+          : (fiber._debugStack?.stack ?? "");
       const places = [...stack.matchAll(/(https?:\/\/[^\s)]+?):(\d+):(\d+)/g)]
         .map((match) => ({
           url: match[1] ?? "",
@@ -1111,7 +1159,11 @@ export function install() {
               : it.selectorText;
           let fits = false;
           try {
-            fits = one.matches(selector.replace(/::[\w-]+(\([^)]*\))?/g, "").replace(/:(hover|focus-visible|focus|active)/g, ""));
+            fits = one.matches(
+              selector
+                .replace(/::[\w-]+(\([^)]*\))?/g, "")
+                .replace(/:(hover|focus-visible|focus|active)/g, ""),
+            );
           } catch {
             // A selector that only a style sheet may have.
           }
@@ -1139,7 +1191,10 @@ export function install() {
       classes: [one, one.parentElement, one.parentElement?.parentElement].flatMap((it) =>
         it ? classesOf(it) : [],
       ),
-      words: trim([...one.childNodes].find((node) => node.nodeType === 3 && node.nodeValue?.trim())?.nodeValue),
+      words: trim(
+        [...one.childNodes].find((node) => node.nodeType === 3 && node.nodeValue?.trim())
+          ?.nodeValue,
+      ),
     };
   };
 
@@ -1240,7 +1295,8 @@ export function install() {
       const stack: Fiber[] = root ? [root] : [];
       for (let steps = 0; stack.length > 0 && steps < 50_000; steps++) {
         const fiber = stack.pop() as Fiber;
-        const name = typeof fiber.type === "string" ? "" : (fiber.type?.displayName ?? fiber.type?.name ?? "");
+        const name =
+          typeof fiber.type === "string" ? "" : (fiber.type?.displayName ?? fiber.type?.name ?? "");
         const recipe = byName.get(name);
         if (recipe) found.push(recipe);
         if (fiber.sibling) stack.push(fiber.sibling);
@@ -1248,11 +1304,13 @@ export function install() {
       }
       const special = found.filter((one) => one !== "frame");
       // An object that lies over its list, or a form over it, is what the page shows.
-      const last = ["form", "object", "settings", "empty", "no-match", "error", "loading"].find((one) =>
-        special.includes(one),
+      const last = ["form", "object", "settings", "empty", "no-match", "error", "loading"].find(
+        (one) => special.includes(one),
       );
       if (last || special[0]) return last ?? special[0] ?? "";
-      const fields = document.querySelectorAll("main input, main select, main textarea, form input").length;
+      const fields = document.querySelectorAll(
+        "main input, main select, main textarea, form input",
+      ).length;
       const password = document.querySelector("input[type=password]");
       const rows = document.querySelectorAll("main tbody tr, main [role=row], main li").length;
       if (password && fields < 5) return "sign-in";

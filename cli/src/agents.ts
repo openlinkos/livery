@@ -22,7 +22,8 @@ const note = (lock: Lock, manifest: Manifest) =>
 /** Puts the text between the marks, or at the end when there are none. Everything else stays as it is. */
 export function marked(text: string, words: string): string {
   const [from, to] = [text.indexOf(marks.begin), text.indexOf(marks.end)];
-  if (from >= 0 && to > from) return text.slice(0, from) + words + text.slice(to + marks.end.length);
+  if (from >= 0 && to > from)
+    return text.slice(0, from) + words + text.slice(to + marks.end.length);
   const before = text.trimEnd();
   return `${before}${before ? "\n\n" : ""}${words}\n`;
 }

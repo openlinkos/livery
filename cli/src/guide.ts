@@ -75,9 +75,11 @@ export function describe(source: string, name: string): Described {
 
 /** The numbered rules of a style, with their examples. */
 export const rulesIn = (rules: string) =>
-  [...(sectionOf(rules, "Rules") ?? "").matchAll(/^(\d+)\. ([\s\S]*?)(?=^\d+\. |^#|$(?![\s\S]))/gm)].map(
-    ([, number = "", text = ""]) => ({ number: Number(number), text: text.trim() }),
-  );
+  [
+    ...(sectionOf(rules, "Rules") ?? "").matchAll(
+      /^(\d+)\. ([\s\S]*?)(?=^\d+\. |^#|$(?![\s\S]))/gm,
+    ),
+  ].map(([, number = "", text = ""]) => ({ number: Number(number), text: text.trim() }));
 const brief = (rule: string) =>
   rule
     .split("\n\n")[0]
@@ -109,7 +111,10 @@ function usersOf(root: string, reference: string, file: string): string[] {
     .map((name) => ({ name, text: readFileSync(join(root, reference, "example", name), "utf8") }))
     .filter(({ text }) => text.includes(`"../${module}"`))
     .sort((one, other) => one.text.length - other.text.length)
-    .map(({ name, text }) => `${reference}/example/${name} (${count(text.split("\n").length, "line")})`);
+    .map(
+      ({ name, text }) =>
+        `${reference}/example/${name} (${count(text.split("\n").length, "line")})`,
+    );
 }
 
 const read = (root: string, path: string) => readFileSync(join(root, path), "utf8");
@@ -122,9 +127,7 @@ function guideOfPart(root: string, lock: Lock, reference: string, part: Part): s
   );
   const users = usersOf(root, reference, part.file);
   const says =
-    part.kind === "recipe"
-      ? composition(read(root, `${lock.path}/RATIONALE.md`), part)
-      : undefined;
+    part.kind === "recipe" ? composition(read(root, `${lock.path}/RATIONALE.md`), part) : undefined;
   const questions = sectionsOf(content.guides.recipes ?? "").find((one) =>
     one.title.split(", ").includes(part.name),
   );
@@ -179,7 +182,8 @@ function guideOfValues(root: string, lock: Lock, manifest: Manifest): string {
 
 const rulesOf = (rules: string, topic?: string): string => {
   const parts = sectionsOf(sectionOf(rules, "Rules") ?? "");
-  const wanted = topic && parts.find((one) => one.title.toLowerCase().includes(topic.toLowerCase()));
+  const wanted =
+    topic && parts.find((one) => one.title.toLowerCase().includes(topic.toLowerCase()));
   if (wanted) return `# ${wanted.title}\n\n${wanted.text}`;
   return [
     "# Rules",

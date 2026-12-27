@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import type { Files } from "./archive.ts";
 import {
   type Brought,
   bring,
@@ -9,12 +12,22 @@ import {
   parted,
   releaseOf,
   settle,
+  toolHere,
   whereSkill,
 } from "./bring.ts";
 import { content } from "./content.ts";
-import { type Interface, interfaceOf, readLock, self, sourceOf } from "./project.ts";
+import { find, sources } from "./files.ts";
+import {
+  type Interface,
+  interfaceOf,
+  type Lock,
+  paths,
+  readLock,
+  self,
+  sourceOf,
+} from "./project.ts";
 import { count, list } from "./say.ts";
-import { isDev, order, type Store } from "./store.ts";
+import { order, type Store } from "./store.ts";
 import { partsOf } from "./styles.ts";
 
 export interface UseOptions {
@@ -65,28 +78,66 @@ function forNew(root: string, brought: Brought, found: Interface): string {
   ].join("\n\n");
 }
 
-function forExisting(root: string, brought: Brought, found: Interface): string {
+/** Names of values that both styles have, and the places at which files of the project use them. */
+function sharedNames(root: string, lock: Lock, both: string[]): string {
+  if (both.length === 0) return "";
+  const without = [lock.path, ...(lock.old ? [lock.old] : [])];
+  const uses = find(sources(root, lock.source, without), /var\((--[\w-]+)/, (match) =>
+    both.includes(match[1] ?? "") ? (match[1] ?? "") : null,
+  );
+  if (uses.length === 0) return "";
+  return [
+    `${count(uses.length, "place")} in files of the project use a name that both styles have. It can have another job in the new one, and no check can tell. Look at each:`,
+    ...uses.slice(0, 6).map((one) => `  ${one.path}:${one.line}  ${one.words}`),
+    ...(uses.length > 6 ? [`  and ${uses.length - 6} more`] : []),
+  ].join("\n");
+}
+
+interface Before {
+  /** What is there now, as a person would say it. */
+  what: string;
+  /** Names of values that the old style has as well. */
+  both: string[];
+}
+
+function forExisting(root: string, brought: Brought, { what, both }: Before): string {
   const { lock, manifest, files } = brought;
   const lines = installs(root, files);
-  const kits = found.kits.length > 0 ? `, ${list(found.kits)}` : "";
+  const record = paths.record;
   return [
-    `${manifest.name} ${lock.version} is in ${lock.path}, beside the interface that this project has (${count(found.files.length, "file")}${kits}). The interface itself was not changed.`,
+    `${manifest.name} ${lock.version} is in ${lock.path}, beside ${what}. The interface itself was not changed.`,
     "Do this next, in this order:",
     numbered([
-      `Read ${whereSkill("livery-switch-style")} and ${whereSkill("livery-build-ui")}.`,
+      `Commit. Then read ${whereSkill("livery-switch-style")} and ${whereSkill("livery-build-ui")}.`,
       [
-        "Before you change a page, write down what there is. Afterwards nothing can show what was lost:",
-        `${self} switch ${lock.style} --plan`,
-        `${self} record`,
-        `Both open the application in a browser. When the project has no Playwright: ${browserLine(root)}`,
+        "Count what the interface does now, before you change a page. Afterwards nothing can show what was lost:",
+        `${self} inventory --pages ${record}/pages.json --out ${record}/before.json --pictures ${record}/before`,
+        `The first skill says how pages.json is written. When the project has no Playwright: ${browserLine(root)}`,
       ],
       lines.length > 0 && ["Install what the components are built on:", ...lines],
       `Set the style up as this says: ${self} guide start`,
-      "Compose every page anew from a recipe, then remove the old interface and its packages.",
-      `${self} compare, then ${self} check, until both end with 0.`,
+      `Compose every page anew from a recipe. ${lock.old ? `Then remove ${lock.old} and` : "Then remove the old interface and"} the packages that only it needed.`,
+      `Count again into ${record}/after.json, then: ${self} compare ${record}/before.json ${record}/after.json`,
+      `Check until it ends with 0: ${self} check`,
     ]),
+    sharedNames(root, lock, both),
     added(brought),
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** What the project has is brought up to date without its style: the command and the skills. */
+function stay(root: string, lock: Lock, release: { version: string }, files?: Files): string {
+  // The newest command takes over, with its skills. The style stays as it is.
+  if (files) settle(root, { ...lock, livery: content.version }, files);
+  else keepTool(root);
+  const isOlder = order(lock.version, release.version) < 0;
+  return `This project has ${lock.style} ${lock.version} already, in ${lock.path}. The style was not touched, and the command and the skills are now those of ${content.version}.${
+    isOlder
+      ? ` There is ${lock.style} ${release.version}. This command cannot bring a newer version into a copy yet.`
+      : ""
+  } Go on with ${whereSkill("livery-build-ui")}.`;
 }
 
 /** Brings a style into a project, whatever is there, and says what to do next. */
@@ -97,46 +148,39 @@ export async function use(
   { to, as }: UseOptions = {},
 ): Promise<string> {
   mustBeReact(root);
+  // Nothing is written when the command cannot leave itself in the project.
+  toolHere();
   const release = await releaseOf(store, wanted);
   const lock = readLock(root);
-  if (lock) {
-    const files = await store
-      .files(lock.style, lock.version, lock.sha256 || undefined)
-      .catch(() => undefined);
-    // The newest command takes over, with its skills. The style stays as it is.
-    if (files) settle(root, { ...lock, livery: content.version }, files);
-    else keepTool(root);
-    if (lock.style !== release.id)
-      return [
-        `This project has the style ${lock.style} ${lock.version}, in ${lock.path}. Another style is a change of the whole interface. Nothing was copied yet.`,
-        "Do this next, in this order:",
-        numbered([
-          `Read ${whereSkill("livery-switch-style")}.`,
-          `${self} switch ${wanted} --plan says what the new style does not do.`,
-          `${self} record writes down what there is, before you change it.`,
-          `${self} switch ${wanted} copies the new style.`,
-        ]),
-      ].join("\n\n");
-    if (order(lock.version, release.version) < 0 || (isDev(lock.version) && lock.sha256 !== release.sha256))
-      return `This project has ${lock.style} ${lock.version} already, in ${lock.path}, and ${release.version} is there. Bring it in with: ${self} update. It keeps what the project has changed.`;
-    return `This project has ${lock.style} ${lock.version} already, in ${lock.path}. Nothing was copied. Go on with the skill livery-build-ui (${whereSkill("livery-build-ui")}).`;
-  }
-  const legacy = legacyOf(root);
-  const old = legacy && legacy.style !== release.id ? legacy : undefined;
+  const legacy = lock ? undefined : legacyOf(root);
+  const before = lock ?? (legacy && { ...legacy, version: "", sha256: "" });
+  const oldFiles =
+    before?.version &&
+    (await store
+      .files(before.style, before.version, before.sha256 || undefined)
+      .catch(() => undefined));
+  if (lock?.style === release.id) return stay(root, lock, release, oldFiles || undefined);
+  const old = before && existsSync(join(root, before.path)) ? before : undefined;
   const found = interfaceOf(root, sourceOf(root), old ? [old.path] : []);
-  const isThere = as ? as === "existing" : found.is === "there";
+  const isThere = as ? as === "existing" : found.is === "there" || Boolean(old);
   const files = await store.files(release.id, release.version, release.sha256 || undefined);
+  const names =
+    old && parted(root, { path: old.path, ...(oldFiles && { files: oldFiles }) }, files);
   const brought = await bring(root, {
     store,
     release,
     to,
     ...(isThere && {
-      replaces: old
-        ? parted(root, old, files).only
-        : found.packages.map((one) => `"${one}"`),
+      replaces: names ? names.only : found.packages.map((one) => `"${one}"`),
     }),
     ...(old && { old: old.path }),
   });
-  return isThere ? forExisting(root, brought, found) : forNew(root, brought, found);
+  if (!isThere) return forNew(root, brought, found);
+  const kits = found.kits.length > 0 ? `, ${list(found.kits)}` : "";
+  return forExisting(root, brought, {
+    what: old
+      ? `${old.style}${old.version && ` ${old.version}`} in ${old.path}`
+      : `the interface that this project has (${count(found.files.length, "file")}${kits})`,
+    both: names?.both ?? [],
+  });
 }
-

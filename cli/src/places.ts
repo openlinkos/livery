@@ -28,7 +28,11 @@ function numbersIn(part: string): number[] {
 }
 
 /** The line of the source from which a place in a built file comes. */
-export function lineIn(map: SourceMap, line: number, column: number): { source: string; line: number } | undefined {
+export function lineIn(
+  map: SourceMap,
+  line: number,
+  column: number,
+): { source: string; line: number } | undefined {
   let [source, original] = [0, 0];
   let found: { source: string; line: number } | undefined;
   for (const [at, text] of map.mappings.split(";").entries()) {
@@ -112,7 +116,12 @@ export class Places {
       for (let at = clean.indexOf(last); at >= 0; at = clean.indexOf(last, at + 1)) {
         if (/[\w-]/.test(clean[at + last.length] ?? "") && !last.endsWith("]")) continue;
         const open = clean.indexOf("{", at);
-        const start = Math.max(clean.lastIndexOf("}", at), clean.lastIndexOf(";", at), clean.lastIndexOf("{", at)) + 1;
+        const start =
+          Math.max(
+            clean.lastIndexOf("}", at),
+            clean.lastIndexOf(";", at),
+            clean.lastIndexOf("{", at),
+          ) + 1;
         if (open < 0 || /[;}]/.test(clean.slice(at, open))) continue;
         const head = clean.slice(start, open);
         const body = clean.slice(open, clean.indexOf("}", open));
@@ -136,7 +145,9 @@ export class Places {
       const hits = this.files
         .filter((one) => /\.(tsx|jsx|vue|svelte|html|astro|ts|js)$/.test(one.path))
         .flatMap(({ path, text }) =>
-          text.split("\n").flatMap((line, at) => (line.includes(wanted) ? [{ file: path, line: at + 1 }] : [])),
+          text
+            .split("\n")
+            .flatMap((line, at) => (line.includes(wanted) ? [{ file: path, line: at + 1 }] : [])),
         );
       const [first] = hits;
       if (first && hits.length <= 3) return first;
@@ -153,11 +164,13 @@ export class Places {
       const place = first && (await this.placeOf(first));
       if (place) chain.push(place);
     }
-    const inStyle = (place: Place) => Boolean(this.lock && place.file.startsWith(`${this.lock.path}/`));
+    const inStyle = (place: Place) =>
+      Boolean(this.lock && place.file.startsWith(`${this.lock.path}/`));
     const css = rule && this.ruleAt(rule.selector, properties, rule.file);
     const own = chain[0] ?? this.searched(classes, words);
     const at = css ?? own;
-    const used = chain.find((place) => !inStyle(place)) ?? (css && own && !inStyle(own) ? own : undefined);
+    const used =
+      chain.find((place) => !inStyle(place)) ?? (css && own && !inStyle(own) ? own : undefined);
     return {
       ...(at && { at }),
       ...(css && rule && { selector: rule.selector.replace(/\s+/g, " ") }),
@@ -170,7 +183,8 @@ export class Places {
     const { lock } = this;
     if (!lock || !file.startsWith(`${lock.path}/`)) return false;
     const path = join(this.root, file);
-    return existsSync(path) && lock.files[file.slice(lock.path.length + 1)] === hash(readFileSync(path));
+    return (
+      existsSync(path) && lock.files[file.slice(lock.path.length + 1)] === hash(readFileSync(path))
+    );
   }
 }
-

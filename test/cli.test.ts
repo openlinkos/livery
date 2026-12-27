@@ -1,16 +1,26 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
-  cpSync,
+  copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { published } from "@openlinkos/livery-cli/releases";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { pack, unpack } from "../cli/src/archive.ts";
+import type { Lock } from "../cli/src/project.ts";
+import type { Report } from "../cli/src/report.ts";
 
 const command = resolve("cli/bin/livery.js");
 let project: string;
@@ -25,144 +35,303 @@ const livery = (...words: string[]) => {
   });
   return { status, said: stdout + stderr };
 };
-type Count = { what: string; found: { path: string; line: number; words: string }[] };
+/** What the check of the source finds, by its rule. */
 const check = () => {
-  const { said } = livery("check", "--json");
-  return Object.fromEntries(
-    (JSON.parse(said) as Count[]).map((one) => [
-      one.what,
-      one.found.map((place) => `${place.path}:${place.line} ${place.words}`),
-    ]),
-  );
+  const { said } = livery("check", "--files", "--json");
+  const found: Record<string, string[]> = {};
+  for (const one of (JSON.parse(said) as Report).entries) {
+    const lines = [`${one.line}`, ...one.also.map((also) => also.replace("line ", ""))];
+    found[one.rule] = [
+      ...(found[one.rule] ?? []),
+      ...lines.map((line) => `${one.file}:${line} ${one.element}`),
+    ];
+  }
+  return found;
 };
+const read = (path: string) => readFileSync(join(project, path), "utf8");
+const lock = () => JSON.parse(read(".livery/lock.json")) as Lock;
+const change = (more: Partial<Lock>) =>
+  write(".livery/lock.json", JSON.stringify({ ...lock(), ...more }));
+
+/** A project as a template leaves it: React, and nothing drawn that somebody would keep. */
+const fresh = {
+  name: "station",
+  scripts: { dev: "vite" },
+  dependencies: { react: "^19.2.0", "react-dom": "^19.2.0" },
+};
+/** A project with an interface that somebody has built, with Tailwind. */
+function furnish() {
+  write(
+    "package.json",
+    JSON.stringify({
+      ...fresh,
+      dependencies: {
+        ...fresh.dependencies,
+        tailwindcss: "4.1.0",
+        "@radix-ui/react-tabs": "1.0.0",
+      },
+    }),
+  );
+  for (const page of ["orders", "order", "people", "settings", "sign-in"])
+    write(
+      `src/pages/${page}.tsx`,
+      `export const Page = () => (\n  <main className="p-4">\n    <h1>${page}</h1>\n    <ul>\n      <li><a href="/">One</a></li>\n      <li><a href="/">Two</a></li>\n    </ul>\n  </main>\n);\n`,
+    );
+}
 
 beforeEach(() => {
   project = mkdtempSync(join(tmpdir(), "livery-"));
-  write("package.json", "{}");
-  write("src/app.tsx", "export const App = () => null;\n");
+  write("package.json", JSON.stringify(fresh));
+  write("src/main.tsx", "export const App = () => null;\n");
 });
 afterEach(() => rmSync(project, { recursive: true }));
 
-describe("livery add", () => {
-  it("copies a style without its example, writes livery.json and names the packages", () => {
-    const { status, said } = livery("add", "ledger");
+describe("livery use", () => {
+  it("gives a project without an interface everything that it needs", () => {
+    const { status, said } = livery("use", "ledger");
+    expect(said).toContain("This project has no interface yet.");
     expect(status).toBe(0);
-    expect(said).toMatch(/@base-ui\/react@\d+\.\d+\.\d+/);
-    expect(said).toMatch(/@types\/d3-scale@\d+\.\d+\.\d+/);
-    expect(said).toContain("react ^19.0.0");
-    expect(JSON.parse(readFileSync(join(project, "livery.json"), "utf8"))).toMatchObject({
+    expect(Buffer.byteLength(said)).toBeLessThan(2048);
+    expect(said).toMatch(/npm install .*@base-ui\/react@\d+\.\d+\.\d+/);
+    expect(readdirSync(join(project, "src/ledger"))).toEqual(
+      expect.arrayContaining(["RULES.md", "RATIONALE.md", "components", "recipes", "values"]),
+    );
+    for (const left of ["example", "AUDIT.md", "package.json"])
+      expect(readdirSync(join(project, "src/ledger"))).not.toContain(left);
+    expect(lock()).toMatchObject({
       style: "ledger",
-      spec: 1,
       path: "src/ledger",
       source: ["src"],
       replaces: [],
     });
-    const copied = execFileSync("ls", [join(project, "src/ledger")], { encoding: "utf8" }).split(
-      "\n",
+    // Every file that was copied has its hash, and nothing else has one.
+    const copied = readdirSync(join(project, "src/ledger"), { recursive: true, encoding: "utf8" })
+      .filter((path) => statSync(join(project, "src/ledger", path)).isFile())
+      .sort();
+    expect(Object.keys(lock().files).sort()).toEqual(copied);
+    expect(lock().files["RULES.md"]).toBe(
+      createHash("sha256").update(read("src/ledger/RULES.md")).digest("hex"),
     );
-    expect(copied).toEqual(
-      expect.arrayContaining([
-        "RULES.md",
-        "RATIONALE.md",
-        "components",
-        "recipes",
-        "style.css",
-        "values",
-      ]),
-    );
-    expect(copied).not.toContain("example");
-    // It is not copied, and an agent that wants to see whole pages has to find it.
-    const shown = /^ +(\/.*example)$/m.exec(said)?.[1] ?? "";
-    expect(readdirSync(shown)).toContain("app.tsx");
-    expect(livery("add", "ledger").said).toContain("exists");
+    expect(read(".livery/livery.mjs")).toBe(readFileSync("cli/dist/livery.mjs", "utf8"));
+    for (const name of ["livery-build-ui", "livery-switch-style", "livery-review-ui"])
+      for (const folder of [".claude/skills", ".agents/skills"])
+        expect(read(`${folder}/${name}/SKILL.md`)).toMatch(new RegExp(`^---\nname: ${name}\n`));
+    expect(read(".claude/skills/livery-build-ui/SKILL.md")).toContain("| `list` |");
+    // The commands that it names are there.
+    for (const [, name = ""] of said.matchAll(/livery\.mjs ([a-z]+)/g))
+      expect(livery("--help").said).toContain(`livery ${name}`);
   });
 
-  it("names what only the old style has, and the names that both styles use", () => {
-    livery("add", "ledger");
+  it("writes at most ten lines into AGENTS.md and leaves the rest as it is", () => {
+    write("AGENTS.md", "# Station\n\nRun the tests.\n");
+    write("CLAUDE.md", "Ask before you deploy.\n");
+    livery("use", "ledger");
+    const once = read("AGENTS.md");
+    expect(once.startsWith("# Station\n\nRun the tests.\n\n<!-- livery:begin -->\n")).toBe(true);
+    const section = /<!-- livery:begin -->[\s\S]*<!-- livery:end -->/;
+    expect(section.exec(once)?.[0].split("\n").length).toBeLessThanOrEqual(10);
+    expect(section.exec(read("CLAUDE.md"))?.[0]).toBe(section.exec(once)?.[0]);
+    write("AGENTS.md", `${once}\nWritten afterwards.\n`);
+    livery("use", "ledger");
+    expect(read("AGENTS.md")).toBe(`${once}\nWritten afterwards.\n`);
+  });
+
+  it("leaves a CLAUDE.md alone that leads to AGENTS.md", () => {
+    write("CLAUDE.md", "@AGENTS.md\n");
+    livery("use", "ledger");
+    expect(read("CLAUDE.md")).toBe("@AGENTS.md\n");
+  });
+
+  it("puts the style beside an interface that is there, and has it counted first", () => {
+    furnish();
+    const before = read("src/pages/orders.tsx");
+    const { status, said } = livery("use", "docket");
+    expect(status).toBe(0);
+    expect(Buffer.byteLength(said)).toBeLessThan(2560);
+    expect(said).toContain(
+      "beside the interface that this project has (5 files, Tailwind CSS and Radix UI)",
+    );
+    expect(said.indexOf(" inventory ")).toBeGreaterThan(0);
+    expect(said.indexOf(" inventory ")).toBeLessThan(said.indexOf("npm install @"));
+    expect(read("src/pages/orders.tsx")).toBe(before);
+    expect(lock().replaces).toEqual(['"tailwindcss"', '"@radix-ui/react-tabs"']);
+    for (const [, name = ""] of said.matchAll(/livery\.mjs ([a-z]+)/g))
+      expect(livery("--help").said).toContain(`livery ${name}`);
+  });
+
+  it("can be told what the project is", () => {
+    expect(livery("use", "ledger", "--existing").said).toContain(" inventory ");
+  });
+
+  it("names what only the old style has, and where the project uses names that both have", () => {
+    livery("use", "ledger");
     write(
       "package.json",
-      JSON.stringify({ dependencies: { "lucide-react": "1.0.0", cmdk: "1.1.1" } }),
+      JSON.stringify({
+        ...fresh,
+        dependencies: { ...fresh.dependencies, "lucide-react": "1.0.0", cmdk: "1.1.1" },
+      }),
     );
     write("src/page.css", ".note { color: var(--text-2); background: var(--well); }\n");
-    const { said } = livery("add", "docket");
+    const { said } = livery("use", "docket");
+    expect(said).toContain("beside ledger");
     expect(said).toContain("src/page.css:1  --text-2");
     expect(said).not.toContain("src/page.css:1  --well");
-    const record = JSON.parse(readFileSync(join(project, "livery.json"), "utf8"));
-    expect(record).toMatchObject({ style: "docket", path: "src/docket", old: "src/ledger" });
-    expect(record.replaces).toEqual(
+    expect(lock()).toMatchObject({ style: "docket", path: "src/docket", old: "src/ledger" });
+    expect(lock().replaces).toEqual(
       expect.arrayContaining(["ledger/", "ledger-", "--well", '"lucide-react"']),
     );
-    expect(record.replaces).not.toContain("--text-2");
-    expect(record.replaces).not.toContain('"cmdk"');
-    const counts = check();
-    expect(counts["folders of the old style"]).toEqual(["src/ledger:1 it is still there"]);
+    expect(lock().replaces).not.toContain("--text-2");
+    expect(lock().replaces).not.toContain('"cmdk"');
     // What is in the folder of the old style is not counted line by line.
-    expect(counts["left of the old style"]).toEqual([
+    expect(check()["old-style"]).toEqual([
+      "src/ledger:1 the folder of the old style",
       "src/page.css:1 --well",
       'package.json:1 "lucide-react"',
     ]);
     rmSync(join(project, "src/ledger"), { recursive: true });
-    write("package.json", "{}");
+    write("package.json", JSON.stringify(fresh));
     write("src/page.css", ".note { color: var(--text-2); }\n");
-    expect(livery("check").status).toBe(0);
+    expect(livery("check", "--files").status).toBe(0);
   });
 
-  it("works from a clone in which nothing was installed or built", () => {
-    const clone = mkdtempSync(join(tmpdir(), "livery-clone-"));
-    for (const path of ["cli/bin", "cli/src", "cli/package.json", "spec", "styles/ledger"])
-      cpSync(resolve(path), join(clone, path), {
-        recursive: true,
-        filter: (from) => !from.includes("node_modules"),
-      });
-    const { status, stdout, stderr } = spawnSync(
-      "node",
-      [join(clone, "cli/bin/livery.js"), "add", "ledger"],
-      { cwd: project, encoding: "utf8" },
-    );
-    rmSync(clone, { recursive: true });
-    expect(stderr).toBe("");
-    expect(status).toBe(0);
-    expect(stdout).toContain("src/ledger/RULES.md");
-  });
-
-  it("names the styles there are when it does not know one", () => {
-    const { status, said } = livery("add", "nothing");
+  it("changes nothing when it cannot go on, and says why", () => {
+    const { status, said } = livery("use", "nothing");
     expect(status).toBe(2);
     expect(said).toContain("ledger");
+    write("package.json", JSON.stringify({ dependencies: { vue: "3.5.0" } }));
+    expect(livery("use", "ledger").said).toContain("written in Vue");
+    rmSync(join(project, "package.json"));
+    expect(livery("use", "ledger").said).toContain("There is no package.json");
+    expect(readdirSync(project)).toEqual(["src"]);
+  });
+});
+
+describe("the one file of the command", () => {
+  /** Serves what the site serves below /v/. */
+  async function serve(change = (_path: string, data: Buffer) => data) {
+    const files = published();
+    const server = createServer((request, response) => {
+      const path = (request.url ?? "").slice(1);
+      const data = files.get(path);
+      response.writeHead(data ? 200 : 404).end(data && change(path, data));
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    return {
+      origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+      close: () => server.close(),
+    };
+  }
+  const run = (...words: string[]) =>
+    promisify(execFile)("node", words, { cwd: project, encoding: "utf8", timeout: 20_000 }).then(
+      ({ stdout }) => ({ status: 0, said: stdout }),
+      (error: { code: number; stdout: string; stderr: string }) => ({
+        status: error.code,
+        said: error.stdout + error.stderr,
+      }),
+    );
+
+  it("works alone in an empty folder, and moves into the project", async () => {
+    const { origin, close } = await serve();
+    copyFileSync("cli/dist/livery.mjs", join(project, "livery.mjs"));
+    const { status, said } = await run("livery.mjs", "use", "ledger", "--from", origin);
+    expect(said).toContain("is in src/ledger");
+    expect(status).toBe(0);
+    expect(existsSync(join(project, "livery.mjs"))).toBe(false);
+    expect(lock()).toMatchObject({ origin, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    // From now on it takes everything from the project, also when the site is not there.
+    close();
+    const guide = await run(".livery/livery.mjs", "guide", "list");
+    expect(guide.said).toContain("ListPage");
+    expect((await run(".livery/livery.mjs", "check", "--files")).status).toBe(0);
+  });
+
+  it("refuses an archive that is not what the index says", async () => {
+    const { origin, close } = await serve((path, data) =>
+      path.endsWith(".tgz") ? Buffer.concat([data, Buffer.from("x")]) : data,
+    );
+    copyFileSync("cli/dist/livery.mjs", join(project, "livery.mjs"));
+    const { status, said } = await run("livery.mjs", "use", "ledger", "--from", origin);
+    close();
+    expect(status).toBe(2);
+    expect(said).toContain("Nothing was changed.");
+    expect(readdirSync(project).sort()).toEqual(["livery.mjs", "package.json", "src"]);
+  });
+
+  it("packs a style the same way every time, and refuses a path that leads out of the folder", () => {
+    const files = new Map([
+      ["b/second.css", Buffer.from("b")],
+      ["a.md", Buffer.from("first")],
+      [`${"long/".repeat(24)}name.tsx`, Buffer.alloc(70_000, 7)],
+    ]);
+    const packed = pack(files);
+    expect(pack(new Map([...files].reverse())).equals(packed)).toBe(true);
+    expect([...unpack(packed)].map(([path]) => path).sort()).toEqual([...files.keys()].sort());
+    expect(
+      unpack(packed)
+        .get(`${"long/".repeat(24)}name.tsx`)
+        ?.equals(Buffer.alloc(70_000, 7)),
+    ).toBe(true);
+    expect(() => unpack(pack(new Map([["../out", Buffer.from("")]])))).toThrow("not allowed");
   });
 });
 
 describe("livery changes", () => {
   it("shows what a project has changed in its copy of the style", () => {
-    livery("add", "ledger");
-    expect(livery("changes").said).toContain("is as Ledger");
+    livery("use", "ledger");
+    expect(livery("changes").said).toContain("is as ledger");
     const path = "src/ledger/components/kbd.tsx";
-    const old = readFileSync(join(project, path), "utf8");
-    write(path, old.replace("<kbd ", '<kbd data-loud="" '));
+    write(path, read(path).replace("<kbd ", '<kbd data-loud="" '));
     write("src/ledger/components/stamp.tsx", "export const Stamp = () => null;\n");
     rmSync(join(project, "src/ledger/components/mark.tsx"));
     const { status, said } = livery("changes");
     expect(status).toBe(0);
-    expect(said).toContain("3 files are different");
+    expect(said).toContain("3 files different");
     expect(said).toMatch(/removed +components\/mark\.tsx/);
     expect(said).toMatch(/added +components\/stamp\.tsx/);
     expect(said).toContain('+    <kbd data-loud="" ');
   });
 });
 
-describe("livery read", () => {
-  it("prints a document of the specification, and names them all", () => {
-    expect(livery("read").said.split("\n")).toEqual(
-      expect.arrayContaining(["checks", "readme", "replace", "use", "vocabulary"]),
+describe("livery guide and find", () => {
+  beforeEach(() => livery("use", "ledger"));
+
+  it("has a guide for every name that it lists", () => {
+    const names = [...livery("guide").said.matchAll(/^ {2}(?:[\w ]+: )?(.+)$/gm)].flatMap(
+      ([, all = ""]) => all.split(", "),
     );
-    expect(livery("read", "replace").said).toMatch(/^# Replace the style of a project/);
-    expect(livery("read", "nothing").status).toBe(2);
+    expect(names.length).toBeGreaterThan(50);
+    for (const name of ["start", "rules", "values", "checks", "states", "list", "button", "toast"])
+      expect(names).toContain(name);
+    for (const name of ["start", "rules", "values", "checks", "states", "list", "object", "form"]) {
+      const { status, said } = livery("guide", name);
+      expect(status, name).toBe(0);
+      expect(said.length, name).toBeGreaterThan(400);
+    }
+    expect(livery("guide", "nothing").status).toBe(2);
+  });
+
+  it.each([
+    ["success message", "toast"],
+    ["成功提示", "toast"],
+    ["下拉选择", "select"],
+    ["弹窗", "dialog"],
+    ["dashboard", "overview"],
+    ["列表页", "list"],
+    ["date picker", "date-field"],
+  ])("finds %s", (wanted, name) => {
+    expect(livery("find", wanted).said.split("\n")[0]).toMatch(new RegExp(`^${name}: `));
+  });
+
+  it("says so when the style has nothing", () => {
+    expect(livery("find", "xylophone").said).toContain('has nothing for "xylophone"');
   });
 });
 
-describe("livery check", () => {
+describe("livery check of the source", () => {
+  beforeEach(() => livery("use", "ledger"));
+
   it("finds nothing in a project that only uses the style", () => {
-    livery("add", "ledger");
     write(
       "src/page.css",
       ".chart-note { color: var(--text-3); font-size: var(--size-note); transition: color var(--time-touch) ease; border-radius: 50%; }\n",
@@ -171,23 +340,21 @@ describe("livery check", () => {
       "src/page.tsx",
       'export const Page = () => <p className="ledger-digits chart-note"><a href="#ledger-page">#12 of 40</a></p>;\n',
     );
-    expect(livery("check").status).toBe(0);
+    const { status, said } = livery("check", "--files");
+    expect(said).toBe("No errors. Looked at the source alone.\n");
+    expect(status).toBe(0);
   });
 
   it("says when a value with an old name is one of the project's own", () => {
-    livery("add", "ledger");
-    const record = JSON.parse(readFileSync(join(project, "livery.json"), "utf8"));
-    write("livery.json", JSON.stringify({ ...record, replaces: ["--stop"] }));
+    change({ replaces: ["--stop"] });
     write("src/page.css", ".stop {\n  --stop: 1;\n}\n");
-    expect(check()["left of the old style"]).toEqual([
+    expect(check()["old-style"]).toEqual([
       "src/page.css:2 --stop, which the project declares itself: give it another name",
     ]);
   });
 
-  it("counts what is left of the old style, raw values and names that do not exist", () => {
-    livery("add", "ledger");
-    const record = JSON.parse(readFileSync(join(project, "livery.json"), "utf8"));
-    write("livery.json", JSON.stringify({ ...record, replaces: ["old-ui/", "bg-slate-"] }));
+  it("finds what is left of the old style, raw values and names that do not exist", () => {
+    change({ replaces: ["old-ui/", "bg-slate-"] });
     write(
       "src/page.tsx",
       'import { Card } from "./old-ui/card";\n// old-ui/ in a comment is not counted\nexport const Page = () => <Card className="bg-slate-50 ledger-crad" style={{ color: "#ff8800" }} />;\n',
@@ -196,20 +363,28 @@ describe("livery check", () => {
       "src/page.css",
       ".note {\n  color: rgb(20 20 20);\n  font-size: 13px;\n  margin: 4px;\n  background: var(--grund);\n}\n",
     );
-    const counts = check();
-    expect(counts["left of the old style"]).toEqual([
-      "src/page.tsx:1 old-ui/",
-      "src/page.tsx:3 bg-slate-",
-    ]);
-    expect(counts["values that are not from the style"]).toEqual(
+    const found = check();
+    expect(found["old-style"]).toEqual(["src/page.tsx:1 old-ui/", "src/page.tsx:3 bg-slate-"]);
+    expect(found["raw-value"]).toEqual(
       expect.arrayContaining(["src/page.tsx:3 #ff8800", "src/page.css:3 font-size: 13px"]),
     );
-    expect(counts["values that are not from the style"]).toHaveLength(3);
-    expect(counts["class names that the style does not have"]).toEqual([
-      "src/page.tsx:3 ledger-crad",
-    ]);
-    expect(counts["values that nothing declares"]).toEqual(["src/page.css:5 --grund"]);
-    expect(livery("check").status).toBe(1);
+    expect(found["raw-value"]).toHaveLength(3);
+    expect(found["unknown-class"]).toEqual(["src/page.tsx:3 ledger-crad"]);
+    expect(found["undeclared-value"]).toEqual(["src/page.css:5 --grund"]);
+    expect(livery("check", "--files").status).toBe(1);
+  });
+
+  it("leaves out what the project has given a reason for, and counts it", () => {
+    write("src/page.css", ".note { color: #123456; }\n");
+    write(
+      ".livery/project.json",
+      JSON.stringify({
+        exceptions: [{ rule: "raw-value", where: "#123456", reason: "The colour of the station." }],
+      }),
+    );
+    const { status, said } = livery("check", "--files");
+    expect(said).toContain("1 excepted with a reason");
+    expect(status).toBe(0);
   });
 });
 

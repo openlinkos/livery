@@ -1,10 +1,13 @@
-import { withoutComments, sources } from "./files.ts";
+import { sources, withoutComments } from "./files.ts";
 
 /** Addresses that the source names, without those that need the name of an object. */
 export function routesOf(root: string, source: string[], without: string[]): string[] {
   const found = new Set<string>();
   for (const { path, text } of sources(root, source, without)) {
-    if (/\.(test|spec|stories)\.|(^|\/)(tests?|e2e)\//.test(path) || !/\.(tsx?|jsx?|vue|svelte)$/.test(path))
+    if (
+      /\.(test|spec|stories)\.|(^|\/)(tests?|e2e)\//.test(path) ||
+      !/\.(tsx?|jsx?|vue|svelte)$/.test(path)
+    )
       continue;
     // Frameworks in which a file is a page.
     const file =
@@ -76,7 +79,9 @@ export class Addresses {
         const own = parts.slice(0, at + 1).join("/");
         const looks = /\d/.test(part) && part.length > 2;
         const isOne =
-          !this.routes.has(own) && (looks || (this.children.get(parent)?.size ?? 0) > 3) && parent !== "/";
+          !this.routes.has(own) &&
+          (looks || (this.children.get(parent)?.size ?? 0) > 3) &&
+          parent !== "/";
         isObject ||= isOne;
         return isOne ? ":one" : part;
       })

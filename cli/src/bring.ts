@@ -1,11 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeNote, writeSkills } from "./agents.ts";
@@ -28,7 +21,10 @@ import { isCopied, newest, type Store, type StyleRelease } from "./store.ts";
 import { type Manifest, manifestIn, styleAt, textIn } from "./styles.ts";
 
 /** The style with this name, such as `ledger` or `ledger@1.2.0`. */
-export async function releaseOf(store: Store, wanted: string): Promise<StyleRelease & { id: string }> {
+export async function releaseOf(
+  store: Store,
+  wanted: string,
+): Promise<StyleRelease & { id: string }> {
   const [id = "", version] = wanted.split("@");
   const { styles } = await store.index();
   const all = styles[id];
@@ -115,11 +111,7 @@ export interface Parted {
 }
 
 /** What only the old style has, and what both have. */
-export function parted(
-  root: string,
-  old: { path: string; files?: Files },
-  files: Files,
-): Parted {
+export function parted(root: string, old: { path: string; files?: Files }, files: Files): Parted {
   const place = join(root, old.path);
   const there = existsSync(join(place, "style.json"));
   const text = [...files]
@@ -141,7 +133,7 @@ export function parted(
 }
 
 /** The one file of the command, as it runs now. In a clone it is the one that was built last. */
-function toolHere(): string {
+export function toolHere(): string {
   if (isBuilt) return fileURLToPath(import.meta.url);
   const built = fileURLToPath(new URL("../dist/livery.mjs", import.meta.url));
   if (!existsSync(built))
@@ -158,7 +150,11 @@ export function keepTool(root: string) {
   if (existsSync(target) && realpathSync(target) === realpathSync(here)) return;
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, readFileSync(here));
-  if (isBuilt && realpathSync(dirname(here)) === realpathSync(root) && basename(here) === "livery.mjs")
+  if (
+    isBuilt &&
+    realpathSync(dirname(here)) === realpathSync(root) &&
+    basename(here) === "livery.mjs"
+  )
     rmSync(here);
 }
 
@@ -190,7 +186,10 @@ export interface Wish {
 }
 
 /** Copies a style into the project and writes down what was copied. */
-export async function bring(root: string, { store, release, to, replaces, old }: Wish): Promise<Brought> {
+export async function bring(
+  root: string,
+  { store, release, to, replaces, old }: Wish,
+): Promise<Brought> {
   const { id, version } = release;
   const files = await store.files(id, version, release.sha256 || undefined);
   const before = readLock(root);
@@ -219,7 +218,10 @@ export async function bring(root: string, { store, release, to, replaces, old }:
     ...(old && { old }),
     files: Object.fromEntries(copied.map(([one, data]) => [one, sha256(data)])),
   };
-  return settle(root, lock, files);
+  const brought = settle(root, lock, files);
+  // The guides read the example of the style, also when the site cannot be reached later.
+  await referenceOf(root, lock, store);
+  return brought;
 }
 
 /** The folder with everything of a style, also its example and the pictures of it, for reading. */

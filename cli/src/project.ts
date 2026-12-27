@@ -135,7 +135,10 @@ export function managerOf(root: string): "npm" | "pnpm" | "yarn" | "bun" {
 
 /** Packages that draw an interface. They tell what the project is built with now. */
 const kits: [string, RegExp][] = [
-  ["Tailwind CSS", /^(@tailwindcss\/.+|tailwindcss|tailwind-merge|tailwindcss-animate|tw-animate-css)$/],
+  [
+    "Tailwind CSS",
+    /^(@tailwindcss\/.+|tailwindcss|tailwind-merge|tailwindcss-animate|tw-animate-css)$/,
+  ],
   ["MUI", /^@mui\/(material|joy|lab|system|icons-material|x-.+)$/],
   ["Ant Design", /^(antd|@ant-design\/.+)$/],
   ["Chakra UI", /^@chakra-ui\/.+$/],

@@ -90,8 +90,14 @@ export class Inspector {
       Math.min(size.height, Math.max(200, Math.min(box.height + 120, 600))),
     ];
     const clip: Box = {
-      x: Math.max(0, Math.min(size.width - wide, box.x + Math.min(box.width, wide - 80) / 2 - wide / 2)),
-      y: Math.max(0, Math.min(size.height - high, box.y + Math.min(box.height, high - 60) / 2 - high / 2)),
+      x: Math.max(
+        0,
+        Math.min(size.width - wide, box.x + Math.min(box.width, wide - 80) / 2 - wide / 2),
+      ),
+      y: Math.max(
+        0,
+        Math.min(size.height - high, box.y + Math.min(box.height, high - 60) / 2 - high / 2),
+      ),
       width: wide,
       height: high,
     };
@@ -105,7 +111,12 @@ export class Inspector {
     const { page } = stop.opened;
     const isPhone = stop.device.phone;
     const { mainAction } = this.options;
-    await this.add(stop, await ask(page, "geometry", { phone: isPhone, mainAction }), width, "light");
+    await this.add(
+      stop,
+      await ask(page, "geometry", { phone: isPhone, mainAction }),
+      width,
+      "light",
+    );
     await this.add(stop, await ask(page, "marks"), width, "light");
   }
 
@@ -119,7 +130,10 @@ export class Inspector {
     const size = page.viewportSize() ?? desktop;
     for (const { ref, least, ink, box } of unknown.slice(0, 16)) {
       const isIn =
-        box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height;
+        box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= size.width &&
+        box.y + box.height <= size.height;
       if (!isIn || box.width < 2) continue;
       await ask(page, "hide", ref, true);
       const ground = await page.screenshot({ clip: box });
@@ -127,7 +141,14 @@ export class Inspector {
       const ratio = await this.pictures.contrastOn(ground, ink);
       if (ratio < least - 0.05)
         found.push(
-          await ask(page, "describe", ref, "contrast", `${ratio.toFixed(2)}:1 where its ground is worst`, `${least}:1`),
+          await ask(
+            page,
+            "describe",
+            ref,
+            "contrast",
+            `${ratio.toFixed(2)}:1 where its ground is worst`,
+            `${least}:1`,
+          ),
         );
     }
     await this.add(stop, found, width, mode);
@@ -158,7 +179,8 @@ export class Inspector {
   /** Every kind of control once: whether one can see that it has the focus, and read it then. */
   private async focus(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
     const { page } = stop.opened;
-    const isMenu = stop.seen.layers.some((one) => /menu|listbox/.test(one)) && stop.kind === "layer";
+    const isMenu =
+      stop.seen.layers.some((one) => /menu|listbox/.test(one)) && stop.kind === "layer";
     if (isMenu) return;
     // A browser shows the focus when the keyboard was used last.
     await page.keyboard.press("F9");
@@ -266,7 +288,9 @@ export class Inspector {
       if ((await ask(page, "lengthen")) === 0) return;
       await drawn(page);
       const after = (await ask(page, "geometry", { phone: false }))
-        .filter((one) => /^(truncated|overlap|overflow)$/.test(one.rule) && !this.found.has(one.key))
+        .filter(
+          (one) => /^(truncated|overlap|overflow)$/.test(one.rule) && !this.found.has(one.key),
+        )
         .map((one) => ({
           ...one,
           rule: "long-name",
@@ -279,7 +303,9 @@ export class Inspector {
   private async report(stop: Stop) {
     // What was not sent on purpose fails in the application.
     const isHeld = stop.opened.held().length > 0;
-    const errors = stop.opened.errors().filter((one) => !isHeld || !/fetch|network|abort/i.test(one));
+    const errors = stop.opened
+      .errors()
+      .filter((one) => !isHeld || !/fetch|network|abort/i.test(one));
     for (const words of new Set(errors))
       await this.add(
         stop,

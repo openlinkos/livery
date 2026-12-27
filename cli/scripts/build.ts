@@ -33,7 +33,7 @@ await build({
       output: {
         entryFileNames: "livery.mjs",
         codeSplitting: false,
-        banner: `#!/usr/bin/env node\n// livery ${content.version}, https://github.com/openlinkos/livery. MIT licence.`,
+        banner: `#!/usr/bin/env node\n// livery ${content.version}, https://github.com/openlinkos/livery. MIT licence.\n/* eslint-disable */`,
       },
     },
   },

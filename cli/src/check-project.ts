@@ -19,7 +19,17 @@ export interface CheckOptions {
 }
 
 /** Values in which text is written, for a finding to name one that would do. */
-const inks = ["text", "text-with", "text-naming", "text-waiting", "link", "success", "warning", "danger", "info"];
+const inks = [
+  "text",
+  "text-with",
+  "text-naming",
+  "text-waiting",
+  "link",
+  "success",
+  "warning",
+  "danger",
+  "info",
+];
 
 /** Holds the source and the running pages of a project to every rule. */
 export async function checkProject(
@@ -30,7 +40,8 @@ export async function checkProject(
   const project = readProject(root);
   const { manifest } = styleAt(join(root, lock.path));
   const inFiles = only ? [] : checkFiles(root, lock);
-  if (files) return reportOf(entriesOf(inFiles, [], undefined, project.exceptions), { files: true }, []);
+  if (files)
+    return reportOf(entriesOf(inFiles, [], undefined, project.exceptions), { files: true }, []);
   const unsure: string[] = [];
   let running: Awaited<ReturnType<typeof runningOf>> | undefined;
   try {
@@ -62,7 +73,11 @@ export async function checkProject(
         ...explored.notLooked,
         ...unsure.map((one) => ({ what: "a state of project.json", why: one })),
       ];
-      const report = reportOf(entries, { files: !only, pages: { ...explored, how: running.how } }, notLooked);
+      const report = reportOf(
+        entries,
+        { files: !only, pages: { ...explored, how: running.how } },
+        notLooked,
+      );
       writeIgnore(root);
       write(root, report, pages);
       return report;

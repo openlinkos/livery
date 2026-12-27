@@ -16,7 +16,10 @@ export class Pictures {
   }
 
   /** How much two pictures of one place differ: the pixels that changed by 3:1 or more, and the strongest change. */
-  async apart(before: Buffer, after: Buffer): Promise<{ strong: number; any: number; most: number }> {
+  async apart(
+    before: Buffer,
+    after: Buffer,
+  ): Promise<{ strong: number; any: number; most: number }> {
     return (await this.page).evaluate(
       async ([one = "", other = ""]) => {
         const read = async (data: string) => {
@@ -59,7 +62,8 @@ export class Pictures {
         const all = pen?.getImageData(0, 0, image.width, image.height).data ?? [];
         const line = (part = 0) =>
           part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4;
-        const light = (r = 0, g = 0, b = 0) => 0.2126 * line(r) + 0.7152 * line(g) + 0.0722 * line(b);
+        const light = (r = 0, g = 0, b = 0) =>
+          0.2126 * line(r) + 0.7152 * line(g) + 0.0722 * line(b);
         const share = ink[3] ?? 1;
         const ratios: number[] = [];
         for (let at = 0; at < all.length; at += 4) {
