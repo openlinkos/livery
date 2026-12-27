@@ -429,6 +429,19 @@
     aspect-ratio: auto;
     height: 540px;
   }
+  /* The name over what is in the style, so that both fit beside the colours. */
+  .site-copied {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0 12px;
+  }
+  .site-copied > .site-paints {
+    grid-row: span 2;
+    align-self: center;
+  }
+  .site-copied .site-paints > i {
+    width: 14px;
+  }
   /* One step at a time, in the place of one line. */
   .site-talk li:not([data-last]) {
     display: none;
