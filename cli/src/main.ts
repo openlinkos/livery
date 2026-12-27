@@ -5,6 +5,7 @@ import { referenceOf } from "./bring.ts";
 import { changedIn, changesText } from "./changes.ts";
 import { type Count, checkStyle } from "./check.ts";
 import { checkProject } from "./check-project.ts";
+import { compared } from "./compared.ts";
 import { content } from "./content.ts";
 import { readJson } from "./files.ts";
 import { findText, guide } from "./guide.ts";
@@ -19,11 +20,14 @@ import {
 } from "./inventory.ts";
 import { look, lookText } from "./look.ts";
 import { lockOf, paths, readLock, self, sourceOf } from "./project.ts";
+import { record } from "./record.ts";
 import { textOf } from "./report.ts";
 import { rulesText } from "./rules.ts";
 import { UserError } from "./say.ts";
 import { newest, storeOf } from "./store.ts";
 import { styleAt } from "./styles.ts";
+import { switchTo } from "./switch.ts";
+import { update } from "./update.ts";
 import { use } from "./use.ts";
 
 const help = `livery ${content.version}: brings a style into a project, and checks what was built with it.
@@ -41,18 +45,36 @@ const help = `livery ${content.version}: brings a style into a project, and chec
       --files                    Only the source, without a browser
       --most <number>            How many states are opened at most. Without it: 200
   livery look [<address>…]       Puts a page of the application beside the page of the same kind in the style, with
-                                 the questions to answer. Without an address: one page of every kind
+                                 the questions to answer. Without an address: one page of every kind, and all of them
+                                 in the dark as well
       --dark                     In dark instead of light
       --url <address>            Where the application runs
   livery changes                 What this project has changed in its copy of the style
+  livery update [<version>]      Takes a newer version of the style over and keeps what the project has changed in its
+                                 copy. Where both have changed the same lines, the new file is put beside the old one
+      --base <place>             The style as it was copied, when the command cannot find it: a commit of this
+                                 project, a folder or an archive
+      --with <place>             The new version from a folder or an archive, and not from the site
 
-For a change of the whole interface:
+For another style in a project that has an interface:
 
-  livery inventory --out <file>  Counts links, fields, buttons, headings, texts and handlers, at 1440 and at 390
-      --pages <file>             The pages to count: [{ "name", "url", "press": ["Add order"] }]
-      --pictures <folder>        Takes a picture of each page at both widths, in light and in dark
-      --source <folder>          Where the source is. Without it: src
-  livery compare <before> <after>  What the first inventory has and the second has not, and where it is now
+  livery switch <style>          Says what this project does with its interface that the style cannot do. When there
+                                 is nothing of that kind, it copies the style in and says what to do next
+      --plan                     Only says it, and changes nothing
+      --agreed                   Copies the style in. The person has agreed to what will be gone
+      --files                    From the source alone, without a browser
+      --url <address>            Where the application runs
+
+  livery record                  Writes down what the interface does, before it is changed: where its links lead, its
+                                 fields, what its forms send, the flows in .livery/record/flows.json, and which page
+                                 shows which data. It drafts the flows when there are none
+      --again                    Makes the record anew
+      --url <address>            Where the application runs
+  livery compare                 Compares the interface as it is now with the record, and asks about what is not there
+      --found <id> --why <text>  The answer to one of these: where it is now, or how you tried it
+      --drop <id> --why <text>   Or: it is left out, and why. The next change of style reads it
+      --again                    Opens all pages again, also when the source has not changed since the last time
+      --url <address>            Where the application runs
 
   --json prints what a program can read. A command ends with 0 when all is well, with 1 when it found something
   and with 2 when it could not do or see something.`;
@@ -64,6 +86,14 @@ const { values, positionals } = parseArgs({
     from: { type: "string" },
     new: { type: "boolean" },
     existing: { type: "boolean" },
+    plan: { type: "boolean" },
+    agreed: { type: "boolean" },
+    again: { type: "boolean" },
+    drop: { type: "string", multiple: true },
+    found: { type: "string", multiple: true },
+    why: { type: "string" },
+    base: { type: "string" },
+    with: { type: "string" },
     url: { type: "string" },
     page: { type: "string", multiple: true },
     files: { type: "boolean" },
@@ -157,6 +187,21 @@ async function run() {
       const as = values.new ? "new" : values.existing ? "existing" : undefined;
       return console.log(await use(root, rest[0], storeHere(), { to: values.to, as }));
     }
+    case "switch": {
+      if (!rest[0])
+        throw new UserError("Name the new style: livery switch <style>. livery list shows them.");
+      const { words, plan, code } = await switchTo(root, rest[0], storeHere(), {
+        plan: values.plan,
+        agreed: values.agreed,
+        to: values.to,
+        url: values.url,
+        files: values.files,
+        most: values.most ? Number(values.most) : undefined,
+      });
+      say(words, plan);
+      process.exitCode = code;
+      return;
+    }
     case "guide": {
       if (rest[0] === "checks") return console.log(asCalled(rulesText()));
       return console.log(asCalled(await guide(root, lockOf(root), storeHere(), rest[0], rest[1])));
@@ -183,7 +228,7 @@ async function run() {
       const reference = await referenceOf(root, lock, storeHere());
       const { url, dark } = values;
       const looked = await look(root, lock, { which: rest, url, dark, reference });
-      say(asCalled(lookText(looked, styleAt(join(root, lock.path)).manifest.name)), looked);
+      say(asCalled(lookText(looked, styleAt(join(root, lock.path)).manifest.name, rest)), looked);
       if (looked.pages.length === 0 || looked.notLooked.length > 0) process.exitCode = 2;
       return;
     }
@@ -192,9 +237,46 @@ async function run() {
       if (values.json) return say("", changedIn(root, lock));
       return console.log(await changesText(root, lock, storeHere()));
     }
+    case "update": {
+      const { words, code, data } = await update(root, storeHere(), {
+        version: rest[0],
+        base: values.base,
+        with: values.with,
+      });
+      say(words, data);
+      process.exitCode = code;
+      return;
+    }
     case "inventory":
+      // It counts names only. It is still here for whoever wrote it into a script, and the help does not name it.
+      console.error(
+        `This counts names, and says nothing about what is lost. For a change of style: ${self} record before it, ${self} compare after it.`,
+      );
       return takeInventory();
+    case "record": {
+      const { words, code, data } = await record(root, {
+        url: values.url,
+        again: values.again,
+        most: values.most ? Number(values.most) : undefined,
+      });
+      say(words, data);
+      process.exitCode = code;
+      return;
+    }
     case "compare": {
+      if (rest.length === 0) {
+        const { words, code, data } = await compared(root, {
+          url: values.url,
+          again: values.again,
+          most: values.most ? Number(values.most) : undefined,
+          drop: values.drop,
+          found: values.found,
+          why: values.why,
+        });
+        say(words, data);
+        process.exitCode = code;
+        return;
+      }
       const [before, after] = rest.map((one) => readJson<Inventory>(resolve(one)));
       if (!before || !after)
         throw new UserError("Name two inventories: livery compare <before> <after>.");

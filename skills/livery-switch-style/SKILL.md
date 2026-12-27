@@ -1,53 +1,50 @@
 ---
 name: livery-switch-style
-description: Give a project that has an interface another Livery style, or bring a Livery style into it for the first time. Use it when asked to restyle, redesign, reskin, migrate or replace the whole interface. 给已有界面的项目换一套 Livery 风格、第一次套用 Livery 风格时使用，例如“把整个项目换成 Docket”。
+description: Give a project that has an interface another Livery style, bring a Livery style into it for the first time, or take over a newer version of the style it has. Use it when asked to restyle, redesign, reskin, migrate or replace the whole interface, or to update the style. 给已有界面的项目换一套 Livery 风格、第一次套用 Livery 风格、升级风格版本时使用，例如“把整个项目换成 Docket”。
 ---
 
 # Give a project another Livery style
 
-`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/ledger.md>.
-
-Every page is composed anew from the recipes of the new style. What the project does stays: data, addresses, permissions, behaviour, texts.
+`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record`, and `livery compare` after a change, open every page many times and take several minutes: give them a long time limit, or run them in the background.
 
 ## Rules
 
-1. **Count and picture the old interface before you change a file of it.** Afterwards nothing can show what is lost.
-2. **Compose pages anew.** The old composition with new components is neither the old style nor the new one.
-3. **Keep every link, every field, every handler and what every form sends.** The first three are counted. What a form sends is not, so compare it yourself or with the tests of the project.
-4. **Nothing disappears without a word.** Write down each thing that is gone, with its reason.
-5. **Say early what has no place in the new style**, in one short list. Ask the person only when people do it every day.
-6. Correct a mistake of the style in the component, not in a page.
+1. **Make the record before you change a page.** Afterwards nothing can show what was lost.
+2. **What the project does stays:** its data, addresses, permissions and texts, every link, every field, and what every form sends.
+3. **Every page is composed anew from a recipe of the new style.** The old composition with new components belongs to neither style.
+4. **Never change `record.json`, or the goal, start or end of a flow, to make a comparison pass.** The steps of a flow may become others.
+5. **Nothing disappears without a reason that is written down.** `livery compare` asks for each. "Not compared" is not "still there".
+6. **A test may take another way to the same thing. It never asks for less.** When it has to, name it to the person. `livery compare` lists every expectation that has changed.
+7. **Ask the person once, at the plan,** and only when it says that something will be gone.
 
 ## Steps
 
-1. Work on a branch with a clean working tree. Run the build and the tests of the project and note what fails already. When the old interface is a Livery style too, `livery changes` shows what the project has changed in it. Each change had a reason, which the new style has to meet too.
-2. `livery use <style>` copies the new style beside the old one. It does not touch a page. Do what it prints. It also names places that use a value of which both styles have one with the same name.
-3. Write `.livery/record/pages.json`: every page, and every state that can be reached on it, such as an open form, a menu, a tab, an error.
+1. Commit everything. Run the build and the tests of the project, and note what fails already.
+2. **Plan:** `livery switch <style> --plan`. It opens the pages and says what the new style cannot do, what it does in another way, which recipe each page becomes, what the project had changed in the old style, and what an earlier change left out that can come back. When something will be gone, ask the person the question that it prints.
+3. **Copy:** `livery switch <style>`, or with `--agreed` when the person was asked. The new style stands beside the old one, and no page has changed.
+4. **Record:** `livery record`. The first run drafts `.livery/record/flows.json` from the forms. Add what people do here every day, five to ten flows with an end that can be checked. Run it again until it says that the record is locked. Commit.
+5. **Change the pages.** Put the sheet of the new style in place of the old one. Take the recipes from the plan, and read `livery guide <recipe>` before the first page of each. Begin with the frame, the list that people open most, and the object it leads to. Then the other pages, each with `livery check --page /its/address`. At the end remove the folder of the old style and the packages that only it needed.
+6. **Compare:** `livery compare`. Go through what it lists: bring it back, or answer it.
+   - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
+   - `livery compare --drop <id> --why "…"` when it is gone on purpose. A link, a field or what a form does is only dropped when the person has said so.
+7. **Check:** `livery check` until it ends with 0. Then the tests of the project.
+8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.
+9. `livery compare` once more. It is the last command. It ends with 0 only when everything has an answer and the pictures are of the pages as they are now.
 
-   ```json
-   [
-     { "name": "orders", "url": "http://localhost:3000/orders" },
-     { "name": "orders, new", "url": "http://localhost:3000/orders", "press": ["New order"] },
-     { "name": "orders, error", "url": "http://localhost:3000/orders",
-       "press": ["New order", { "fill": "Weight", "with": "-4" }, "Save"] },
-     { "name": "filters", "url": "http://localhost:3000/orders", "press": ["Filters"], "only": 390 }
-   ]
-   ```
+## A small project
 
-4. Start the application and count: `livery inventory --pages .livery/record/pages.json --out .livery/record/before.json --pictures .livery/record/before`. Correct the steps that it could not take. Open some of the pictures, to see that each shows the state that it is named after. Commit.
-5. Write down for each page which recipe it becomes and what moves to another place.
-6. Import the sheet of the new style in place of the old one. Compose the frame, one list, one object and one form, and look at them with `livery look`. When these four are right, do the other pages, one after another, each with `livery check --page /its/address`.
-7. Remove the folder of the old style and the packages that only it needed.
-8. Count again into `.livery/record/after.json`. The steps to a state may be others now. Its name stays. Then `livery compare .livery/record/before.json .livery/record/after.json`. For each thing it says on which page it is now, or that it is nowhere. Begin with what is nowhere. Each of these is brought back or written down with its reason.
-9. `livery check` until it ends with 0. It also finds what is left of the old style. Then the tests of the project. A test may take another way to the same thing. What it expects of the behaviour does not change.
-10. `livery look`, with the skill `livery-review-ui`.
+With up to five pages and no form that sends something, the plan can be read from the source: `livery switch <style> --plan --files`. Make the record all the same. Two flows are enough there.
 
-When the old interface was not made with Livery, write what only it has into `replaces` in `.livery/lock.json`, such as the path of its components or the prefix of its classes. `livery check` then finds what is left of it.
+## When it does not run by itself
+
+- The application is not found: name it with `--url <address>`, or write `start` into `.livery/project.json`. `livery guide states` says how, also for signing in and for states that no press reaches.
+- Forms are filled in and sent, but what they send is held back. When a flow has to reach the server, use data that is only for trying, and write `"send": true` into `flows.json`.
+- The old interface was not made with Livery: write what only it has into `replaces` in `.livery/lock.json`, such as the path of its components or the prefix of its classes. `livery check` then finds what is left of it.
 
 ## A newer version of the same style
 
-No command brings it in yet. Do not copy it over the folder of the style: what the project has changed there would be gone.
+Commit, then `livery update`. It takes over what the project had not touched, brings together what both have changed, and puts a file with `.new` beside each one in which both changed the same lines. Merge these by hand and keep what the project needed. Do not copy a new version over the folder: what the project has changed there would be gone.
 
 ## In your answer
 
-Give the last line of `livery compare`, the first line of `livery check`, what is gone and why, which tests you changed and why, and what nobody has looked at. Do not say that everything was kept when the counts say something else.
+Repeat the first lines of `livery compare` and the first line of `livery check`. Say what is gone and why, what was not compared, and which tests ask for something else now.

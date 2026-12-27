@@ -28,6 +28,43 @@ export interface Question {
   both?: boolean;
 }
 
+/** How it shows in the source of a project that it uses something of its style. */
+export interface Use {
+  /** The recipe or component, by its name in the vocabulary. */
+  part: string;
+  /** One of these properties has to be given. Without them any use of the part counts. */
+  props?: string[];
+  /** Or the file that uses the part has this in it. */
+  text?: string;
+  /** The source shows only that it could be so. A page has to show it. */
+  seen?: boolean;
+}
+
+/** Something that people can do and that is not in `spec/capabilities.json`, because no style has to have it. */
+export interface Detail extends Use {
+  what: string;
+  widths: number[];
+  /** What the file of the part has in it, when the style can do this. */
+  has: string;
+  hasNot: string;
+  /** Nothing is lost without it: the same is done in another way. */
+  kept?: boolean;
+}
+
+export interface Uses {
+  capabilities: Record<string, Use>;
+  details: Record<string, Detail>;
+  /** What stands elsewhere in another style, by the decisions of `style.json`. */
+  places: { decision: string; name: string; part: string }[];
+}
+
+export interface Capability {
+  id: string;
+  what: string;
+  widths: number[];
+  required: boolean;
+}
+
 export interface Content {
   version: string;
   /** Where the styles and newer versions come from. */
@@ -41,6 +78,9 @@ export interface Content {
   guides: Record<string, string>;
   /** What is asked about a page beside the page of the style, by the kind of the page. */
   questions: Record<string, Question[]>;
+  /** What people can do in a style, from `spec/capabilities.json`. */
+  capabilities: Capability[];
+  uses: Uses;
 }
 
 const root = new URL("../../", import.meta.url);
@@ -88,6 +128,10 @@ export async function contentOfRepository(): Promise<Content> {
       ]),
     ),
     questions: JSON.parse(read("cli/content/questions.json")) as Record<string, Question[]>,
+    capabilities: (
+      JSON.parse(read("spec/capabilities.json")) as { capabilities: Capability[] }
+    ).capabilities.map(({ id, what, widths, required }) => ({ id, what, widths, required })),
+    uses: JSON.parse(read("cli/content/uses.json")) as Uses,
   };
 }
 

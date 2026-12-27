@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, normalize } from "node:path";
+import { sha256 } from "./archive.ts";
 
 /** The files in which an interface is written. */
 const written = /\.(css|scss|less|ts|tsx|js|jsx|mjs|vue|svelte|astro|html)$/;
@@ -28,6 +29,10 @@ export function sources(root: string, folders: string[], without: string[] = [])
   }
   return [...found].sort().map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
 }
+
+/** The state of the source as one word. What was seen of the pages is only true as long as it is the same. */
+export const keyOf = (root: string, folders: string[]) =>
+  sha256(Buffer.from(JSON.stringify(sources(root, folders).map((one) => [one.path, one.text]))));
 
 export const readJson = <Value>(path: string): Value =>
   JSON.parse(readFileSync(path, "utf8")) as Value;

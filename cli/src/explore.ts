@@ -11,7 +11,7 @@ import {
   type Opened,
   open,
   phone,
-  settled,
+  pressAgain,
   take,
   wordsOf,
 } from "./visit.ts";
@@ -27,6 +27,8 @@ export interface Stop {
   kind: "page" | "layer" | "words";
   /** What was pressed to get here, by its names. */
   steps: string[];
+  /** The same as the page knows it, to go the same way again. */
+  chain: Control[];
   seen: Seen;
 }
 
@@ -45,6 +47,8 @@ export interface Wishes {
   signIn?: { at: string; steps: Step[] };
   /** Only these addresses, with what can be opened on them. */
   only?: string[];
+  /** Addresses that are opened in any case, before all others. */
+  first?: string[];
   /** Also as a phone shows it. */
   phones?: boolean;
   /** Nothing is pressed. */
@@ -60,8 +64,16 @@ export interface Wishes {
 
 export interface Explored {
   pages: string[];
+  /** Where links lead, in the order in which they were found: first those of the frame. */
+  linked: string[];
   states: number;
   notLooked: NotLooked[];
+  /** Addresses that something led to when it was pressed. */
+  reached: string[];
+  /** Opens an address once more, as whoever has signed in. */
+  enter: (address: string, device: Device) => Promise<Opened>;
+  /** An address without the names of objects. */
+  shapeOf: (address: string) => string;
 }
 
 interface Job {
@@ -95,7 +107,15 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     return (pathname.slice(start.length) || "/") + search;
   };
   const addresses = new Addresses(wishes.routes);
-  const found: Explored = { pages: [], states: 0, notLooked: [] };
+  const found: Explored = {
+    pages: [],
+    linked: [],
+    states: 0,
+    notLooked: [],
+    reached: [],
+    enter: (address, device) => open(browser, origin + start + address, { device, storage }),
+    shapeOf: (address) => addresses.shapeOf(address).key,
+  };
   const queue: Job[] = [];
   const shownWords = new Set<string>();
   const pressed = new Set<string>();
@@ -109,8 +129,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     (wishes.skip ?? []).some(
       (one) => address === one || address.startsWith(`${one.replace(/\*$/, "")}`),
     );
-  const enter = (address: string, device: Device) =>
-    open(browser, origin + start + address, { device, storage });
+  const { enter } = found;
   const fail = (what: string, error: unknown) =>
     found.notLooked.push({ what, why: (error as Error).message.split("\n")[0] ?? "" });
 
@@ -152,17 +171,6 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }
   };
 
-  const press = async (opened: Opened, one: Control) => {
-    const here = await ask(opened.page, "controls");
-    const same =
-      here.find((it) => it.path === one.path && it.key === one.key) ??
-      here.find((it) => it.key === one.key);
-    if (!same) return false;
-    await opened.page.locator(same.path).first().click({ timeout: 2500 });
-    await settled(opened.page);
-    return true;
-  };
-
   const work = async (job: Job) => {
     const { device, address, chain, said } = job;
     const place = device.phone ? `${job.name} on a phone` : job.name;
@@ -189,7 +197,16 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         const controls = await ask(page, "controls");
         const links = (await ask(page, "links")).flatMap((one) => below(one) ?? []);
         if (!device.phone && address !== missing) found.pages.push(address);
-        await look({ name: place, address, device, opened, kind: "page", steps: [], seen: base });
+        await look({
+          name: place,
+          address,
+          device,
+          opened,
+          kind: "page",
+          steps: [],
+          chain,
+          seen: base,
+        });
         for (const one of links) linked.add(one);
         addPages(links);
         if (address === missing) return;
@@ -207,7 +224,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       } else
         for (const [index, one] of chain.entries()) {
           if (index === chain.length - 1) before = await ask(page, "seen");
-          if (await press(opened, one)) continue;
+          if (await pressAgain(opened, one)) continue;
           // On a phone some controls are elsewhere, and they are looked at there by themselves.
           if (device.phone) return;
           throw new Error(`"${one.name}" was not there any more`);
@@ -217,7 +234,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       if (change === "none") return;
       if (change === "page") {
         const to = below(after.url);
-        if (to) addPages([to]);
+        if (to) {
+          found.reached.push(to);
+          addPages([to]);
+        }
         if (!wishes.only) return;
       }
       const key = `${device.width} ${after.url} ${after.layers.join()} ${after.words}`;
@@ -237,6 +257,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         opened,
         kind: isLayer ? "layer" : "words",
         steps: said ? (said.steps ?? []).map(wordsOf) : chain.map((one) => one.name),
+        chain,
         seen: after,
       });
       if (said) return;
@@ -274,6 +295,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }).catch(() => undefined);
     // An application need not have a page for this.
     found.notLooked = found.notLooked.filter((one) => !one.what.startsWith("an address"));
+    addresses.choose(wishes.first ?? []);
+    for (const address of wishes.first ?? [])
+      queue.push({ name: address, address, device: desktop, chain: [] });
     addPages(["/"]);
     addPages(wishes.routes);
   }
@@ -318,5 +342,6 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       why: `at most ${limit} states are opened. --most ${limit + left} opens all`,
     });
   found.pages.sort();
+  found.linked = [...linked];
   return found;
 }

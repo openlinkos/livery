@@ -113,7 +113,25 @@ export async function open(
 }
 
 /** Waits until a page stands still: its fonts are there and nothing in it has changed for a moment. */
-export async function settled(page: Page) {
+export const settled = (page: Page) => whileMoving(page, () => settledOnce(page));
+
+/** Does it once more when the page went to another address in the middle of it. */
+export async function whileMoving<Result>(
+  page: Page,
+  work: () => Promise<Result>,
+  tries = 3,
+): Promise<Result> {
+  try {
+    return await work();
+  } catch (error) {
+    if (tries === 0 || !/context was destroyed|because of a navigation/.test(String(error)))
+      throw error;
+    await page.waitForLoadState("load").catch(() => undefined);
+    return whileMoving(page, work, tries - 1);
+  }
+}
+
+async function settledOnce(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
   await page
     .evaluate(async () => {
@@ -230,6 +248,18 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
   } else await page.keyboard.press(step.key);
   await settled(page);
   return unsure;
+}
+
+/** Presses something that was found on this page when it was opened before. */
+export async function pressAgain({ page }: Opened, one: Control): Promise<boolean> {
+  const here = await ask(page, "controls");
+  const same =
+    here.find((it) => it.path === one.path && it.key === one.key) ??
+    here.find((it) => it.key === one.key);
+  if (!same) return false;
+  await page.locator(same.path).first().click({ timeout: 2500 });
+  await settled(page);
+  return true;
 }
 
 export type Way = { address: string; steps: Step[] } | { address: string; paths: string[] };

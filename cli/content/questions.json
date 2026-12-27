@@ -133,5 +133,15 @@
       "at": "body",
       "ask": "Does the page say what did not work and what one can do now?"
     }
+  ],
+  "dark": [
+    {
+      "at": "page",
+      "ask": "Has every surface, picture and chart become dark, and can every word on it be read?"
+    },
+    {
+      "at": "page",
+      "ask": "Can one still tell what lies over the page from the page, and a chosen row from the others?"
+    }
   ]
 }
