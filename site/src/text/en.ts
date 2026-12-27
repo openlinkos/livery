@@ -151,6 +151,12 @@ export const en = {
     notFor: "Choose another style for",
     signature: "Signature",
     decisions: "Decisions",
+    can: "What people can do in it",
+    canText: (all: number, required: number) =>
+      `The specification lists ${all} things that people do in applications of this kind, such as searching a list or taking back a change. ${required} of them are possible in every official style. The others follow from how a style arranges its pages.`,
+    /** Whether something can be done in a style. */
+    how: { has: "Yes", "stands-in": "In another way", "has-not": "Not in this style" },
+    canCounted: (has: number, all: number) => (has === all ? `All ${all}` : `${has} of ${all}`),
     decisionsText:
       "Every style answers the same eighteen questions of the specification. The answers show how two styles differ apart from their colours.",
     question: "Question",
@@ -250,6 +256,7 @@ export const en = {
       recipes: "Recipes",
       difference: "How styles differ",
       checks: "Checks",
+      capabilities: "What people can do",
       contribute: "Contribute a style",
       CHANGES: "Changes",
     },
@@ -264,7 +271,9 @@ export const en = {
       recipes: "The questions that the pages of every style have to answer.",
       difference: "Eighteen decisions by which styles differ, and three tests of the difference.",
       checks:
-        "Twenty-eight checks for a style or a project, when each is passed, and who can judge it.",
+      capabilities:
+        "What a person can do on each kind of page in every official style, and what a style may leave out.",
+        "What is checked in a style and in a project, when each check is passed, and who can judge it.",
       contribute: "The steps from the first idea of a style to its pull request.",
       CHANGES: "What changed in each version of the specification.",
     },
@@ -365,7 +374,7 @@ export const en = {
     verify: "Checks",
     verifyText:
       "The first command finds what is missing in the folder. The second measures every screen at two widths, in light and in dark. The third takes the pictures that you look at and send along.",
-    all: "All twenty-eight checks",
+    all: "All checks",
     licences: "Licences and origin",
     licencesText:
       "Your work is published under the MIT licence. Fonts and everything else that others made need a licence that allows them to be passed on, and LICENSES.md names each of them. Look at other products to learn what they cover, and take no code, assets or values from them.",

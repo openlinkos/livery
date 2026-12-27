@@ -10,7 +10,7 @@ Every page is in English and, below `/zh`, in Chinese. Every page is also there 
 | --- | --- | --- |
 | `/` | `home` | What Livery is, with a demonstration that plays by itself. Every style with a finished screen, what it is like and what it is made for. The text for an agent, what a style contains and how a change of style is counted |
 | `/styles` | `gallery` | The same cards of every style in `preview/src/styles.ts` |
-| `/styles/<style>` | `style` | Every screen, whom the style suits, its answers to the eighteen questions: `style.json` |
+| `/styles/<style>` | `style` | Every screen, whom the style suits, what people can do in it, its answers to the eighteen questions: `style.json` |
 | `/styles/<style>/rationale`, `/rules` | `document` | `RATIONALE.md` and `RULES.md` |
 | `/styles/<style>/values` | `values` | The custom properties in `values/`, in the groups of their comments |
 | `/styles/<style>/components`, `/recipes` | `parts` | What `style.json` lists, with a picture of each |

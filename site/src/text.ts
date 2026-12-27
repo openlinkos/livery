@@ -98,6 +98,19 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         list(page.suits.for),
         `${page.suits.notForTitle}${words.colon}`,
         list(page.suits.notFor),
+        `## ${page.capabilities.title}`,
+        page.capabilities.text,
+        ...page.capabilities.groups.flatMap(({ title, lines }) => [
+          `### ${title}`,
+          table(
+            [words.part.what, page.style.name],
+            lines.map((one) => [
+              one.what,
+              [words.style.how[one.how], one.why].filter(Boolean).join(words.colon),
+            ]),
+          ),
+        ]),
+        link(page.capabilities.more),
         `## ${page.signature.title}`,
         page.signature.text,
         `## ${page.decisions.title}`,

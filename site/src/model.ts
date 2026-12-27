@@ -132,12 +132,29 @@ export interface StylePage extends Base {
   type: "style";
   style: StyleSummary;
   screens: Shown[];
+/** One thing that people do, and whether they can do it in a style. */
+export interface Capability {
+  /** Its name in the specification. */
+  name: string;
+  what: string;
+  how: "has" | "stands-in" | "has-not";
+  /** In which other way it is done, or why it cannot be done. */
+  why?: string;
+}
+
   start: { title: string; text: string; code: Code[] };
   suits: { title: string; for: string[]; notForTitle: string; notFor: string[] };
   signature: { title: string; text: string };
   /** The eighteen questions of the specification with the answers of this style. */
   decisions: {
     title: string;
+  /** What people can do in an application in this style, by the kinds of page of the specification. */
+  capabilities: {
+    title: string;
+    text: string;
+    more: Place;
+    groups: { title: string; lines: Capability[] }[];
+  };
     text: string;
     rows: { name: string; question: string; answer: string }[];
   };

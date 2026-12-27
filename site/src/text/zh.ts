@@ -142,6 +142,11 @@ export const zh: Words = {
     suits: "适用场景",
     notFor: "这些场景请选其他风格",
     signature: "识别特征",
+    can: "支持的操作",
+    canText: (all, required) =>
+      `规范列出了这类应用里常用的 ${all} 项操作，例如搜索列表、撤销修改。其中 ${required} 项在每套官方风格里都能完成，其余的取决于各套风格怎样编排页面。`,
+    how: { has: "支持", "stands-in": "用其他方式完成", "has-not": "不支持" },
+    canCounted: (has, all) => (has === all ? `${all} 项全部支持` : `支持 ${has} 项，共 ${all} 项`),
     decisions: "设计决定",
     decisionsText:
       "规范向每套风格提出同样的十八个问题。对照各自的回答，可以看出两套风格除了颜色以外有哪些不同。",
@@ -233,6 +238,7 @@ export const zh: Words = {
       vocabulary: "词汇表",
       recipes: "页面模板",
       difference: "风格之间的差异",
+      capabilities: "用户能做什么",
       checks: "检查项",
       contribute: "提交一套风格",
       CHANGES: "更新记录",
@@ -245,7 +251,8 @@ export const zh: Words = {
       vocabulary: "页面模板、组件、状态和变量的统一名称，每套风格都相同。",
       recipes: "每套风格的页面都需要回答的问题。",
       difference: "区分两套风格的十八个设计决定和三项测试。",
-      checks: "风格和项目的二十八项检查、各自的通过条件和判断者。",
+      capabilities: "按页面列出用户在每套官方风格里都能完成的操作，以及风格可以不支持的操作。",
+      checks: "风格和项目需要通过的检查、各自的通过条件和判断者。",
       contribute: "从最初的想法到提交合并请求，制作一套风格的步骤。",
       CHANGES: "规范每个版本的变化。",
     },
@@ -343,7 +350,7 @@ export const zh: Words = {
     verify: "检查方法",
     verifyText:
       "第一条命令找出文件夹里缺少的内容，第二条在两种宽度、浅色和深色下测量每个界面，第三条生成截图，供你逐张查看并随合并请求提交。",
-    all: "全部二十八项检查",
+    all: "全部检查项",
     licences: "许可证和来源",
     licencesText:
       "你的作品会以 MIT 许可证发布。字体等他人的作品需要有允许再分发的许可证，并逐项写进 LICENSES.md。可以参考其他产品覆盖了哪些场景，但代码、素材和数值都要自己完成。",

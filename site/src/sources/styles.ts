@@ -19,6 +19,8 @@ export interface Manifest {
   own: Record<string, { file: string; what: string }>;
   without?: Record<string, string>;
   recipes: Record<string, string>;
+  /** What people can do in the style, for every line of spec/capabilities.md. */
+  capabilities?: Record<string, "has" | { "stands-in": string } | { "has-not": string }>;
   fonts: { family: string; licence: string; files: string[] }[];
 }
 
@@ -26,6 +28,8 @@ export interface Manifest {
 type Sentences = Pick<Manifest, "summary" | "for" | "notFor" | "signature" | "decisions"> & {
   own: Record<string, string>;
   without: Record<string, string>;
+  /** How a style does something in another way, or why it does without. */
+  capabilities: Record<string, string>;
 };
 
 /** The official styles in the order of the preview, where a new one adds its line. */
@@ -43,6 +47,11 @@ export function sentencesOf(id: string, language: Language): Sentences & { langu
     decisions: manifest.decisions,
     own: Object.fromEntries(Object.entries(manifest.own).map(([name, one]) => [name, one.what])),
     without: manifest.without ?? {},
+    capabilities: Object.fromEntries(
+      Object.entries(manifest.capabilities ?? {}).flatMap(([name, one]) =>
+        one === "has" ? [] : [[name, "has-not" in one ? one["has-not"] : one["stands-in"]]],
+      ),
+    ),
   };
   if (language === "en") return { ...english, language: "en" };
   const chinese = chineseJson<Sentences>(`styles/${id}/style.json`);
@@ -52,6 +61,7 @@ export function sentencesOf(id: string, language: Language): Sentences & { langu
     decisions: { ...english.decisions, ...chinese.decisions },
     own: { ...english.own, ...chinese.own },
     without: { ...english.without, ...chinese.without },
+    capabilities: { ...english.capabilities, ...chinese.capabilities },
     language: chinese.summary ? "zh" : "en",
   };
 }

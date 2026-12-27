@@ -23,6 +23,7 @@ import type {
 import {
   answerOf,
   auditOf,
+  capabilitiesOf,
   changesOf,
   checksOf,
   completeOf,
@@ -245,6 +246,7 @@ function overview(id: string, language: Language): StylePage {
     },
     signature: { title: text.signature, text: sentences.signature },
     decisions: {
+    capabilities: canOf(id, language),
       title: text.decisions,
       text: text.decisionsText,
       rows: Object.keys(manifest.decisions).map((name) => ({
@@ -286,6 +288,29 @@ function overview(id: string, language: Language): StylePage {
 
 function document(
   path: string,
+/** What people can do in a style, as its style.json declares it. */
+function canOf(id: string, language: Language): StylePage["capabilities"] {
+  const words = wordsOf(language);
+  const { capabilities = {} } = manifestOf(id);
+  const { capabilities: reasons } = sentencesOf(id, language);
+  const groups = capabilitiesOf(language);
+  const all = groups.flatMap((one) => one.lines);
+  return {
+    title: words.style.can,
+    text: words.style.canText(all.length, all.filter((one) => one.required).length),
+    more: { to: place("/spec/capabilities", language), label: words.spec.pages.capabilities },
+    groups: groups.map(({ title, lines }) => ({
+      title,
+      lines: lines.map(({ name, what }) => {
+        const said = capabilities[name];
+        const how = said === "has" ? "has" : said && "stands-in" in said ? "stands-in" : "has-not";
+        const why = reasons[name];
+        return { name, what, how, ...(why && { why }) };
+      }),
+    })),
+  };
+}
+
   file: string,
   language: Language,
   description: string,

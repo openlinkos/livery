@@ -70,7 +70,7 @@ function useSpecMenu(): Menu {
       { title: words.spec.groups.work, places: places(["use", "replace"]) },
       {
         title: words.spec.groups.contents,
-        places: places(["style", "vocabulary", "recipes"]),
+        places: places(["style", "vocabulary", "recipes", "capabilities"]),
       },
       {
         title: words.spec.groups.make,
