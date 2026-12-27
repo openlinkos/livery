@@ -128,7 +128,7 @@ function home(language: Language): HomePage {
       title: text.replace,
       text: text.replaceText,
       trial: {
-        ...trialTable(language, ["time", "files", "failed", "nowhere"]),
+        ...trialTable(language, ["time", "files", "passed", "left"]),
         record: { to: place(trialPath, language), label: words.replace.record },
       },
       more: { to: place("/replace", language), label: text.replaceMore },
@@ -588,7 +588,15 @@ function replace(language: Language): GuidePage {
   const complete = completeOf(language);
   const lead = leadFrom("spec/replace.md", language);
   const steps = `[${words.spec.pages.replace}](${place("/spec/replace", language)})`;
-  const trial = trialTable(language, ["time", "tokens", "files", "failed", "nowhere"]);
+  const trial = trialTable(language, [
+    "time",
+    "tokens",
+    "files",
+    "data",
+    "tests",
+    "passed",
+    "left",
+  ]);
   return {
     type: "guide",
     path: "/replace",
@@ -639,12 +647,11 @@ function replace(language: Language): GuidePage {
           text.trialText,
           trialPicture(language),
           table(trial.head, trial.rows),
-          text.trialLost,
-          text.trialFaults,
+          text.trialResult,
+          text.trialDecisions,
           `[${text.record}](${place(trialPath, language)})`,
         ],
       },
-      { id: "limits", title: text.limits, blocks: [text.limitsText] },
     ],
   };
 }
