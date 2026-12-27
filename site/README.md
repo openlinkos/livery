@@ -90,7 +90,7 @@ It tells the page its own address with `{ at: "/science" }`.
 
 ## Chinese texts
 
-The first line of a document in `content/zh/` names the version of the English text that it was written to. When the English text changes, the site shows the English one with a note until the Chinese one has followed:
+The first line of a document in `content/zh/` names the version of the English text that it was written to, and `english` does the same in a `style.json`. A change of an English text and of its Chinese one belong together: `test/model.test.ts` fails while one is older, and the site says so above the text.
 
 1. `pnpm --filter ./site run texts` lists what is missing or older.
 2. Write the text. Keep the sections, tables and numbers of rules, which the pages are made from.

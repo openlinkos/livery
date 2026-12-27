@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Page } from "../src/model.ts";
 import { siteOf } from "../src/site.ts";
+import { waiting } from "../src/sources/chinese.ts";
 import { files, root } from "../src/sources/repository.ts";
 import { ids } from "../src/sources/styles.ts";
 import { en } from "../src/text/en.ts";
@@ -113,5 +114,10 @@ describe("the source of the site", () => {
     const names = (folder: string) =>
       readdirSync(join(root, folder)).filter((one) => one.endsWith(".md"));
     expect(names("site/content/zh/spec").sort()).toEqual(names("spec").sort());
+  });
+
+  // `pnpm --filter ./site run texts` names them as well, and notes that one has been written.
+  it("has no Chinese text that is missing or older than the English one", () => {
+    expect(waiting()).toEqual([]);
   });
 });
