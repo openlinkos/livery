@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkProject } from "../cli/src/check-project.ts";
-import { look, lookText } from "../cli/src/look.ts";
+import { look, lookText, picturedOf } from "../cli/src/look.ts";
 import type { Lock } from "../cli/src/project.ts";
 import { type Entry, type Report, textOf } from "../cli/src/report.ts";
 import { rules } from "../cli/src/rules.ts";
@@ -127,6 +127,27 @@ describe("livery look", () => {
     const said = lookText(looked, "Ledger");
     for (const { file } of looked.pages.flatMap((one) => one.pictures))
       expect(said).toContain(file);
+  }, 60_000);
+
+  it("takes one page of every kind when nothing is named, and all of them in the dark", async () => {
+    const links = ["/places", "/orders", "/today"].map((one) => `<a href="${one}">${one}</a>`);
+    const all = (path: string) =>
+      documentOf({
+        name: "orders",
+        body: `<nav>${links.join(" ")}</nav>${/^\/(orders|places)$/.test(path) ? list : ""}`,
+      });
+    const looked = await served(all, (url) =>
+      look(process.cwd(), lock, { which: [], url, reference: "styles/ledger" }),
+    );
+    const kinds = looked.pages.map((one) => one.kind);
+    expect(new Set(kinds).size).toBe(kinds.length);
+    // Two lists are alike, and the first one that the application leads to is taken.
+    expect(looked.pages.find((one) => one.kind === "list")?.name).toBe("/places");
+    expect(looked.dark.flatMap((one) => one.pages)).toEqual(looked.pages.map((one) => one.name));
+    for (const { file } of looked.dark) expect(existsSync(file)).toBe(true);
+    expect(lookText(looked, "Ledger")).toContain("In the dark");
+    expect(picturedOf(process.cwd(), lock.source)?.kinds).toEqual(kinds);
+    expect(picturedOf(process.cwd(), ["cli/bin"])).toBeUndefined();
   }, 60_000);
 
   it("says when a name is neither an address nor a state", async () => {

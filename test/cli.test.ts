@@ -142,7 +142,7 @@ describe("livery use", () => {
     expect(read("CLAUDE.md")).toBe("@AGENTS.md\n");
   });
 
-  it("puts the style beside an interface that is there, and has it counted first", () => {
+  it("puts the style beside an interface that is there, and has it recorded first", () => {
     furnish();
     const before = read("src/pages/orders.tsx");
     const { status, said } = livery("use", "docket");
@@ -151,8 +151,8 @@ describe("livery use", () => {
     expect(said).toContain(
       "beside the interface that this project has (5 files, Tailwind CSS and Radix UI)",
     );
-    expect(said.indexOf(" inventory ")).toBeGreaterThan(0);
-    expect(said.indexOf(" inventory ")).toBeLessThan(said.indexOf("npm install @"));
+    expect(said.indexOf(" record")).toBeGreaterThan(0);
+    expect(said.indexOf(" record")).toBeLessThan(said.indexOf("npm install @"));
     expect(read("src/pages/orders.tsx")).toBe(before);
     expect(lock().replaces).toEqual(['"tailwindcss"', '"@radix-ui/react-tabs"']);
     for (const [, name = ""] of said.matchAll(/livery\.mjs ([a-z]+)/g))
@@ -160,7 +160,7 @@ describe("livery use", () => {
   });
 
   it("can be told what the project is", () => {
-    expect(livery("use", "ledger", "--existing").said).toContain(" inventory ");
+    expect(livery("use", "ledger", "--existing").said).toContain(" record");
   });
 
   it("names what only the old style has, and where the project uses names that both have", () => {

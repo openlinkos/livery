@@ -1,0 +1,507 @@
+/**
+ * What runs inside a page and writes down what a person can follow, fill in, read and do there. `takeCensus` and
+ * `readPage` are sent to the page as text, so they know nothing of this file around them, and they change nothing.
+ */
+
+export type FieldKind =
+  | "text"
+  | "email"
+  | "tel"
+  | "url"
+  | "password"
+  | "number"
+  | "day"
+  | "choice"
+  | "choices"
+  | "yes-no"
+  | "file";
+
+export interface FieldSeen {
+  label: string;
+  kind: FieldKind;
+  required: boolean;
+  /** Finds it again in this page. */
+  path: string;
+  /** The form that it belongs to, by its place in `forms`, or -1. */
+  form: number;
+}
+
+export interface FormSeen {
+  title: string;
+  path: string;
+  submit: { name: string; path: string } | null;
+  /** The field that has the focus, or an empty text. */
+  focus: string;
+  /** It lies over the page. */
+  over: boolean;
+}
+
+export interface LinkSeen {
+  /** The path with its query, or the whole address when it leads to another site. */
+  to: string;
+  name: string;
+}
+
+export interface CountSeen {
+  label: string;
+  value: number;
+}
+
+export interface RowSeen {
+  to: string;
+  /** Rows of one group stand under one head. */
+  group: number;
+  /** The words of its cells. */
+  cells: string[];
+}
+
+export interface SortSeen {
+  label: string;
+  path: string;
+  /** The column, counted from nought. */
+  at: number;
+}
+
+export interface Census {
+  links: LinkSeen[];
+  fields: FieldSeen[];
+  forms: FormSeen[];
+  counts: CountSeen[];
+  /** The rows of the longest list. */
+  rows: RowSeen[];
+  sorts: SortSeen[];
+  /** Facts with a name: the columns of the longest list and the terms of a list of facts. */
+  values: { label: string; values: string[] }[];
+  /** The field that searches in the page. */
+  search: string;
+  /** What people can do here, by the names of `spec/capabilities.json` and those in `content/uses.json`. */
+  can: string[];
+}
+
+/** `known` are names of buttons that send a form, from the interface before. */
+export function takeCensus(known: string[]): Census {
+  const isShown = (one: Element) =>
+    one.checkVisibility({ visibilityProperty: true, opacityProperty: false }) &&
+    !one.closest("[aria-hidden=true], [inert]");
+  const trim = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+  /** The words of each part of it with a space between, as "Late 2" for a word and a number side by side. */
+  const wordsOf = (one: Element | null | undefined): string => {
+    const parts: string[] = [];
+    const walk = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE) parts.push(node.nodeValue ?? "");
+      else if (!(node instanceof Element) || node.matches("style, script, [aria-hidden=true]"))
+        return;
+      else node.childNodes.forEach(walk);
+    };
+    one?.childNodes.forEach(walk);
+    return trim(parts.join(" "));
+  };
+  const pathOf = (one: Element) => {
+    const parts: string[] = [];
+    for (
+      let up: Element | null = one;
+      up && up !== document.documentElement;
+      up = up.parentElement
+    ) {
+      const same = [...(up.parentElement?.children ?? [])].filter(
+        (it) => it.tagName === up?.tagName,
+      );
+      parts.unshift(`${up.tagName.toLowerCase()}:nth-of-type(${same.indexOf(up) + 1})`);
+    }
+    return parts.join(" > ");
+  };
+  const byIds = (one: Element, name: string) =>
+    (one.getAttribute(name) ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id))
+      // A button for a day is named by its label and by itself, that is by the day.
+      .filter(
+        (it): it is HTMLElement =>
+          it !== null && it !== one && !(one.matches("button") && one.contains(it)),
+      );
+  /** The name that was given to a group or a dialog. */
+  const nameOf = (one: Element): string =>
+    trim(
+      one.getAttribute("aria-label") ||
+        byIds(one, "aria-labelledby").map(wordsOf).join(" ") ||
+        wordsOf(one.querySelector(":scope > legend")),
+    );
+  /** The label of a field without what is filled in, or the name of anything else. */
+  const labelOf = (one: Element): string => {
+    const labels = [...((one as HTMLInputElement).labels ?? [])];
+    const said =
+      nameOf(one) ||
+      labels.map(wordsOf).find(Boolean) ||
+      (one.matches("input, select, textarea") ? one.getAttribute("placeholder") : wordsOf(one)) ||
+      one.getAttribute("name") ||
+      one.getAttribute("title") ||
+      "";
+    return trim(said).replace(/\s*(\*|\(required\)|（必填）)$/i, "");
+  };
+  const all = (selector: string, within: ParentNode = document) =>
+    [...within.querySelectorAll<HTMLElement>(selector)].filter(isShown);
+
+  const main = document.querySelector("main, [role=main]") ?? document.body;
+  const here = `${location.pathname}${location.search}`;
+
+  // ---------------------------------------------------------------- links
+
+  const links = all("a[href]").flatMap((one): LinkSeen[] => {
+    const to = new URL((one as HTMLAnchorElement).href);
+    if (!/^https?:$/.test(to.protocol)) return [{ to: to.href, name: labelOf(one) }];
+    if (to.origin !== location.origin) return [{ to: to.href, name: labelOf(one) }];
+    if (to.hash && `${to.pathname}${to.search}` === here) return [];
+    return [{ to: `${to.pathname}${to.search}`, name: labelOf(one) }];
+  });
+
+  // ---------------------------------------------------------------- lists
+
+  const linkIn = (row: Element) =>
+    [...row.querySelectorAll<HTMLAnchorElement>("a[href]")].find(
+      (one) => new URL(one.href).pathname !== location.pathname || one.closest("li"),
+    );
+  const isRow = (one: Element) =>
+    one.matches("tbody tr, [role=row]")
+      ? !one.querySelector("th[scope=col], [role=columnheader]")
+      : true;
+  const rowElements = all("tbody tr, [role=row], li", main).filter(
+    (one) => isRow(one) && linkIn(one) && !one.querySelector("tr, [role=row], li"),
+  );
+  const listOf = (row: Element) =>
+    row.closest("table, [role=table], [role=grid]") ?? row.parentElement ?? row;
+  const lists = new Map<Element, HTMLElement[]>();
+  for (const row of rowElements) {
+    const list = listOf(row);
+    lists.set(list, [...(lists.get(list) ?? []), row]);
+  }
+  const [longest, inLongest = []] =
+    [...lists].sort(([, one], [, other]) => other.length - one.length)[0] ?? [];
+  const groupsOf = (rows: HTMLElement[]) => [
+    ...new Set(rows.map((row) => row.closest("tbody, [role=rowgroup], ul, ol") ?? row)),
+  ];
+  const groups = groupsOf(inLongest);
+  const rows = inLongest.map(
+    (row): RowSeen => ({
+      to: new URL(linkIn(row)?.href ?? location.href).pathname,
+      group: groups.indexOf(row.closest("tbody, [role=rowgroup], ul, ol") ?? row),
+      cells: [
+        ...row.querySelectorAll("td, th, [role=cell], [role=rowheader], [role=gridcell]"),
+      ].map((one) => wordsOf(one).slice(0, 40)),
+    }),
+  );
+  const inList = longest ? all("tbody tr, [role=row], li", longest).filter(isRow) : [];
+  const bodyRows = [...new Set([...all("tbody tr", main).filter(isRow), ...inList])];
+
+  const sorts = all("th, [role=columnheader]", longest ?? main).flatMap((head): SortSeen[] => {
+    const button = head.matches("[aria-sort]:not(:has(button, a))")
+      ? head
+      : head.querySelector<HTMLElement>("button, a, [role=button]");
+    if (!button || button.closest("tbody th[scope=row], [role=rowheader]") || !isShown(button))
+      return [];
+    if (button.closest("tbody")) return [];
+    const at = [...(head.parentElement?.children ?? [])].indexOf(head);
+    return [{ label: labelOf(button), path: pathOf(button), at }];
+  });
+
+  // ---------------------------------------------------------------- fields and forms
+
+  const values: Census["values"] = [];
+  all("th, [role=columnheader]", longest ?? main).forEach((head) => {
+    const at = [...(head.parentElement?.children ?? [])].indexOf(head);
+    const label = labelOf(head);
+    const own = rows.flatMap(({ cells }) => cells[at] || []).slice(0, 5);
+    if (label && head.closest("thead, [role=row]") && own.length > 0)
+      values.push({ label, values: own });
+  });
+  for (const term of all("dt", main)) {
+    const value = wordsOf(term.nextElementSibling).slice(0, 60);
+    if (value) values.push({ label: labelOf(term), values: [value] });
+  }
+
+  const inRow = (one: Element) => bodyRows.some((row) => row.contains(one));
+  // A form that takes no part in the layout is not seen itself, and what is in it is.
+  const formElements = [...document.querySelectorAll<HTMLElement>("form")].filter(
+    (one) =>
+      !one.closest("[role=search], [aria-hidden=true], [inert]") &&
+      all("input, select, textarea, button", one).length > 0,
+  );
+  const isSearch = (one: Element) =>
+    one.matches("[type=search], [role=searchbox]") ||
+    Boolean(one.closest("[role=search], search")) ||
+    (one.matches("input:not([role=combobox])") &&
+      /^(search|find|filter|suchen|搜索|查找|筛选)/i.test(labelOf(one)));
+  const kindOf = (one: Element): FieldKind => {
+    if (one.matches("[role=switch], [type=checkbox], [role=checkbox]")) return "yes-no";
+    if (one.matches("[type=file]")) return "file";
+    if (one.matches("select, [role=combobox]")) return "choice";
+    if (one.matches("[type=date], [type=datetime-local], [type=month], [type=week]")) return "day";
+    if (one.matches("button")) return "day";
+    if (
+      one.matches(
+        "[type=number], [type=range], [role=spinbutton], [role=slider], [inputmode=numeric], [inputmode=decimal]",
+      ) ||
+      /number/i.test(one.getAttribute("aria-roledescription") ?? "")
+    )
+      return "number";
+    const type = one.getAttribute("type") ?? "";
+    return (["email", "tel", "url", "password"] as const).find((it) => it === type) ?? "text";
+  };
+  const isRequired = (one: Element) =>
+    one.matches("[required], [aria-required=true]") ||
+    Boolean(one.closest("[role=radiogroup][aria-required=true]"));
+
+  /** The nearest thing around a field that has a name of its own. */
+  const groupOf = (one: Element): Element | null => {
+    const group = one.parentElement?.closest("[role=radiogroup], fieldset, [role=group]") ?? null;
+    return !group || nameOf(group) ? group : groupOf(group);
+  };
+  const candidates = [
+    ...document.querySelectorAll<HTMLElement>(
+      "input:not([type=hidden], [type=submit], [type=button], [type=reset], [type=image]), select, textarea, [contenteditable=true], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=spinbutton], button[aria-pressed], button[aria-haspopup=dialog]",
+    ),
+  ].filter((one) => isShown(one) || (one.matches("[type=file]") && !one.closest("[inert]")));
+  const fields: FieldSeen[] = [];
+  const taken = new Set<Element>();
+  const add = (one: Element, kind: FieldKind, label: string) => {
+    if (!label || taken.has(one)) return;
+    taken.add(one);
+    fields.push({
+      label,
+      kind,
+      required: isRequired(one),
+      path: pathOf(one),
+      form: formElements.findIndex((form) => form.contains(one)),
+    });
+  };
+  for (const one of candidates) {
+    if (inRow(one) || one.closest("thead") || isSearch(one)) continue;
+    // The place in which a palette looks for commands is no field of the project.
+    if (one.closest("[cmdk-root]")) continue;
+    const group = groupOf(one);
+    if (one.matches("[type=radio], [role=radio], button[aria-pressed]")) {
+      // A pressed button outside of a form is a filter or a switch of the page.
+      if (group && (one.matches("[type=radio], [role=radio]") || one.closest("form")))
+        add(group, "choice", nameOf(group));
+      continue;
+    }
+    if (one.matches("button[aria-haspopup=dialog]")) {
+      // A button with a label that is not its own words is a field, such as one for a day.
+      if ((one as HTMLButtonElement).labels?.length || byIds(one, "aria-labelledby").length > 0)
+        add(one, "day", labelOf(one));
+      continue;
+    }
+    if (one.matches("[type=checkbox], [role=checkbox]") && group) {
+      const many = group.querySelectorAll(
+        "[type=checkbox]:not([aria-hidden=true]), [role=checkbox]",
+      );
+      if (many.length > 2) {
+        add(group, "choices", nameOf(group));
+        continue;
+      }
+    }
+    // A chart that says its values one by one is a slider too. It has nothing that a form could send.
+    if (
+      one.matches("[role=slider], [type=range]") &&
+      (!one.matches("input") || one.parentElement?.querySelector("svg, canvas")) &&
+      !one.closest("form")
+    )
+      continue;
+    add(one, kindOf(one), labelOf(one));
+  }
+
+  const focused = document.activeElement;
+  const fieldAt = (one: Element | null) => {
+    const at = one && fields.findIndex(({ path }) => document.querySelector(path)?.contains(one));
+    return typeof at === "number" ? fields[at]?.label : undefined;
+  };
+  const search = all("input, [role=searchbox]", main).find(
+    (one) => isSearch(one) && !one.closest("[role=dialog], form:not([role=search]), [cmdk-root]"),
+  );
+  // Some applications have fields and a button that sends them, and no form around them.
+  const open = all("[role=dialog], [role=alertdialog], dialog").at(-1);
+  if (formElements.length === 0 && fields.length > 0 && !search) {
+    formElements.push(open ?? (main as HTMLElement));
+    for (const one of fields) one.form = 0;
+  }
+  const sends =
+    /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
+  const forms = formElements.map((form): FormSeen => {
+    const over = form.closest("[role=dialog], [role=alertdialog], dialog");
+    const inForm = [
+      ...form.querySelectorAll<HTMLButtonElement>("button, input[type=submit]"),
+      ...(form.id ? document.querySelectorAll<HTMLButtonElement>(`button[form="${form.id}"]`) : []),
+    ].filter(isShown);
+    const buttons = form.matches("form") ? inForm.filter((one) => one.type === "submit") : inForm;
+    const submit =
+      buttons.filter((one) => known.includes(labelOf(one))).at(-1) ??
+      (form.matches("form") ? buttons : buttons.filter((one) => sends.test(labelOf(one)))).at(-1);
+    const around = over ?? form.closest("section, main") ?? document;
+    return {
+      title:
+        (over && nameOf(over)) ||
+        wordsOf(form.querySelector("h1")) ||
+        (form.matches("form") && nameOf(form)) ||
+        wordsOf(around.querySelector("h1")) ||
+        wordsOf(form.querySelector("h2, h3, legend")) ||
+        wordsOf(around.querySelector("h2")) ||
+        document.title,
+      path: pathOf(form),
+      submit: submit ? { name: labelOf(submit), path: pathOf(submit) } : null,
+      focus: fieldAt(form.contains(focused) ? focused : null) ?? "",
+      over: Boolean(over),
+    };
+  });
+
+  // ---------------------------------------------------------------- counts
+
+  const counts: CountSeen[] = [];
+  /** A number that rolls to the next one keeps its digits to itself, and says the number to a screen reader. */
+  const valueIn = (one: Element) =>
+    [...one.querySelectorAll("*")]
+      .filter((it) => it.shadowRoot)
+      .map(
+        (it) =>
+          it.getAttribute("aria-label") ??
+          (it as unknown as { _internals?: ElementInternals })._internals?.ariaLabel ??
+          "",
+      )
+      .find((words) => /^\d+$/.test(words.trim()));
+  for (const one of all(
+    "a[href], button, [role=tab], [role=option], h2, h3, h4, th[scope=rowgroup], [role=rowheader], summary, dt",
+  )) {
+    // A number in a row or in a ranking belongs to a record.
+    if ((one.closest("li, td") && inRow(one)) || one.closest(":is(main, [role=main]) :is(ol, li)"))
+      continue;
+    if (one.closest("table") && !one.matches("th, button")) continue;
+    const said = wordsOf(one);
+    const words = /\d$/.test(said) ? said : `${said} ${valueIn(one) ?? ""}`;
+    const [, label = "", value = ""] =
+      /^([^\d]*\p{L}[^\d]*?)[\s:·(]*(\d{1,6})\)?$/u.exec(trim(words)) ?? [];
+    if (!label || label.length > 40) continue;
+    if (!counts.some((it) => it.label === label)) counts.push({ label, value: Number(value) });
+  }
+
+  // ---------------------------------------------------------------- what people can do
+
+  const can = new Set<string>();
+  const isPlainButton = (one: Element) =>
+    one.matches("button, [role=button]") &&
+    !one.matches("[role=checkbox], [role=switch], [aria-expanded]:not([aria-haspopup=menu])") &&
+    !one.closest("th, [role=columnheader], [role=rowheader]") &&
+    !one.querySelector("a[href]");
+  const having = (selector: string, test: (one: Element) => boolean = () => true) =>
+    bodyRows.filter((row) => all(selector, row).some(test)).length;
+  if (search) can.add("list.search");
+  const isObject = /^\/[^/]+\/[^/]+/.test(location.pathname);
+  if (sorts.length > 0) can.add(isObject ? "object.parts-sort" : "list.sort");
+  if (having("[role=checkbox], input[type=checkbox]") > 1) can.add("list.tick");
+  if (groups.length > 1) can.add("list.group");
+  if (having("button, [role=button]", isPlainButton) > 0)
+    can.add(location.pathname === "/" ? "overview.act" : "list.row-act");
+  if (having("[aria-expanded]:not([aria-haspopup]), summary") > 0) can.add("list.unfold");
+  const nav = [...document.querySelectorAll("nav, aside, header")].filter(
+    (one) => !main.contains(one),
+  );
+  if (
+    nav.some(
+      (one) => all("[aria-expanded]:not([aria-haspopup]):not([role=combobox])", one).length > 0,
+    )
+  )
+    can.add("frame.fold");
+  if (
+    isObject &&
+    all("a[href], button", main).some((one) => /^(next|previous)\b|^[上下]一/i.test(labelOf(one)))
+  )
+    can.add("object.next");
+  if (all("button", main).some((one) => /^copy\b|^复制/i.test(labelOf(one))))
+    can.add("object.copy");
+  /** Records of the same kind that can be seen while one is open. One that lies under it cannot. */
+  const parentOf = (path: string) => path.replace(/\/[^/]*$/, "");
+  const beside = all("a[href]").filter((one) => {
+    const to = new URL((one as HTMLAnchorElement).href).pathname;
+    if (!isObject || to === location.pathname || parentOf(to) !== parentOf(location.pathname))
+      return false;
+    const { left, top, width, height } = one.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    return hit !== null && (one.contains(hit) || hit.contains(one));
+  });
+  if (beside.length > 2 && !document.querySelector("form, [role=dialog]")) can.add("list.beside");
+
+  return {
+    links,
+    fields,
+    forms,
+    counts,
+    rows,
+    sorts,
+    values,
+    search: search ? pathOf(search) : "",
+    can: [...can].sort(),
+  };
+}
+
+export interface Read {
+  /** Every piece of text that can be seen. */
+  words: string[];
+  /** What can be seen and is no text: signs, pictures, charts and the colours of things. */
+  looks: string[];
+}
+
+/** What can be read and seen on a page, piece by piece. A comparison of two takes the pieces as a set. */
+export function readPage(): Read {
+  const words: string[] = [];
+  const looks: string[] = [];
+  const isSmall = (one: Element) => {
+    const { width, height } = one.getBoundingClientRect();
+    return width <= 2 || height <= 2;
+  };
+  // What lies under an open dialog is still drawn, and it belongs to another page.
+  const under = [...document.querySelectorAll("[aria-hidden=true], [inert]")].filter((one) =>
+    one.matches("main, :has(main)"),
+  );
+  for (const one of document.querySelectorAll<HTMLElement>("body *")) {
+    if (under.some((it) => it.contains(one))) continue;
+    if (
+      one.matches("script, style, noscript, svg *, option") ||
+      one.closest("nextjs-portal, vite-error-overlay")
+    )
+      continue;
+    if (!one.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    if (isSmall(one)) continue;
+    const { backgroundColor, color, clipPath } = getComputedStyle(one);
+    if (/inset\((50|100)%/.test(clipPath)) continue;
+    let own = false;
+    for (const node of one.childNodes) {
+      const text = node.nodeType === Node.TEXT_NODE ? (node.nodeValue ?? "").trim() : "";
+      if (!text) continue;
+      own = true;
+      words.push(text.replace(/\s+/g, " "));
+    }
+    if (one.matches("input, textarea, select")) {
+      const field = one as HTMLInputElement;
+      const value = one instanceof HTMLSelectElement ? one.selectedOptions[0]?.text : field.value;
+      if (value && !/^(checkbox|radio|file|password)$/.test(field.type)) words.push(value);
+    }
+    if (one.shadowRoot) {
+      const said =
+        one.getAttribute("aria-label") ??
+        (one as unknown as { _internals?: ElementInternals })._internals?.ariaLabel;
+      if (said) words.push(said);
+    }
+    if (one instanceof SVGElement) {
+      const drawn = one.innerHTML.replace(/\s(id|aria-[\w-]+)="[^"]*"/g, "");
+      looks.push(`svg ${color} ${drawn}`);
+      for (const text of one.querySelectorAll("text")) words.push((text.textContent ?? "").trim());
+      continue;
+    }
+    if (one instanceof HTMLImageElement) looks.push(`img ${one.currentSrc}`);
+    const kinds = ["data-tone", "data-kind", "data-state", "data-hue"].map((it) =>
+      one.getAttribute(it),
+    );
+    const isMark = !own && one.children.length === 0;
+    looks.push(
+      `${one.className} ${kinds.join(" ")} ${backgroundColor} ${color}${isMark ? ` ${one.getAttribute("style") ?? ""}` : ""}`,
+    );
+  }
+  return { words: words.filter(Boolean), looks };
+}

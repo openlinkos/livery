@@ -1,0 +1,70 @@
+{
+  "capabilities": {
+    "frame.find": { "part": "command-palette" },
+    "frame.commands": { "part": "command-palette" },
+    "frame.waiting": { "part": "frame", "text": "\\bcount\\b" },
+    "frame.account": { "part": "frame", "props": ["account"] },
+    "overview.waiting": { "part": "overview" },
+    "overview.act": { "part": "overview", "text": "\\b(answers|act|action)=?[:{]" },
+    "overview.figures": { "part": "overview", "props": ["range"] },
+    "list.open": { "part": "table", "props": ["open", "to"] },
+    "list.search": { "part": "list", "props": ["search", "find"] },
+    "list.states": { "part": "counts" },
+    "list.filter": { "part": "list", "props": ["filters"] },
+    "list.sort": { "part": "table", "props": ["onSort", "sorted"] },
+    "list.sort-all": { "part": "table", "props": ["onSort", "sorted"], "seen": true },
+    "list.tick": { "part": "table", "props": ["chosen", "ticked"] },
+    "list.act": { "part": "bulk-bar" },
+    "list.row-act": { "part": "table", "props": ["actions"] },
+    "list.pages": { "part": "pagination" },
+    "list.group": { "part": "table", "props": ["groups"] },
+    "list.beside": { "part": "list", "props": ["queue"] },
+    "list.unfold": { "part": "table", "props": ["unfold"] },
+    "object.state": { "part": "object", "props": ["state"] },
+    "object.next": { "part": "object", "props": ["beside", "turn"] },
+    "object.act": { "part": "object", "props": ["actions", "answers"] },
+    "object.parts-sort": { "part": "object", "text": "\\bonSort=", "seen": true },
+    "object.history": { "part": "timeline" },
+    "object.course": { "part": "steps" },
+    "form.add": { "part": "form" },
+    "form.find": { "part": "combobox" },
+    "form.day": { "part": "date-field" },
+    "form.files": { "part": "file-field" },
+    "settings.save": { "part": "settings" },
+    "sign-in.enter": { "part": "sign-in" },
+    "public.read": { "part": "public" }
+  },
+  "details": {
+    "frame.fold": {
+      "what": "Fold the side menu away, so that the page has more room.",
+      "part": "frame",
+      "props": ["words"],
+      "widths": [1440],
+      "has": "\\bunfold\\b",
+      "hasNot": "Its frame has no part that folds away."
+    },
+    "mark.hue": {
+      "what": "Tell the kinds of things apart by a colour of their own.",
+      "part": "mark",
+      "props": ["hue"],
+      "widths": [1440, 390],
+      "has": "\\bhue\\b",
+      "hasNot": "A sign has the ink of its text, whatever kind it stands for."
+    },
+    "form.over": {
+      "what": "Fill in a form with the page still there underneath.",
+      "part": "form",
+      "widths": [1440],
+      "has": "<Dialog\\b",
+      "hasNot": "A form is a page of its own.",
+      "kept": true
+    }
+  },
+  "places": [
+    { "decision": "shell", "name": "The way through the application", "part": "frame" },
+    { "decision": "main-action", "name": "The main action", "part": "frame" },
+    { "decision": "numbers", "name": "Counts and figures", "part": "list" },
+    { "decision": "opening", "name": "Opening a record", "part": "object" },
+    { "decision": "hue", "name": "Colours", "part": "mark" }
+  ]
+}

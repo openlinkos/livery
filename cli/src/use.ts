@@ -17,15 +17,7 @@ import {
 } from "./bring.ts";
 import { content } from "./content.ts";
 import { find, sources } from "./files.ts";
-import {
-  type Interface,
-  interfaceOf,
-  type Lock,
-  paths,
-  readLock,
-  self,
-  sourceOf,
-} from "./project.ts";
+import { type Interface, interfaceOf, type Lock, readLock, self, sourceOf } from "./project.ts";
 import { count, list, UserError } from "./say.ts";
 import { order, type Store } from "./store.ts";
 import { partsOf } from "./styles.ts";
@@ -34,6 +26,8 @@ export interface UseOptions {
   to?: string | undefined;
   /** The project has an interface, or it has none, whatever it looks like. */
   as?: "new" | "existing" | undefined;
+  /** What the change of style costs was said already. */
+  planned?: boolean;
 }
 
 const numbered = (steps: (string | string[] | false)[]) =>
@@ -100,27 +94,34 @@ interface Before {
   both: string[];
   /** An earlier version of the command brought it. */
   isLegacy: boolean;
+  planned: boolean;
 }
 
-function forExisting(root: string, brought: Brought, { what, both, isLegacy }: Before): string {
+function forExisting(
+  root: string,
+  brought: Brought,
+  { what, both, isLegacy, planned }: Before,
+): string {
   const { lock, manifest, files } = brought;
   const lines = installs(root, files);
-  const record = paths.record;
   return [
     `${manifest.name} ${lock.version} is in ${lock.path}, beside ${what}. The interface itself was not changed.`,
     "Do this next, in this order:",
     numbered([
       `Commit. Then read ${whereSkill("livery-switch-style")} and ${whereSkill("livery-build-ui")}.`,
+      !planned &&
+        `See what ${manifest.name} cannot do that this project does: ${self} switch ${lock.style} --plan`,
       [
-        "Count what the interface does now, before you change a page. Afterwards nothing can show what was lost:",
-        `${self} inventory --pages ${record}/pages.json --out ${record}/before.json --pictures ${record}/before`,
-        `The first skill says how pages.json is written. When the project has no Playwright: ${browserLine(root)}`,
+        "Record what the interface does now, before you change a page. Afterwards nothing can show what was lost:",
+        `${self} record`,
+        `When the project has no Playwright: ${browserLine(root)}`,
       ],
       lines.length > 0 && ["Install what the components are built on:", ...lines],
       `Set the style up as this says: ${self} guide start`,
       `Compose every page anew from a recipe. ${lock.old ? `Then remove ${lock.old} and` : "Then remove the old interface and"} the packages that only it needed.`,
-      `Count again into ${record}/after.json, then: ${self} compare ${record}/before.json ${record}/after.json`,
+      `Compare with the record, and answer what it asks: ${self} compare`,
       `Check until it ends with 0: ${self} check`,
+      `Look at every page: ${self} look`,
     ]),
     sharedNames(root, lock, both),
     isLegacy &&
@@ -139,7 +140,7 @@ function stay(root: string, lock: Lock, release: { version: string }, files?: Fi
   const isOlder = order(lock.version, release.version) < 0;
   return `This project has ${lock.style} ${lock.version} already, in ${lock.path}. The style was not touched, and the command and the skills are now those of ${content.version}.${
     isOlder
-      ? ` There is ${lock.style} ${release.version}. This command cannot bring a newer version into a copy yet.`
+      ? ` There is ${lock.style} ${release.version}. To take it over and keep what the project changed: ${self} update.`
       : ""
   } Go on with ${whereSkill("livery-build-ui")}.`;
 }
@@ -149,7 +150,7 @@ export async function use(
   root: string,
   wanted: string,
   store: Store,
-  { to, as }: UseOptions = {},
+  { to, as, planned = false }: UseOptions = {},
 ): Promise<string> {
   mustBeReact(root);
   // Nothing is written when the command cannot leave itself in the project.
@@ -191,5 +192,6 @@ export async function use(
       : `the interface that this project has (${count(found.files.length, "file")}${kits})`,
     both: names?.both ?? [],
     isLegacy: Boolean(legacy),
+    planned,
   });
 }

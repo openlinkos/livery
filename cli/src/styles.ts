@@ -3,6 +3,9 @@ import type { Files } from "./archive.ts";
 import { content } from "./content.ts";
 import { readJson } from "./files.ts";
 
+/** Whether a style can do something: it can, it cannot, or people get there in another way. */
+export type Can = "has" | { "has-not": string } | { "stands-in": string };
+
 export interface Manifest {
   spec: number;
   id: string;
@@ -14,6 +17,10 @@ export interface Manifest {
   signature: string;
   prefix: string;
   css: string;
+  /** Where things stand and what they mean, one sentence for each. */
+  decisions?: Record<string, string>;
+  /** By the names in `spec/capabilities.json`. Versions before 1.2 of Ledger and 1.1 of Docket do not say it. */
+  capabilities?: Record<string, Can>;
   promises?: { mainAction?: string };
   values: Record<string, string>;
   components: Record<string, string>;

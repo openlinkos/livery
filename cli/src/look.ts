@@ -3,10 +3,11 @@ import { join } from "node:path";
 import { openBrowser, runningOf } from "./browser.ts";
 import { content, type Question } from "./content.ts";
 import { explore, missing } from "./explore.ts";
+import { keyOf, readJson } from "./files.ts";
 import { Pictures, type Side } from "./picture.ts";
-import { type Lock, paths, readProject, writeIgnore } from "./project.ts";
+import { type Lock, paths, readProject, write, writeIgnore } from "./project.ts";
 import { routesOf } from "./routes.ts";
-import { UserError } from "./say.ts";
+import { count, UserError } from "./say.ts";
 import { partsOf, styleAt } from "./styles.ts";
 import { ask, desktop, drawn, phone } from "./visit.ts";
 
@@ -21,9 +22,13 @@ export interface LookOptions {
 
 interface Taken {
   name: string;
+  address: string;
   kind: string;
   window?: Buffer;
   phone?: Buffer;
+  dark?: Buffer;
+  /** How many rows it shows. */
+  rows: number;
 }
 export interface Compared {
   name: string;
@@ -35,6 +40,21 @@ export interface Compared {
 export interface Looked {
   pages: Compared[];
   notLooked: { what: string; why: string }[];
+  /** Every kind of page in the dark, a few together. */
+  dark: { file: string; pages: string[] }[];
+}
+
+/** Of which state of the source there are pictures of every kind of page. */
+export interface Pictured {
+  key: string;
+  kinds: string[];
+}
+export const picturedPath = `${paths.cache}/looked.json`;
+/** Whether every kind of page was pictured since the source changed for the last time. */
+export function picturedOf(root: string, source: string[]): Pictured | undefined {
+  if (!existsSync(join(root, picturedPath))) return undefined;
+  const pictured = readJson<Pictured>(join(root, picturedPath));
+  return pictured.key === keyOf(root, source) ? pictured : undefined;
 }
 
 /** The height of the part of a page in which its title and its actions stand. */
@@ -59,13 +79,12 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
     );
   const mode = options.dark ? "dark" : "light";
   const taken = new Map<string, Taken>();
-  const kinds = new Set<string>();
 
   const browser = await openBrowser(root);
   try {
     const running = await runningOf(root, options.url, project);
     try {
-      const { notLooked } = await explore({
+      const { notLooked, linked } = await explore({
         browser,
         url: running.url,
         routes: routesOf(root, lock.source, [lock.path]),
@@ -83,16 +102,37 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
           let one = taken.get(key);
           if (!one) {
             const kind = project.kinds?.[address] ?? (await ask(page, "kind", recipes));
-            if (which.length === 0 && kinds.has(kind)) return;
-            kinds.add(kind);
-            one = { name: key, kind };
+            const rows = await page
+              .locator("main tbody tr, main [role=row], main li, main article")
+              .count();
+            one = { name: key, address, kind, rows };
             taken.set(key, one);
           }
           await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
           await drawn(page);
           one[device.phone ? "phone" : "window"] = await page.screenshot();
+          if (!device.phone && which.length === 0 && !options.dark) {
+            await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+            await drawn(page);
+            one.dark = await page.screenshot();
+          }
         },
       });
+      // Of each kind the first one that something stands on, in the order in which the application leads to them.
+      if (which.length === 0) {
+        const place = (one: Taken) => {
+          const at = linked.indexOf(one.address);
+          return at < 0 ? linked.length : at;
+        };
+        const best = new Map<string, Taken>();
+        for (const one of taken.values()) {
+          const other = best.get(one.kind);
+          const [mine, its] = [Math.min(one.rows, 4), Math.min(other?.rows ?? -1, 4)];
+          if (!other || mine > its || (mine === its && place(one) < place(other)))
+            best.set(one.kind, one);
+        }
+        for (const [name, one] of taken) if (best.get(one.kind) !== one) taken.delete(name);
+      }
       const pictures = new Pictures(browser);
       const folder = `${paths.out}/look`;
       rmSync(join(root, folder), { recursive: true, force: true });
@@ -111,7 +151,33 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
           }),
         );
       }
-      return { pages, notLooked };
+      const dark: Looked["dark"] = [];
+      const inDark = [...taken.values()].filter((one) => one.dark);
+      for (let at = 0; at < inDark.length; at += 4) {
+        const some = inDark.slice(at, at + 4);
+        const rows: Buffer[] = [];
+        for (let row = 0; row < some.length; row += 2)
+          rows.push(
+            await pictures.together(
+              some.slice(row, row + 2).map((one) => ({
+                picture: one.dark as Buffer,
+                type: "image/png",
+                name: one.name,
+              })),
+              true,
+            ),
+          );
+        const file = `${folder}/dark-${dark.length + 1}.png`;
+        const sides = rows.map((picture) => ({ picture, type: "image/png", name: "" }));
+        writeFileSync(join(root, file), await pictures.together(sides, false));
+        dark.push({ file, pages: some.map((one) => one.name) });
+      }
+      if (which.length === 0 && pages.length > 0)
+        write(root, picturedPath, {
+          key: keyOf(root, lock.source),
+          kinds: pages.map((one) => one.kind),
+        } satisfies Pictured);
+      return { pages, notLooked, dark };
     } finally {
       running.stop();
     }
@@ -180,7 +246,11 @@ async function compared(
 }
 
 /** The pictures with the questions that belong to them. */
-export function lookText({ pages, notLooked }: Looked, style: string): string {
+export function lookText(
+  { pages, notLooked, dark }: Looked,
+  style: string,
+  which: string[] = [],
+): string {
   let number = 0;
   const parts = pages.map((one) =>
     [
@@ -192,13 +262,22 @@ export function lookText({ pages, notLooked }: Looked, style: string): string {
     ].join("\n"),
   );
   return [
-    `${pages.length} ${pages.length === 1 ? "page" : "pages"} to compare. Open one picture at a time and answer its questions with yes or no, and with what you see there.`,
+    `${count(pages.length, "page")} to compare. Open one picture at a time and answer its questions with yes or no, and with what you see there.`,
     ...parts,
+    ...(dark.length > 0
+      ? [
+          [
+            `In the dark, ${count(pages.length, "page")}:`,
+            ...dark.map((one) => `  ${one.file}`),
+            ...(content.questions.dark ?? []).map((one) => `    ${++number}. ${one.ask}`),
+          ].join("\n"),
+        ]
+      : []),
     ...(notLooked.length > 0
       ? [
           `Not opened, and so not compared:\n${notLooked.map((one) => `- ${one.what}: ${one.why}`).join("\n")}`,
         ]
       : []),
-    `A no is something to change. The command does not judge, and \`livery check\` does not know of this.\nWhen a page was taken for the wrong recipe, write the right one into ${paths.project}: { "kinds": { "/address": "list" } }`,
+    `When a page was taken for the wrong recipe, write the right one into ${paths.project}: { "kinds": { "/address": "list" } }\nA no is something to change, and nothing else tells you of it. Change it, then take the pictures again: \`livery look\`${which.length > 0 ? ". Without an address it takes one page of every kind, in light and in the dark" : ""}.`,
   ].join("\n\n");
 }
