@@ -5,7 +5,7 @@ import type { FileFinding } from "./check.ts";
 import type { Explored } from "./explore.ts";
 import type { Finding } from "./inspect.ts";
 import type { Place, Places } from "./places.ts";
-import { type Exception, paths } from "./project.ts";
+import { type Exception, type ProjectFile, paths } from "./project.ts";
 import { ruleOf } from "./rules.ts";
 import { count, list, short } from "./say.ts";
 
@@ -57,14 +57,30 @@ const order = (entry: Entry) =>
     entry.rule === "page-error" ? 0 : 1,
   ] as const;
 
+/** What the project says about its exceptions, without those that give no reason: they do not count. */
+export function reasonsOf({ exceptions = [], samples = [] }: ProjectFile) {
+  const has = (one: { reason?: string }) => Boolean(one.reason?.trim());
+  const without = [
+    ...exceptions.filter((one) => !has(one)).map((one) => `the exception for ${one.rule}`),
+    ...samples.filter((one) => !has(one)).map((one) => `the page of samples ${one.at}`),
+  ];
+  return { exceptions: exceptions.filter(has), samples: samples.filter(has), without };
+}
+
 export function entriesOf(
   files: FileFinding[],
   pages: Finding[],
   places: Places | undefined,
-  exceptions: Exception[] = [],
+  project: ProjectFile = {},
 ): Entry[] {
+  const { exceptions, samples } = reasonsOf(project);
+  const whyOf = (all: Exception[], words: string) =>
+    all.find((one) => words.includes(one.where))?.reason;
   const why = (rule: string, words: string) =>
-    exceptions.find((one) => one.rule === rule && words.includes(one.where))?.reason;
+    whyOf(
+      exceptions.filter((one) => one.rule === rule),
+      words,
+    );
   // The same words in one file are one cause.
   const grouped = new Map<string, FileFinding[]>();
   for (const one of files) {
@@ -89,17 +105,28 @@ export function entriesOf(
       },
     ];
   });
-  const onPages = pages.map((one): Entry => {
-    const { level, fix } = ruleOf(one.rule);
+  const onPages = pages.flatMap((one): Entry[] => {
+    const { level, fix, ofPage } = ruleOf(one.rule);
     const { cause } = one;
-    const excepted = why(
+    const everywhere = why(
       one.rule,
-      `${[...one.places.keys()].join(" ")} ${one.element} ${one.measured} ${cause.at?.file ?? ""} ${cause.selector ?? ""}`,
+      `${one.element} ${one.measured} ${cause.at?.file ?? ""} ${cause.selector ?? ""}`,
     );
-    return {
+    const pathOf = (address: string) => address.split(/[?#]/)[0]?.replace(/(.)\/$/, "$1");
+    // An exception for one page says nothing about the others that have the same cause.
+    const byReason = new Map<string | undefined, string[]>();
+    const inOrder = [...one.places].sort((a, b) => a[1].order - b[1].order);
+    for (const [name, { address }] of inOrder) {
+      const reason =
+        everywhere ??
+        why(one.rule, name) ??
+        (ofPage && samples.find(({ at }) => pathOf(at) === pathOf(address))?.reason) ??
+        undefined;
+      byReason.set(reason || undefined, [...(byReason.get(reason || undefined) ?? []), name]);
+    }
+    const entry = {
       rule: one.rule,
       level,
-      on: one.on,
       widths: widthsOf(one.widths),
       modes: list([...one.modes]),
       element: one.element,
@@ -109,12 +136,11 @@ export function entriesOf(
       ...(cause.selector && { selector: short(cause.selector, 80) }),
       ...(cause.usedIn && { usedIn: at(cause.usedIn) }),
       fix: one.hint ? `${one.hint}. ${fix}` : fix,
-      also: [...one.places]
-        .sort((a, b) => a[1] - b[1])
-        .flatMap(([name]) => (name === one.on ? [] : name)),
       ...(cause.at && places?.isOfStyle(cause.at.file, sha256) && { ofStyle: true }),
-      ...(excepted && { excepted }),
     };
+    return [...byReason].flatMap(([excepted, [on, ...also]]) =>
+      on ? { ...entry, on, also, ...(excepted && { excepted }) } : [],
+    );
   });
   return [...inFiles, ...onPages].sort((one, other) => {
     const [a, b] = [order(one), order(other)];
@@ -130,7 +156,11 @@ export function write(root: string, report: Report, pages: Finding[]) {
   let number = 0;
   for (const entry of report.entries) {
     const found = pages.find(
-      (one) => one.rule === entry.rule && one.element === entry.element && one.on === entry.on,
+      (one) =>
+        one.rule === entry.rule &&
+        one.element === entry.element &&
+        one.places.has(entry.on ?? "") &&
+        one.measured === entry.measured,
     );
     if (!found?.picture) continue;
     number++;

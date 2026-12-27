@@ -18,7 +18,8 @@
   "kinds": { "/today": "overview" },
   "exceptions": [
     { "rule": "truncated", "where": ".log-line", "reason": "A line of a log is cut on purpose. The row opens the whole of it." }
-  ]
+  ],
+  "samples": [{ "at": "/parts", "reason": "It shows every component beside its code. Nobody works on it." }]
 }
 ```
 
@@ -29,6 +30,8 @@
 - **only** is `phone` or `desktop`, for a state that exists at one of them.
 - **skip** leaves out addresses. One that ends with `*` leaves out everything that begins with it.
 - **kinds** says which recipe a page is, when `livery look` takes it for another.
-- An **exception** has the name of the rule, words that stand in the place, the element or the measurement, and the reason why it is right here. It is counted in the first line of the report.
+- An **exception** has the name of the rule, words that stand in the place, the element or the measurement, and the reason why it is right here. It holds for the places that it names, and not for others with the same cause. It is counted in the first line of the report.
+- **samples** names pages that show parts of the interface side by side, such as a page with every button. The rule for one main action counts the buttons of a whole page, so it does not hold there. Every other rule does. A page on which somebody works is no page of samples.
+- An exception and a page of samples need a reason. Without one they do not count, and the report says so.
 
 After a step, nothing is sent to a server that would change something there. A state that comes only after the server has answered needs an address of its own or data for tests.

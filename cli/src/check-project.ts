@@ -4,8 +4,8 @@ import { checkFiles } from "./check.ts";
 import { type Explored, explore } from "./explore.ts";
 import { Inspector } from "./inspect.ts";
 import { Places } from "./places.ts";
-import { type Lock, readProject, writeIgnore } from "./project.ts";
-import { entriesOf, type Report, reportOf, write } from "./report.ts";
+import { type Lock, paths, readProject, writeIgnore } from "./project.ts";
+import { entriesOf, type Report, reasonsOf, reportOf, write } from "./report.ts";
 import { routesOf } from "./routes.ts";
 import { styleAt } from "./styles.ts";
 
@@ -39,9 +39,12 @@ export async function checkProject(
 ): Promise<Report> {
   const project = readProject(root);
   const { manifest } = styleAt(join(root, lock.path));
+  const noReason = reasonsOf(project).without.map((what) => ({
+    what,
+    why: `it has no reason in ${paths.project}, so it does not count`,
+  }));
   const inFiles = only ? [] : checkFiles(root, lock);
-  if (files)
-    return reportOf(entriesOf(inFiles, [], undefined, project.exceptions), { files: true }, []);
+  if (files) return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, noReason);
   const unsure: string[] = [];
   let running: Awaited<ReturnType<typeof runningOf>> | undefined;
   try {
@@ -71,9 +74,10 @@ export async function checkProject(
         tell: telling(),
       });
       const pages = inspector.found;
-      const entries = entriesOf(inFiles, pages, places, project.exceptions);
+      const entries = entriesOf(inFiles, pages, places, project);
       const notLooked = [
         ...explored.notLooked,
+        ...noReason,
         ...unsure.map((one) => ({ what: "a state of project.json", why: one })),
       ];
       const report = reportOf(
@@ -89,8 +93,9 @@ export async function checkProject(
     }
   } catch (error) {
     if (!(error instanceof NotLooked)) throw error;
-    return reportOf(entriesOf(inFiles, [], undefined, project.exceptions), { files: true }, [
+    return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, [
       { what: "the pages", why: error.message },
+      ...noReason,
     ]);
   } finally {
     running?.stop();

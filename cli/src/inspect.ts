@@ -3,6 +3,7 @@ import type { Stop } from "./explore.ts";
 import type { Measured, Room } from "./measure.ts";
 import { type Box, Pictures } from "./picture.ts";
 import type { Cause, Places } from "./places.ts";
+import { ruleOf } from "./rules.ts";
 import { ask, type Device, desktop, drawn, type Mode, type Opened, phone } from "./visit.ts";
 
 export interface Finding extends Measured {
@@ -11,8 +12,8 @@ export interface Finding extends Measured {
   address: string;
   widths: Set<number>;
   modes: Set<Mode>;
-  /** Every place at which the same cause was seen, with the order in which it was visited. */
-  places: Map<string, number>;
+  /** Every place at which the same cause was seen, with its address and the order in which it was visited. */
+  places: Map<string, { address: string; order: number }>;
   /** That of the first place. */
   order: number;
   cause: Cause;
@@ -140,31 +141,35 @@ export class Inspector {
 
   private async add(stop: Stop, measured: Measured[], width: number, mode: Mode) {
     const { page } = stop.opened;
+    const { name, address, order } = stop;
     for (const one of measured) {
-      const known = this.all.get(one.key);
+      // What holds for a page as a whole is another matter on every page.
+      const key = ruleOf(one.rule).ofPage ? `${one.key} ${address}` : one.key;
+      const known = this.all.get(key);
       if (known) {
         known.widths.add(width);
         known.modes.add(mode);
-        known.places.set(stop.name, stop.order);
-        if (known.order <= stop.order) continue;
+        known.places.set(name, { address, order });
+        if (known.order <= order) continue;
       }
       const entry: Finding = {
         ...one,
-        on: stop.name,
-        address: stop.address,
+        key,
+        on: name,
+        address,
         widths: known?.widths ?? new Set([width]),
         modes: known?.modes ?? new Set([mode]),
-        places: known?.places ?? new Map([[stop.name, stop.order]]),
-        order: stop.order,
+        places: known?.places ?? new Map([[name, { address, order }]]),
+        order,
         cause: {},
       };
-      this.all.set(one.key, entry);
+      this.all.set(key, entry);
       const properties = one.properties ?? [];
       const where = await ask(page, "where", one.ref, properties);
       // What goes behind a bar has done nothing wrong. The bar is named in the measurement.
       if (one.rule !== "focus-covered")
         entry.cause = await this.options.places.causeOf(where, properties);
-      const before = [...this.all.values()].filter((it) => it.order < stop.order).length;
+      const before = [...this.all.values()].filter((it) => it.order < order).length;
       if (before < (this.options.pictures ?? 40)) {
         // Only while it has the focus does the bar lie over it.
         if (one.rule === "focus-covered") {

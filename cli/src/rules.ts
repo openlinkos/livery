@@ -4,6 +4,8 @@ export interface Rule {
   level: "error" | "look";
   what: string;
   fix: string;
+  /** It counts something on the page as a whole. A page of samples has every kind of button on purpose. */
+  ofPage?: boolean;
 }
 
 export const rules = {
@@ -114,6 +116,7 @@ export const rules = {
   },
   "main-action": {
     level: "error",
+    ofPage: true,
     what: "A page has more than one main action",
     fix: "Leave the one that people come for, and make the others plain buttons",
   },
