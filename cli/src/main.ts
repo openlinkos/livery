@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { referenceOf } from "./bring.ts";
 import { changedIn, changesText } from "./changes.ts";
 import { type Count, checkStyle } from "./check.ts";
 import { checkProject } from "./check-project.ts";
@@ -16,11 +17,13 @@ import {
   lostText,
   type PageToCount,
 } from "./inventory.ts";
+import { look, lookText } from "./look.ts";
 import { lockOf, paths, readLock, self, sourceOf } from "./project.ts";
 import { textOf } from "./report.ts";
 import { rulesText } from "./rules.ts";
 import { UserError } from "./say.ts";
 import { newest, storeOf } from "./store.ts";
+import { styleAt } from "./styles.ts";
 import { use } from "./use.ts";
 
 const help = `livery ${content.version}: brings a style into a project, and checks what was built with it.
@@ -37,6 +40,10 @@ const help = `livery ${content.version}: brings a style into a project, and chec
       --page <address>           Only this page, such as /orders. It can be given more than once
       --files                    Only the source, without a browser
       --most <number>            How many states are opened at most. Without it: 200
+  livery look [<address>…]       Puts a page of the application beside the page of the same kind in the style, with
+                                 the questions to answer. Without an address: one page of every kind
+      --dark                     In dark instead of light
+      --url <address>            Where the application runs
   livery changes                 What this project has changed in its copy of the style
 
 For a change of the whole interface:
@@ -61,6 +68,7 @@ const { values, positionals } = parseArgs({
     page: { type: "string", multiple: true },
     files: { type: "boolean" },
     most: { type: "string" },
+    dark: { type: "boolean" },
     out: { type: "string" },
     pages: { type: "string" },
     pictures: { type: "string" },
@@ -168,6 +176,15 @@ async function run() {
       });
       say(asCalled(textOf(report)), report);
       process.exitCode = report.code;
+      return;
+    }
+    case "look": {
+      const lock = lockOf(root);
+      const reference = await referenceOf(root, lock, storeHere());
+      const { url, dark } = values;
+      const looked = await look(root, lock, { which: rest, url, dark, reference });
+      say(asCalled(lookText(looked, styleAt(join(root, lock.path)).manifest.name)), looked);
+      if (looked.pages.length === 0 || looked.notLooked.length > 0) process.exitCode = 2;
       return;
     }
     case "changes": {

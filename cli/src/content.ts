@@ -24,6 +24,8 @@ export interface Question {
   /** The pictures that it is asked about: the whole page, one of the parts below it, or the phone. */
   at: "page" | "head" | "body" | "phone";
   ask: string;
+  /** It can only be answered when the page of the style stands beside. */
+  both?: boolean;
 }
 
 export interface Content {

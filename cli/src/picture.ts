@@ -7,6 +7,15 @@ export interface Box {
   height: number;
 }
 
+/** One of the pictures that are put together, with the words over it. */
+export interface Side {
+  picture: Buffer;
+  type: string;
+  name: string;
+  /** Only this part of it. */
+  clip?: Box;
+}
+
 /** Reads and draws pictures in an empty page of the browser, so that the command needs no library for them. */
 export class Pictures {
   private readonly page: Promise<Page>;
@@ -89,13 +98,17 @@ export class Pictures {
         const pen = canvas.getContext("2d");
         if (!pen) return data;
         pen.drawImage(image, 0, 0);
+        // The frame of something larger than the picture runs along the edge of it.
+        const [left, top] = [Math.max(2, box.x - 3), Math.max(2, box.y - 3)];
+        const right = Math.min(image.width - 2, box.x + box.width + 3);
+        const bottom = Math.min(image.height - 2, box.y + box.height + 3);
         for (const [width, colour] of [
           [4, "#ffffff"],
           [2, "#e5007a"],
         ] as const) {
           pen.lineWidth = width;
           pen.strokeStyle = colour;
-          pen.strokeRect(box.x - 3, box.y - 3, box.width + 6, box.height + 6);
+          pen.strokeRect(left, top, right - left, bottom - top);
         }
         const blob = await canvas.convertToBlob({ type: "image/png" });
         const out = new Uint8Array(await blob.arrayBuffer());
@@ -105,6 +118,75 @@ export class Pictures {
         return btoa(text);
       },
       { data: picture.toString("base64"), box },
+    );
+    return Buffer.from(data, "base64");
+  }
+
+  /** Pictures beside or below each other, each with its name, and no wider than an agent sees them in full. */
+  async together(sides: Side[], isBeside: boolean): Promise<Buffer> {
+    const data = await (await this.page).evaluate(
+      async ({ sides, isBeside }) => {
+        const gap = 16;
+        const line = 28;
+        const all = await Promise.all(
+          sides.map(async ({ data, type, name, clip }) => {
+            const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
+            const image = await createImageBitmap(new Blob([bytes], { type }));
+            const { width, height } = image;
+            return { image, name, clip: clip ?? { x: 0, y: 0, width, height } };
+          }),
+        );
+        const wide = isBeside
+          ? all.reduce((sum, one) => sum + one.clip.width, 0)
+          : Math.max(...all.map((one) => one.clip.width));
+        const scale = Math.min(1, (1560 - (isBeside ? gap * (all.length - 1) : 0)) / wide);
+        const boxes: { x: number; y: number; width: number; height: number }[] = [];
+        let [x, y] = [0, 0];
+        for (const { clip } of all) {
+          const [width, height] = [Math.round(clip.width * scale), Math.round(clip.height * scale)];
+          boxes.push({ x, y: y + line, width, height });
+          if (isBeside) x += width + gap;
+          else y += line + height + gap;
+        }
+        const canvas = new OffscreenCanvas(
+          Math.max(...boxes.map((one) => one.x + one.width)),
+          Math.max(...boxes.map((one) => one.y + one.height)),
+        );
+        const pen = canvas.getContext("2d");
+        if (!pen) return "";
+        pen.fillStyle = "#ffffff";
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+        pen.imageSmoothingQuality = "high";
+        pen.font = "14px system-ui, sans-serif";
+        pen.textBaseline = "middle";
+        all.forEach(({ image, name, clip }, at) => {
+          const box = boxes[at];
+          if (!box) return;
+          pen.fillStyle = "#000000";
+          pen.fillText(name, box.x, box.y - line / 2, box.width);
+          pen.drawImage(
+            image,
+            clip.x,
+            clip.y,
+            clip.width,
+            clip.height,
+            box.x,
+            box.y,
+            box.width,
+            box.height,
+          );
+        });
+        const blob = await canvas.convertToBlob({ type: "image/png" });
+        const out = new Uint8Array(await blob.arrayBuffer());
+        let text = "";
+        for (let at = 0; at < out.length; at += 8192)
+          text += String.fromCharCode(...out.subarray(at, at + 8192));
+        return btoa(text);
+      },
+      {
+        sides: sides.map(({ picture, ...one }) => ({ ...one, data: picture.toString("base64") })),
+        isBeside,
+      },
     );
     return Buffer.from(data, "base64");
   }
