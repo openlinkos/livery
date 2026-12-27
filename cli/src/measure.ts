@@ -57,6 +57,14 @@ export interface Unknown {
   ink: number[];
 }
 
+/** The room that a page gives to its words and fields. */
+export interface Room {
+  /** From the leftmost to the rightmost of them. */
+  across: number;
+  /** How wide each of them is, by the number under which the page keeps it. */
+  things: Record<number, number>;
+}
+
 export interface Tools {
   geometry: (options: { phone: boolean; mainAction?: string | undefined }) => Measured[];
   contrast: (options: {
@@ -67,6 +75,9 @@ export interface Tools {
     values: string[];
   }) => { found: Measured[]; unknown: Unknown[] };
   marks: () => Measured[];
+  room: () => Room;
+  /** The part of the page that holds these in a narrow place. */
+  squeezed: (refs: number[], measured: string) => Measured[];
   controls: () => Control[];
   hoverable: () => { ref: number; key: string; x: number; y: number }[];
   focusable: () => { ref: number; key: string }[];
@@ -770,6 +781,59 @@ export function install() {
     ];
   };
 
+  const fields =
+    "input:not([type=hidden], [type=checkbox], [type=radio], [type=range]), select, textarea, [role=combobox]";
+  const mainOf = () => document.querySelector<HTMLElement>("main, [role=main]") ?? document.body;
+
+  const room: Tools["room"] = () => {
+    const main = mainOf();
+    const things = new Set<Element>();
+    for (const one of main.querySelectorAll("*")) {
+      if (one.closest("svg, script, style, noscript, [aria-hidden=true], [inert]")) continue;
+      const isField = one.matches(fields);
+      if ((!isField && linesOf(one).length === 0) || !isShown(one)) continue;
+      let block = one;
+      while (
+        !isField &&
+        block.parentElement &&
+        block !== main &&
+        getComputedStyle(block).display.startsWith("inline")
+      )
+        block = block.parentElement;
+      if (staysOf(block) === staysOf(main)) things.add(block);
+    }
+    const boxes = [...things]
+      .map((one) => ({ one, box: one.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 2 && box.height > 2);
+    return {
+      across:
+        Math.max(0, ...boxes.map(({ box }) => box.right)) -
+        Math.min(innerWidth, ...boxes.map(({ box }) => box.left)),
+      things: Object.fromEntries(boxes.map(({ one, box }) => [refOf(one), box.width])),
+    };
+  };
+
+  const squeezed: Tools["squeezed"] = (refs, measured) => {
+    const wide = (one: Element) => one.getBoundingClientRect().width;
+    const main = mainOf();
+    let [place] = refs
+      .flatMap((ref) => elementAt(ref) ?? [])
+      .sort((one, other) => wide(other) - wide(one));
+    while (
+      place?.parentElement &&
+      place !== main &&
+      wide(place.parentElement) < innerWidth / 2 &&
+      main.contains(place.parentElement)
+    )
+      place = place.parentElement;
+    if (!place) return [];
+    return [
+      note("squeezed", place, measured, "At least the room that it has in a small window", {
+        properties: ["grid-column", "grid-template-columns", "width", "max-width", "flex"],
+      }),
+    ];
+  };
+
   /** Things of one kind that break into rows, with fewer in the last one. */
   const uneven = (): Measured[] =>
     [...document.querySelectorAll<HTMLElement>("body *")].flatMap((one) => {
@@ -1376,6 +1440,8 @@ export function install() {
     geometry,
     contrast,
     marks,
+    room,
+    squeezed,
     controls,
     hoverable,
     focusable,

@@ -1,6 +1,6 @@
 import type { Browser, Page } from "playwright";
 import type { Stop } from "./explore.ts";
-import type { Measured } from "./measure.ts";
+import type { Measured, Room } from "./measure.ts";
 import { type Box, Pictures } from "./picture.ts";
 import type { Cause, Places } from "./places.ts";
 import { ask, desktop, drawn, type Mode, phone } from "./visit.ts";
@@ -29,6 +29,28 @@ export interface InspectOptions {
   mainAction?: string | undefined;
   /** How many findings get a picture. */
   pictures?: number;
+}
+
+/** The small window of the sweep that a large one is compared with. */
+const small = 400;
+
+/**
+ * What a large window makes narrower than the small one, when that is so for everything that fills the small one.
+ * A narrow form or a card for signing in is as wide in both. Columns beside each other fill the window.
+ */
+function narrower(width: number, wide: Room, narrow: Room) {
+  if (width < 1000 || wide.across > width / 2) return undefined;
+  const both = Object.entries(narrow.things).flatMap(([ref, before]) => {
+    const now = wide.things[Number(ref)];
+    return now !== undefined && before >= small / 2 ? [{ ref: Number(ref), before, now }] : [];
+  });
+  if (both.length < 2 || both.some((one) => one.now > one.before + 1)) return undefined;
+  const middle = both.sort((one, other) => one.now / one.before - other.now / other.before)[
+    Math.floor(both.length / 2)
+  ];
+  // A fifth less is more than the padding of a card takes that has the whole width on a phone.
+  if (!middle || middle.now > 0.8 * middle.before) return undefined;
+  return { refs: both.map((one) => one.ref), ...middle };
 }
 
 /** Measures what it is shown, and reports the same cause once. */
@@ -264,14 +286,35 @@ export class Inspector {
       return;
     }
     const layers = stop.seen.layers.length;
+    const rooms = new Map<number, Room>();
     for (const width of kind === "page" ? sweep : stateWidths) {
       if (width !== device.width)
         await this.resize(stop, width, width < 700 ? phone.height : device.height);
       // Some surfaces close when the window changes. The phone looks at them by itself.
       if (kind === "layer" && (await ask(page, "seen")).layers.length < layers) break;
       await this.geometry(stop, width);
+      if (kind === "page" && (width >= 1000 || width === small))
+        rooms.set(width, await ask(page, "room"));
     }
+    await this.squeezed(stop, rooms);
     if (kind === "page") await this.long(stop, [360, 768, 1440]);
+  }
+
+  private async squeezed(stop: Stop, rooms: Map<number, Room>) {
+    const narrow = rooms.get(small);
+    for (const [width, wide] of narrow ? rooms : []) {
+      const less = narrower(width, wide, narrow as Room);
+      if (!less) continue;
+      const measured = `The page stands in ${Math.round(wide.across)} of ${width}px, and what has ${Math.round(less.before)}px in a window of ${small} has ${Math.round(less.now)}px`;
+      if (stop.opened.page.viewportSize()?.width !== width)
+        await this.resize(stop, width, desktop.height);
+      await this.add(
+        stop,
+        await ask(stop.opened.page, "squeezed", less.refs, measured),
+        width,
+        "light",
+      );
+    }
   }
 
   /** The same measurements with names of sixty letters, for what they alone break. */

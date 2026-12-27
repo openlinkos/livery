@@ -201,6 +201,13 @@ export const bad: Page[] = [
     body: '<div class="plan"></div>',
   },
   {
+    name: "in-the-column-of-a-list",
+    finds: "squeezed",
+    says: /1040 to 1440px[^]*in a window of 400 has 220px/,
+    css: `main { display: grid; grid-template-columns: 220px 1fr; } main > * { grid-column: 1; } input { width: 100%; } @media (max-width: 1000px) { main { display: block; } }`,
+    body: '<label>Item <input value="Rope"></label><label>Amount <input value="12"></label><label>Boat <input value="Skerry Light"></label>',
+  },
+  {
     name: "lonely",
     finds: "uneven-row",
     says: /rows of 5 and 1/,
@@ -388,6 +395,21 @@ export const good: Page[] = [
     name: "even-rows",
     css: ".figures { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; } .figures div { padding: 12px 4px; border: 1px solid var(--soft); } @media (max-width: 1100px) { .figures { grid-template-columns: repeat(3, 1fr); } } @media (max-width: 500px) { .figures { grid-template-columns: repeat(2, 1fr); } }",
     body: `<div class="figures">${[12, 8, 40, 3, 7, 21].map((one) => `<div>${one} sent</div>`).join("")}</div>`,
+  },
+  {
+    name: "card-in-the-middle",
+    css: "body { display: grid; place-items: center; min-height: 100vh; } main { width: min(100%, 320px); padding: 20px; border: 1px solid var(--soft); } input, .send { width: 100%; margin-bottom: 12px; }",
+    body: '<label>Email <input type="email"></label><label>Password <input type="password"></label><button class="send">Sign in</button>',
+  },
+  {
+    name: "narrow-form-at-the-edge",
+    css: "main { max-width: 480px; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } input { width: 100%; } @media (max-width: 600px) { .pair { grid-template-columns: 1fr; } }",
+    body: '<label>Street <input></label><div class="pair"><label>Code <input></label><label>Place <input></label><label>Door <input></label><label>Bell <input></label></div>',
+  },
+  {
+    name: "columns-over-the-window",
+    css: "main { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; } main > * { margin: 0; } @media (max-width: 1000px) { main { display: block; } }",
+    body: "<p>Three crates of rope for the boat</p><p>A box of tape for the boat</p><p>Twelve metres of rope for the yard</p><p>Six rolls of tape for the shed</p>",
   },
   {
     name: "tags-in-rows",

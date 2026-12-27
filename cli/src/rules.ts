@@ -62,6 +62,11 @@ export const rules = {
     what: "Something goes past the window. At widths from 360 to 1440",
     fix: "Let it become narrower or break into rows. A table that needs its width scrolls in a box of its own",
   },
+  squeezed: {
+    level: "error",
+    what: "A page stands in less than half of a large window, and its fields and lines are narrower there than in a window of 400",
+    fix: "Give the page the whole width that is there, or a column as wide as its fields need. Often it stands in the column of a list that this page does not have",
+  },
   "uneven-row": {
     level: "look",
     what: "Up to eight parts with numbers break into rows, and the last row is much shorter",
