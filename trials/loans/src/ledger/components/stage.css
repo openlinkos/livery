@@ -1,0 +1,163 @@
+/* Pages and parts of pages that are shown as things to look at. */
+/* The height follows from the width alone, and nothing that is shown can change it. */
+.ledger-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1440 / 900;
+  border-radius: var(--radius-3);
+  background: var(--ground);
+  overflow: clip;
+  isolation: isolate;
+}
+.ledger-stage[data-size="part"] {
+  aspect-ratio: auto;
+  height: 460px;
+}
+.ledger-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+}
+.ledger-stage-page {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: var(--stage-width, 100%);
+  height: var(--stage-height, 100%);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+  transition: opacity var(--time-open) ease;
+}
+.ledger-stage-page[data-ready] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ledger-stage-still {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.ledger-stage-still[data-over] {
+  visibility: hidden;
+  transition: visibility 0s var(--time-open);
+}
+.ledger-stage-still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* A phone stands in the middle, with a line around it. */
+.ledger-stage[data-window="phone"] .ledger-stage-page {
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ledger-stage-with {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+/* As many rows as they need. No width in it follows from what is chosen, so nothing on the page moves. */
+.ledger-stage-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ledger-stage-controls > .ledger-select {
+  width: 216px;
+}
+.ledger-stage-controls > a:last-child {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .ledger-stage-controls > .ledger-select {
+    width: 100%;
+  }
+  .ledger-stage:not([data-size="part"]) {
+    aspect-ratio: auto;
+    height: 580px;
+  }
+  .ledger-stage-still img {
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+}
+
+.ledger-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 36px 28px;
+}
+.ledger-gallery[data-size="small"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 46%), 1fr));
+  gap: 24px 16px;
+}
+.ledger-prose + .ledger-gallery {
+  margin-top: 16px;
+}
+.ledger-gallery-item {
+  display: grid;
+  gap: 2px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+.ledger-gallery-picture {
+  display: block;
+  margin-bottom: 10px;
+  aspect-ratio: 1440 / 900;
+  border-radius: var(--radius-3);
+  background: var(--ground);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: clip;
+  transition: box-shadow var(--time-touch) ease;
+}
+.ledger-gallery-picture > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ledger-gallery-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.ledger-gallery-item:hover > .ledger-gallery-picture {
+  box-shadow: 0 0 0 1px var(--field-edge-hover);
+}
+.ledger-gallery-item > small {
+  color: var(--text-3);
+  font-size: var(--size-note);
+}
+.ledger-gallery-item > strong {
+  color: var(--text);
+  font-size: var(--size-lead);
+}
+.ledger-gallery[data-size="small"] .ledger-gallery-item > strong {
+  font-size: var(--size-body);
+}
+.ledger-gallery-item:hover > strong {
+  color: var(--link);
+}
+.ledger-gallery[data-size="small"] .ledger-gallery-item > span:last-child {
+  font-size: var(--size-note);
+}
+
+.ledger-swatch {
+  display: block;
+  width: 48px;
+  height: 24px;
+  border-radius: var(--radius-1);
+  box-shadow: 0 0 0 1px var(--line);
+}

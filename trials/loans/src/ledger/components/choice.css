@@ -1,0 +1,253 @@
+/* What is ticked, turned on, or chosen from a few. */
+.ledger-tick {
+  flex: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tick);
+  background: var(--page);
+  color: var(--on-chosen);
+  box-shadow: inset 0 0 0 1px var(--tick-edge);
+  cursor: pointer;
+  transition:
+    background var(--time-touch) ease,
+    box-shadow var(--time-touch) ease,
+    transform var(--time-touch) var(--ease-out);
+}
+.ledger-tick[data-round] {
+  border-radius: 50%;
+}
+.ledger-tick:hover {
+  box-shadow: inset 0 0 0 1px var(--text-3);
+}
+.ledger-tick:active {
+  transform: scale(0.9);
+}
+.ledger-tick:is([data-checked], [data-indeterminate]) {
+  background: var(--chosen);
+  box-shadow: none;
+}
+.ledger-tick::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.ledger-tick-mark {
+  display: grid;
+  place-items: center;
+}
+.ledger-tick-mark > svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: scale(0.4);
+  opacity: 0;
+  transition:
+    transform var(--time-open) var(--ease-spring),
+    opacity var(--time-touch) ease;
+}
+.ledger-tick[data-round] > .ledger-tick-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: scale(0);
+  transition: transform var(--time-open) var(--ease-spring);
+}
+.ledger-tick[data-checked] > .ledger-tick-mark,
+.ledger-tick:is([data-checked], [data-indeterminate]) > .ledger-tick-mark > svg {
+  transform: none;
+  opacity: 1;
+}
+.ledger-choice {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: fit-content;
+  color: var(--text);
+  line-height: 20px;
+  cursor: pointer;
+}
+.ledger-choice > .ledger-tick {
+  margin-top: 2px;
+}
+.ledger-choice > span > small {
+  display: block;
+  color: var(--text-3);
+  line-height: 18px;
+}
+.ledger-choices {
+  display: grid;
+  gap: 10px;
+}
+/* The words belong to what is pressed, and on a touch screen the line is as high as a finger. */
+@media (pointer: coarse) {
+  .ledger-choice {
+    padding-block: 7px;
+  }
+  .ledger-choices {
+    gap: 0;
+  }
+}
+
+.ledger-switch {
+  flex: none;
+  position: relative;
+  width: 32px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: color-mix(in oklab, var(--ink) 30%, transparent);
+  cursor: pointer;
+  transition: background var(--time-touch) ease;
+}
+.ledger-switch:hover {
+  background: color-mix(in oklab, var(--ink) 40%, transparent);
+}
+.ledger-switch[data-checked] {
+  background: var(--chosen);
+}
+.ledger-switch-thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-2);
+  background: var(--knob);
+  box-shadow: var(--shadow-knob);
+  transition:
+    transform var(--time-move) var(--ease-spring),
+    width var(--time-touch) var(--ease-out);
+}
+.ledger-switch[data-checked] > .ledger-switch-thumb {
+  transform: translateX(12px);
+}
+.ledger-switch:active > .ledger-switch-thumb {
+  width: 19px;
+}
+.ledger-switch[data-checked]:active > .ledger-switch-thumb {
+  transform: translateX(9px);
+}
+
+/* ---- a mark that slides behind what is chosen */
+.ledger-glide {
+  position: relative;
+}
+.ledger-glide-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-2);
+  background: var(--under);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--time-move) var(--ease-sheet),
+    width var(--time-move) var(--ease-sheet),
+    height var(--time-open) var(--ease-out),
+    opacity var(--time-touch) ease;
+}
+.ledger-glide > :not(.ledger-glide-mark) {
+  position: relative;
+}
+
+.ledger-segments {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: var(--radius-2);
+  background: var(--well);
+}
+.ledger-segments > .ledger-glide-mark {
+  border-radius: var(--radius-1);
+  background: light-dark(var(--page), color-mix(in oklab, var(--ink) 14%, var(--page)));
+  box-shadow: var(--shadow-chip);
+}
+.ledger-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 30px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: none;
+  color: var(--text-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--time-touch) ease;
+}
+.ledger-segment:is(:hover, [data-checked]) {
+  color: var(--text);
+}
+.ledger-segments[data-small] > .ledger-segment {
+  min-height: 24px;
+  padding: 0 9px;
+  font-size: var(--size-note);
+}
+@media (pointer: coarse) {
+  .ledger-segment,
+  .ledger-segments[data-small] > .ledger-segment {
+    min-width: 38px;
+    min-height: 34px;
+  }
+}
+
+.ledger-slider {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 32px;
+}
+.ledger-slider-control {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  cursor: pointer;
+  touch-action: none;
+}
+.ledger-slider-track {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-bar);
+  background: var(--line-strong);
+}
+.ledger-slider-fill {
+  border-radius: var(--radius-bar);
+  background: var(--chosen);
+}
+.ledger-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: var(--shadow-knob);
+  transition: box-shadow var(--time-touch) ease;
+}
+.ledger-slider-thumb:hover {
+  box-shadow:
+    var(--shadow-knob),
+    0 0 0 6px var(--focus-soft);
+}
+.ledger-slider-thumb:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ledger-slider > output {
+  min-width: 72px;
+  color: var(--text-2);
+  text-align: right;
+}

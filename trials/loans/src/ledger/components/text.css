@@ -1,0 +1,268 @@
+/* What is read from its beginning, and the code that stands in it. */
+.ledger-prose {
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--size-lead);
+  line-height: var(--leading-open);
+  overflow-wrap: break-word;
+}
+.ledger-prose > * {
+  max-width: 72ch;
+  margin-block: 0 14px;
+  text-wrap: pretty;
+}
+.ledger-prose > :last-child {
+  margin-bottom: 0;
+}
+.ledger-prose > :is(.ledger-code, .ledger-prose-table) {
+  max-width: none;
+  margin-block: 4px 22px;
+}
+.ledger-prose > .ledger-prose-picture {
+  display: block;
+  max-width: none;
+  margin-block: 4px 22px;
+  border-radius: var(--radius-4);
+  overflow: hidden;
+  outline: 1px solid var(--line);
+}
+.ledger-prose-picture > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ledger-prose > .ledger-prose {
+  max-width: none;
+}
+.ledger-prose > :is(h2, h3, h4) {
+  color: var(--text);
+  scroll-margin-top: 84px;
+}
+.ledger-prose > h2 {
+  margin-block: 42px 12px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-title);
+  line-height: 1.3;
+  letter-spacing: var(--track-name);
+}
+.ledger-prose > h3 {
+  margin-block: 30px 8px;
+  font-size: var(--size-title);
+  font-weight: var(--weight-title);
+  line-height: 1.4;
+  letter-spacing: var(--track-title);
+}
+.ledger-prose > h4 {
+  margin-block: 22px 6px;
+  font-size: var(--size-lead);
+  font-weight: var(--weight-strong);
+}
+.ledger-prose > :is(h2, h3, h4):first-child {
+  margin-top: 0;
+}
+.ledger-prose .ledger-prose-anchor {
+  color: inherit;
+}
+.ledger-prose-anchor::after {
+  content: "#" / "";
+  margin-left: 8px;
+  color: var(--text-4);
+  font-weight: var(--weight-text);
+  opacity: 0;
+  transition: opacity var(--time-touch) ease;
+}
+.ledger-prose-anchor:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+.ledger-prose strong {
+  color: var(--text);
+}
+:is(.ledger-prose :is(p, li), .ledger-prose-table, .ledger-public-head p, .ledger-public-part p)
+  a:not(.ledger-button) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.ledger-prose a:hover {
+  color: var(--link-hover);
+}
+.ledger-prose :is(ul, ol) {
+  padding-left: 22px;
+}
+.ledger-prose ul {
+  list-style: disc;
+}
+.ledger-prose ol {
+  list-style: decimal;
+}
+.ledger-prose li {
+  margin-bottom: 6px;
+}
+.ledger-prose li::marker {
+  color: var(--text-4);
+}
+.ledger-prose li > :is(p, ul, ol, .ledger-code) {
+  margin-block: 6px;
+}
+.ledger-prose blockquote {
+  margin-inline: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-2);
+  background: var(--well);
+}
+.ledger-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+:is(.ledger-prose, .ledger-prose-table, .ledger-public-part) :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: var(--radius-tick);
+  background: var(--well);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ledger-prose :not(pre) > code {
+  font-size: var(--size-body);
+}
+.ledger-prose-table {
+  overflow-x: auto;
+  color: var(--text-2);
+  font-size: var(--size-body);
+  line-height: 1.55;
+}
+.ledger-prose-table > table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ledger-prose-table :is(th, td) {
+  padding: 9px 20px 9px 0;
+  border-bottom: 1px solid var(--line-faint);
+  text-align: left;
+  vertical-align: top;
+}
+.ledger-prose-table :is(th, td):last-child {
+  padding-right: 0;
+}
+.ledger-prose-table thead th {
+  padding-block: 0 7px;
+  border-bottom-color: var(--line);
+  color: var(--text-3);
+  font-size: var(--size-note);
+  font-weight: var(--weight-text);
+  white-space: nowrap;
+}
+.ledger-prose-table tbody th {
+  color: var(--text);
+}
+.ledger-prose-table :not(pre) > code {
+  font-size: var(--size-note);
+  overflow-wrap: break-word;
+}
+.ledger-prose-table tbody th {
+  white-space: nowrap;
+}
+:is(.ledger-prose, .ledger-prose-table) a > code {
+  color: inherit;
+}
+.ledger-prose-table tr:target > * {
+  background: var(--chosen-soft);
+}
+.ledger-prose-table tr {
+  scroll-margin-top: 84px;
+}
+@media (max-width: 760px) {
+  /* A sentence in a table needs a line of its own length, and the table scrolls. */
+  .ledger-prose-table :is(td, th) {
+    min-width: 108px;
+  }
+  .ledger-prose-table :is(thead, tbody) th {
+    white-space: normal;
+  }
+  /* A web address has no place to break of its own. */
+  .ledger-prose-table a {
+    overflow-wrap: anywhere;
+  }
+  .ledger-prose-table[data-stacks] {
+    & :is(table, tbody, tr, th, td) {
+      display: block;
+      min-width: 0;
+    }
+    & :is(thead, td:empty) {
+      display: none;
+    }
+    & tr {
+      padding-block: 12px;
+      border-bottom: 1px solid var(--line-faint);
+    }
+    & :is(th, td) {
+      padding: 2px 0;
+      border: 0;
+      white-space: normal;
+    }
+    & [data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-top: 6px;
+      color: var(--text-3);
+      font-size: var(--size-note);
+    }
+  }
+}
+
+.ledger-code {
+  min-width: 0;
+  border-radius: var(--radius-3);
+  background: var(--faint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ledger-code > figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 6px 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--size-note);
+}
+.ledger-code > figcaption > span:first-child:not(.ledger-code-copy) {
+  min-width: 0;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.ledger-code > figcaption > :last-child:not(:first-child),
+.ledger-code-copy {
+  flex: none;
+  margin-left: auto;
+}
+.ledger-code-copy[data-done] > .ledger-button {
+  color: var(--success);
+}
+.ledger-code > pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-3);
+  color: var(--text);
+  font-size: var(--size-note);
+  line-height: var(--leading-open);
+  overflow-x: auto;
+  tab-size: 2;
+}
+.ledger-code > pre > code {
+  font-size: inherit;
+}
+.ledger-code[data-breaks] > pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Code has no hues, because none of its words is a state, a kind or a person. Lightness and weight tell them apart. */
+.ledger-code-word[data-as="remark"] {
+  color: var(--text-3);
+}
+.ledger-code-word[data-as="text"] {
+  color: var(--text-2);
+}
+.ledger-code-word[data-as="language"] {
+  font-weight: var(--weight-strong);
+}

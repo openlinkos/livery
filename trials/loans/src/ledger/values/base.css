@@ -1,0 +1,118 @@
+/* Plain elements. The selectors weigh as little as they can, so that any class changes them. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--ground);
+  color: var(--text);
+  font: var(--weight-text) var(--size-body) / var(--leading) var(--font-text);
+  font-synthesis: none;
+  font-feature-settings: "cv11";
+  text-autospace: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+#root {
+  isolation: isolate;
+}
+::selection {
+  background: color-mix(in oklab, var(--chosen) 28%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+strong,
+b,
+th,
+dt {
+  font-weight: var(--weight-strong);
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+h1 {
+  font-size: var(--size-title);
+  font-weight: var(--weight-title);
+}
+h2,
+h3 {
+  font-size: var(--size-body);
+  font-weight: var(--weight-strong);
+}
+small {
+  font-size: var(--size-note);
+}
+code,
+pre {
+  font-family: var(--font-code);
+  font-size: var(--size-note);
+  text-autospace: no-autospace;
+}
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+}
+:where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+:where(button) {
+  cursor: pointer;
+}
+::placeholder {
+  color: var(--text-4);
+  opacity: 1;
+}
+time,
+.ledger-digits {
+  font-variant-numeric: tabular-nums;
+}
+.ledger-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ledger-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
