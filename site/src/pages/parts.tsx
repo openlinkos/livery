@@ -81,7 +81,7 @@ function Properties({ of, title }: { of: Property[]; title: string }) {
 
 export function PartView(page: PartPage) {
   const { style, what, part, shown, decision, properties, rules, usedBy } = page;
-  const { words, language } = useAround();
+  const { words, language, to } = useAround();
   const text = words.part;
   const folder = `styles/${style.id}`;
   const lang = (of: string) => (of === language ? undefined : of);
@@ -137,6 +137,9 @@ export function PartView(page: PartPage) {
         {rules.length > 0 && (
           <>
             {heading("rules")}
+            <p>
+              {text.rulesText} <a href={to(`/styles/${style.id}/rules`)}>{text.allRules}</a>
+            </p>
             <Prose lang={lang(page.rulesLanguage)}>
               {rules.map((rule) => (
                 <ol key={rule.number} start={rule.number}>

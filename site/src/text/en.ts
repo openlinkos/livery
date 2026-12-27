@@ -135,6 +135,8 @@ export const en = {
       "A style that suits work which none of these suits is welcome in this repository. The specification says what it has to contain, and a command checks it.",
   },
   style: {
+    /** On a phone the menu is closed and says what it opens. */
+    menu: (name: string) => `Pages of ${name}`,
     pages: {
       overview: "Overview",
       rationale: "Reasons",
@@ -156,8 +158,10 @@ export const en = {
       `The specification lists ${all} things that people do in applications of this kind, such as searching a list or taking back a change. ${required} of them are possible in every official style. The others follow from how a style arranges its pages.`,
     /** Whether something can be done in a style. */
     how: { has: "Yes", "stands-in": "In another way", "has-not": "Not in this style" },
+    /** The group of what is the same around every page. The specification calls it the frame. */
+    everyPage: "On every page",
     canCounted: (has: number, all: number) => (has === all ? `All ${all}` : `${has} of ${all}`),
-    signature: "Signature",
+    signature: "How you recognise it",
     decisions: "Decisions",
     decisionsText:
       "Every style answers the same eighteen questions of the specification. The answers show how two styles differ apart from their colours.",
@@ -171,7 +175,7 @@ export const en = {
     needs: "Needs",
     fonts: "Fonts",
     counted: (components: number, recipes: number) =>
-      `${components} components and ${recipes} recipes`,
+      `${components} components, ${recipes} recipes for pages`,
     holds: "Holds",
     descriptions: {
       rationale: (name: string) =>
@@ -227,6 +231,8 @@ export const en = {
     optional: "optional",
     none: "It takes none.",
     rules: "Rules",
+    rulesText: "The numbers are those of the style's rules.",
+    allRules: "All rules",
     usedBy: "Used by",
     source: "Source",
     show: "Show the source",
@@ -243,7 +249,7 @@ export const en = {
     noResult: "Not recorded",
   },
   spec: {
-    menu: "Specification",
+    menu: "Pages of the specification",
     groups: {
       work: "Work with a style",
       contents: "What a style is made of",

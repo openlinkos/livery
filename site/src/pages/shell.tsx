@@ -97,7 +97,7 @@ function useStyleMenu(style: StyleSummary): Menu {
   const within = page.type === "part" ? page.what : undefined;
   const list = within && site.pages.get(to(`${base}/${within}`));
   return {
-    title: style.name,
+    title: words.style.menu(style.name),
     groups: [
       {
         title: style.name,

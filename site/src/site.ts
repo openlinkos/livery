@@ -299,8 +299,8 @@ function canOf(id: string, language: Language): StylePage["capabilities"] {
     title: words.style.can,
     text: words.style.canText(all.length, all.filter((one) => one.required).length),
     more: { to: place("/spec/capabilities", language), label: words.spec.pages.capabilities },
-    groups: groups.map(({ title, lines }) => ({
-      title,
+    groups: groups.map(({ title, recipe, lines }) => ({
+      title: recipe === "frame" ? words.style.everyPage : title,
       lines: lines.map(({ name, what }) => {
         const said = capabilities[name];
         const how = said === "has" ? "has" : said && "stands-in" in said ? "stands-in" : "has-not";
@@ -507,7 +507,8 @@ function checks(id: string, language: Language): ChecksPage {
     language: all.language,
     checks: group.checks.map(({ number, what, passed }) => ({
       number,
-      what,
+      // The letter marks what a project has to pass as well, and says nothing about a style.
+      what: what.replace(/\s*[（(]P[）)]$/, ""),
       passed,
       ...audit.results.get(number),
     })),

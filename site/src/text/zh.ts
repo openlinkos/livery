@@ -126,6 +126,7 @@ export const zh: Words = {
       "如果现有的风格都不适合你的工作场景，欢迎为这个仓库制作一套新的。规范写明了需要包含的内容，命令可以检查是否齐全。",
   },
   style: {
+    menu: (name) => `${name} 的全部页面`,
     pages: {
       overview: "概览",
       rationale: "设计依据",
@@ -146,6 +147,7 @@ export const zh: Words = {
     canText: (all, required) =>
       `规范列出了这类应用里常用的 ${all} 项操作，例如搜索列表、撤销修改。其中 ${required} 项在每套官方风格里都能完成，其余的取决于各套风格怎样编排页面。`,
     how: { has: "支持", "stands-in": "用其他方式完成", "has-not": "不支持" },
+    everyPage: "所有页面",
     canCounted: (has, all) => (has === all ? `${all} 项全部支持` : `支持 ${has} 项，共 ${all} 项`),
     signature: "识别特征",
     decisions: "设计决定",
@@ -210,6 +212,8 @@ export const zh: Words = {
     optional: "可选",
     none: "没有属性。",
     rules: "使用规则",
+    rulesText: "编号与这套风格的规则页一致。",
+    allRules: "查看全部规则",
     usedBy: "使用它的文件",
     source: "源码",
     show: "展开源码",
@@ -225,7 +229,7 @@ export const zh: Words = {
     noResult: "没有记录",
   },
   spec: {
-    menu: "风格规范",
+    menu: "规范的全部文档",
     groups: {
       work: "使用风格",
       contents: "风格的构成",

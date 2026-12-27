@@ -169,16 +169,16 @@ export function capabilitiesOf(language: Language) {
     "spec/capabilities.json",
   ).capabilities;
   const list = sections(textOf("spec/capabilities.md", language).markdown).sections.at(-1);
-  return sections(list?.markdown ?? "", 3).sections.map(({ title, markdown }) => ({
-    title,
-    lines: tables(markdown)
+  return sections(list?.markdown ?? "", 3).sections.map(({ title, markdown }) => {
+    const lines = tables(markdown)
       .flatMap((one) => one.rows)
       .flatMap(([cell = "", what = ""]) => {
         const name = plain(cell);
         const found = listed.find((one) => one.id === name);
         return found ? [{ name, what: what.replace(/\.$/, ""), required: found.required }] : [];
-      }),
-  }));
+      });
+    return { title, recipe: lines[0]?.name.split(".")[0], lines };
+  });
 }
 
 /** The checks of the specification, by their numbers. */

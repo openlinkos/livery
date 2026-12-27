@@ -196,6 +196,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
             )
           : words.part.none,
         page.rules.length > 0 && `## ${words.part.rules}`,
+        page.rules.length > 0 && words.part.rulesText,
         ...page.rules.map(
           (rule) => `${rule.number}. ${rule.markdown.replace(/\n(?=.)/g, "\n   ")}`,
         ),
@@ -240,14 +241,21 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
     case "vocabulary":
       return [
         page.lead,
-        ...page.groups.flatMap((group) => [
-          `## ${group.title}`,
-          group.text,
-          table(
-            [words.part.property, words.part.what, words.spec.examples],
-            group.entries.map((one) => [`\`${one.name}\``, one.what, one.examples ?? ""]),
-          ),
-        ]),
+        ...page.groups.flatMap((group) => {
+          const examples = group.entries.some((one) => one.examples);
+          return [
+            `## ${group.title}`,
+            group.text,
+            table(
+              [words.part.property, words.part.what, ...(examples ? [words.spec.examples] : [])],
+              group.entries.map((one) => [
+                `\`${one.name}\``,
+                one.what,
+                ...(examples ? [one.examples ?? ""] : []),
+              ]),
+            ),
+          ];
+        }),
       ];
     case "guide":
       return [
