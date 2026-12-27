@@ -76,7 +76,8 @@ interface Job {
 const most: Record<Control["kind"], number> = { tab: 8, sort: 2, fold: 3, layer: 6, button: 5 };
 /** How many pages are open at once. */
 const workers = Math.min(8, Math.max(3, Math.floor(availableParallelism() / 2)));
-const missing = "/no-such-address-0";
+/** An address that no application has, to see what it says then. */
+export const missing = "/no-such-address-0";
 /** Leaving is no state of the application, and neither is printing. */
 const leaves = /^(sign|log) ?out|^退出|^登出|^注销|^print|^打印/i;
 

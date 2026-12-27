@@ -195,6 +195,18 @@ describe("livery use", () => {
     expect(livery("check", "--files").status).toBe(0);
   });
 
+  it("knows a project that an earlier version of the command set up", () => {
+    livery("use", "ledger");
+    rmSync(join(project, ".livery"), { recursive: true });
+    write("livery.json", JSON.stringify({ style: "ledger", version: "1.0.0", path: "src/ledger" }));
+    const same = livery("use", "ledger");
+    expect(same.status).toBe(2);
+    expect(same.said).toContain("remove src/ledger and livery.json");
+    const other = livery("use", "docket").said;
+    expect(other).toContain("beside ledger in src/ledger");
+    expect(other).toContain("livery.json is from an earlier version");
+  });
+
   it("changes nothing when it cannot go on, and says why", () => {
     const { status, said } = livery("use", "nothing");
     expect(status).toBe(2);

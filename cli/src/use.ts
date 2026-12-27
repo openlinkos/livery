@@ -26,7 +26,7 @@ import {
   self,
   sourceOf,
 } from "./project.ts";
-import { count, list } from "./say.ts";
+import { count, list, UserError } from "./say.ts";
 import { order, type Store } from "./store.ts";
 import { partsOf } from "./styles.ts";
 
@@ -98,9 +98,11 @@ interface Before {
   what: string;
   /** Names of values that the old style has as well. */
   both: string[];
+  /** An earlier version of the command brought it. */
+  isLegacy: boolean;
 }
 
-function forExisting(root: string, brought: Brought, { what, both }: Before): string {
+function forExisting(root: string, brought: Brought, { what, both, isLegacy }: Before): string {
   const { lock, manifest, files } = brought;
   const lines = installs(root, files);
   const record = paths.record;
@@ -121,6 +123,8 @@ function forExisting(root: string, brought: Brought, { what, both }: Before): st
       `Check until it ends with 0: ${self} check`,
     ]),
     sharedNames(root, lock, both),
+    isLegacy &&
+      "livery.json is from an earlier version of the command. Nothing reads it any more, so remove it.",
     added(brought),
   ]
     .filter(Boolean)
@@ -160,6 +164,10 @@ export async function use(
       .files(before.style, before.version, before.sha256 || undefined)
       .catch(() => undefined));
   if (lock?.style === release.id) return stay(root, lock, release, oldFiles || undefined);
+  if (legacy?.style === release.id)
+    throw new UserError(
+      `This project has ${legacy.style} in ${legacy.path} already, from an earlier version of the command, and no record of how it was copied. To take it over: commit, remove ${legacy.path} and livery.json, and run this again. git diff then shows what the project had changed in its copy, so that you can bring it back. Nothing was changed.`,
+    );
   const old = before && existsSync(join(root, before.path)) ? before : undefined;
   const found = interfaceOf(root, sourceOf(root), old ? [old.path] : []);
   const isThere = as ? as === "existing" : found.is === "there" || Boolean(old);
@@ -182,5 +190,6 @@ export async function use(
       ? `${old.style}${old.version && ` ${old.version}`} in ${old.path}`
       : `the interface that this project has (${count(found.files.length, "file")}${kits})`,
     both: names?.both ?? [],
+    isLegacy: Boolean(legacy),
   });
 }

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { openBrowser, runningOf } from "./browser.ts";
 import { content, type Question } from "./content.ts";
-import { explore } from "./explore.ts";
+import { explore, missing } from "./explore.ts";
 import { Pictures, type Side } from "./picture.ts";
 import { type Lock, paths, readProject, writeIgnore } from "./project.ts";
 import { routesOf } from "./routes.ts";
@@ -76,6 +76,7 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
         ...(which.length > 0 && { only: [...wanted, ...states.map((one) => one.at)] }),
         look: async ({ name, address, device, opened, kind: what }) => {
           const { page } = opened;
+          if (address === missing) return;
           const isState = what !== "page" || states.some((one) => one.name === name);
           if (which.length > 0 && !isState && !wanted.includes(address)) return;
           const key = name.replace(/ on a phone$/, "");
