@@ -64,6 +64,7 @@ export async function checkProject(
         ...(project.signIn && { signIn: project.signIn }),
         ...(only && { only }),
         ...(most && { most }),
+        firstVisit: true,
         look: (stop) => inspector.look(stop),
         note: (words) => unsure.push(words),
         tell: telling(),

@@ -31,9 +31,32 @@ function slow(wait: number) {
   };
 }
 
+/**
+ * A font of this machine is there before the first picture, and one from far away comes after it. So every font
+ * waits here until the page was drawn without it. What moves then moves for everybody who comes for the first time.
+ */
+async function fontsLate(page: Page) {
+  const wasDrawn = () =>
+    page
+      .waitForFunction(
+        () => performance.getEntriesByName("first-contentful-paint").length > 0,
+        undefined,
+        { polling: 30, timeout: 1500 },
+      )
+      // A page that draws nothing without its font has nothing that could move.
+      .catch(() => undefined);
+  await page.route(/\.(woff2?|ttf|otf)(\?.*)?$/i, async (route) => {
+    await wasDrawn();
+    await new Promise((next) => setTimeout(next, 100));
+    await route.continue().catch(() => undefined);
+  });
+}
+
 export interface OpenOptions {
   device?: Device;
   mode?: Mode;
+  /** As somebody sees it who comes for the first time from far away: the fonts come after the words. */
+  first?: boolean;
   /** Kept from a first visit, so that whoever signed in stays signed in. */
   storage?: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
 }
@@ -53,7 +76,7 @@ export interface Opened {
 export async function open(
   browser: Browser,
   address: string,
-  { device = desktop, mode = "light", storage }: OpenOptions = {},
+  { device = desktop, mode = "light", first = false, storage }: OpenOptions = {},
 ): Promise<Opened> {
   const context = await browser.newContext({
     viewport: { width: device.width, height: device.height },
@@ -68,6 +91,7 @@ export async function open(
   page.setDefaultTimeout(5000);
   await page.addInitScript(listen);
   await page.addInitScript(slow, 250);
+  if (first) await fontsLate(page);
   let errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message.split("\n")[0] ?? "An error"));
   page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));

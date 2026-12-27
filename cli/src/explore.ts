@@ -53,6 +53,8 @@ export interface Wishes {
   phones?: boolean;
   /** Nothing is pressed. */
   still?: boolean;
+  /** Pages are opened as somebody sees them who comes for the first time from far away. */
+  firstVisit?: boolean;
   /** How many states are opened at most. */
   most?: number;
   look: (stop: Stop) => Promise<void>;
@@ -70,8 +72,8 @@ export interface Explored {
   notLooked: NotLooked[];
   /** Addresses that something led to when it was pressed. */
   reached: string[];
-  /** Opens an address once more, as whoever has signed in. */
-  enter: (address: string, device: Device) => Promise<Opened>;
+  /** Opens an address once more, as whoever has signed in. With `first` its fonts come late. */
+  enter: (address: string, device: Device, first?: boolean) => Promise<Opened>;
   /** An address without the names of objects. */
   shapeOf: (address: string) => string;
 }
@@ -113,7 +115,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     states: 0,
     notLooked: [],
     reached: [],
-    enter: (address, device) => open(browser, origin + start + address, { device, storage }),
+    enter: (address, device, first = false) =>
+      open(browser, origin + start + address, { device, first, storage }),
     shapeOf: (address) => addresses.shapeOf(address).key,
   };
   const queue: Job[] = [];
@@ -176,7 +179,11 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     const place = device.phone ? `${job.name} on a phone` : job.name;
     let opened: Opened;
     try {
-      opened = await enter(address, device);
+      opened = await enter(
+        address,
+        device,
+        wishes.firstVisit === true && chain.length === 0 && !said,
+      );
     } catch (error) {
       fail(place, error);
       return;

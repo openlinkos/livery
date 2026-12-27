@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { RuleName } from "../../cli/src/rules.ts";
 
 /**
@@ -34,6 +35,13 @@ export const documentOf = ({ name, css = "", body }: Page) => `<!doctype html>
 <main class="${name}"><h1>Orders</h1><p>What was ordered this week.</p>
 ${body}
 </main>`;
+
+/** A font that pages ask for. The server hands it out at once, as one on the same machine does. */
+export const fileOf = (path: string) =>
+  path === "/late.woff2" ? readFileSync("styles/docket/fonts/archivo-latin.woff2") : undefined;
+const late =
+  '@font-face { font-family: Late; src: url("/late.woff2") format("woff2"); font-display: swap; }';
+const words = "Three crates of rope and a box of tape for the boat in the yard. ".repeat(5);
 
 /** Shows one thing and hides it again. */
 const toggles = (id: string) =>
@@ -349,8 +357,16 @@ export const bad: Page[] = [
   {
     name: "moves",
     finds: "shift",
+    says: /390 to 1440px/,
     css: ".come { height: 180px; background: light-dark(#eee, #333); }",
     body: `<div id="place"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("place").classList.add("come"), 300)</script>`,
+  },
+  {
+    name: "moves-when-the-font-comes",
+    finds: "shift",
+    says: /390 to 1440px/,
+    css: `${late} .long { width: 600px; max-width: 100%; font: 20px/1.6 Late, monospace; }`,
+    body: `<p class="long">${words}</p><p>Everything else</p>`,
   },
   {
     name: "two-main",
@@ -520,6 +536,16 @@ export const good: Page[] = [
     name: "keeps-its-place",
     css: "#later { height: 180px; }",
     body: `<div id="later"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("later").textContent = "Twelve orders", 300)</script>`,
+  },
+  {
+    name: "font-that-moves-nothing",
+    css: `${late} .long { width: 600px; max-width: 100%; height: 420px; overflow: auto; font: 20px/1.6 Late, monospace; }`,
+    body: `<p class="long" tabindex="0">${words}</p><p>Everything else</p>`,
+  },
+  {
+    name: "drawn-with-its-font",
+    css: `${late} .long { width: 600px; max-width: 100%; font: 20px/1.6 Late, monospace; }`,
+    body: `<div id="all" hidden><p class="long">${words}</p><p>Everything else</p></div><script>document.fonts.load("20px Late").then(() => { document.getElementById("all").hidden = false; })</script>`,
   },
   {
     name: "one-main",

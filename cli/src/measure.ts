@@ -131,14 +131,18 @@ declare global {
 /** Listens from the start for parts of the page that move by themselves. */
 export function listen() {
   window.__liveryShifts = [];
+  // The browser takes it for an input that a phone is imitated, so what somebody does is counted here.
+  let done = Number.NEGATIVE_INFINITY;
+  for (const name of ["pointerdown", "keydown", "input"])
+    window.addEventListener(name, () => (done = performance.now()), { capture: true });
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & {
         value: number;
-        hadRecentInput: boolean;
         sources?: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[];
       })[]) {
-        if (entry.hadRecentInput) continue;
+        // What moves within half a second after that is the answer to it.
+        if (entry.startTime >= done && entry.startTime - done < 500) continue;
         // Something that was not there before has not moved.
         const moved = (entry.sources ?? []).filter(
           (one) => one.previousRect.width > 0 && one.currentRect.width > 0,

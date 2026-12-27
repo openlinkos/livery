@@ -8,7 +8,7 @@ import { look, lookText, picturedOf } from "../cli/src/look.ts";
 import type { Lock } from "../cli/src/project.ts";
 import { type Entry, type Report, textOf } from "../cli/src/report.ts";
 import { rules } from "../cli/src/rules.ts";
-import { bad, documentOf, good } from "./check/pages.ts";
+import { bad, documentOf, fileOf, good } from "./check/pages.ts";
 
 /** This repository as a project with the style Ledger and without source, so that only the pages are looked at. */
 const lock: Lock = {
@@ -28,13 +28,15 @@ let report: Report;
 
 /** Answers with these pages as long as the work goes on. */
 async function served<Result>(
-  answer: (path: string) => string | undefined,
+  answer: (path: string) => string | Buffer | undefined,
   work: (url: string) => Promise<Result>,
 ): Promise<Result> {
   const server = createServer((request, response) => {
     const page = answer(request.url ?? "/");
     response
-      .writeHead(page ? 200 : 404, { "Content-Type": "text/html; charset=utf-8" })
+      .writeHead(page ? 200 : 404, {
+        "Content-Type": typeof page === "string" ? "text/html; charset=utf-8" : "font/woff2",
+      })
       .end(page ?? "");
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -50,7 +52,7 @@ beforeAll(async () => {
   report = await served(
     (path) => {
       const page = pages.find((one) => `/${one.name}` === path);
-      return page && documentOf(page);
+      return page ? documentOf(page) : fileOf(path);
     },
     (url) => checkProject(process.cwd(), lock, { url, only: pages.map((one) => `/${one.name}`) }),
   );
