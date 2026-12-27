@@ -1,0 +1,21 @@
+{
+  "application": "trials/loans",
+  "tasks": {
+    "build": {
+      "what": "Give a project its first interface",
+      "sentence": "Use {page} to build this project's interface.",
+      "begins": "without an interface"
+    },
+    "redo": {
+      "what": "Give a project another style",
+      "sentence": "Use {page} to redo this project's interface.",
+      "begins": "with its interface"
+    },
+    "add": {
+      "what": "Add a page in the style that the project has",
+      "sentence": "Add a page listing the borrowers.",
+      "begins": "with its interface"
+    }
+  },
+  "pictures": ["/", "/loans", "/loans/2026-029", "/loans/new"]
+}

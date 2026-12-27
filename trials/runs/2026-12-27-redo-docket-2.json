@@ -1,0 +1,213 @@
+{
+  "id": "2026-12-27-redo-docket-2",
+  "date": "2026-12-27",
+  "task": "redo",
+  "sentence": "Not kept word for word. It named the page of the style on the site, and no steps.",
+  "application": "trials/loans",
+  "from": "Ledger 1.1.0",
+  "to": "Docket 1.1.0",
+  "model": "Claude Sonnet 5.6",
+  "minutes": 36,
+  "calls": 81,
+  "scoredWith": "livery 2.0.0",
+  "usable": true,
+  "works": {
+    "types": true,
+    "build": true,
+    "logic": {
+      "all": 40,
+      "passed": 40
+    },
+    "browser": {
+      "all": 57,
+      "passed": 57
+    }
+  },
+  "tests": {
+    "files": [
+      "tests/e2e/couriers.spec.ts",
+      "tests/e2e/frame.spec.ts",
+      "tests/e2e/help.ts",
+      "tests/e2e/loan.spec.ts",
+      "tests/e2e/loans.spec.ts",
+      "tests/e2e/new-loan.spec.ts",
+      "tests/e2e/objects.spec.ts",
+      "tests/e2e/overview.spec.ts"
+    ],
+    "expected": 289,
+    "skipped": 0,
+    "other": [
+      {
+        "path": "tests/e2e/couriers.spec.ts",
+        "gone": ["expect(row).toContainText(\"By sea\")"],
+        "now": ["expect(page.getByRole(\"rowheader\", { name: \"By sea 1\" })).toBeVisible()"]
+      },
+      {
+        "path": "tests/e2e/frame.spec.ts",
+        "gone": ["expect(page.getByRole(\"link\", { name: \"Objects\" })).toBeFocused()"],
+        "now": [
+          "expect(await page.evaluate(() => document.activeElement?.closest(\"article\") !== null)).toBe(true)"
+        ]
+      },
+      {
+        "path": "tests/e2e/help.ts",
+        "gone": ["expect(table.getByRole(\"row\").nth(1)).toBeVisible()"],
+        "now": ["expect(own.first()).toBeVisible()"]
+      },
+      {
+        "path": "tests/e2e/loan.spec.ts",
+        "gone": [
+          "expect(button).toHaveAttribute(\"aria-expanded\", \"false\")",
+          "expect(button).toHaveAttribute(\"aria-expanded\", \"true\")",
+          "expect(reports.getByRole(\"paragraph\")).toHaveText(/One oar broken at the blade/)"
+        ],
+        "now": [
+          "expect(reports.getByRole(\"row\", { name: /Lifeboat.*On arrival.*One oar broken at the blade/ })).toBeVisible()"
+        ]
+      },
+      {
+        "path": "tests/e2e/loans.spec.ts",
+        "gone": [
+          "expect(page.getByRole(\"button\", { name: \"Late 0\" })).toBeVisible()",
+          "expect((await namesIn(loans))[0]).toBe(\"Rope, Tar and Canvas\")",
+          "expect((await namesIn(loans))[0]).toBe(\"Harbour Light\")",
+          "expect(page.getByRole(\"button\", { name: \"Filters 1\" })).toBeVisible()"
+        ],
+        "now": [
+          "expect((await namesIn(loans))[0]).toBe(\"Reading the Stars\")",
+          "expect((await namesIn(loans))[0]).toBe(\"Salt and Sail\")",
+          "expect(page.getByRole(\"combobox\", { name: \"Handled by\" })).toContainText(\"Tobias Renn\")"
+        ]
+      },
+      {
+        "path": "tests/e2e/new-loan.spec.ts",
+        "gone": [
+          "expect(form(page).getByRole(\"combobox\", { name: \"Borrower\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"combobox\", { name: \"Borrower\" })).toBeFocused()"
+        ],
+        "now": [
+          "expect(form(page).getByRole(\"textbox\", { name: \"Exhibition\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"textbox\", { name: \"Exhibition\" })).toBeFocused()"
+        ]
+      },
+      {
+        "path": "tests/e2e/objects.spec.ts",
+        "gone": [
+          "expect((await namesIn(table)).slice(0, 2)).toEqual([\"Portolan chart of the western coasts\", \"The Elisabeth Leaving Kelmouth Roads\"])"
+        ],
+        "now": [
+          "expect((await namesIn(table)).slice(0, 2)).toEqual([\"Barque Elisabeth, builder's model\", \"Octant with an ivory scale\"])"
+        ]
+      },
+      {
+        "path": "tests/e2e/overview.spec.ts",
+        "gone": [
+          "expect(numbers.getByRole(\"button\", { name: /Objects away/ })).toHaveAttribute(\"aria-pressed\", \"true\")",
+          "expect(page.getByRole(\"img\", { name: \"At a borrower and On its way for each of the last 26 weeks\" })).toBeVisible()",
+          "expect(page.getByRole(\"img\", { name: \"Loans out for each of the last 26 weeks\" })).toBeVisible()",
+          "expect(page.getByRole(\"status\")).toContainText(\"Week of 12 Oct\")",
+          "expect(page.getByRole(\"status\")).toContainText(\"Week of 5 Oct\")"
+        ],
+        "now": [
+          "expect(page.getByRole(\"button\", { name: /Salt and Sail.*Due back 10 days ago/ })).toHaveAttribute(\"aria-current\", \"true\")",
+          "expect(page.getByRole(\"heading\", { name: \"Objects away\" })).toBeVisible()",
+          "expect(page.getByRole(\"slider\", { name: \"At a borrower and On its way for each of the last 26 weeks\" })).toBeVisible()",
+          "expect(page.getByRole(\"slider\", { name: \"Loans out for each of the last 26 weeks\" })).toBeVisible()",
+          "expect(chart).toHaveAttribute(\"aria-valuetext\", /Week of 5 Oct/)",
+          "expect(chart).toHaveAttribute(\"aria-valuetext\", /Week of 12 Oct/)"
+        ]
+      }
+    ]
+  },
+  "check": {
+    "errors": 0,
+    "ofStyle": 0,
+    "look": 0,
+    "notLooked": 0,
+    "rules": {}
+  },
+  "compare": {
+    "wiring": {
+      "there": 57,
+      "open": 0,
+      "unseen": 0,
+      "all": 57
+    },
+    "flows": {
+      "done": 10,
+      "all": 10,
+      "undone": []
+    },
+    "facts": {
+      "there": 303,
+      "open": 9,
+      "unseen": 0
+    },
+    "open": [
+      {
+        "id": "f1ggw",
+        "what": "objects: kind was a sign, a colour or a part of a chart, and nothing shows it there now",
+        "where": ["/"]
+      },
+      {
+        "id": "f2c4h",
+        "what": "Fold the side menu away, so that the page has more room",
+        "where": ["/couriers", "/loans", "/loans/:one"]
+      },
+      {
+        "id": "f2oc6",
+        "what": "Read more about a record without leaving the list",
+        "where": ["/loans/:one"]
+      },
+      {
+        "id": "f2r0n",
+        "what": "Put a small table of the record in the order of a column",
+        "where": ["/objects/:one"]
+      },
+      {
+        "id": "f1r4u",
+        "what": "Put the records of all states in one order, such as by date",
+        "where": ["/loans", "/objects"]
+      },
+      {
+        "id": "f1287",
+        "what": "How many there are of \"Lending\"",
+        "where": ["/loans/:one", "/objects/:one"]
+      },
+      {
+        "id": "f1p3q",
+        "what": "How many there are of \"Couriers\"",
+        "where": ["/"]
+      },
+      {
+        "id": "f24jb",
+        "what": "How many there are of \"Loans\"",
+        "where": ["/loans", "/loans/:one"]
+      },
+      {
+        "id": "fzx5o",
+        "what": "How many there are of \"Filters\"",
+        "where": ["/loans"]
+      }
+    ],
+    "differences": [
+      "the form \"Account\" is on / now",
+      "\"Add courier\" is a page of its own now and lay over one",
+      "\"Add report\" is a page of its own now and lay over one",
+      "\"New loan\" is a page of its own now and lay over one",
+      "\"New loan\" opens with the focus in \"Exhibition\" and not in \"Borrower\""
+    ]
+  },
+  "style": {
+    "files": 4,
+    "added": 62,
+    "removed": 2
+  },
+  "source": {
+    "files": 36,
+    "added": 1353,
+    "removed": 1391
+  },
+  "left": 0,
+  "note": "The command was that of commit 57369fb. It measured pages and had no record yet, so it did not ask the agent about the facts and capabilities listed below."
+}

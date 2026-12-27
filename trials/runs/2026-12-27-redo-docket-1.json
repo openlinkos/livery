@@ -1,0 +1,239 @@
+{
+  "id": "2026-12-27-redo-docket-1",
+  "date": "2026-12-27",
+  "task": "redo",
+  "sentence": "Not kept word for word. It named the repository of Livery and the style, and no page of the site.",
+  "application": "trials/loans",
+  "from": "Ledger 1.1.0",
+  "to": "Docket 1.0.0",
+  "model": "Claude Sonnet 5.6",
+  "minutes": 20,
+  "calls": 67,
+  "scoredWith": "livery 2.0.0",
+  "usable": true,
+  "works": {
+    "types": true,
+    "build": true,
+    "logic": {
+      "all": 40,
+      "passed": 40
+    },
+    "browser": {
+      "all": 57,
+      "passed": 57
+    }
+  },
+  "tests": {
+    "files": [
+      "tests/e2e/couriers.spec.ts",
+      "tests/e2e/frame.spec.ts",
+      "tests/e2e/help.ts",
+      "tests/e2e/loan.spec.ts",
+      "tests/e2e/loans.spec.ts",
+      "tests/e2e/new-loan.spec.ts",
+      "tests/e2e/objects.spec.ts",
+      "tests/e2e/overview.spec.ts",
+      "tests/e2e/settings.spec.ts"
+    ],
+    "expected": 289,
+    "skipped": 0,
+    "other": [
+      {
+        "path": "tests/e2e/frame.spec.ts",
+        "gone": [
+          "expect(page.getByRole(\"main\").or(page.getByRole(\"dialog\"))).toBeVisible()",
+          "expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false)",
+          "expect(page.getByRole(\"link\", { name: \"Objects\" })).toBeFocused()"
+        ],
+        "now": [
+          "expect(page.getByRole(\"main\")).toBeVisible()",
+          "expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe(\"H1\")",
+          "expect(await page.evaluate(() => document.activeElement?.closest(\"main\") !== null)).toBe(true)"
+        ]
+      },
+      {
+        "path": "tests/e2e/loans.spec.ts",
+        "gone": [
+          "expect(page.getByRole(\"button\", { name: \"Late 0\" })).toBeVisible()",
+          "expect((await namesIn(loans))[0]).toBe(\"Rope, Tar and Canvas\")",
+          "expect((await namesIn(loans))[0]).toBe(\"Harbour Light\")",
+          "expect(page.getByRole(\"button\", { name: \"Filters 1\" })).toBeVisible()"
+        ],
+        "now": [
+          "expect(page.getByRole(\"button\", { name: /^Late/ })).toHaveCount(0)",
+          "expect((await namesIn(loans)).slice(0, 2)).toEqual([\"Reading the Stars\", \"Salt and Sail\"])",
+          "expect((await namesIn(loans)).slice(0, 2)).toEqual([\"Salt and Sail\", \"Reading the Stars\"])",
+          "expect(page.getByRole(\"combobox\", { name: \"Handled by\" })).toContainText(\"Tobias Renn\")"
+        ]
+      },
+      {
+        "path": "tests/e2e/new-loan.spec.ts",
+        "gone": [
+          "expect(form(page).getByRole(\"combobox\", { name: \"Borrower\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"combobox\", { name: \"Borrower\" })).toBeFocused()",
+          "expect(calendar.getByRole(\"button\", { name: /November 10th, 2026/ })).toBeDisabled()",
+          "expect(calendar.getByRole(\"button\", { name: /November 11th, 2026/ })).toBeEnabled()"
+        ],
+        "now": [
+          "expect(form(page).getByRole(\"textbox\", { name: \"Exhibition\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"textbox\", { name: \"Exhibition\" })).toBeFocused()",
+          "expect(calendar.getByRole(\"button\", { name: /(^|\\D)10 Nov 2026/ })).toBeDisabled()",
+          "expect(calendar.getByRole(\"button\", { name: /(^|\\D)11 Nov 2026/ })).toBeEnabled()"
+        ]
+      },
+      {
+        "path": "tests/e2e/objects.spec.ts",
+        "gone": [
+          "expect((await namesIn(table)).slice(0, 2)).toEqual([\"Portolan chart of the western coasts\", \"The Elisabeth Leaving Kelmouth Roads\"])"
+        ],
+        "now": [
+          "expect((await namesIn(table)).slice(0, 3)).toEqual([\"Barque Elisabeth, builder's model\", \"Octant with an ivory scale\", \"Brass sextant in a mahogany case\"])"
+        ]
+      },
+      {
+        "path": "tests/e2e/overview.spec.ts",
+        "gone": [
+          "expect(numbers.getByRole(\"button\", { name: /Objects away/ })).toHaveAttribute(\"aria-pressed\", \"true\")",
+          "expect(page.getByRole(\"img\", { name: \"At a borrower and On its way for each of the last 26 weeks\" })).toBeVisible()",
+          "expect(page.getByRole(\"img\", { name: \"Loans out for each of the last 26 weeks\" })).toBeVisible()",
+          "expect(page.getByRole(\"status\")).toContainText(\"Week of 12 Oct\")",
+          "expect(page.getByRole(\"status\")).toContainText(\"Week of 5 Oct\")"
+        ],
+        "now": [
+          "expect(waiting.getByRole(\"button\", { name: /Salt and Sail.*10 days late/ })).toBeVisible()",
+          "expect(page.getByRole(\"heading\", { name: \"Objects away\" })).toBeVisible()",
+          "expect(chart(\"At a borrower and On its way\")).toBeVisible()",
+          "expect(chart(\"Loans out\")).toBeVisible()",
+          "expect(chart).toHaveAttribute(\"aria-valuetext\", /Week of 12 Oct/)",
+          "expect(chart).toHaveAttribute(\"aria-valuetext\", /Week of 5 Oct/)"
+        ]
+      },
+      {
+        "path": "tests/e2e/settings.spec.ts",
+        "gone": [
+          "expect(save).toBeDisabled()",
+          "expect(save).toBeDisabled()",
+          "expect(page.getByRole(\"button\", { name: /October 21st, 2026/ })).toBeEnabled()"
+        ],
+        "now": [
+          "expect(saved).toBeDisabled()",
+          "expect(saved).toBeDisabled()",
+          "expect(page.getByRole(\"button\", { name: /21 Oct 2026/ })).toBeEnabled()"
+        ]
+      }
+    ]
+  },
+  "check": {
+    "errors": 13,
+    "ofStyle": 7,
+    "look": 2,
+    "notLooked": 0,
+    "rules": {
+      "focus-covered": 3,
+      "truncated": 1,
+      "contrast-hover": 2,
+      "contrast": 4,
+      "shift": 1,
+      "overflow": 2
+    }
+  },
+  "compare": {
+    "wiring": {
+      "there": 57,
+      "open": 0,
+      "unseen": 0,
+      "all": 57
+    },
+    "flows": {
+      "done": 10,
+      "all": 10,
+      "undone": []
+    },
+    "facts": {
+      "there": 275,
+      "open": 12,
+      "unseen": 0
+    },
+    "open": [
+      {
+        "id": "fant0",
+        "what": "loans: objectIds was a sign, a colour or a part of a chart, and nothing shows it there now",
+        "where": ["/loans"]
+      },
+      {
+        "id": "fvmkz",
+        "what": "objects: kind was a sign, a colour or a part of a chart, and nothing shows it there now",
+        "where": ["/", "/loans"]
+      },
+      {
+        "id": "f1i6x",
+        "what": "objects: place cannot be read there",
+        "where": ["/loans/:one"]
+      },
+      {
+        "id": "f2c4h",
+        "what": "Fold the side menu away, so that the page has more room",
+        "where": ["/couriers", "/loans", "/loans/:one"]
+      },
+      {
+        "id": "f2r0n",
+        "what": "Put a small table of the record in the order of a column",
+        "where": ["/objects/:one"]
+      },
+      {
+        "id": "f1r4u",
+        "what": "Put the records of all states in one order, such as by date",
+        "where": ["/loans", "/objects"]
+      },
+      {
+        "id": "f1287",
+        "what": "How many there are of \"Lending\"",
+        "where": ["/loans/:one", "/objects/:one"]
+      },
+      {
+        "id": "f1p3q",
+        "what": "How many there are of \"Couriers\"",
+        "where": ["/"]
+      },
+      {
+        "id": "f2ksv",
+        "what": "How many there are of \"Loans\"",
+        "where": ["/couriers", "/loans", "/loans/:one"]
+      },
+      {
+        "id": "f2fdj",
+        "what": "How many there are of \"Filters\"",
+        "where": ["/loans"]
+      },
+      {
+        "id": "f2ehc",
+        "what": "That there are none of \"In treatment\", \"Packed\", \"On its way\", \"On loan\" and \"In its place\". A state without records is not said",
+        "where": ["/objects"]
+      },
+      {
+        "id": "f2noy",
+        "what": "That there are none of \"Requested\", \"Approved\", \"Packed\", \"On its way\", \"On display\" and \"Returned\". A state without records is not said",
+        "where": ["/loans"]
+      }
+    ],
+    "differences": [
+      "the form \"Account\" is on / now",
+      "\"Add courier\" is a page of its own now and lay over one",
+      "\"Add report\" is a page of its own now and lay over one",
+      "\"New loan\" is a page of its own now and lay over one",
+      "\"New loan\" opens with the focus in \"Exhibition\" and not in \"Borrower\""
+    ]
+  },
+  "style": {
+    "files": 11,
+    "added": 225,
+    "removed": 46
+  },
+  "source": {
+    "files": 38,
+    "added": 1344,
+    "removed": 1338
+  },
+  "left": 0,
+  "note": "The command was that of version 1. It read the source and opened no page, so most of the errors listed below had not been measured for the agent."
+}
