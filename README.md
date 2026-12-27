@@ -24,11 +24,13 @@ Open <http://127.0.0.1:4750>. It shows one example application, the operations d
 
 ## Give a style to your agent
 
-The packages are not on npm yet, so your agent works from a clone of this repository. The command runs from the clone as it is and needs Node 24 and nothing else. Tell your agent, in your project:
+Tell your agent, in your project:
 
-> Build this project's interface in the Livery style Ledger. Clone https://github.com/openlinkos/livery into ../livery, read ../livery/spec/use.md and follow it. The command is `node ../livery/cli/bin/livery.js`.
+> Build this project's interface in the Livery style Ledger. Open https://livery.openlinkos.com/ledger.md and do what it says.
 
-For a project that has an interface already, name `../livery/spec/replace.md` instead. It has the agent count links, fields and handlers before and after the change, and write down where each one that has moved is now. [A style replaced in a small application, and back](trials/loans.md) shows what that came to with 3,700 lines: 82 minutes of an agent for one way, 63 for the way back, and all 97 tests passed both times.
+The page has two lines to run. They download one file, which needs Node 22 and no packages, and copy the style, the command and three skills for agents into the project.
+
+For a project that has an interface already, the sentence is "Replace the interface of this project with the Livery style Docket", with the page of that style. [Replace the style of a project](spec/replace.md) has the agent count links, fields and handlers before and after the change, and write down where each one that has moved is now. [A style replaced in a small application, and back](trials/loans.md) shows what that came to with 3,700 lines: 82 minutes of an agent for one way, 63 for the way back, and all 97 tests passed both times.
 
 ## What is where
 
