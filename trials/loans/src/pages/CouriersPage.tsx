@@ -94,7 +94,7 @@ const empty: Omit<Courier, "id"> = { name: "", email: "", phone: "", travels: "r
 function check(courier: typeof empty): Errors<typeof empty> {
   return {
     ...(!courier.name.trim() && { name: "Enter the name." }),
-    ...(!isEmail(courier.email) && { email: "Enter an address such as name@museum.org." }),
+    ...(!isEmail(courier.email) && { email: "Enter an address such as name@museum.example." }),
   };
 }
 

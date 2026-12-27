@@ -81,7 +81,7 @@ export function checkDraft(
   const errors: Errors<Draft> = {};
   if (!draft.borrowerId) errors.borrowerId = "Choose who borrows.";
   if (!draft.title.trim()) errors.title = "Enter the name of the exhibition.";
-  if (!isEmail(draft.email)) errors.email = "Enter an address such as name@museum.org.";
+  if (!isEmail(draft.email)) errors.email = "Enter an address such as name@museum.example.";
 
   const first = earliest(today, settings);
   if (!draft.from) errors.from = "Choose the first day.";

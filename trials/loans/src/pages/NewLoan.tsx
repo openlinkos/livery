@@ -90,7 +90,7 @@ export function NewLoan({ open }: { open: boolean }) {
             type="email"
             value={now.email}
             onChange={(email) => change({ email })}
-            placeholder="name@museum.org"
+            placeholder="name@museum.example"
           />
         </Field>
         <Field label="Exhibition" error={errors.title}>

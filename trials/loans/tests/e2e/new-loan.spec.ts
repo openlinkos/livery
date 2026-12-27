@@ -16,11 +16,11 @@ test("says what is missing, goes to the first of it, and is content as soon as i
   page,
 }) => {
   await page.goto("/loans/new");
-  await expect(form(page).getByText("Enter an address such as name@museum.org.")).toBeHidden();
+  await expect(form(page).getByText("Enter an address such as name@museum.example.")).toBeHidden();
   await send(page);
   for (const words of [
     "Choose who borrows.",
-    "Enter an address such as name@museum.org.",
+    "Enter an address such as name@museum.example.",
     "Enter the name of the exhibition.",
     "Choose the first day.",
     "Choose the last day.",
@@ -30,9 +30,9 @@ test("says what is missing, goes to the first of it, and is content as soon as i
     await expect(form(page).getByText(words)).toBeVisible();
   await expect(form(page).getByRole("combobox", { name: "Borrower" })).toBeFocused();
   await form(page).getByRole("textbox", { name: "Contact e-mail" }).fill("owen@ropewalk");
-  await expect(form(page).getByText("Enter an address such as name@museum.org.")).toBeVisible();
+  await expect(form(page).getByText("Enter an address such as name@museum.example.")).toBeVisible();
   await form(page).getByRole("textbox", { name: "Contact e-mail" }).fill("owen@ropewalk.example");
-  await expect(form(page).getByText("Enter an address such as name@museum.org.")).toBeHidden();
+  await expect(form(page).getByText("Enter an address such as name@museum.example.")).toBeHidden();
 });
 
 test("offers only days after the notice, and wants them in order", async ({ page }) => {
