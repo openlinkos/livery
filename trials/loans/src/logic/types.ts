@@ -53,6 +53,16 @@ export type Stage =
   "requested" | "approved" | "packed" | "under-way" | "on-display" | "returned" | "cancelled";
 export type LoanState = Stage | "late";
 
+/** In order, to be looked at soon, wrong, under way, or none of these. */
+export type Tone = "success" | "warning" | "danger" | "info" | "neutral";
+
+/** How one week of a loan or of an object went. */
+export interface Beat {
+  id: string;
+  tone: "fine" | "partly" | "wrong" | "paused" | "away" | "none";
+  words: string;
+}
+
 export type Finding = "unchanged" | "changed" | "damaged";
 export type Occasion = "Before departure" | "On arrival" | "During the loan" | "After return";
 

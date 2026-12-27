@@ -1,7 +1,6 @@
-import type { Tone } from "../ledger/components/state";
 import { type Day, daysBetween, timeOf } from "./days";
 import type { ObjectState } from "./loans";
-import type { Finding, Kind, LoanState } from "./types";
+import type { Finding, Kind, LoanState, Tone } from "./types";
 
 const format = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });

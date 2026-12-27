@@ -1,6 +1,5 @@
-import type { Beat } from "../ledger/components/heartbeat";
 import { addDays, type Day, daysBetween, lastWeeks } from "./days";
-import type { CollectionObject, Loan, LoanEvent, LoanState, Report, Stage } from "./types";
+import type { Beat, CollectionObject, Loan, LoanEvent, LoanState, Report, Stage } from "./types";
 import { days as daysInWords, shortDay } from "./words";
 
 export const stateOf = (loan: Loan, today: Day): LoanState =>
