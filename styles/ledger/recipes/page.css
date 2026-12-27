@@ -86,8 +86,16 @@
   justify-content: center;
   padding-block: 24px 14vh;
 }
+/* What the focus comes to stops under the heads of the columns, and over the bar of a selection. */
+.ledger-list > .ledger-table {
+  scroll-padding-top: 42px;
+}
 .ledger-list > .ledger-table:has(~ .ledger-bulk) {
   padding-bottom: 64px;
+  scroll-padding-bottom: 72px;
+}
+.ledger-sheet:has(.ledger-bulk) {
+  scroll-padding-bottom: 72px;
 }
 .ledger-list > .ledger-callout {
   margin: 0 var(--page-edge) 16px;
