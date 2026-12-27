@@ -62,6 +62,7 @@ import { Silhouette } from "../components/silhouette";
 import { Skeleton } from "../components/skeleton";
 import { Slab } from "../components/slab";
 import { State } from "../components/state";
+import { Steps } from "../components/steps";
 import { Tabs } from "../components/tabs";
 import { Tag } from "../components/tag";
 import { Timeline } from "../components/timeline";
@@ -88,7 +89,8 @@ const kinds: [ButtonProps["kind"], string][] = [
   ["quiet", text.clear],
   ["danger", words.remove],
 ];
-const nothing = () => undefined;
+/** What a button of an example does: it says that it was pressed. */
+const say = (said: string) => () => toast(said);
 const shown = experiments.filter((one) =>
   ["seismometer-array", "firn-temperature", "snow-stakes", "ozone-column"].includes(one.id),
 );
@@ -197,7 +199,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
     <>
       <Row>
         {kinds.map(([kind, label]) => (
-          <Button key={kind} kind={kind}>
+          <Button key={kind} kind={kind} onClick={say(label)}>
             {label}
           </Button>
         ))}
@@ -208,7 +210,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       </Row>
       <Row>
         {kinds.map(([kind, label]) => (
-          <Button key={kind} kind={kind} small>
+          <Button key={kind} kind={kind} small onClick={say(label)}>
             {label}
           </Button>
         ))}
@@ -217,10 +219,16 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
   ),
   "icon-button": () => (
     <Row>
-      <IconButton label={words.edit} icon={PencilSimpleIcon} />
-      <IconButton label={text.more} icon={DotsThreeOutlineIcon} />
-      <IconButton label={words.edit} icon={PencilSimpleIcon} small />
-      <IconButton label={text.frame.copy} icon={CopyIcon} small quiet />
+      <IconButton label={words.edit} icon={PencilSimpleIcon} onClick={say(words.edit)} />
+      <IconButton label={text.more} icon={DotsThreeOutlineIcon} onClick={say(text.more)} />
+      <IconButton label={words.edit} icon={PencilSimpleIcon} small onClick={say(words.edit)} />
+      <IconButton
+        label={text.frame.copy}
+        icon={CopyIcon}
+        small
+        quiet
+        onClick={say(text.frame.copied)}
+      />
       <IconButton label={words.remove} icon={TrashIcon} disabled />
     </Row>
   ),
@@ -231,10 +239,10 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
         trigger={<Button>{text.more}</Button>}
         groups={[
           [
-            { label: words.export, icon: ArchiveIcon, note: "CSV", onChoose: nothing },
-            { label: words.import, disabled: true, onChoose: nothing },
+            { label: words.export, icon: ArchiveIcon, note: "CSV", onChoose: say("CSV") },
+            { label: words.resume, disabled: true, onChoose: say(words.resumed) },
           ],
-          [{ label: words.remove, danger: true, onChoose: nothing }],
+          [{ label: words.remove, danger: true, onChoose: say(words.removed) }],
         ]}
       />
     </Pressed>
@@ -249,7 +257,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
   tooltip: (alone) => (
     <Pressed alone={alone}>
       <Tooltip words={text.form.callHelp} side="bottom">
-        <Button>{text.parties.call}</Button>
+        <Button onClick={say(text.parties.called)}>{text.parties.call}</Button>
       </Tooltip>
     </Pressed>
   ),
@@ -459,7 +467,11 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       {(value, set) => (
         <Grid>
           <Search label={words.search} value={value} onChange={set} hint="⌘K" />
-          <Search label={words.search} value="ice" onChange={nothing} />
+          <Held first="ice">
+            {(other, setOther) => (
+              <Search label={text.stock.search} value={other} onChange={setOther} />
+            )}
+          </Held>
         </Grid>
       )}
     </Held>
@@ -478,12 +490,16 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
               lead: <Mark icon={fieldSigns[key as keyof typeof fieldSigns]} />,
             }))}
           />
-          <Select
-            before={words.lead}
-            value=""
-            onChange={nothing}
-            options={[{ value: "", label: text.all }]}
-          />
+          <Held first="">
+            {(lead, setLead) => (
+              <Select
+                before={words.lead}
+                value={lead}
+                onChange={setLead}
+                options={[{ value: "", label: text.all }, ...leads]}
+              />
+            )}
+          </Held>
         </Row>
       )}
     </Held>
@@ -511,8 +527,22 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       {(value, set) => (
         <Grid>
           <Checkbox checked={value} onChange={set} label={text.settings.notices.stopped} />
-          <Checkbox checked={false} onChange={nothing} label={text.settings.notices.hold} />
-          <Checkbox checked={false} partly onChange={nothing} label={text.all} />
+          <Held first={false as boolean}>
+            {(other, setOther) => (
+              <>
+                <Checkbox checked={other} onChange={setOther} label={text.settings.notices.hold} />
+                <Checkbox
+                  checked={value && other}
+                  partly={value !== other}
+                  onChange={(all) => {
+                    set(all);
+                    setOther(all);
+                  }}
+                  label={text.all}
+                />
+              </>
+            )}
+          </Held>
         </Grid>
       )}
     </Held>
@@ -541,7 +571,11 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       {(value, set) => (
         <Grid>
           <Switch checked={value} onChange={set} label={text.form.call} help={text.form.callHelp} />
-          <Switch checked={false} onChange={nothing} label={text.settings.station.live} />
+          <Held first={false as boolean}>
+            {(other, setOther) => (
+              <Switch checked={other} onChange={setOther} label={text.settings.station.live} />
+            )}
+          </Held>
         </Grid>
       )}
     </Held>
@@ -634,20 +668,48 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
     </Held>
   ),
   "bulk-bar": () => (
-    <Foot>
-      <BulkBar count={3} words={words.selected} clear={text.clear} onClear={nothing}>
-        <Button kind="danger">{words.remove}</Button>
-        <Button kind="main">{words.pause}</Button>
-      </BulkBar>
-    </Foot>
+    <Held first={3}>
+      {(count, set) => {
+        const answer = (said: string) => () => {
+          set(0);
+          toast(said, { undo: { label: text.undo, onUndo: () => set(count) } });
+        };
+        return (
+          <Foot>
+            {count > 0 ? (
+              <BulkBar
+                count={count}
+                words={words.selected}
+                clear={text.clear}
+                onClear={() => set(0)}
+              >
+                <Button kind="danger" onClick={answer(words.removed)}>
+                  {words.remove}
+                </Button>
+                <Button kind="main" onClick={answer(words.paused)}>
+                  {words.pause}
+                </Button>
+              </BulkBar>
+            ) : (
+              <Button onClick={() => set(3)}>{`${text.all} 3`}</Button>
+            )}
+          </Foot>
+        );
+      }}
+    </Held>
   ),
   pagination: () => (
-    <Pagination
-      words={`1–50 ${text.flights.of} ${format.number(1204)}`}
-      previousLabel={text.frame.previous}
-      nextLabel={text.frame.next}
-      onNext={nothing}
-    />
+    <Held first={0}>
+      {(page, set) => (
+        <Pagination
+          words={`${page * 50 + 1}–${Math.min(1204, page * 50 + 50)} ${text.flights.of} ${format.number(1204)}`}
+          previousLabel={text.frame.previous}
+          nextLabel={text.frame.next}
+          onPrevious={page > 0 ? () => set(page - 1) : undefined}
+          onNext={page < 24 ? () => set(page + 1) : undefined}
+        />
+      )}
+    </Held>
   ),
   mark: () => (
     <Row>
@@ -729,8 +791,8 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
   ),
   progress: () => (
     <Grid>
-      <Progress value={0.4} label={words.import} />
-      <Progress value={null} label={words.import} />
+      <Progress value={0.4} label={words.export} />
+      <Progress value={null} label={words.export} />
     </Grid>
   ),
   "line-chart": () => {
@@ -806,12 +868,28 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
     </Disclosure>
   ),
   callout: () => (
-    <>
-      <Callout tone="warning" title={text.weather.outingsWhat} />
-      <Callout tone="danger" title={words.failed} action={<Button small>{text.retry}</Button>}>
-        {words.failedWhat}
-      </Callout>
-    </>
+    <Held first={true as boolean}>
+      {(failed, set) => (
+        <>
+          <Callout tone="warning" title={text.weather.outingsWhat} />
+          {failed ? (
+            <Callout
+              tone="danger"
+              title={words.failed}
+              action={
+                <Button small onClick={() => set(false)}>
+                  {text.retry}
+                </Button>
+              }
+            >
+              {words.failedWhat}
+            </Callout>
+          ) : (
+            <Callout tone="success" title={words.readings.complete} />
+          )}
+        </>
+      )}
+    </Held>
   ),
   "empty-state": () => (
     <Empty icon={TestTubeIcon} title={text.samples.empty}>
@@ -847,7 +925,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
             </Slab>
             <Row>
               {tones.map(([key, label], index) => (
-                <Button key={key} small onClick={() => set(index)}>
+                <Button key={key} small disabled={index === at} onClick={() => set(index)}>
                   {label}
                 </Button>
               ))}
@@ -895,27 +973,63 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       rows={people.slice(0, 4).map((one) => ({
         key: one.id,
         name: one.name,
+        to: `/team/${one.id}`,
         note: one.role,
         lead: <Person short name={one.name} />,
         cells: [one.team, one.callSign],
       }))}
+      total={[words.selected, "", "4"]}
     />
   ),
+  steps: () => {
+    const course = Object.entries(text.orders.states).slice(0, 7);
+    return (
+      <Held first={4}>
+        {(at, set) => (
+          <>
+            <Steps
+              label={text.orders.course}
+              current={course[at]?.[0] ?? ""}
+              tone={at === course.length - 1 ? "success" : "info"}
+              steps={course.map(([key, label], place) => ({
+                key,
+                label,
+                at: place <= at && format.date(now - (at - place) * 72 * hour),
+              }))}
+            />
+            <Row>
+              <Button onClick={() => set(at < course.length - 1 ? at + 1 : 0)}>
+                {at < course.length - 1 ? text.orders.moveOn : text.retry}
+              </Button>
+            </Row>
+          </>
+        )}
+      </Held>
+    );
+  },
   band: () => (
     <Band title={text.settings.notices.radio} note={text.form.callHelp}>
-      <Checkbox checked onChange={nothing} label={text.settings.notices.stopped} />
+      <Held first={true as boolean}>
+        {(value, set) => (
+          <Checkbox checked={value} onChange={set} label={text.settings.notices.stopped} />
+        )}
+      </Held>
     </Band>
   ),
   foot: () => (
     <Foot
       answers={
         <>
-          <Button>{words.edit}</Button>
-          <Button kind="main">{words.pause}</Button>
+          <Button onClick={say(words.edit)}>{words.edit}</Button>
+          <Button kind="main" onClick={say(words.paused)}>
+            {words.pause}
+          </Button>
         </>
       }
     >
-      <Search label={words.search} value="" onChange={nothing} />
+      <Held first="">
+        {(value, set) => <Search label={words.search} value={value} onChange={set} />}
+      </Held>
     </Foot>
   ),
   turn: () => (
@@ -935,7 +1049,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
 };
 
 function ToastPart({ alone }: { alone: boolean }) {
-  const undone = { undo: { label: text.undo, onUndo: nothing } };
+  const undone = { undo: { label: text.undo, onUndo: say(words.resumed) } };
   useEffect(() => {
     if (!alone) return;
     // The place of the messages listens only after the first picture.

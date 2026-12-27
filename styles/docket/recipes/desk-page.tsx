@@ -30,8 +30,8 @@ export interface Matter {
 
 export interface DeskPageProps {
   title: string;
-  /** Three to five facts that hold for everything, beside the title. */
-  strip?: { name: string; value: ReactNode; with?: ReactNode }[];
+  /** Three to five facts that hold for everything, beside the title. With `to` a fact leads to where it comes from. */
+  strip?: { name: string; value: ReactNode; with?: ReactNode; to?: string }[];
   /** What waits, the most pressing first. */
   matters: Matter[];
   /** The one that is open, and how another is opened. */
@@ -138,7 +138,13 @@ function Strip({ facts }: { facts: NonNullable<DeskPageProps["strip"]> }) {
         <div key={fact.name}>
           <dt>{fact.name}</dt>
           <dd>
-            {fact.value}
+            {fact.to ? (
+              <Link to={fact.to} plain>
+                {fact.value}
+              </Link>
+            ) : (
+              fact.value
+            )}
             {fact.with && <small>{fact.with}</small>}
           </dd>
         </div>

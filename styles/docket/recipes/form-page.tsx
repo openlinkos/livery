@@ -15,8 +15,11 @@ export interface FormPageProps {
   name?: ReactNode;
   /** The other fields, in Bands. */
   children: ReactNode;
-  /** Says whether everything was right. If not, the focus goes to the first field that is wrong. */
-  onSubmit: () => boolean;
+  /**
+   * Says whether everything was right. If not, the focus goes to the first field that is wrong. It may wait
+   * for a server, and then `busy` is set for that time.
+   */
+  onSubmit: () => boolean | Promise<boolean>;
   /** The words of the main action: the verb and the thing. */
   submit: string;
   cancel: string;
@@ -67,8 +70,8 @@ export function FormPage({
       )
       ?.focus({ preventScroll: true });
   }, []);
-  const send = () => {
-    if (onSubmit()) return;
+  const send = async () => {
+    if (await onSubmit()) return;
     requestAnimationFrame(() =>
       form.current
         ?.querySelector<HTMLElement>(
@@ -85,7 +88,7 @@ export function FormPage({
       className="docket-form"
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        send();
+        void send();
       }}
     >
       <div className="docket-case" data-docket-case>

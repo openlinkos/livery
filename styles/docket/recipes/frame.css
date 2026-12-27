@@ -179,6 +179,13 @@
   background-size: 100% 5px;
   opacity: 1;
 }
+/* How many wait on a page that is not open. */
+.docket-head > nav > a > b {
+  margin-left: 5px;
+  font-size: var(--size-name);
+  line-height: 0;
+  vertical-align: 1.05em;
+}
 .docket-head > div {
   margin-left: auto;
 }

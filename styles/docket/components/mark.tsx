@@ -10,7 +10,7 @@ export interface MarkProps {
 /** Of what kind a thing is. It has no colour of its own, because colour says how a thing stands. */
 export function Mark({ icon: Sign, label }: MarkProps) {
   return (
-    <span className="docket-mark">
+    <span className="docket-mark" title={label}>
       <Sign weight="fill" className="docket-icon" aria-hidden />
       {label && <span className="docket-unseen">{label}</span>}
     </span>

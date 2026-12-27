@@ -93,8 +93,8 @@ Docket works under the content security policy `style-src 'self'`.
 
 ### Lists
 
-11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Six groups fit. With more states, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
-12. There MUST NOT be a column for the state. The slab says it. An order by a column MUST stay inside the groups, as `List` does it. *Across the groups each row would need a slab of its own, and the counts would be gone.*
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Give every state that the things can have, also one that nothing has now: `List` shows it as a strip with the count zero. Eight states fit. With more, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
+12. There MUST NOT be a column for the state. The slab says it. An order by a column MUST stay inside the groups, as `List` does it. What the things of a group come to, such as their weight, is its `sum`. *Across the groups each row would need a slab of its own, and the counts and sums would be gone.*
 
     ```tsx
     // wrong
@@ -125,7 +125,7 @@ Docket works under the content security policy `style-src 'self'`.
     ```
 19. What stands on a plane MUST use `--text`, `--text-2`, `--press` and the other names under "On a plane", and never `--on-state` or a colour of its own. A plane of your own that is dark or carries a state gets `data-plane="frame"`, `"over"` or `"state"`, with `data-tone` for the state. *The same component then stands right on every plane.*
 20. `--act` MUST be used by the main action alone. No mark, chart, picture or chosen thing has it.
-21. A kind and a person MUST NOT have a hue. A kind has a sign beside its word, a person has letters.
+21. A kind and a person MUST NOT have a hue. A kind has a sign beside its word, a person has letters. In a list the sign is the `mark` of `RowName`, and its `label` is the word. *The word is then read aloud and shown when the sign is pointed at.*
 22. What is important MUST be larger and not only heavier. Use the sizes of `values/values.css`, and give everything from `--size-number` on `--weight-large` and `--width-large`.
 23. Every page MUST be looked at in light and in dark. A colour of the project needs `light-dark()` with both.
 
@@ -146,6 +146,12 @@ Docket works under the content security policy `style-src 'self'`.
 
 31. What is pressed or filled in MUST have round ends, and nothing else MUST be round. *That is how a person sees what can be pressed.*
 32. A button with a word MUST NOT have a sign. A sign in the frame or a menu MUST have its word.
+
+### Matters that go through steps, and rows that are acted on
+
+35. A thing that always goes through the same steps, such as an order or a claim, MUST show them with `Steps` on its page, also the ones to come. The steps that are done have their day (`at`). A button that takes the thing to its next step names that step.
+36. What can be done to a thing from the list MUST be in the `BulkBar` that `ListPage` gets as `bulk`. A row MUST NOT have buttons of its own. *One tick and one press do it, for one row and for ten, on a desk and on a phone.*
+37. A name MUST NOT be cut off or shortened by the page. `List`, `Queue` and `Lines` let it go on in the next line.
 
 ### Changing Docket itself
 

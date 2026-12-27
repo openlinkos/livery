@@ -5,19 +5,17 @@ import {
   type Experiment,
   type Field as ExperimentField,
   type ExperimentState,
-  experimentOf,
+  exportReadings,
   fields,
   format,
   go,
   hour,
   hoursOf,
   instrumentsOf,
-  lastAddress,
   measureOf,
   minute,
   notesOf,
   now,
-  people,
   personOf,
   type Range,
   ranges,
@@ -25,21 +23,22 @@ import {
   seriesOf,
   setQuery,
   text,
-  useAddress,
   useExperiments,
-  useQueryOf,
+  usePeople,
 } from "@openlinkos/livery-example";
-import { DotsThreeOutlineIcon } from "@phosphor-icons/react";
-import { useMemo, useState } from "react";
+import { DotsThreeOutlineIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { Button, IconButton } from "../components/button";
 import { LineChart } from "../components/charts";
 import { SegmentedControl } from "../components/choice";
 import { Copy } from "../components/copy";
 import { Confirm } from "../components/dialog";
 import { Search } from "../components/field";
-import { Turn } from "../components/foot";
+import { Turn, type TurnProps } from "../components/foot";
 import { Lines } from "../components/lines";
-import { BulkBar, type Column, inOrder, Large, List, Queue, RowName } from "../components/list";
+import { Link } from "../components/link";
+import { BulkBar, type Column, Large, List, Queue, RowName } from "../components/list";
+import { Mark } from "../components/mark";
 import { Menu } from "../components/menu";
 import { Figures } from "../components/number";
 import { Person } from "../components/person";
@@ -54,7 +53,9 @@ import { ListPage } from "../recipes/list-page";
 import { MatterPage } from "../recipes/matter-page";
 import { Failed, Loading, NoMatch } from "../recipes/states";
 import { ExperimentForm } from "./experiment-form";
-import { groupOf, experimentGroups as groups, readingColumns } from "./kinds";
+import { fieldSigns, groupOf, experimentGroups as groups, readingColumns } from "./kinds";
+import { NoRecord } from "./no-record";
+import { useRows } from "./rows";
 
 const words = text.experiments;
 const percent = (share: number | null, digits = 1) =>
@@ -65,7 +66,10 @@ export const everyWords = (every: number) =>
   every < 60 ? `${every} min` : every < 1440 ? `${every / 60} h` : `${every / 1440} d`;
 
 const addressOf = (one: Experiment) => `/experiments/${one.id}`;
-const stateOf = (one: Experiment): string => one.state;
+const setState = (ids: string[], state: ExperimentState, said: string) => {
+  const undo = actions.setExperiments(ids, state);
+  toast(said, { undo: { label: text.undo, onUndo: undo } });
+};
 
 const columns: Column<Experiment>[] = [
   {
@@ -73,7 +77,12 @@ const columns: Column<Experiment>[] = [
     label: words.columns.name,
     sort: (one) => one.name,
     cell: (one) => (
-      <RowName to={addressOf(one)} with={one.code} note={one.reason ?? one.place}>
+      <RowName
+        to={addressOf(one)}
+        mark={<Mark icon={fieldSigns[one.field]} label={words.fields[one.field]} />}
+        with={one.code}
+        note={one.reason ?? one.place}
+      >
         {one.name}
       </RowName>
     ),
@@ -119,35 +128,28 @@ const columns: Column<Experiment>[] = [
   },
 ];
 
-const leads = people.filter((one) => one.team === "Science" || one.id === "bakke");
-
 export function Experiments() {
   const experiments = useExperiments();
-  const { path } = useAddress();
-  const query = useQueryOf("/experiments");
-  const [ticked, setTicked] = useState<string[]>([]);
+  const leads = usePeople().filter((one) => experiments.some((other) => other.lead === one.id));
   const [removing, setRemoving] = useState<string[]>([]);
-  const inside = path === "/experiments" ? "" : path.slice("/experiments/".length);
-  const typed = query.get("q") ?? "";
-  const field = query.get("field") as ExperimentField | null;
-  const lead = query.get("lead");
-  const state = query.get("state") as ExperimentState | null;
-  const show = query.get("show");
-
-  const found = useMemo(() => {
-    const wanted = typed.trim().toLowerCase();
-    return experiments.filter(
-      (one) =>
-        (!field || one.field === field) &&
-        (!lead || one.lead === lead) &&
-        [one.name, one.code, one.place, personOf(one.lead).name]
-          .join(" ")
-          .toLowerCase()
-          .includes(wanted),
-    );
-  }, [experiments, typed, field, lead]);
-  const clear = () => setQuery({ q: null, field: null, lead: null, state: null });
-  const open = experimentOf(inside, experiments);
+  const rows = useRows({
+    page: "/experiments",
+    label: words.title,
+    all: experiments,
+    columns,
+    groups,
+    groupOf: (one) => one.state,
+    words: (one) => [one.name, one.code, one.place, personOf(one.lead).name].join(" "),
+    keeps: (one, query) =>
+      (!query.get("field") || one.field === query.get("field")) &&
+      (!query.get("lead") || one.lead === query.get("lead")),
+    name: (one) => one.name,
+    brief: (one) => one.reason ?? one.place,
+  });
+  const field = rows.query.get("field") as ExperimentField | null;
+  const lead = rows.query.get("lead");
+  const show = rows.query.get("show");
+  const edited = experiments.find((one) => rows.id === `${one.id}/edit`);
 
   const list =
     show === "failed" ? (
@@ -156,44 +158,22 @@ export function Experiments() {
       </Failed>
     ) : show === "loading" ? (
       <Loading label={words.title} />
-    ) : found.length === 0 ? (
-      <NoMatch title={words.noMatch} clear={text.clear} onClear={clear}>
+    ) : rows.found.length === 0 ? (
+      <NoMatch title={words.noMatch} clear={text.clear} onClear={rows.clear}>
         {words.noMatchWhat}
       </NoMatch>
     ) : (
-      <List
-        label={words.title}
-        rows={found}
-        rowId={(one) => one.id}
-        groups={groups}
-        groupOf={stateOf}
-        columns={columns}
-        to={addressOf}
-        only={state}
-        onOnly={(key) => setQuery({ state: key })}
-        ticked={{
-          ids: ticked,
-          onChange: setTicked,
-          label: (one) => one.name,
-          all: `${text.all} ${text.experiments.title.toLowerCase()}`,
-        }}
-      />
+      <List {...rows.list} ticked={rows.ticks} />
     );
 
   return (
     <>
       <ListPage
         title={words.title}
-        find={
-          <Search
-            hint="/"
-            label={words.search}
-            value={typed}
-            onChange={(value) => setQuery({ q: value })}
-          />
-        }
+        find={<Search label={words.search} {...rows.find} />}
         filters={{
           label: text.filters,
+          on: [field, lead].filter(Boolean).length,
           content: (
             <>
               <Select
@@ -202,7 +182,11 @@ export function Experiments() {
                 onChange={(value) => setQuery({ field: value })}
                 options={[
                   { value: "", label: text.all },
-                  ...fields.map((value) => ({ value, label: words.fields[value] })),
+                  ...fields.map((value) => ({
+                    value,
+                    label: words.fields[value],
+                    lead: <Mark icon={fieldSigns[value]} />,
+                  })),
                 ]}
               />
               <Select
@@ -219,14 +203,11 @@ export function Experiments() {
         }}
         answers={
           <>
-            <Menu
-              trigger={<IconButton label={text.more} icon={DotsThreeOutlineIcon} />}
-              groups={[
-                [
-                  { label: words.import, onChoose: () => toast(words.import) },
-                  { label: words.export, onChoose: () => toast(words.export) },
-                ],
-              ]}
+            <IconButton
+              label={words.export}
+              icon={DownloadSimpleIcon}
+              disabled={rows.found.length === 0}
+              onClick={() => exportReadings(rows.found, "experiments")}
             />
             <Button kind="main" to="/experiments/new">
               {words.add}
@@ -234,22 +215,21 @@ export function Experiments() {
           </>
         }
         bulk={
-          ticked.length > 0 && (
+          rows.ticked.length > 0 && (
             <BulkBar
-              count={ticked.length}
+              count={rows.ticked.length}
               words={words.selected}
               clear={text.clear}
-              onClear={() => setTicked([])}
+              onClear={rows.untick}
             >
-              <Button kind="danger" onClick={() => setRemoving(ticked)}>
+              <Button kind="danger" onClick={() => setRemoving(rows.ticked)}>
                 {words.remove}
               </Button>
               <Button
                 kind="main"
                 onClick={() => {
-                  for (const id of ticked) actions.setExperiment(id, "paused");
-                  setTicked([]);
-                  toast(words.paused);
+                  setState(rows.ticked, "paused", words.paused);
+                  rows.untick();
                 }}
               >
                 {words.pause}
@@ -257,30 +237,21 @@ export function Experiments() {
             </BulkBar>
           )
         }
-        queue={
-          <Queue
-            label={words.title}
-            rows={found}
-            rowId={(one) => one.id}
-            groups={groups}
-            groupOf={stateOf}
-            to={addressOf}
-            current={inside}
-            name={(one) => one.name}
-            brief={(one) => one.reason ?? one.place}
-          />
-        }
+        queue={<Queue {...rows.queue} />}
         open={
-          inside === "new" ? (
-            <ExperimentForm />
-          ) : open ? (
+          rows.id === "new" || edited ? (
+            <ExperimentForm key={rows.id} one={edited} back={rows.back} />
+          ) : rows.open ? (
             <ExperimentPage
-              key={inside}
-              experiment={open}
-              order={inOrder(found, groups, stateOf).map(addressOf)}
-              onRemove={() => setRemoving([open.id])}
+              key={rows.id}
+              experiment={rows.open}
+              back={rows.back}
+              turn={rows.turn}
+              onRemove={() => setRemoving([rows.id])}
             />
-          ) : undefined
+          ) : (
+            rows.id && <NoRecord page="/experiments" />
+          )
         }
       >
         {list}
@@ -294,16 +265,16 @@ export function Experiments() {
         keep={text.cancel}
         onConfirm={() => {
           const undo = actions.removeExperiments(removing);
-          const back = inside;
+          const from = rows.id;
           setRemoving([]);
-          setTicked([]);
-          if (back) navigate("/experiments");
+          rows.untick();
+          if (from) navigate(rows.back.to);
           toast(words.removed, {
             undo: {
               label: text.undo,
               onUndo: () => {
                 undo();
-                if (back) go(`/experiments/${back}`);
+                if (from) go(`/experiments/${from}`);
               },
             },
           });
@@ -315,11 +286,13 @@ export function Experiments() {
 
 function ExperimentPage({
   experiment,
-  order,
+  back,
+  turn,
   onRemove,
 }: {
   experiment: Experiment;
-  order: string[];
+  back: { to: string; label: string };
+  turn: TurnProps;
   onRemove: () => void;
 }) {
   const [range, setRange] = useState<Range>("24h");
@@ -340,7 +313,7 @@ function ExperimentPage({
 
   return (
     <MatterPage
-      back={{ to: lastAddress("/experiments"), label: words.title }}
+      back={back}
       tone={group.tone}
       state={group.label}
       since={format.relative(experiment.since)}
@@ -350,35 +323,36 @@ function ExperimentPage({
       facts={[
         { name: words.field, value: words.fields[experiment.field] },
         { name: words.place, value: experiment.place },
-        { name: words.lead, value: personOf(experiment.lead).name },
+        {
+          name: words.lead,
+          value: <Link to={`/team/${experiment.lead}`}>{personOf(experiment.lead).name}</Link>,
+        },
         { name: words.columns.every, value: everyWords(experiment.every) },
         { name: words.started, value: format.longDate(experiment.started) },
       ]}
-      turn={
-        <Turn
-          order={order}
-          current={addressOf(experiment)}
-          previousLabel={text.frame.previous}
-          nextLabel={text.frame.next}
-          of={text.flights.of}
-        />
-      }
+      turn={<Turn {...turn} />}
       answers={
         <>
           <Menu
             trigger={<IconButton label={text.more} icon={DotsThreeOutlineIcon} />}
             groups={[
-              [{ label: words.export, onChoose: () => toast(words.export) }],
+              [
+                {
+                  label: words.export,
+                  onChoose: () => exportReadings([experiment], experiment.id),
+                },
+              ],
               [{ label: words.remove, danger: true, onChoose: onRemove }],
             ]}
           />
-          <Button>{words.edit}</Button>
+          <Button to={`${addressOf(experiment)}/edit`}>{words.edit}</Button>
           <Button
             kind="main"
-            onClick={() => {
-              actions.setExperiment(experiment.id, isPaused ? "recording" : "paused");
-              toast(isPaused ? words.resumed : words.paused);
-            }}
+            onClick={() =>
+              isPaused
+                ? setState([experiment.id], "recording", words.resumed)
+                : setState([experiment.id], "paused", words.paused)
+            }
           >
             {isPaused ? words.resume : words.pause}
           </Button>
@@ -510,8 +484,9 @@ function ExperimentPage({
         </Plane>
         <Plane span={6} ground="evidence" title={words.history}>
           <Timeline
-            events={notesOf(experiment).map((note) => ({
-              key: `${note.at}`,
+            events={notesOf(experiment).map((note, place, all) => ({
+              // Two things can happen in the same minute, and the latest is first.
+              key: `${all.length - place}`,
               at: format.moment(note.at),
               what: note.what,
               with: [note.detail, note.who && personOf(note.who).name].filter(Boolean).join(" · "),

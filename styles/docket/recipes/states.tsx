@@ -3,6 +3,7 @@ import { MagnifyingGlassMinusIcon, PlugsIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Button } from "../components/button";
 import { Empty } from "../components/empty";
+import { Foot } from "../components/foot";
 import { Skeleton } from "../components/skeleton";
 
 export interface LoadingProps {
@@ -71,6 +72,29 @@ export function NoMatch({ title, children, clear, onClear }: NoMatchProps) {
     >
       {children}
     </Empty>
+  );
+}
+
+export interface MissingProps {
+  /** The sign of the function in which the matter was looked for. */
+  icon: Icon;
+  title: string;
+  /** Why an address can lead nowhere, such as a matter that was removed. */
+  children: ReactNode;
+  back: { to: string; label: string };
+}
+
+/** The address names a matter that is not there. It has the place of the matter, beside the list. */
+export function Missing({ icon, title, children, back }: MissingProps) {
+  return (
+    <>
+      <div className="docket-case" data-docket-case>
+        <Empty whole icon={icon} title={title} action={<Button to={back.to}>{back.label}</Button>}>
+          {children}
+        </Empty>
+      </div>
+      <Foot />
+    </>
   );
 }
 

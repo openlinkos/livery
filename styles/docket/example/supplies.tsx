@@ -1,40 +1,42 @@
 import {
+  actions,
   format,
   lastsOf,
   type Order,
-  orders,
+  orderCourse,
   personOf,
   type Stock,
   type StockKind,
   setQuery,
-  stock,
   stockStateOf,
   text,
-  useQueryOf,
+  useOrders,
+  useStock,
 } from "@openlinkos/livery-example";
 import { Button } from "../components/button";
+import { Copy } from "../components/copy";
 import { Search } from "../components/field";
-import { Turn } from "../components/foot";
-import { type Column, inOrder, Large, List, Queue, RowName } from "../components/list";
+import { Turn, type TurnProps } from "../components/foot";
+import { Link } from "../components/link";
+import { BulkBar, type Column, Large, List, Queue, RowName } from "../components/list";
+import { Mark } from "../components/mark";
 import { Meter } from "../components/meter";
 import { Figures } from "../components/number";
 import { Person } from "../components/person";
 import { Plane, Planes } from "../components/plane";
 import { Select } from "../components/select";
+import { Steps } from "../components/steps";
 import { toast } from "../components/toast";
 import { ListPage } from "../recipes/list-page";
 import { MatterPage } from "../recipes/matter-page";
 import { Poster } from "../recipes/single-page";
 import { NoMatch } from "../recipes/states";
-import { groupOf, orderGroups, shareOf, stockGroups } from "./kinds";
-import { openOn } from "./open";
+import { groupOf, orderGroups, shareOf, stockGroups, stockSigns } from "./kinds";
+import { NoRecord } from "./no-record";
+import { RecordForm } from "./record-form";
+import { useRows } from "./rows";
 
 const words = text.stock;
-const turnWords = {
-  previousLabel: text.frame.previous,
-  nextLabel: text.frame.next,
-  of: text.flights.of,
-};
 const lasts = (item: Stock) => {
   const days = lastsOf(item);
   return days > 365 ? words.years : `${format.number(days)} ${words.days}`;
@@ -45,8 +47,10 @@ const toneOf = (item: Stock) => {
   const state = stockStateOf(item);
   return state === "enough" ? undefined : groupOf(stockGroups, state).tone;
 };
-const stateOf = (item: Stock): string => stockStateOf(item);
-const addressOf = (item: Stock) => openOn("/stock", item.id);
+interface OpenProps {
+  back: { to: string; label: string };
+  turn: TurnProps;
+}
 
 const columns: Column<Stock>[] = [
   {
@@ -55,7 +59,8 @@ const columns: Column<Stock>[] = [
     sort: (one) => one.name,
     cell: (one) => (
       <RowName
-        to={addressOf(one)}
+        to={`/stock/${one.id}`}
+        mark={<Mark icon={stockSigns[one.kind]} label={words.kinds[one.kind]} />}
         with={words.kinds[one.kind]}
         note={one.expires ? `${one.place}, ${format.longDate(one.expires)}` : one.place}
       >
@@ -107,34 +112,36 @@ const columns: Column<Stock>[] = [
   },
 ];
 
+/** Orders more of a few items. The message says which order it is, and takes it back. */
+export function orderMore(ids: string[]) {
+  const { order, undo } = actions.orderStock(ids);
+  toast(`${words.ordered}, ${order.id}`, { undo: { label: text.undo, onUndo: undo } });
+}
+
 export function StockPage() {
-  const query = useQueryOf("/stock");
-  const typed = query.get("q") ?? "";
-  const state = query.get("state");
-  const kind = query.get("kind") as StockKind | null;
-  const found = stock.filter(
-    (one) =>
-      (!kind || one.kind === kind) &&
-      `${one.name} ${one.place}`.toLowerCase().includes(typed.trim().toLowerCase()),
-  );
-  const open = stock.find((one) => one.id === query.get("open"));
-  const group = open && groupOf(stockGroups, stockStateOf(open));
+  const rows = useRows({
+    page: "/stock",
+    label: words.title,
+    all: useStock(),
+    columns,
+    groups: stockGroups,
+    groupOf: stockStateOf,
+    words: (one) => `${one.name} ${one.place}`,
+    keeps: (one, query) => !query.get("kind") || one.kind === query.get("kind"),
+    name: (one) => one.name,
+    brief: lasts,
+  });
+  const kind = rows.query.get("kind") as StockKind | null;
   return (
     <ListPage
       title={words.title}
-      find={
-        <Search
-          hint="/"
-          label={words.search}
-          value={typed}
-          onChange={(value) => setQuery({ q: value })}
-        />
-      }
+      find={<Search label={words.search} {...rows.find} />}
       filters={{
         label: text.filters,
+        on: kind ? 1 : 0,
         content: (
           <Select
-            before={words.columns.item}
+            before={text.forms.kind}
             value={kind ?? ""}
             onChange={(value) => setQuery({ kind: value })}
             options={[
@@ -142,90 +149,52 @@ export function StockPage() {
               ...(Object.keys(words.kinds) as StockKind[]).map((value) => ({
                 value,
                 label: words.kinds[value],
+                lead: <Mark icon={stockSigns[value]} />,
               })),
             ]}
           />
         ),
       }}
-      answers={<Button kind="main">{words.add}</Button>}
-      queue={
-        <Queue
-          label={words.title}
-          rows={found}
-          rowId={(one) => one.id}
-          groups={stockGroups}
-          groupOf={stateOf}
-          to={addressOf}
-          current={open?.id ?? ""}
-          name={(one) => one.name}
-          brief={lasts}
-        />
+      answers={
+        <Button kind="main" to="/stock/new">
+          {words.add}
+        </Button>
       }
-      open={
-        open &&
-        group && (
-          <MatterPage
-            key={open.id}
-            back={{ to: openOn("/stock", null), label: words.title }}
-            tone={group.tone}
-            state={group.label}
-            since={open.expires ? format.longDate(open.expires) : lasts(open)}
-            name={open.name}
-            facts={[
-              { name: text.experiments.field, value: words.kinds[open.kind] },
-              { name: words.columns.place, value: open.place },
-            ]}
-            turn={
-              <Turn
-                {...turnWords}
-                order={inOrder(found, stockGroups, stateOf).map(addressOf)}
-                current={addressOf(open)}
-              />
-            }
-            answers={
-              <Button kind="main" onClick={() => toast(words.ordered)}>
-                {words.order}
-              </Button>
-            }
+      bulk={
+        rows.ticked.length > 0 && (
+          <BulkBar
+            count={rows.ticked.length}
+            words={text.experiments.selected}
+            clear={text.clear}
+            onClear={rows.untick}
           >
-            <Planes>
-              <Plane ground="evidence">
-                <Poster name={words.columns.amount} unit={open.unit} with={amount(open)}>
-                  {format.number(open.amount)}
-                </Poster>
-              </Plane>
-              <Plane ground="case" title={words.columns.level}>
-                <Meter
-                  value={shareOf(open)}
-                  limit={open.minimum / open.capacity}
-                  tone={toneOf(open)}
-                  label={open.name}
-                  words={amount(open)}
-                />
-              </Plane>
-            </Planes>
-          </MatterPage>
+            <Button
+              kind="main"
+              onClick={() => {
+                orderMore(rows.ticked);
+                rows.untick();
+              }}
+            >
+              {words.order}
+            </Button>
+          </BulkBar>
+        )
+      }
+      queue={<Queue {...rows.queue} />}
+      open={
+        rows.form ? (
+          <RecordForm key={rows.form.key} form={rows.form} back={words.title} />
+        ) : rows.open ? (
+          <StockItemPage key={rows.id} item={rows.open} back={rows.back} turn={rows.turn} />
+        ) : (
+          rows.id && <NoRecord page="/stock" />
         )
       }
     >
-      {found.length > 0 ? (
-        <List
-          label={words.title}
-          rows={found}
-          rowId={(one) => one.id}
-          groups={stockGroups}
-          groupOf={stateOf}
-          columns={columns}
-          to={addressOf}
-          only={state}
-          onOnly={(key) => setQuery({ state: key })}
-        />
+      {rows.found.length > 0 ? (
+        <List {...rows.list} ticked={rows.ticks} />
       ) : (
-        <NoMatch
-          title={text.palette.empty}
-          clear={text.clear}
-          onClear={() => setQuery({ q: null, state: null, kind: null })}
-        >
+        <NoMatch title={text.palette.empty} clear={text.clear} onClear={rows.clear}>
           {words.search}
         </NoMatch>
       )}
@@ -233,17 +202,73 @@ export function StockPage() {
   );
 }
 
+function StockItemPage({ item, back, turn }: OpenProps & { item: Stock }) {
+  const group = groupOf(stockGroups, stockStateOf(item));
+  const order = useOrders().find((one) => one.id === item.ordered);
+  return (
+    <MatterPage
+      back={back}
+      tone={group.tone}
+      state={group.label}
+      since={item.expires ? format.longDate(item.expires) : lasts(item)}
+      name={item.name}
+      facts={[
+        { name: text.forms.kind, value: words.kinds[item.kind] },
+        { name: words.columns.place, value: item.place },
+        ...(order
+          ? [{ name: words.onOrder, value: <Link to={`/orders/${order.id}`}>{order.id}</Link> }]
+          : []),
+      ]}
+      turn={<Turn {...turn} />}
+      answers={
+        <>
+          <Button to={`/stock/${item.id}/edit`}>{words.edit}</Button>
+          <Button kind="main" disabled={Boolean(order)} onClick={() => orderMore([item.id])}>
+            {words.order}
+          </Button>
+        </>
+      }
+    >
+      <Planes>
+        <Plane ground="evidence">
+          <Poster name={words.columns.amount} unit={item.unit} with={amount(item)}>
+            {format.number(item.amount)}
+          </Poster>
+        </Plane>
+        <Plane ground="case" title={words.columns.level}>
+          <Meter
+            value={shareOf(item)}
+            limit={item.minimum / item.capacity}
+            tone={toneOf(item)}
+            label={item.name}
+            words={amount(item)}
+          />
+        </Plane>
+      </Planes>
+      <Figures
+        figures={[
+          { name: words.columns.lasts, value: lasts(item) },
+          {
+            name: words.use,
+            value: format.number(item.use, item.use < 10 ? 2 : 0),
+            unit: item.unit,
+          },
+          { name: words.minimum, value: format.number(item.minimum), unit: item.unit },
+        ]}
+      />
+    </MatterPage>
+  );
+}
+
 const orderWords = text.orders;
-const orderAddress = (one: Order) => openOn("/orders", one.id);
-const orderState = (one: Order): string => one.state;
 
 const orderColumns: Column<Order>[] = [
   {
     key: "order",
     label: orderWords.columns.order,
-    sort: (one) => one.id,
+    sort: (one) => one.what,
     cell: (one) => (
-      <RowName to={orderAddress(one)} with={one.id} note={one.flight ?? undefined}>
+      <RowName to={`/orders/${one.id}`} with={one.id} note={one.flight ?? undefined}>
         {one.what}
       </RowName>
     ),
@@ -285,99 +310,139 @@ const orderColumns: Column<Order>[] = [
   },
 ];
 
+/** Each order goes one step on, and the message takes it back. */
+function moveOn(ids: string[]) {
+  const undo = actions.moveOrders(ids);
+  toast(orderWords.moved, { undo: { label: text.undo, onUndo: undo } });
+}
+
 export function Orders() {
-  const query = useQueryOf("/orders");
-  const typed = query.get("q") ?? "";
-  const state = query.get("state");
-  const found = orders.filter((one) =>
-    `${one.id} ${one.what}`.toLowerCase().includes(typed.trim().toLowerCase()),
-  );
-  const open = orders.find((one) => one.id === query.get("open"));
-  const group = open && groupOf(orderGroups, open.state);
+  const orders = useOrders();
+  const rows = useRows({
+    page: "/orders",
+    label: orderWords.title,
+    all: orders,
+    columns: orderColumns,
+    groups: orderGroups,
+    groupOf: (one) => one.state,
+    words: (one) => `${one.id} ${one.what}`,
+    name: (one) => one.what,
+    brief: (one) => `${one.id}, ${format.date(one.arrives)}`,
+  });
+  // What the orders of a state weigh together, of those that the search found.
+  const groups = orderGroups.map((group) => {
+    const own = rows.found.filter((one) => one.state === group.key);
+    return { ...group, sum: `${format.number(own.reduce((sum, one) => sum + one.weight, 0))} kg` };
+  });
   return (
     <ListPage
       title={orderWords.title}
-      find={
-        <Search
-          hint="/"
-          label={orderWords.search}
-          value={typed}
-          onChange={(value) => setQuery({ q: value })}
-        />
+      find={<Search label={orderWords.search} {...rows.find} />}
+      answers={
+        <Button kind="main" to="/orders/new">
+          {orderWords.add}
+        </Button>
       }
-      answers={<Button kind="main">{orderWords.add}</Button>}
-      queue={
-        <Queue
-          label={orderWords.title}
-          rows={found}
-          rowId={(one) => one.id}
-          groups={orderGroups}
-          groupOf={orderState}
-          to={orderAddress}
-          current={open?.id ?? ""}
-          name={(one) => one.what}
-          brief={(one) => `${one.id}, ${format.date(one.arrives)}`}
-        />
-      }
-      open={
-        open &&
-        group && (
-          <MatterPage
-            key={open.id}
-            back={{ to: openOn("/orders", null), label: orderWords.title }}
-            tone={group.tone}
-            state={group.label}
-            since={format.relative(open.arrives)}
-            name={open.what}
-            code={open.id}
-            facts={[
-              { name: orderWords.columns.by, value: personOf(open.by).name },
-              { name: text.flights.columns.flight, value: open.flight ?? text.none },
-            ]}
-            turn={
-              <Turn
-                {...turnWords}
-                order={inOrder(found, orderGroups, orderState).map(orderAddress)}
-                current={orderAddress(open)}
-              />
-            }
+      bulk={
+        rows.ticked.length > 0 && (
+          <BulkBar
+            count={rows.ticked.length}
+            words={text.experiments.selected}
+            clear={text.clear}
+            onClear={rows.untick}
           >
-            <Figures
-              figures={[
-                { name: orderWords.columns.items, value: `${open.items}` },
-                { name: orderWords.columns.weight, value: format.number(open.weight), unit: "kg" },
-                {
-                  name: orderWords.columns.arrives,
-                  value: format.date(open.arrives),
-                  with: format.weekday(open.arrives),
-                },
-              ]}
-            />
-          </MatterPage>
+            <Button
+              kind="main"
+              onClick={() => {
+                moveOn(rows.ticked);
+                rows.untick();
+              }}
+            >
+              {orderWords.moveOn}
+            </Button>
+          </BulkBar>
+        )
+      }
+      queue={<Queue {...rows.queue} />}
+      open={
+        rows.form ? (
+          <RecordForm key={rows.form.key} form={rows.form} back={orderWords.title} />
+        ) : rows.open ? (
+          <OrderPage key={rows.id} order={rows.open} back={rows.back} turn={rows.turn} />
+        ) : (
+          rows.id && <NoRecord page="/orders" />
         )
       }
     >
-      {found.length > 0 ? (
-        <List
-          label={orderWords.title}
-          rows={found}
-          rowId={(one) => one.id}
-          groups={orderGroups}
-          groupOf={orderState}
-          columns={orderColumns}
-          to={orderAddress}
-          only={state}
-          onOnly={(key) => setQuery({ state: key })}
-        />
+      {rows.found.length > 0 ? (
+        <List {...rows.list} groups={groups} ticked={rows.ticks} />
       ) : (
-        <NoMatch
-          title={text.palette.empty}
-          clear={text.clear}
-          onClear={() => setQuery({ q: null, state: null })}
-        >
+        <NoMatch title={text.palette.empty} clear={text.clear} onClear={rows.clear}>
           {orderWords.search}
         </NoMatch>
       )}
     </ListPage>
+  );
+}
+
+function OrderPage({ order, back, turn }: OpenProps & { order: Order }) {
+  const group = groupOf(orderGroups, order.state);
+  const next = orderWords.next[order.state];
+  const reached = order.reached[order.state];
+  return (
+    <MatterPage
+      back={back}
+      tone={group.tone}
+      state={group.label}
+      since={reached && format.relative(reached)}
+      name={order.what}
+      code={<Copy value={order.id} label={text.frame.copy} done={text.frame.copied} />}
+      facts={[
+        {
+          name: orderWords.columns.by,
+          value: <Link to={`/team/${order.by}`}>{personOf(order.by).name}</Link>,
+        },
+        ...(order.flight
+          ? [
+              {
+                name: text.flights.columns.flight,
+                value: <Link to={`/flights/${order.flight}`}>{order.flight}</Link>,
+              },
+            ]
+          : []),
+      ]}
+      turn={<Turn {...turn} />}
+      answers={
+        <>
+          <Button to={`/orders/${order.id}/edit`}>{orderWords.edit}</Button>
+          {next && (
+            <Button kind="main" onClick={() => moveOn([order.id])}>
+              {next}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <Steps
+        label={orderWords.course}
+        current={order.state}
+        tone={group.tone}
+        steps={orderCourse.map((key) => {
+          const at = order.reached[key];
+          return { key, label: orderWords.states[key], at: at && format.date(at) };
+        })}
+      />
+      <Figures
+        figures={[
+          { name: orderWords.columns.items, value: `${order.items}` },
+          { name: orderWords.columns.weight, value: format.number(order.weight), unit: "kg" },
+          {
+            name: orderWords.columns.arrives,
+            value: format.date(order.arrives),
+            with: format.relative(order.arrives),
+          },
+        ]}
+      />
+    </MatterPage>
   );
 }

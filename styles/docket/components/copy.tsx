@@ -1,5 +1,6 @@
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { copy } from "../lib/copy";
 import { IconButton } from "./button";
 
 export interface CopyProps {
@@ -11,9 +12,10 @@ export interface CopyProps {
   done: string;
 }
 
-/** A code or an address, and a button that copies it. */
+/** A code or an address, and a button that copies it. Where that is not allowed, it is selected. */
 export function Copy({ value, label, done }: CopyProps) {
   const [copied, setCopied] = useState(false);
+  const code = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 1600);
@@ -21,18 +23,13 @@ export function Copy({ value, label, done }: CopyProps) {
   }, [copied]);
   return (
     <span className="docket-copy">
-      <code>{value}</code>
+      <code ref={code}>{value}</code>
       <IconButton
         small
         quiet
         icon={copied ? CheckIcon : CopyIcon}
         label={copied ? done : label}
-        onClick={() => {
-          void navigator.clipboard?.writeText(value).then(
-            () => setCopied(true),
-            () => setCopied(false),
-          );
-        }}
+        onClick={async () => setCopied(await copy(value, code.current))}
       />
       <span role="status" className="docket-unseen">
         {copied ? done : ""}

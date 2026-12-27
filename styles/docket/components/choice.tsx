@@ -68,9 +68,9 @@ export function RadioGroup({ options, value, onChange, label }: RadioGroupProps)
       className="docket-choices"
     >
       {options.map((option) => (
-        <label key={option.value} className="docket-choice" htmlFor={`${id}-${option.value}`}>
+        // biome-ignore lint/a11y/noLabelWithoutControl: the button is in the label. It has no id, because inside a Field every button gets that of the field.
+        <label key={option.value} className="docket-choice">
           <Radio.Root
-            id={`${id}-${option.value}`}
             value={option.value}
             aria-labelledby={`${id}-${option.value}-name`}
             className="docket-tick"

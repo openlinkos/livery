@@ -3,7 +3,7 @@
   "spec": 1,
   "id": "docket",
   "name": "Docket",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "summary": "One matter at a time, large, with its state as the plane it stands on. What waits stands beside it, and the answer is always at the foot.",
   "for": [
     "Desks where matters are taken one after the other: approvals, incidents, cases, requests, bookings",
@@ -138,11 +138,13 @@
     "panel": "components/plane.tsx#Plane",
     "facts": "components/facts.tsx#Facts",
     "timeline": "components/timeline.tsx#Timeline",
+    "steps": "components/steps.tsx#Steps",
     "disclosure": "components/disclosure.tsx#Disclosure",
     "callout": "components/callout.tsx#Callout",
     "empty-state": "components/empty.tsx#Empty",
     "skeleton": "components/skeleton.tsx#Skeleton",
     "back-link": "components/back-link.tsx#BackLink",
+    "turn": "components/foot.tsx#Turn",
     "copy": "components/copy.tsx#Copy"
   },
   "own": {
@@ -169,10 +171,6 @@
     "foot": {
       "file": "components/foot.tsx#Foot",
       "what": "The bar at the foot of every page, with what can be done and the main action at its end."
-    },
-    "turn": {
-      "file": "components/foot.tsx#Turn",
-      "what": "Goes to the next matter and to the one before, and says which of how many this is."
     }
   },
   "without": {
@@ -204,6 +202,74 @@
     "no-match": "recipes/states.tsx#NoMatch",
     "loading": "recipes/states.tsx#Loading",
     "error": "recipes/states.tsx#Failed"
+  },
+  "capabilities": {
+    "frame.reach": "has",
+    "frame.find": "has",
+    "frame.commands": "has",
+    "frame.waiting": "has",
+    "frame.mode": "has",
+    "frame.account": "has",
+    "frame.focus": "has",
+    "frame.skip": "has",
+    "frame.lost": "has",
+    "overview.waiting": "has",
+    "overview.act": "has",
+    "overview.figures": "has",
+    "list.open": "has",
+    "list.search": "has",
+    "list.states": "has",
+    "list.state": "has",
+    "list.many-states": "has",
+    "list.sums": "has",
+    "list.filter": "has",
+    "list.sort": "has",
+    "list.sort-all": {
+      "has-not": "An order holds inside the group of each state, because the count, the sum and the colour of a state belong to its group. The search finds one record among all of them."
+    },
+    "list.tick": "has",
+    "list.act": "has",
+    "list.row-act": {
+      "stands-in": "A row has no buttons. One tick brings what can be done with it to the foot, where every other answer is."
+    },
+    "list.kind": "has",
+    "list.long-name": "has",
+    "list.keys": "has",
+    "list.address": "has",
+    "list.back": "has",
+    "list.pages": "has",
+    "list.loading": "has",
+    "list.failed": "has",
+    "list.empty": "has",
+    "list.group": "has",
+    "list.beside": "has",
+    "list.unfold": {
+      "has-not": "A row opens its matter beside the list, so nothing opens inside the list."
+    },
+    "object.state": "has",
+    "object.next": "has",
+    "object.act": "has",
+    "object.edit": "has",
+    "object.remove": "has",
+    "object.parts": "has",
+    "object.parts-sort": "has",
+    "object.chart": "has",
+    "object.course": "has",
+    "object.history": "has",
+    "object.copy": "has",
+    "object.missing": "has",
+    "form.add": "has",
+    "form.keys": "has",
+    "form.wrong": "has",
+    "form.leave": "has",
+    "form.find": "has",
+    "form.day": "has",
+    "form.files": "has",
+    "settings.save": "has",
+    "settings.undo": "has",
+    "sign-in.wrong": "has",
+    "sign-in.enter": "has",
+    "public.read": "has"
   },
   "fonts": [
     {

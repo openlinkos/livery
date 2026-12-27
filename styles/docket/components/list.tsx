@@ -24,6 +24,8 @@ export interface Group {
   /** The state in a word. */
   label: string;
   tone: Tone;
+  /** What the rows of the group come to, such as "1,240 kg". It stands under the state, also while the group is folded. */
+  sum?: ReactNode;
 }
 
 export interface Column<Row> {
@@ -48,7 +50,7 @@ export interface ListProps<Row> {
   label: string;
   rows: Row[];
   rowId: (row: Row) => string;
-  /** In the order in which they need somebody. A group without rows is not shown. */
+  /** In the order in which they need somebody. A group without rows is a thin strip that says so. */
   groups: Group[];
   groupOf: (row: Row) => string;
   /** The first column holds the name of the row. */
@@ -92,7 +94,7 @@ function step(event: KeyboardEvent<HTMLElement>) {
  */
 export function sortedBy<Row>(
   rows: Row[],
-  columns: Column<Row>[],
+  columns: Pick<Column<Row>, "key" | "sort">[],
   order: { key: string; down?: boolean } | null,
 ): Row[] {
   const by = columns.find((column) => column.key === order?.key)?.sort;
@@ -107,6 +109,14 @@ export function sortedBy<Row>(
 
 /** Between a phone and a desk the other columns give way to the names. */
 const less = (width?: string) => width?.replace(/^[\d.]+/, (size) => String(Number(size) * 0.8));
+
+/** Which of the planes that touch is darkened, because the one before it has the same tone and is not. */
+function alternate(groups: Group[]): boolean[] {
+  const again: boolean[] = [];
+  for (const [place, group] of groups.entries())
+    again.push(groups[place - 1]?.tone === group.tone && !again[place - 1]);
+  return again;
+}
 
 /** The rows in the order of their groups, which is the order in which they are taken. */
 export function inOrder<Row>(rows: Row[], groups: Group[], groupOf: (row: Row) => string): Row[] {
@@ -154,9 +164,12 @@ export function List<Row>({
     if (to && !window.getSelection()?.toString()) navigate(to(row));
   };
 
-  const there = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
+  const filled = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
+  const again = alternate(filled);
   const inView = only === null ? rows : rows.filter((row) => groupOf(row) === only);
   const drawn = inView.length;
+  const none = groups.length - filled.length;
+  const folded = only === null ? 0 : filled.filter((group) => group.key !== only).length;
   const allTicked = drawn > 0 && inView.every((row) => ticked?.ids.includes(rowId(row)));
 
   return (
@@ -164,7 +177,7 @@ export function List<Row>({
       className="docket-list"
       data-docket-list
       data-few={drawn <= 6 || undefined}
-      style={{ "--rows": drawn } as CSSProperties}
+      style={{ "--rows": drawn, "--folded": folded, "--none": none } as CSSProperties}
     >
       {/* A phone draws the rows as blocks, and some browsers then forget that this is a table. */}
       {/* biome-ignore lint/a11y/noRedundantRoles: see above. */}
@@ -215,34 +228,43 @@ export function List<Row>({
             })}
           </tr>
         </thead>
-        {there.map((group, place) => {
+        {groups.map((group) => {
           const own = sorted.filter((row) => groupOf(row) === group.key);
-          const again = there[place - 1]?.tone === group.tone;
-          const folded = only !== null && only !== group.key;
+          const isNone = own.length === 0;
+          const isFolded = isNone || (only !== null && only !== group.key);
           const head = (
             <th
               scope="rowgroup"
-              rowSpan={folded ? 1 : own.length}
+              rowSpan={isFolded ? 1 : own.length}
               className="docket-list-head"
-              data-plane="state"
-              data-tone={group.tone}
-              data-again={again || undefined}
+              data-plane={isNone ? undefined : "state"}
+              data-tone={isNone ? undefined : group.tone}
+              data-again={again[filled.indexOf(group)] || undefined}
             >
               <button
                 type="button"
                 aria-pressed={onOnly ? only === group.key : undefined}
-                disabled={!onOnly}
+                // An address can still ask for a group whose last row has left it. Then the head leads back.
+                disabled={!onOnly || (isNone && only !== group.key)}
                 onClick={() => onOnly?.(only === group.key ? null : group.key)}
               >
                 <span>
-                  <i>{group.label}</i> <b>{own.length}</b>
+                  <span>
+                    <i>{group.label}</i>
+                    {group.sum !== undefined && !isNone && <small>{group.sum}</small>}
+                  </span>{" "}
+                  <b>{own.length}</b>
                 </span>
               </button>
             </th>
           );
           return (
-            <tbody key={group.key} data-folded={folded || undefined}>
-              {folded ? (
+            <tbody
+              key={group.key}
+              data-folded={(isFolded && !isNone) || undefined}
+              data-none={isNone || undefined}
+            >
+              {isFolded ? (
                 <tr>
                   {head}
                   <td colSpan={columns.length} className="docket-list-folded">
@@ -310,15 +332,18 @@ export interface RowNameProps {
   with?: ReactNode;
   /** Under it: what is the matter, or where the thing is. */
   note?: ReactNode;
-  /** The name. */
+  /** Before the name: a Mark that says of what kind the thing is. */
+  mark?: ReactNode;
+  /** The name. A long one goes on in the next line. */
   children: ReactNode;
 }
 
 /** The first cell of a row: the name as a link, and a line under it. */
-export function RowName({ to, with: beside, note, children }: RowNameProps) {
+export function RowName({ to, with: beside, note, mark, children }: RowNameProps) {
   return (
     <span className="docket-name">
       <b>
+        {mark}
         {to ? (
           <Link to={to} plain>
             {children}
@@ -375,16 +400,16 @@ export function Queue<Row>({
     if (column.scrollTop > above) column.scrollTop = above;
     else if (column.scrollTop < below) column.scrollTop = below;
   }, [current]);
-  const there = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
+  const filled = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
+  const again = alternate(filled);
   return (
     <nav className="docket-queue" aria-label={label} ref={place} data-docket-list onKeyDown={step}>
       {rows.length === 0 && none && <p className="docket-plane-none">{none}</p>}
-      {there.map((group, place) => {
+      {filled.map((group, place) => {
         const own = rows.filter((row) => groupOf(row) === group.key);
-        const again = there[place - 1]?.tone === group.tone;
         return (
           <section key={group.key}>
-            <h2 data-plane="state" data-tone={group.tone} data-again={again || undefined}>
+            <h2 data-plane="state" data-tone={group.tone} data-again={again[place] || undefined}>
               {group.label} <b>{own.length}</b>
             </h2>
             <ul>

@@ -2,6 +2,7 @@ import { CSPProvider } from "@base-ui/react/csp-provider";
 import {
   areas,
   currentAddress,
+  exportReadings,
   format,
   go,
   href,
@@ -9,16 +10,24 @@ import {
   onHistory,
   pageAt,
   pages,
+  stockStateOf,
   text,
-  toHandle,
   useAddress,
   useExperiments,
+  useFlights,
+  useOrders,
+  useParties,
+  usePeople,
+  useSamples,
+  useStock,
+  useWaiting,
 } from "@openlinkos/livery-example";
 import {
   AirplaneTiltIcon,
   BellIcon,
   BroadcastIcon,
   CloudSunIcon,
+  DownloadSimpleIcon,
   FlaskIcon,
   GearSixIcon,
   type Icon,
@@ -26,6 +35,8 @@ import {
   MonitorIcon,
   MoonIcon,
   PackageIcon,
+  PlusIcon,
+  SignOutIcon,
   SquaresFourIcon,
   SunIcon,
   TestTubeIcon,
@@ -35,8 +46,9 @@ import {
 import { useEffect, useState } from "react";
 import { Button } from "../components/button";
 import { SegmentedControl } from "../components/choice";
-import { CommandPalette } from "../components/command-palette";
+import { CommandPalette, type PaletteEntry } from "../components/command-palette";
 import { Empty } from "../components/empty";
+import type { Group } from "../components/list";
 import { State } from "../components/state";
 import { Toasts } from "../components/toast";
 import { type Mode, restoreMode, setMode, useMode } from "../lib/mode";
@@ -47,7 +59,18 @@ import { StationMark } from "./brand";
 import { Door } from "./door";
 import { Experiments } from "./experiments";
 import { Flights } from "./flights";
-import { experimentGroups, fieldSigns, groupOf } from "./kinds";
+import {
+  craftSigns,
+  experimentGroups,
+  fieldSigns,
+  flightGroups,
+  groupOf,
+  orderGroups,
+  partyGroups,
+  sampleSigns,
+  stockGroups,
+  stockSigns,
+} from "./kinds";
 import { Overview } from "./overview";
 import { Parts } from "./parts";
 import { Parties, Team } from "./people";
@@ -83,21 +106,6 @@ const signs: Record<string, Icon> = {
   notices: BellIcon,
 };
 
-const urgent = (kind: string) => toHandle.filter((one) => one.urgent && one.kind === kind).length;
-const counts: Record<string, number> = {
-  science: urgent("experiment"),
-  supplies: urgent("stock"),
-  people: urgent("party"),
-};
-
-const frameAreas: FrameArea[] = areas.map((area) => ({
-  key: area.key,
-  label: area.label,
-  icon: signs[area.key] ?? SquaresFourIcon,
-  count: counts[area.key],
-  pages: area.pages.map((page) => ({ key: page.key, label: page.label, to: page.path })),
-}));
-
 const screens: Record<string, () => React.ReactNode> = {
   overview: Overview,
   experiments: Experiments,
@@ -111,6 +119,77 @@ const screens: Record<string, () => React.ReactNode> = {
   station: StationSettings,
   notices: Notices,
 };
+
+const adding = [
+  { to: "/experiments/new", label: text.experiments.add },
+  { to: "/samples/new", label: text.samples.add },
+  { to: "/flights/new", label: text.flights.add },
+  { to: "/stock/new", label: text.stock.add },
+  { to: "/orders/new", label: text.orders.add },
+  { to: "/team/new", label: text.team.add },
+  { to: "/field-parties/new", label: text.parties.add },
+];
+
+/** Every record of the desk, with its state unless that is the ordinary one. */
+function useRecords(): PaletteEntry[] {
+  const at = (to: string) => ({ id: to, onChoose: () => navigate(to) });
+  const stateOf = (groups: Group[], key: string, ordinary?: string) => {
+    const group = groupOf(groups, key);
+    return key === ordinary ? undefined : <State tone={group.tone}>{group.label}</State>;
+  };
+  return [
+    ...useExperiments().map((one) => ({
+      ...at(`/experiments/${one.id}`),
+      label: one.name,
+      note: `${one.code} ${one.place}`,
+      icon: fieldSigns[one.field],
+      state: stateOf(experimentGroups, one.state, "recording"),
+    })),
+    ...useFlights().map((one) => ({
+      ...at(`/flights/${one.id}`),
+      label: one.id,
+      note: `${one.from} – ${one.to}`,
+      icon: craftSigns[one.craft],
+      state: stateOf(flightGroups, one.state, "landed"),
+    })),
+    ...useStock().map((one) => ({
+      ...at(`/stock/${one.id}`),
+      label: one.name,
+      note: one.place,
+      icon: stockSigns[one.kind],
+      state: stateOf(stockGroups, stockStateOf(one), "enough"),
+    })),
+    ...useOrders().map((one) => ({
+      ...at(`/orders/${one.id}`),
+      label: one.what,
+      note: one.id,
+      icon: TruckIcon,
+      state: stateOf(orderGroups, one.state, "received"),
+    })),
+    ...useParties().map((one) => ({
+      ...at(`/field-parties/${one.id}`),
+      label: one.name,
+      note: one.place,
+      words: [one.purpose],
+      icon: BroadcastIcon,
+      state: stateOf(partyGroups, one.state, "well"),
+    })),
+    ...usePeople().map((one) => ({
+      ...at(`/team/${one.id}`),
+      label: one.name,
+      note: one.role,
+      words: [one.callSign],
+      icon: UsersThreeIcon,
+    })),
+    ...useSamples().map((one) => ({
+      ...at("/samples"),
+      id: `/samples/${one.id}`,
+      label: one.name,
+      note: one.id,
+      icon: sampleSigns[one.kind],
+    })),
+  ];
+}
 
 function ModeChoice() {
   const mode = useMode();
@@ -131,8 +210,22 @@ function ModeChoice() {
 function Desk() {
   const { path } = useAddress();
   const experiments = useExperiments();
+  const records = useRecords();
+  const waiting = useWaiting();
   const [searching, setSearching] = useState(false);
   const page = pageAt(path);
+  const frameAreas: FrameArea[] = areas.map((area) => ({
+    key: area.key,
+    label: area.label,
+    icon: signs[area.key] ?? SquaresFourIcon,
+    count: area.pages.reduce((sum, one) => sum + (waiting[one.key] ?? 0), 0),
+    pages: area.pages.map((one) => ({
+      key: one.key,
+      label: one.label,
+      to: one.path,
+      count: waiting[one.key],
+    })),
+  }));
   const Page = page && screens[page.key];
 
   useEffect(() => {
@@ -204,32 +297,36 @@ function Desk() {
               onChoose: () => navigate(one.path),
             })),
           },
+          { heading: text.palette.records, onlyFound: true, entries: records },
           {
-            heading: text.palette.experiments,
-            onlyFound: true,
-            entries: experiments.map((one) => {
-              const group = groupOf(experimentGroups, one.state);
-              return {
-                id: one.id,
-                label: one.name,
-                note: `${one.code} ${one.place}`,
-                icon: fieldSigns[one.field],
-                state:
-                  one.state === "recording" ? undefined : (
-                    <State tone={group.tone}>{group.label}</State>
-                  ),
-                onChoose: () => navigate(`/experiments/${one.id}`),
-              };
-            }),
-          },
-          {
-            heading: text.account.mode,
-            entries: (["light", "dark", "system"] as const).map((mode) => ({
-              id: mode,
-              label: text.account[mode],
-              icon: { light: SunIcon, dark: MoonIcon, system: MonitorIcon }[mode],
-              onChoose: () => setMode(mode),
-            })),
+            heading: text.palette.commands,
+            entries: [
+              ...adding.map(({ to, label }) => ({
+                id: to,
+                label,
+                icon: PlusIcon,
+                onChoose: () => navigate(to),
+              })),
+              {
+                id: "export",
+                label: text.experiments.export,
+                icon: DownloadSimpleIcon,
+                onChoose: () => exportReadings(experiments, "readings"),
+              },
+              ...(["light", "dark", "system"] as const).map((mode) => ({
+                id: mode,
+                label: text.account[mode],
+                words: [text.account.mode],
+                icon: { light: SunIcon, dark: MoonIcon, system: MonitorIcon }[mode],
+                onChoose: () => setMode(mode),
+              })),
+              {
+                id: "sign-out",
+                label: text.account.signOut,
+                icon: SignOutIcon,
+                onChoose: () => navigate("/sign-in"),
+              },
+            ],
           },
         ]}
       />

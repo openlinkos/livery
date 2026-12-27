@@ -57,27 +57,26 @@ export function ListPage({
         <Foot>{bulk}</Foot>
       ) : (
         <Foot answers={answers}>
+          {/* The button stands first, so that it stays where it is while the search becomes wider. */}
+          {filters && narrow && (
+            <Popover
+              label={filters.label}
+              align="start"
+              trigger={
+                filters.on ? (
+                  <Button>
+                    {filters.label} {filters.on}
+                  </Button>
+                ) : (
+                  <IconButton label={filters.label} icon={FunnelIcon} />
+                )
+              }
+            >
+              <div className="docket-filters">{filters.content}</div>
+            </Popover>
+          )}
           {find}
-          {filters &&
-            (narrow ? (
-              <Popover
-                label={filters.label}
-                align="start"
-                trigger={
-                  filters.on ? (
-                    <Button>
-                      {filters.label} {filters.on}
-                    </Button>
-                  ) : (
-                    <IconButton label={filters.label} icon={FunnelIcon} />
-                  )
-                }
-              >
-                <div className="docket-filters">{filters.content}</div>
-              </Popover>
-            ) : (
-              filters.content
-            ))}
+          {filters && !narrow && filters.content}
         </Foot>
       )}
     </main>
