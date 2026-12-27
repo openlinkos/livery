@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
-import { NotLooked, openBrowser, type Running, runningOf } from "./browser.ts";
+import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
@@ -10,7 +10,7 @@ import type { Control } from "./measure.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
-import { type Device, desktop, type Opened, phone, pressAgain, settled } from "./visit.ts";
+import { ask, type Device, desktop, type Opened, phone, pressAgain, settled } from "./visit.ts";
 
 /** One page, or what it shows after something was pressed, and what was found there. */
 export interface Place {
@@ -20,6 +20,8 @@ export interface Place {
   shape: string;
   width: number;
   kind: "page" | "layer" | "words";
+  /** Which recipe a page is, as far as it can be told. */
+  recipe?: string;
   steps: string[];
   chain: Control[];
   census: Census;
@@ -106,6 +108,8 @@ export interface GatherWishes {
   known?: string[];
   /** Only pages and what a press opens on them, for a plan. */
   few?: boolean;
+  /** The components of the style of now, by the recipe that they draw. */
+  recipes?: Record<string, string>;
   /** Where a picture of every page is put. */
   pictures?: string;
   most?: number | undefined;
@@ -120,7 +124,7 @@ const workers = 4;
 export function telling(what: string) {
   let last = Date.now();
   return (done: number, waiting: number) => {
-    if (Date.now() - last < 15_000 || waiting <= 0) return;
+    if (Date.now() - last < 60_000 || waiting <= 0) return;
     last = Date.now();
     console.error(`${what}: ${done} done, ${waiting} more are known.`);
   };
@@ -436,6 +440,10 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         const census = await page.evaluate(takeCensus, known);
         for (const one of [...census.links, ...census.rows]) one.to = below(one.to);
         const names = await page.evaluate(countPage);
+        const recipe =
+          kind === "page" && wishes.recipes
+            ? (project.kinds?.[address] ?? (await ask(page, "kind", wishes.recipes)))
+            : undefined;
         const { words } = kind === "page" ? await page.evaluate(readPage) : { words: [] };
         places.push({
           name,
@@ -443,6 +451,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           shape: "",
           width: device.width,
           kind,
+          ...(recipe && { recipe }),
           steps,
           chain,
           census,
@@ -545,5 +554,3 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
 /** An address as the name of a picture. */
 export const pictureOf = (address: string) =>
   address.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "start";
-
-export { NotLooked };

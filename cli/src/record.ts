@@ -5,8 +5,9 @@ import { sha256 } from "./archive.ts";
 import { type Census, takeCensus } from "./census.ts";
 import { type Compared, compareAll } from "./compare.ts";
 import { content } from "./content.ts";
+import { type Expected, expectedOf } from "./expected.ts";
 import { type Explored, explore } from "./explore.ts";
-import { escaped, readJson, sources } from "./files.ts";
+import { escaped, keyOf, readJson } from "./files.ts";
 import {
   devicesOf,
   draftOf,
@@ -20,15 +21,22 @@ import {
   walk,
   writeFlows,
 } from "./flows.ts";
-import { type Gathered, gather, type Place, reopen, running, trySubmit } from "./gather.ts";
+import {
+  type Gathered,
+  type GatherWishes,
+  gather,
+  type Place,
+  reopen,
+  running,
+  trySubmit,
+} from "./gather.ts";
 import { stylesOf } from "./plan.ts";
-import { paths, readProject, self, write } from "./project.ts";
+import { folder, keptInVain, paths, readProject, self, write, writeIgnore } from "./project.ts";
 import { count, UserError } from "./say.ts";
 import { namesOf, type Recorded, type Summary, summaryOf, targetOf } from "./summary.ts";
 import { desktop, phone } from "./visit.ts";
 
 export const recordPath = `${paths.record}/record.json`;
-const gatheredPath = `${paths.cache}/gathered.json`;
 
 interface Locked {
   /** The SHA-256 of what follows, as it was written. */
@@ -100,11 +108,17 @@ export async function walkAll(
 }
 
 /** What was gathered is kept as long as the source is the same, because it takes minutes. */
-async function gatheredHere(root: string, wishes: RecordWishes): Promise<Gathered> {
+export async function gatheredHere(
+  root: string,
+  wishes: RecordWishes,
+  as: "before" | "after",
+  more: Pick<GatherWishes, "first" | "known"> = {},
+): Promise<Gathered> {
   const { folders, source } = stylesOf(root);
   const project = existsSync(join(root, paths.project))
     ? readFileSync(join(root, paths.project), "utf8")
     : "";
+  const path = `${paths.cache}/${as}.json`;
   const key = sha256(
     Buffer.from(
       JSON.stringify([
@@ -112,12 +126,13 @@ async function gatheredHere(root: string, wishes: RecordWishes): Promise<Gathere
         project,
         wishes.url ?? "",
         wishes.most ?? 0,
-        sources(root, source).map((one) => [one.path, one.text]),
+        more,
+        keyOf(root, source),
       ]),
     ),
   );
-  const kept = existsSync(join(root, gatheredPath))
-    ? readJson<{ key: string; gathered: Gathered }>(join(root, gatheredPath))
+  const kept = existsSync(join(root, path))
+    ? readJson<{ key: string; gathered: Gathered }>(join(root, path))
     : undefined;
   if (kept?.key === key && !wishes.again) return kept.gathered;
   const gathered = await gather(root, {
@@ -125,9 +140,10 @@ async function gatheredHere(root: string, wishes: RecordWishes): Promise<Gathere
     source,
     style: folders,
     most: wishes.most,
-    pictures: `${paths.out}/before`,
+    pictures: `${paths.out}/${as}`,
+    ...more,
   });
-  write(root, gatheredPath, JSON.stringify({ key, gathered }));
+  write(root, path, JSON.stringify({ key, gathered }));
   return gathered;
 }
 
@@ -305,13 +321,14 @@ const flowText = ({ goal, width, why }: Walked) => `  "${goal}" at ${width}: ${w
 
 /** Writes down what the interface does before it is changed. */
 export async function record(root: string, wishes: RecordWishes): Promise<Said> {
+  writeIgnore(root);
   if (existsSync(join(root, recordPath)) && !wishes.again) {
     const { from, on } = readRecord(root);
     throw new UserError(
       `There is a record already, of ${from}, made on ${on}. Compare with it: ${self} compare. A new one is only worth something while the old interface is still there: ${self} record --again.`,
     );
   }
-  const gathered = await gatheredHere(root, wishes);
+  const gathered = await gatheredHere(root, wishes, "before");
   const summary: Summary = summaryOf(gathered);
   const file = readFlows(root);
   const states = gathered.places.filter((one) => one.kind !== "page").length;
@@ -330,7 +347,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
         '  "goal"   what somebody wants, in their words',
         '  "start"  an address, such as "/orders"',
         '  "steps"  names of what is pressed, { "fill": "Weight", "with": "4" }, or { "key": "Enter" }',
-        '  "end"    what is so afterwards: "at" an address (/orders/:one is any order), "reads" and "gone" words, "sends" requests such as "POST /api/orders", "keeps" names in the storage of the browser',
+        '  "end"    what is so afterwards: what is true of the data, and not how a page shows it: "at" an address (/orders/:one is any order), "reads" and "gone" words, "sends" requests such as "POST /api/orders", "keeps" names in the storage of the browser',
         '  "onPhone" other steps at 390, or "only": "desktop"',
         ...(summary.submits.some((one) => one.effect?.sends.length)
           ? [
@@ -427,7 +444,8 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
           ]
         : []),
       "",
-      `Commit ${paths.record}. Then change the pages. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
+      ...(keptInVain(root) ? [keptInVain(root)] : []),
+      `Commit ${folder}. Then change the pages. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
     ].join("\n"),
     code: notLooked.length > 0 ? 2 : 0,
     data: made,
@@ -456,5 +474,6 @@ function recordedOf(
     proof,
     notLooked: gathered.notLooked,
     names: namesOf(gathered),
+    expected: expectedOf(root) satisfies Expected,
   };
 }

@@ -2,19 +2,28 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } from "./compare.ts";
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
+import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import { readJson } from "./files.ts";
 import { flowsPath, mustBeWhole, readFlows, sumOf } from "./flows.ts";
-import { gather } from "./gather.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
+import { picturedOf } from "./look.ts";
 import { stylesOf } from "./plan.ts";
-import { paths, self, write } from "./project.ts";
-import { entered, readRecord, type Said, walkAll } from "./record.ts";
-import { count, UserError } from "./say.ts";
+import { paths, readLock, self, write, writeIgnore } from "./project.ts";
+import {
+  entered,
+  gatheredHere,
+  type RecordWishes,
+  readRecord,
+  type Said,
+  walkAll,
+} from "./record.ts";
+import { count, short, UserError } from "./say.ts";
 import { namesOf, type Recorded, summaryOf } from "./summary.ts";
 
 const resultPath = `${paths.out}/compare.json`;
 const answersPath = `${paths.record}/answers.json`;
 const namesPath = `${paths.out}/names.txt`;
+const testsPath = `${paths.out}/tests.txt`;
 /** How many things are printed at once. More are read by nobody. */
 const most = 20;
 
@@ -35,14 +44,16 @@ interface Result extends Compared {
   back: string[];
   still: string[];
   names: number;
+  /** Tests that expect something else than before. */
+  tests: Relaxed[];
+  /** Whether every kind of page was pictured beside the style since the source changed. Without a style there is nothing beside it. */
+  pictured?: boolean;
 }
 
 const readAnswers = (root: string): Answers =>
   existsSync(join(root, answersPath)) ? readJson<Answers>(join(root, answersPath)) : {};
 
-export interface CompareWishes {
-  url?: string | undefined;
-  most?: number | undefined;
+export interface CompareWishes extends RecordWishes {
   /** Items that are left out on purpose. */
   drop?: string[] | undefined;
   /** Items that are there, in another place or in another form. */
@@ -66,15 +77,11 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       `The goal, the start, the width or the end of a flow is another one than in the record: ${changed.map((one) => `"${one}"`).join(", ")}. Take them back from Git. Only the steps may change.`,
     );
 
-  const { folders, source, beside, current } = stylesOf(root);
-  const gathered = await gather(root, {
-    url: wishes.url,
-    source,
-    style: folders,
-    most: wishes.most,
+  writeIgnore(root);
+  const { beside, current } = stylesOf(root);
+  const gathered = await gatheredHere(root, wishes, "after", {
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),
     known: record.submits.map((one) => one.button),
-    pictures: `${paths.out}/after`,
   });
   const summary = summaryOf(gathered);
   const walked = await entered(root, wishes.url, (enter, below) => walkAll(enter, below, flows));
@@ -97,7 +104,10 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     back: back.map((one) => one.what),
     still: earlier.filter((one) => !back.includes(one)).map((one) => one.what),
     names: names.length,
+    tests: relaxed(record.expected ?? {}, expectedOf(root)),
+    ...(readLock(root) && { pictured: picturedOf(root, stylesOf(root).source) !== undefined }),
   };
+  write(root, testsPath, `${testsText(result.tests)}\n`);
   write(root, resultPath, result);
   return report(result, readAnswers(root));
 }
@@ -106,7 +116,15 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
 function answer(root: string, record: Recorded, { drop: gone, found, why }: CompareWishes): Said {
   if (!existsSync(join(root, resultPath)))
     throw new UserError(`Nothing was compared yet, so there is nothing to answer: ${self} compare`);
-  const result = readJson<Result>(join(root, resultPath));
+  const kept = readJson<Result>(join(root, resultPath));
+  // Pictures and tests can have come since the pages were compared.
+  const result: Result = {
+    ...kept,
+    tests: relaxed(record.expected ?? {}, expectedOf(root)),
+    ...(kept.pictured !== undefined && {
+      pictured: picturedOf(root, stylesOf(root).source) !== undefined,
+    }),
+  };
   const said = why?.trim() ?? "";
   if (said.length < 8)
     throw new UserError(
@@ -160,13 +178,13 @@ function report(result: Result, answers: Answers): Said {
     const own = items.filter((one) => one.layer === layer);
     const many = (has: (one: Item) => boolean) => own.filter(has).length;
     const parts: [number, string][] = [
-      [there[layer], "still there"],
+      [there[layer], layer === "flows" ? "done" : "still there"],
       [many((one) => one.state === "moved" && !answers[one.id]), "on another page now"],
       [many((one) => answers[one.id]?.how === "found"), "found by hand"],
       [many((one) => answers[one.id]?.how === "dropped"), "dropped with a reason"],
       [
         many((one) => isOpen(one) && one.state !== "unseen"),
-        layer === "facts" ? "without an answer" : "lost",
+        { wiring: "lost", flows: "not possible as written", facts: "without an answer" }[layer],
       ],
       [many((one) => isOpen(one) && one.state === "unseen"), "not compared"],
     ];
@@ -188,12 +206,21 @@ function report(result: Result, answers: Answers): Said {
       ? `  ${one.id}  Not compared: ${one.what}.${where} ${one.why ?? ""}.`
       : `  ${one.id}  ${one.what}.${where}${now}`;
   };
-  const code = lost.length > 0 ? 1 : unseen.length + notLooked.length > 0 ? 2 : 0;
+  const isUnpictured = result.pictured === false;
+  const code = lost.length > 0 ? 1 : unseen.length + notLooked.length > 0 || isUnpictured ? 2 : 0;
+  const changed = result.tests.flatMap((one) =>
+    pairsOf(one).map((pair) => `  ${one.path}: ${pair}`),
+  );
   const words = [
     `${result.to} beside the record of ${result.from} from ${result.recorded}: ${count(result.pages, "page")}, at 1440 and at 390.`,
     lineOf("wiring"),
     lineOf("flows"),
     lineOf("facts"),
+    ...(isUnpictured
+      ? [
+          "Pictures: not compared. The source has changed since every kind of page was last put beside the style.",
+        ]
+      : []),
     ...(shown.length > 0
       ? [
           "",
@@ -201,15 +228,19 @@ function report(result: Result, answers: Answers): Said {
             ? `The first ${shown.length} of ${open.length} that need an answer:`
             : `${open.length === 1 ? "This needs" : `These ${open.length} need`} an answer:`,
           ...shown.map(textOf),
-          "",
-          "Bring each of them back. Where that is not right, say so once, and it is not asked again:",
-          `  ${self} compare --found <id> --why "where it is now, or how you tried it"`,
-          `  ${self} compare --drop <id> --why "the reason"    (kept in ${paths.dropped} for the next change of style)`,
           ...(lost.some((one) => one.layer === "wiring")
             ? [
                 "A style never takes away a link, a field or what a form does. Drop one of these only when the person has said so.",
               ]
             : []),
+        ]
+      : []),
+    ...(changed.length > 0
+      ? [
+          "",
+          `${count(result.tests.length, "file")} of tests ${result.tests.length === 1 ? "expects" : "expect"} something else than before. Name to the person each that asks for less now:`,
+          ...changed.slice(0, 8),
+          ...(changed.length > 8 ? [`  and ${changed.length - 8} more: ${testsPath}`] : []),
         ]
       : []),
     ...(differences.length > 0
@@ -237,12 +268,71 @@ function report(result: Result, answers: Answers): Said {
         ]
       : []),
     "",
-    `Pictures: ${paths.out}/before and ${paths.out}/after. ${count(result.names, "name")} of buttons, headings and texts ${result.names === 1 ? "is" : "are"} not where ${result.names === 1 ? "it was" : "they were"}: ${namesPath}. Read that only when you look for something.`,
-    ...(code === 0
-      ? [`Everything has an answer. Next: ${self} check, then ${self} look.`]
-      : code === 2 && shown.length === 0
-        ? ["Nothing is lost as far as it was seen. What could not be opened is not compared."]
-        : []),
+    `Pictures from before and after: ${paths.out}/before, ${paths.out}/after. Names that are not where they were, for a search: ${namesPath} (${result.names}).`,
+    "",
+    ...nextOf({ open, isUnpictured, notLooked: notLooked.length }),
   ].join("\n");
   return { words, code, data: { ...result, answers } };
 }
+
+/** What to do now, as the last lines, because those are read. */
+function nextOf({
+  open,
+  isUnpictured,
+  notLooked,
+}: {
+  open: Item[];
+  isUnpictured: boolean;
+  notLooked: number;
+}): string[] {
+  const flows = open.some((one) => one.layer === "flows");
+  const others = open.some((one) => one.layer !== "flows");
+  return [
+    ...(flows
+      ? [
+          `A flow has no other answer than that it can be done. When the way is another one now, correct its "steps" in ${flowsPath}, not its "end".`,
+        ]
+      : []),
+    ...(others
+      ? [
+          "Next: bring each back. Where that is not right, say so once with its id, and it is not asked again:",
+          `  ${self} compare --found <id> --why "where it is now, and how you tried it"`,
+          `  ${self} compare --drop <id> --why "the reason, which the next change of style will read"`,
+        ]
+      : []),
+    ...(open.length > 0 ? [`Then once more: ${self} compare`] : []),
+    ...(open.length === 0 && isUnpictured
+      ? [`Next: ${self} look. Then once more: ${self} compare`]
+      : []),
+    ...(open.length === 0 && !isUnpictured
+      ? [
+          notLooked > 0
+            ? "Nothing is lost as far as it was seen. What could not be opened is not compared: try it by hand, and say so."
+            : `Everything has an answer. Next: ${self} check, and the tests of the project.`,
+        ]
+      : []),
+  ];
+}
+
+/** Each expectation that is gone, beside the one that stands in its place now. */
+function pairsOf({ gone, now }: Relaxed): string[] {
+  const left = [...now];
+  const wordsOf = (one: string) => new Set(one.match(/\w{3,}/g) ?? []);
+  const pairs = gone.map((one) => {
+    const words = wordsOf(one);
+    const near = left
+      .map((it) => ({ it, same: [...wordsOf(it)].filter((word) => words.has(word)).length }))
+      .sort((a, b) => b.same - a.same)[0];
+    if (!near || near.same < 4) return `gone: ${short(one, 130)}`;
+    left.splice(left.indexOf(near.it), 1);
+    return `was ${short(one, 110)}, is ${short(near.it, 110)}`;
+  });
+  return [...pairs, ...left.filter((one) => /^(test|it|describe)\./.test(one))];
+}
+
+const testsText = (tests: Relaxed[]) =>
+  tests
+    .map(({ path, gone, now }) =>
+      [path, ...gone.map((one) => `- ${one}`), ...now.map((one) => `+ ${one}`)].join("\n"),
+    )
+    .join("\n\n");

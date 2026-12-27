@@ -2,13 +2,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { legacyOf } from "./bring.ts";
 import { NotLooked } from "./browser.ts";
+import { changedIn } from "./changes.ts";
 import { content } from "./content.ts";
 import { type Dropped, readDropped } from "./dropped.ts";
+import { sources } from "./files.ts";
 import { gather } from "./gather.ts";
-import { type Lock, paths, readLock, self, sourceOf } from "./project.ts";
+import { type Lock, readLock, self, sourceOf } from "./project.ts";
 import { count, list, short } from "./say.ts";
 import { type Can, type Manifest, partsOf, styleAt } from "./styles.ts";
-import { canOf, type Seen, type Used, usesOf, whatOf } from "./uses.ts";
+import { canOf, partsUsed, type Seen, type Used, usesOf, whatOf } from "./uses.ts";
+import { desktop } from "./visit.ts";
 
 export interface StyleHere {
   path: string;
@@ -31,11 +34,16 @@ export function stylesOf(root: string): {
       : undefined;
   const old = at(lock?.old);
   const own = at(lock?.path ?? legacy?.path);
+  const folders = [old?.path, own?.path].filter((one) => one !== undefined);
+  const source = lock?.source ?? sourceOf(root);
+  // A style that no page takes anything from was only copied. The pages are still something else.
+  const isUsed = own && !old && partsUsed(sources(root, source, folders), own).length > 0;
+  const current = old ?? (isUsed ? own : undefined);
   return {
-    ...((old ?? own) && { current: old ?? own }),
-    ...(old && own && { beside: own }),
-    folders: [old?.path, own?.path].filter((one) => one !== undefined),
-    source: lock?.source ?? sourceOf(root),
+    ...(current && { current }),
+    ...(own && own !== current && { beside: own }),
+    folders,
+    source,
   };
 }
 
@@ -62,6 +70,10 @@ export interface Plan {
   /** An earlier change left it out. */
   dropped: (Dropped & { can: "yes" | "no" | "see" })[];
   pages: string[];
+  /** Which recipe each page becomes, as a proposal. Without a browser it names files in place of addresses. */
+  compose: { recipe: string; pages: string[] }[];
+  /** Files of the old style that the project has changed in its copy. */
+  changed: string[];
   /** Why the pages were not looked at. */
   blind?: string;
   notLooked: number;
@@ -85,7 +97,19 @@ export async function planOf(
   let blind = files ? "--files was given" : undefined;
   if (!files)
     try {
-      gathered = await gather(root, { url, source, style: folders, few: true, most });
+      gathered = await gather(root, {
+        url,
+        source,
+        style: folders,
+        few: true,
+        most,
+        recipes: Object.fromEntries(
+          (current ? partsOf(current.manifest) : [])
+            .filter((one) => one.kind === "recipe")
+            .map((one) => [one.export, one.name])
+            .map(([name = "", recipe = ""]) => [recipe, name]),
+        ),
+      });
     } catch (error) {
       if (!(error instanceof NotLooked)) throw error;
       blind = error.message;
@@ -103,6 +127,8 @@ export async function planOf(
     places: [],
     dropped: [],
     pages: gathered?.pages ?? [],
+    compose: [],
+    changed: [],
     ...(blind && { blind }),
     notLooked: gathered?.notLooked.length ?? 0,
   };
@@ -135,6 +161,21 @@ export async function planOf(
       files: all,
     }));
   }
+  const recipes = partsOf(manifest).filter((one) => one.kind === "recipe" && one.name !== "frame");
+  const found = gathered
+    ? gathered.places
+        .filter((one) => one.width === desktop.width)
+        .map((one) => [one.recipe, one.shape] as const)
+    : parts.map((one) => [one.part, one.path] as const);
+  plan.compose = recipes
+    .map(({ name }) => ({
+      recipe: name,
+      pages: [...new Set(found.filter(([one]) => one === name).map(([, page]) => page))].sort(),
+    }))
+    .filter((one) => one.pages.length > 0);
+  const lock = readLock(root);
+  if (lock && !lock.old && lock.path === current?.path)
+    plan.changed = changedIn(root, lock).map((one) => one.path);
   const usedParts = new Set(parts.map((one) => one.part));
   plan.places = content.uses.places.flatMap(({ decision, name, part }) => {
     const [before, says] = [
@@ -234,6 +275,22 @@ export function planText(plan: Plan, style: string): string {
           ]),
         ]
       : []),
+    ...(plan.compose.length > 0
+      ? [
+          "",
+          `Compose each page anew from a recipe of ${name}. This is a proposal, from what the pages are now:`,
+          ...plan.compose.map(
+            (one) =>
+              `  ${one.recipe}  ${one.pages.length > 8 ? `${one.pages.slice(0, 8).join(", ")} and ${one.pages.length - 8} more` : one.pages.join(", ")}`,
+          ),
+        ]
+      : []),
+    ...(plan.changed.length > 0
+      ? [
+          "",
+          `The project has changed ${count(plan.changed.length, "file")} of its copy of ${from.split(" ")[0]}: ${plan.changed.length > 6 ? `${plan.changed.slice(0, 6).join(", ")} and ${plan.changed.length - 6} more` : plan.changed.join(", ")}. Each change had a reason, and the new pages have to meet it too: ${self} changes`,
+        ]
+      : []),
     ...(places.length > 0
       ? ["", `Where things stand in ${name}:`, ...places.map((one) => `  ${one.name}: ${one.says}`)]
       : []),
@@ -241,7 +298,11 @@ export function planText(plan: Plan, style: string): string {
       ? ["", `${name} does not say whether it has this: ${list(unknown.map((one) => one.id))}.`]
       : []),
     "",
-    `${name} has the ${has === 1 ? "one other thing" : `${has} other things`} that ${has === 1 ? "was" : "were"} found here.`,
+    ...(has > 0
+      ? [
+          `${name} has ${has === 1 ? "one other thing" : `${has} other things`} that ${has === 1 ? "was" : "were"} found here.`,
+        ]
+      : ["Nothing else was found here that a style has or has not."]),
     "",
     ...nextText(plan, style),
   ];
@@ -262,4 +323,3 @@ function nextText(plan: Plan, style: string): string[] {
 }
 
 export const codeOf = ({ lost, blind }: Plan) => (lost.length > 0 ? 1 : blind ? 2 : 0);
-export const droppedPath = paths.dropped;

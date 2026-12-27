@@ -1,4 +1,5 @@
 import type { FieldKind } from "./census.ts";
+import type { Expected } from "./expected.ts";
 import type { Fact, Facts } from "./facts.ts";
 import type { Walked } from "./flows.ts";
 import type { Gathered, Noughts, Order, Submit } from "./gather.ts";
@@ -60,6 +61,8 @@ export interface Recorded extends Summary {
   proof: string[];
   notLooked: Gathered["notLooked"];
   names: Inventory;
+  /** What the tests of the project expect. */
+  expected?: Expected;
 }
 
 /** An address as somebody would say it, whatever object and whatever value it names. */

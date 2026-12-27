@@ -54,6 +54,8 @@ function propsAt(text: string, from: number): string[] {
     } else if (one === '"' || one === "'" || one === "`") quote = one;
     else if (one === "{") {
       if (depth === 0) end();
+      // <Mark {...marks[kind]} />: what it is given is written elsewhere.
+      if (depth === 0 && /^\{\s*\.\.\./.test(text.slice(at, at + 20))) props.push("...");
       depth++;
     } else if (one === "}") depth--;
     else if (depth > 0) continue;
@@ -106,12 +108,19 @@ export interface Used {
 
 function inSource(files: Source[], parts: PartUsed[], use: Use): string[] {
   const texts = new Map(files.map((one) => [one.path, one.text]));
+  /** A property that is given together with others: its name stands in some object of the source. */
+  const isSpread = (props: string[]) =>
+    props.includes("...") &&
+    use.props?.some((name) =>
+      files.some(({ text }) => new RegExp(`\\b${name}: `).test(withoutComments(text))),
+    );
   return parts
     .filter((one) => one.part === use.part)
     .filter(
       ({ props, path }) =>
         (!use.props && !use.text) ||
         use.props?.some((it) => props.includes(it)) ||
+        isSpread(props) ||
         (use.text && new RegExp(use.text).test(withoutComments(texts.get(path) ?? ""))),
     )
     .map(({ path, line }) => `${path}:${line}`);
@@ -138,11 +147,17 @@ export function seenOn({
       add(id, address.split("?")[0] || "/", width);
     }
   // An order over all states: the list has states, and yet its rows stand in one group.
+  // What is counted on other pages too belongs to the frame.
+  const isOwn = (label: string, shape: string) =>
+    !places.some(
+      (one) => one.shape !== shape && one.census.counts.some((count) => count.label === label),
+    );
   for (const { shape, width, groups, rows } of orders) {
     const page = places.find(
       (one) => one.shape === shape && one.width === width && one.kind === "page",
     );
-    if (page && groups === 1 && rows.length > 2 && page.census.counts.length > 3)
+    const states = page?.census.counts.filter((one) => isOwn(one.label, shape)) ?? [];
+    if (page && groups === 1 && rows.length > 2 && states.length > 2)
       add("list.sort-all", page.address.split("?")[0] || "/", width);
   }
   return found;

@@ -5,7 +5,7 @@ description: Give a project that has an interface another Livery style, bring a 
 
 # Give a project another Livery style
 
-`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Each command prints what comes next.
+`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines.
 
 ## Rules
 
@@ -13,22 +13,23 @@ description: Give a project that has an interface another Livery style, bring a 
 2. **What the project does stays:** its data, addresses, permissions and texts, every link, every field, and what every form sends.
 3. **Every page is composed anew from a recipe of the new style.** The old composition with new components belongs to neither style.
 4. **Never change `record.json`, or the goal, start or end of a flow, to make a comparison pass.** The steps of a flow may become others.
-5. **Nothing disappears without a reason that is written down.** `livery compare` asks for each. "Not compared" is not "still there": try it by hand.
-6. **Ask the person once, at the plan,** and only when it says that something will be gone.
-7. A mistake of the style is corrected in its folder and not in a page.
+5. **Nothing disappears without a reason that is written down.** `livery compare` asks for each. "Not compared" is not "still there".
+6. **A test may take another way to the same thing. It never asks for less.** When it has to, name it to the person. `livery compare` lists every expectation that has changed.
+7. **Ask the person once, at the plan,** and only when it says that something will be gone.
 
 ## Steps
 
-1. Take a branch and commit everything. Run the build and the tests of the project, and note what fails already. When the old interface is a Livery style, `livery changes` shows what the project has changed in it. Each change had a reason, which the new style has to meet too.
-2. **Plan:** `livery switch <style> --plan`. It opens the pages and says what the project does that the new style cannot do, what it does in another way, what stands elsewhere, and what an earlier change left out that can come back now. When something will be gone, ask the person the question that it prints.
+1. Commit everything. Run the build and the tests of the project, and note what fails already.
+2. **Plan:** `livery switch <style> --plan`. It opens the pages and says what the new style cannot do, what it does in another way, which recipe each page becomes, what the project had changed in the old style, and what an earlier change left out that can come back. When something will be gone, ask the person the question that it prints.
 3. **Copy:** `livery switch <style>`, or with `--agreed` when the person was asked. The new style stands beside the old one, and no page has changed.
-4. **Record:** `livery record`. The first run drafts `.livery/record/flows.json` from the forms. Add what people do here every day, five to ten flows with an end that can be checked. Run it again until it says that the record is locked. Commit `.livery`.
-5. **Change the pages.** Put the sheet of the new style in place of the old one. Compose the frame, one list, one object and one form, and look at them with `livery look`. When these four are right, do the other pages one after another, each with `livery check --page /its/address`. Bring back what the plan says that an earlier change had left out. Then remove the folder of the old style and the packages that only it needed.
-6. **Compare:** `livery compare`. Correct the steps of a flow where the way is another one now. Then go through what it lists: bring it back, or answer it.
+4. **Record:** `livery record`. The first run drafts `.livery/record/flows.json` from the forms. Add what people do here every day, five to ten flows with an end that can be checked. Run it again until it says that the record is locked. Commit.
+5. **Change the pages.** Put the sheet of the new style in place of the old one. Take the recipes from the plan, and read `livery guide <recipe>` before the first page of each. Begin with the frame, the list that people open most, and the object it leads to. Then the other pages, each with `livery check --page /its/address`. At the end remove the folder of the old style and the packages that only it needed.
+6. **Compare:** `livery compare`. Go through what it lists: bring it back, or answer it.
    - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
-   - `livery compare --drop <id> --why "…"` when it is gone on purpose. The reason is kept for the next change of style. A link, a field or what a form does is only dropped when the person has said so.
-7. `livery check` until it ends with 0. Then the tests of the project. A test may take another way to the same thing. What it expects of the behaviour stays.
-8. **Look:** `livery look`, with the skill `livery-review-ui`.
+   - `livery compare --drop <id> --why "…"` when it is gone on purpose. A link, a field or what a form does is only dropped when the person has said so.
+7. **Check:** `livery check` until it ends with 0. Then the tests of the project.
+8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.
+9. `livery compare` once more. It is the last command. It ends with 0 only when everything has an answer and the pictures are of the pages as they are now.
 
 ## A small project
 
@@ -46,4 +47,4 @@ Commit, then `livery update`. It takes over what the project had not touched, br
 
 ## In your answer
 
-Repeat the first four lines of `livery compare` and the first line of `livery check`. Say what is gone and why, what was not compared, which tests and which steps of flows you changed, and what nobody has looked at.
+Repeat the first lines of `livery compare` and the first line of `livery check`. Say what is gone and why, what was not compared, and which tests ask for something else now.

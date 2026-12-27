@@ -39,13 +39,14 @@ export async function switchTo(
     throw new UserError(
       `The pages of this project are built with ${current.manifest.name} ${current.manifest.version} already, in ${current.path}. For a newer version of it: ${self} update.`,
     );
-  if (beside && !ready)
-    throw new UserError(
-      `${beside.manifest.name} is in ${beside.path} already, beside ${current?.path}. Go on with it, or remove ${beside.path} and set "path" and "style" in .livery/lock.json back. Nothing was changed.`,
-    );
+  // A page of recipes has few tags, and it counts as an interface too.
   if (!current && interfaceOf(root, source, folders).is === "none")
     throw new UserError(
-      `This project has no interface yet, so there is nothing to change. Bring the style in: livery use ${wanted}.`,
+      `This project has no interface yet, so there is nothing to change. ${beside && !ready ? `Remove ${beside.path} and .livery/lock.json, then bring` : "Bring"} the style in: livery use ${wanted}.`,
+    );
+  if (beside && !ready)
+    throw new UserError(
+      `${beside.manifest.name} is in ${beside.path} already, beside ${current?.path ?? "the interface that is there"}. Go on with it, or remove ${beside.path} and set "path" and "style" in .livery/lock.json back. Nothing was changed.`,
     );
   let target: Parameters<typeof planOf>[1];
   if (ready)

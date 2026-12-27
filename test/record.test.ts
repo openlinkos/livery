@@ -1,0 +1,285 @@
+import { execFile, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Item } from "../cli/src/compare.ts";
+import type { Dropped } from "../cli/src/dropped.ts";
+import { expectedIn, relaxed } from "../cli/src/expected.ts";
+import { bend, fieldsOf, listsIn } from "../cli/src/facts.ts";
+import type { Flow, FlowsFile } from "../cli/src/flows.ts";
+import type { Recorded } from "../cli/src/summary.ts";
+import { type Lost, lendPlaywright, serveApp, writeApp } from "./record/app.ts";
+
+const minutes = 60_000;
+let root: string;
+let app: Awaited<ReturnType<typeof serveApp>>;
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+const flowsPath = () => join(root, ".livery/record/flows.json");
+const readFlows = () => JSON.parse(read(".livery/record/flows.json")) as FlowsFile;
+const writeFlows = (file: FlowsFile) => writeFileSync(flowsPath(), JSON.stringify(file));
+
+/** The command as a project runs it. The application is served by this process, so nothing here may wait for it. */
+const livery = (...words: string[]) =>
+  new Promise<{ code: number; words: string }>((done) => {
+    execFile(
+      "node",
+      [resolve("cli/bin/livery.js"), ...words, "--url", app.url],
+      { cwd: root, encoding: "utf8", maxBuffer: 2 ** 26 },
+      (error, stdout, stderr) =>
+        done({ code: error ? Number(error.code) : 0, words: stdout + stderr }),
+    );
+  });
+const itemsNow = () =>
+  (
+    JSON.parse(read(".livery/out/compare.json")) as {
+      items: Item[];
+    }
+  ).items;
+
+beforeAll(async () => {
+  root = mkdtempSync(join(tmpdir(), "livery-record-"));
+  writeApp(root);
+  lendPlaywright(root);
+  app = await serveApp(root);
+});
+afterAll(() => {
+  app?.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("livery record and livery compare", () => {
+  const send: Flow = {
+    goal: "Send an order",
+    start: "/orders/A-100",
+    steps: ["Mark as sent"],
+    end: { reads: ["left the station"] },
+  };
+
+  it(
+    "drafts the flows, and refuses those that cannot be done or that prove nothing",
+    async () => {
+      const drafted = await livery("record");
+      expect(drafted.words).toContain("The record is not made yet");
+      expect(drafted.code).toBe(1);
+      const { flows } = readFlows();
+      expect(flows[0]).toMatchObject({
+        start: "/orders/new",
+        end: { at: "/orders", sends: ["POST /api/orders"] },
+      });
+      expect(flows[1]?.goal).toMatch(/^Open "A-10\d" from the list$/);
+
+      writeFlows({ flows: [...flows, { ...send, steps: ["Sent it"] }] });
+      const broken = await livery("record");
+      expect(broken.code).toBe(1);
+      expect(broken.words).toContain('"Send an order" at 1440: step 1');
+      expect(broken.words).toContain('There is "Mark as sent"');
+
+      writeFlows({ flows: [...flows, { ...send, end: { reads: ["Dun Harbour"] } }] });
+      const weak = await livery("record");
+      expect(weak.code).toBe(1);
+      expect(weak.words).toContain('"It left the station today"');
+
+      writeFlows({ flows: [...flows, send] });
+      const made = await livery("record");
+      expect(made.words).toContain("The record is made, and locked");
+      expect(made.code).toBe(0);
+      const { record } = JSON.parse(read(".livery/record/record.json")) as { record: Recorded };
+      expect(record.proof).toHaveLength(3);
+      expect(Object.keys(record.links)).toEqual(expect.arrayContaining(["/orders/:one", "/help"]));
+      const remark = record.facts.facts.find((one) => one.name === "orders: remark");
+      expect(remark?.words).toEqual(["/orders/:one 1440", "/orders/:one 390"]);
+      const again = await livery("record");
+      expect(again.words).toContain("There is a record already");
+      expect(again.code).toBe(2);
+    },
+    8 * minutes,
+  );
+
+  it("keeps the record in Git, and neither pictures nor what can be made again", () => {
+    const git = (...words: string[]) =>
+      spawnSync("git", words, { cwd: root, encoding: "utf8" }).stdout;
+    git("init", "-q");
+    git("add", ".livery");
+    expect(git("ls-files").trim().split("\n")).toEqual([
+      ".livery/.gitignore",
+      ".livery/record/flows.json",
+      ".livery/record/record.json",
+    ]);
+  });
+
+  it(
+    "finds everything again in an interface that only looks different",
+    async () => {
+      writeApp(root, { isNew: true });
+      const other = await livery("compare");
+      // A button has another name. The way through the flow has to be corrected, and nothing is lost.
+      expect(other.code, other.words).toBe(1);
+      expect(other.words).toContain('There is "Enter order"');
+      expect(itemsNow().every((one) => one.layer === "flows")).toBe(true);
+      const { flows } = readFlows();
+      writeFlows({
+        flows: flows.map((one) => ({
+          ...one,
+          steps: one.steps.map((step) => (step === "Add order" ? "Enter order" : step)),
+        })),
+      });
+      const { words, code } = await livery("compare");
+      expect(code, words).toBe(0);
+      expect(words).toContain("0 lost");
+      expect(words).toContain("0 without an answer");
+      expect(words.trim().split("\n").at(-1)).toContain("Everything has an answer");
+    },
+    8 * minutes,
+  );
+
+  it(
+    "names each thing that is lost, takes answers, and keeps what was dropped",
+    async () => {
+      const lost: Lost[] = [
+        "link",
+        "field",
+        "submit",
+        "fact",
+        "nought",
+        "order",
+        "flow",
+        "moved",
+        "test",
+      ];
+      writeApp(root, { isNew: true, lost });
+      const { words, code } = await livery("compare");
+      expect(code).toBe(1);
+      const items = itemsNow();
+      const find = (what: RegExp) => items.find((one) => what.test(one.what));
+      expect(find(/^Nothing leads to \/help/)).toMatchObject({ layer: "wiring", state: "gone" });
+      expect(find(/^The field "Contact" is not in/)).toMatchObject({ layer: "wiring" });
+      expect(find(/does not send POST \/api\/orders/)).toMatchObject({ layer: "wiring" });
+      expect(find(/^"Send an order" cannot be done at 1440/)).toMatchObject({ layer: "flows" });
+      expect(find(/^orders: weight cannot be read/)).toMatchObject({
+        state: "elsewhere",
+        now: ["/orders/:one"],
+      });
+      expect(find(/^orders: remark cannot be read/)).toMatchObject({ state: "moved", now: ["/"] });
+      expect(find(/^That there are none of/)).toMatchObject({ needs: "list.states" });
+      expect(find(/^Put the records of all states in one order/)).toMatchObject({
+        needs: "list.sort-all",
+      });
+      // One line for each layer, and what to do next at the end.
+      expect(words.split("\n").filter((one) => /^(Wiring|Flows|Facts)/.test(one))).toHaveLength(3);
+      expect(words).toContain("1 on another page now");
+      expect(words.trim().split("\n").at(-1)).toContain("livery.mjs compare");
+      expect(words).toContain(
+        'tests/orders.spec.ts: was expect(page.getByText("A-100")).toBeVisible(), is expect(page.getByText("A-100")).toBeAttached()',
+      );
+      expect(words).not.toContain("Harbour");
+
+      const sorted = find(/^Put the records/)?.id ?? "";
+      const flow = items.find((one) => one.layer === "flows")?.id ?? "";
+      const why = "The new style orders inside each state";
+      expect(await livery("compare", "--drop", sorted, "--why", "no")).toMatchObject({
+        code: 2,
+        words: expect.stringContaining("sentence"),
+      });
+      expect(await livery("compare", "--drop", flow, "--why", why)).toMatchObject({
+        code: 2,
+        words: expect.stringContaining("is a flow"),
+      });
+      const answered = await livery("compare", "--drop", sorted, "--why", why);
+      expect(answered.words).toContain("1 dropped with a reason");
+      expect(answered.words).not.toContain(`  ${sorted}  `);
+      expect(JSON.parse(read(".livery/dropped.json"))).toMatchObject([
+        { id: sorted, needs: "list.sort-all", why },
+      ] satisfies Partial<Dropped>[]);
+    },
+    8 * minutes,
+  );
+
+  it("does not compare with a record or with an end that somebody has changed", async () => {
+    const file = readFlows();
+    const [first, ...others] = file.flows;
+    if (!first) throw new Error("There is no flow.");
+    writeFlows({ flows: [{ ...first, end: { at: "/orders" } }, ...others] });
+    expect((await livery("compare")).words).toContain("Only the steps may change");
+    writeFlows(file);
+    const text = read(".livery/record/record.json");
+    writeFileSync(join(root, ".livery/record/record.json"), text.replace('"/help"', '"/helf"'));
+    const changed = await livery("compare");
+    expect(changed.words).toContain("proves nothing any more");
+    expect(changed.code).toBe(2);
+    writeFileSync(join(root, ".livery/record/record.json"), text);
+  });
+});
+
+describe("what the tests of a project expect", () => {
+  it("is read whole, over brackets and lines", () => {
+    const text = `// expect(nothing).toBe(1)
+      await expect(
+        page.getByRole("button", { name: "On (1)" }),
+      ).not.toBeVisible();
+      expect(rows.map((one) => one.name)).toEqual(["a", "b"]);
+      test.skip("asks before it deletes", async () => { expect(1).toBe(1); });`;
+    expect(expectedIn(text)).toEqual([
+      'expect(page.getByRole("button", { name: "On (1)" })).not.toBeVisible()',
+      'expect(rows.map((one) => one.name)).toEqual(["a", "b"])',
+      "test.skip: asks before it deletes",
+      "expect(1).toBe(1)",
+    ]);
+  });
+
+  it("is compared without what is only new", () => {
+    const before = { "a.test.ts": ["one", "two"], "b.test.ts": ["one"], "c.test.ts": ["one"] };
+    const after = { "a.test.ts": ["two", "three"], "b.test.ts": ["one", "two"] };
+    expect(relaxed(before, after)).toEqual([
+      { path: "a.test.ts", gone: ["one"], now: ["three"] },
+      { path: "c.test.ts", gone: ["one"], now: [] },
+    ]);
+  });
+});
+
+describe("the data of an application", () => {
+  const rows = [
+    {
+      id: "a",
+      name: "First crate",
+      size: 4,
+      on: "2026-01-01",
+      state: "open",
+      at: { place: "Store 1" },
+    },
+    {
+      id: "b",
+      name: "Second crate",
+      size: 5,
+      on: "2026-01-02",
+      state: "shut",
+      at: { place: "Store 2" },
+    },
+  ];
+
+  it("is found in an answer, and each field has its own way to be changed", () => {
+    expect(listsIn({ data: { items: rows }, total: 2 }).map((one) => one.way)).toEqual([
+      "data.items",
+    ]);
+    expect(fieldsOf(rows, new Set(["a", "b"]))).toEqual([
+      { field: "name", how: "words" },
+      { field: "size", how: "number" },
+      { field: "on", how: "day" },
+      { field: "state", how: "next" },
+      { field: "at.place", how: "words" },
+    ]);
+  });
+
+  it("is changed in one field and in no other", () => {
+    const holder = { items: structuredClone(rows) };
+    expect(bend(holder, { way: "items", field: "at.place", how: "words", mark: "qz1" })).toBe(2);
+    expect(bend(holder, { way: "items", field: "state", how: "next", mark: "" })).toBe(2);
+    expect(bend(holder, { way: "items", field: "on", how: "day", mark: "" })).toBe(2);
+    expect(holder.items[0]).toEqual({
+      ...rows[0],
+      state: "shut",
+      on: "2026-01-02",
+      at: { place: "Store 1 qz1" },
+    });
+  });
+});

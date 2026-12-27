@@ -9,14 +9,17 @@ It brings a style into a project, says how the parts of it are used, and checks 
 | `livery guide [<topic>]` | Prints how a recipe, a component or a value is used, from the copy in the project. `start`, `rules`, `values`, `checks` and `states` are topics too |
 | `livery find "<what you need>"` | Finds the part of the style for it, in English or Chinese words |
 | `livery check` | Reads the source, opens the pages of the running application and measures them |
-| `livery look [<address>…] [--dark]` | Puts pages of the application beside the pages of the same kind in the style, and prints the questions to answer about them. It does not judge |
+| `livery look [<address>…] [--dark]` | Puts pages of the application beside the pages of the same kind in the style, and prints the questions to answer about them. Without an address it takes one page of every kind, and shows all of them in the dark as well. It does not judge |
 | `livery changes` | Shows what the project has changed in its copy of the style |
-| `livery inventory --pages <file> --out <file> [--pictures <folder>]` | Counts links, fields, buttons, headings and texts on running pages at 1440 and 390 pixels, and the handlers in the source |
-| `livery compare <before> <after>` | Names what the first inventory has and the second has not, and the pages on which it is now |
+| `livery update [<version>]` | Takes a newer version of the style over and keeps what the project has changed in its copy |
+| `livery switch <style> [--plan] [--agreed]` | Says what the project does with its interface that the other style cannot do, or does in another way. When nothing would be gone, or with `--agreed`, it copies the style in |
+| `livery record` | Writes down what the interface does, before it is changed |
+| `livery compare` | Compares the interface as it is now with the record, and asks about what is not there |
+| `livery compare --found <id> --why "…"`, `--drop <id> --why "…"` | Answers one of these questions: it is there in another place, or it is left out on purpose |
 
 `--json` prints what a program can read. A command ends with 0 when all is well, with 1 when it found something and with 2 when it could not do or see something. `livery check <folder>` with the folder of a style in it says what the specification asks for and the style does not have.
 
-Not there yet: a command that brings a newer version of a style into a project, and one that records what a form sends before a change of style.
+Every command says in its last lines what comes next, because an agent reads those even when it does not read the rest.
 
 ## livery check
 
@@ -26,6 +29,50 @@ The first line of the report says what was found and what was looked at. Each fi
 
 It uses the Playwright of the project. The pages in [`test/check`](../test/check) have one planted mistake each, or look like one and have none. A test holds the command to both.
 
+## livery switch
+
+The plan compares what the project uses with what each style says about itself in `style.json`. What a project uses comes from two places. The source says which components it takes and with which properties. The running pages say what they offer: whether a list can be ordered, whether rows are in groups, whether a row unfolds. [`content/uses.json`](content/uses.json) holds for each capability of the specification how it is recognised.
+
+It prints what the new style does not have, what it has in another way, where in the project this is used, and at which width. It also prints which recipe each page becomes, and what the project had changed in its copy of the old style. When something would be gone it asks one question for the person and ends with 1. Without a browser it reads the source alone, says so, and ends with 2.
+
+## livery record and livery compare
+
+The record has three layers.
+
+| Layer | What it holds | When it is not there afterwards |
+| --- | --- | --- |
+| Wiring | Where links lead, the fields of every form with their type and whether they are required, and what happens when a form is sent: requests, what is kept in the browser, the page that follows | It is lost, and the command ends with 1 |
+| Flows | What people come for, each with a start, steps, and an end that can be checked | It has to be possible. No answer stands in for it |
+| Facts and capabilities | Which field of the data can be read on which page at which width, which states have a count, in what order a list can be put | It needs an answer: where it is now, or why it was left out |
+
+A button is known by what happens when it is pressed. Its name may become another.
+
+To find out which page shows which field, the command changes one field of the data in the browser and looks at what is different on each page. It finds the data in the answers of a server in JSON, and in modules that a server for development hands out. Nothing is written. When it finds no data, it compares the words of columns and terms and says so. Requests that would change something are held back while forms are sent, unless `flows.json` says `"send": true`.
+
+`livery record` drafts the flows from the forms that it could send. It refuses a flow that cannot be done in the old interface, and one that reaches its end without its last step. Before it locks the record it takes a link, a field and the work of a button away, one after the other, and makes sure that the comparison notices each. After that only the steps of a flow may change.
+
+`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed. What was gathered is kept as long as the source is the same, so a second comparison takes seconds.
+
+## livery update
+
+The style as it was copied, the copy in the project and the new version are merged file by file.
+
+| The project | The new version | What happens |
+| --- | --- | --- |
+| has not touched the file | has changed it | It is replaced |
+| has changed it | has not | It stays |
+| has changed it | has changed it in other lines | Both are brought together |
+| has changed it | has changed the same lines | The file stays, and the new one is put beside it with `.new` |
+| has deleted it | has it | It stays deleted. When another file needs it, it is put there with `.new` |
+
+The style as it was copied is fetched from the site in the version of the lock file. When the copy came from a version in the making, the command looks for the commit of the project that brought it. `--base` names it by hand: a commit, a folder or an archive. `--with` takes the new version from a folder or an archive in the same way.
+
+Afterwards it names classes and values that the project still uses and the new version does not have. It lists the entries of `CHANGES.md` since the old version by the heading that they stand under: corrections, look, structure, new parts.
+
+## Versions and tags
+
+A released version has a tag in Git: `style-<name>-v<version>` for a style, such as `style-ledger-v1.2.0`, and `livery-v<version>` for the command. `releases.json` holds the hash of every released version. The site is built from it and serves each of them at `/v/styles/<name>-<version>.tgz`, so that `livery update` can fetch any earlier one. An archive is made again from its tag and has to have the hash that is written down. A clone without the tags cannot build the site once something was released. Until then a version ends with `-dev`.
+
 ## What it writes into a project
 
 | Path | What it holds |
@@ -33,6 +80,8 @@ It uses the Playwright of the project. The pages in [`test/check`](../test/check
 | `.livery/livery.mjs` | The command, in the version that brought the style |
 | `.livery/lock.json` | The style, its version, where it came from, the hash of every file as it was copied, and in `replaces` the texts that only the old interface has. `livery check` counts each place with one of them |
 | `.livery/project.json` | Written by the project: how the application starts, states that are hard to reach, exceptions with their reasons. `livery guide states` describes it |
-| `.livery/cache`, `.livery/out` | The style with its example, for reading, and pictures and reports. Neither is kept in Git |
+| `.livery/record` | `record.json` is what `livery record` wrote, and is not changed any more. `flows.json` holds the flows, and `answers.json` the answers to `livery compare` |
+| `.livery/dropped.json` | What a change of style left out, why, and between which styles. It stays, and the next `livery switch` says which of it can come back |
+| `.livery/cache`, `.livery/out` | The style with its example, for reading, and pictures and reports. `.livery/.gitignore` keeps both out of Git, and everything else that is not in this table |
 | `.claude/skills`, `.agents/skills` | Three skills for agents: to build, to change the style, to judge pages |
 | `AGENTS.md` | One section between two marks. `CLAUDE.md` gets the same one when it does not name `AGENTS.md` |

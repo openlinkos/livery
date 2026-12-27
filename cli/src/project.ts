@@ -1,7 +1,8 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { readJson, sources, withoutComments } from "./files.ts";
-import { UserError } from "./say.ts";
+import { count, UserError } from "./say.ts";
 
 /** Everything of Livery in a project but the style itself. */
 export const folder = ".livery";
@@ -204,10 +205,23 @@ export function frameworkOf(root: string): { react: boolean; other?: string } {
   return { react: "react" in all, ...(name && { other: name }) };
 }
 
-/** Every file below .livery that Git leaves out. */
+/** Only what somebody else needs goes into Git. Pictures and what can be made again stay out, whatever it is called. */
 export function writeIgnore(root: string) {
   const path = `${folder}/.gitignore`;
-  const wanted = "out/\ncache/\n";
+  const wanted = `${["*", ...["/.gitignore", "/livery.mjs", "/lock.json", "/project.json", "/dropped.json", "/record/", "/record/*.json"].map((one) => `!${one}`)].join("\n")}\n`;
   if (!existsSync(join(root, path)) || readFileSync(join(root, path), "utf8") !== wanted)
     write(root, path, wanted);
+}
+
+/** What an earlier version of the command let into Git, and how it gets out again. */
+export function keptInVain(root: string): string | undefined {
+  const { status, stdout } = spawnSync(
+    "git",
+    ["ls-files", "--cached", "--ignored", "--exclude-standard", "--", folder],
+    { cwd: root, encoding: "utf8", timeout: 20_000 },
+  );
+  const files = status === 0 ? stdout.split("\n").filter(Boolean).length : 0;
+  return files > 0
+    ? `Git keeps ${count(files, "file")} of ${folder} that can be made again, such as pictures. Take them out: git rm -r -q --cached ${folder} && git add ${folder}`
+    : undefined;
 }

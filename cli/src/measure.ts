@@ -1439,7 +1439,12 @@ export function install() {
         if (fiber.sibling) stack.push(fiber.sibling);
         if (fiber.child) stack.push(fiber.child);
       }
-      const special = found.filter((one) => one !== "frame");
+      const rows = document.querySelectorAll("main tbody tr, main [role=row], main li").length;
+      // Beside its rows a list can have a place that is still empty, such as that of the chosen record.
+      const isNothing = /^(empty|no-match|error|loading)$/;
+      const special = found.filter(
+        (one) => one !== "frame" && !(rows > 0 && isNothing.test(one) && found.includes("list")),
+      );
       // An object that lies over its list, or a form over it, is what the page shows.
       const last = ["form", "object", "settings", "empty", "no-match", "error", "loading"].find(
         (one) => special.includes(one),
@@ -1449,7 +1454,6 @@ export function install() {
         "main input, main select, main textarea, form input",
       ).length;
       const password = document.querySelector("input[type=password]");
-      const rows = document.querySelectorAll("main tbody tr, main [role=row], main li").length;
       if (password && fields < 5) return "sign-in";
       if (fields >= 3 && fields * 3 > rows) return "form";
       if (rows >= 4) return "list";

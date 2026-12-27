@@ -45,7 +45,8 @@ const help = `livery ${content.version}: brings a style into a project, and chec
       --files                    Only the source, without a browser
       --most <number>            How many states are opened at most. Without it: 200
   livery look [<address>…]       Puts a page of the application beside the page of the same kind in the style, with
-                                 the questions to answer. Without an address: one page of every kind
+                                 the questions to answer. Without an address: one page of every kind, and all of them
+                                 in the dark as well
       --dark                     In dark instead of light
       --url <address>            Where the application runs
   livery changes                 What this project has changed in its copy of the style
@@ -72,13 +73,8 @@ For another style in a project that has an interface:
   livery compare                 Compares the interface as it is now with the record, and asks about what is not there
       --found <id> --why <text>  The answer to one of these: where it is now, or how you tried it
       --drop <id> --why <text>   Or: it is left out, and why. The next change of style reads it
+      --again                    Opens all pages again, also when the source has not changed since the last time
       --url <address>            Where the application runs
-
-  livery inventory --out <file>  Counts links, fields, buttons, headings, texts and handlers, at 1440 and at 390
-      --pages <file>             The pages to count: [{ "name", "url", "press": ["Add order"] }]
-      --pictures <folder>        Takes a picture of each page at both widths, in light and in dark
-      --source <folder>          Where the source is. Without it: src
-  livery compare <before> <after>  What the first inventory has and the second has not, and where it is now
 
   --json prints what a program can read. A command ends with 0 when all is well, with 1 when it found something
   and with 2 when it could not do or see something.`;
@@ -232,7 +228,7 @@ async function run() {
       const reference = await referenceOf(root, lock, storeHere());
       const { url, dark } = values;
       const looked = await look(root, lock, { which: rest, url, dark, reference });
-      say(asCalled(lookText(looked, styleAt(join(root, lock.path)).manifest.name)), looked);
+      say(asCalled(lookText(looked, styleAt(join(root, lock.path)).manifest.name, rest)), looked);
       if (looked.pages.length === 0 || looked.notLooked.length > 0) process.exitCode = 2;
       return;
     }
@@ -252,6 +248,10 @@ async function run() {
       return;
     }
     case "inventory":
+      // It counts names only. It is still here for whoever wrote it into a script, and the help does not name it.
+      console.error(
+        `This counts names, and says nothing about what is lost. For a change of style: ${self} record before it, ${self} compare after it.`,
+      );
       return takeInventory();
     case "record": {
       const { words, code, data } = await record(root, {
@@ -267,6 +267,7 @@ async function run() {
       if (rest.length === 0) {
         const { words, code, data } = await compared(root, {
           url: values.url,
+          again: values.again,
           most: values.most ? Number(values.most) : undefined,
           drop: values.drop,
           found: values.found,

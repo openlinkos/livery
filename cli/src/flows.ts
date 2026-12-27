@@ -8,7 +8,7 @@ import { readJson } from "./files.ts";
 import { type Gathered, listening } from "./gather.ts";
 import { paths, type Step, write } from "./project.ts";
 import { UserError } from "./say.ts";
-import { ask, type Device, desktop, phone, settled, take } from "./visit.ts";
+import { ask, type Device, desktop, phone, settled, take, whileMoving } from "./visit.ts";
 
 export const flowsPath = `${paths.record}/flows.json`;
 
@@ -160,12 +160,14 @@ export async function walk(
     let why: string | undefined;
     // What comes from a server can take a moment.
     for (let tries = 0; tries < (without > 0 ? 2 : 8); tries++) {
-      why = await missing(page, flow.end, below, heard.sends, await heard.keeps());
+      why = await whileMoving(page, async () =>
+        missing(page, flow.end, below, heard.sends, await heard.keeps()),
+      );
       if (!why) break;
       await page.waitForTimeout(250);
       await settled(page);
     }
-    const { words } = await page.evaluate(readPage);
+    const { words } = await whileMoving(page, () => page.evaluate(readPage));
     const texts = [...new Set(words)].filter((one) => !first.has(one));
     return { ...walked, ...(why && { why }), texts };
   } finally {

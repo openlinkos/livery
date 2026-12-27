@@ -135,10 +135,8 @@ describe("livery update", () => {
 
   it("names what is left of classes that the new version does not have", () => {
     const next = nextLedger();
-    const sheet = join(next, "components/kbd.css");
-    if (existsSync(sheet)) rmSync(sheet);
-    const css = join(next, "index.css");
-    writeFileSync(css, readFileSync(css, "utf8").replace(/.*kbd\.css.*\n/, ""));
+    for (const sheet of ["components/field.css", "recipes/frame.css"].map((one) => join(next, one)))
+      writeFileSync(sheet, readFileSync(sheet, "utf8").replaceAll(".ledger-kbd", ".ledger-key"));
     write("src/note.css", ".note .ledger-kbd { margin: 0; }\n");
     commit("A rule for a class of the style");
     const { status, said } = livery("update", "--with", next);
