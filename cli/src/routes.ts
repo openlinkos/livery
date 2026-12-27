@@ -68,6 +68,12 @@ export class Addresses {
     });
   }
 
+  /** Whether it stands below another page, and the source does not name it. */
+  isObject(address: string): boolean {
+    const path = address.split(/[?#]/)[0] ?? "/";
+    return /^\/[^/]+\/./.test(path) && !this.routes.has(path);
+  }
+
   shapeOf(address: string): { key: string; most: number } {
     const [path = "/", query = ""] = address.split("?");
     const parts = path.split("/");

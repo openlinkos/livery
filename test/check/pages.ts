@@ -206,6 +206,13 @@ export const bad: Page[] = [
     body: `<ul>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<li><button><i>12</i><b>${one}</b></button></li>`).join("")}</ul>`,
   },
   {
+    // The address of an object, so its title is a name.
+    name: "boats/skerry-light",
+    finds: "long-name",
+    css: "h1 { white-space: nowrap; overflow: hidden; }",
+    body: "<p>She lies in the yard.</p>",
+  },
+  {
     name: "words-on-words",
     finds: "overlap",
     css: ".pair { position: relative; height: 40px; } .pair p { position: absolute; margin: 0; } .late { left: 30px; top: 4px; }",
@@ -556,6 +563,16 @@ export const good: Page[] = [
     name: "long-names-in-a-span-end-with-a-sign",
     css: "table { width: 100%; table-layout: fixed; } td a { display: flex; } td span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}"><span>${one}</span></a></td><td>12</td></tr>`).join("")}</tbody></table>`,
+  },
+  {
+    name: "title-of-a-list",
+    css: "h1 { white-space: nowrap; overflow: hidden; }",
+    body: '<ul><li><a href="#rope">Rope</a></li><li><a href="#tape">Tape</a></li></ul>',
+  },
+  {
+    name: "menu-that-scrolls-in-its-clip",
+    css: ".menu { position: absolute; top: 200px; width: 200px; max-height: 130px; overflow-y: auto; clip-path: inset(0); padding: 0; background: var(--plane); } .menu button { display: block; }",
+    body: `<button aria-haspopup="menu" aria-expanded="false" ${toggles("m2")}>Who</button><div class="menu" id="m2" role="menu" hidden>${["Rosa", "Hemi", "Viktor", "Chloe", "Ingrid"].map((one) => `<button role="menuitem">${one}</button>`).join("")}</div>`,
   },
   {
     name: "steps-with-their-own-words",

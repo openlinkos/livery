@@ -18,6 +18,8 @@ import {
 
 /** One thing to look at: a page, or what it shows after something was pressed. */
 export interface Stop {
+  /** The page belongs to one object, so its title is a name that somebody has given. */
+  isObject: boolean;
   /** Its place among all of them. It is the same in every run, however long each page takes. */
   order: number;
   name: string;
@@ -251,7 +253,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   const settle = (job: Job, reached: Reached): Omit<Stop, "order"> | undefined => {
     const { device, address, chain, said } = job;
     const { opened, base, before, after, controls, links } = reached;
-    const stop = { name: placeOf(job), address, device, opened, chain, seen: after };
+    const isObject = addresses.isObject(address);
+    const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
     if (chain.length === 0 && !said) {
       const at = below(base.url) ?? address;
       if (!base.words.trim()) throw new Error("the page is empty");

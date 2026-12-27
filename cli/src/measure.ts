@@ -117,7 +117,8 @@ export interface Tools {
   /** Where its first line stands when nothing lies over it. Scrolls to it when it is outside of the window. */
   spot: (ref: number) => { x: number; y: number; width: number; height: number } | null;
   hide: (ref: number, hidden: boolean) => void;
-  lengthen: () => number;
+  /** Gives the rows long names, and the page as well when it is that of an object. */
+  lengthen: (isObject: boolean) => number;
   kind: (recipes: Record<string, string>) => string;
 }
 
@@ -543,7 +544,8 @@ export function install() {
           style.textOverflow === "ellipsis" || !["none", ""].includes(style.webkitLineClamp ?? "");
         // An inset of nothing cuts at the edge of the box, as an opening that has come to its end leaves it.
         const isInset = /^inset\((0(px|%)?\s*)+\)$/.test(style.clipPath);
-        const hides = (way: string) => way === "hidden" || way === "clip" || isInset;
+        const hides = (way: string) =>
+          way === "hidden" || way === "clip" || (isInset && !/auto|scroll/.test(way));
         const isUnseen =
           box.width <= 2 || box.height <= 2 || (style.clipPath !== "none" && !isInset);
         // What fades out at its edge says that it goes on.
@@ -1631,7 +1633,7 @@ export function install() {
         if (value) style.setProperty(name, value, priority);
     },
     /** Gives the names on the page sixty letters, as a real name can have. */
-    lengthen: () => {
+    lengthen: (isObject) => {
       const long = "Archive of the Northern Institute for Applied Oceanography, II";
       /** The first word that is seen in it, however deep it stands. A sign or a number is no name. */
       const wordIn = (one: Element) => {
@@ -1662,7 +1664,7 @@ export function install() {
         ),
       );
       // The title of a list is the project's own and stays short. That of an object is its name.
-      return rows >= 4 ? rows : rows + change(document.querySelectorAll("main h1"));
+      return isObject ? rows + change(document.querySelectorAll("main h1")) : rows;
     },
     kind: (recipes) => {
       interface Fiber {

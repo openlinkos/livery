@@ -404,7 +404,7 @@ export class Inspector {
     for (const width of widths) {
       if (page.viewportSize()?.width !== width)
         await this.resize(stop, width, width < 700 ? phone.height : desktop.height);
-      if ((await ask(page, "lengthen")) === 0) return;
+      if ((await ask(page, "lengthen", stop.isObject)) === 0) return;
       await drawn(page);
       const after = (await ask(page, "geometry", { phone: false }))
         .filter((one) => atRest.includes(one.rule) && !this.all.has(one.key))
