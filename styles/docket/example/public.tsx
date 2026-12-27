@@ -24,6 +24,7 @@ import { fieldSigns, readingColumns } from "./kinds";
 const words = text.public;
 const today = Math.floor((now - Date.UTC(2026, 0, 1)) / day);
 const hours = (value: number) => (value === 24 ? words.allDay : format.number(value, 1));
+const withUnit = (value: number) => (value === 24 ? words.allDay : `${format.number(value, 1)} h`);
 const months = Array.from({ length: 12 }, (_, month) => Date.UTC(2026, month, 1));
 
 export function Public() {
@@ -79,7 +80,10 @@ export function Public() {
         <div className="station-year">
           <Silhouette
             height={260}
-            columns={daylight.map((one) => ({ share: one.hours / 24 }))}
+            columns={daylight.map((one) => ({
+              share: one.hours / 24,
+              words: `${format.date(one.day)}: ${withUnit(one.hours)}`,
+            }))}
             label={`${words.year}. ${words.yearWhat}`}
           />
           <p>

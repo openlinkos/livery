@@ -179,6 +179,8 @@
   display: block;
   width: 100%;
   shape-rendering: crispEdges;
+  /* A finger that is drawn along the columns reads them, and one that goes up or down scrolls the page. */
+  touch-action: pan-y;
   animation: docket-wipe-right var(--time-move) var(--ease-sweep) both;
 }
 .docket-silhouette rect {
@@ -201,6 +203,10 @@
 }
 [data-plane="state"] .docket-silhouette rect[data-tone] {
   opacity: 0.22;
+}
+[data-plane="state"] .docket-silhouette rect.docket-silhouette-at {
+  fill: var(--tone);
+  opacity: 0.5;
 }
 
 .docket-chart {

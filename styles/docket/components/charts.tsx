@@ -1,6 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { partAt, useElsewhere } from "../lib/elsewhere";
 import { useWidth } from "../lib/width";
 import { Turning } from "./number";
 
@@ -29,8 +30,8 @@ const momentsOf = (width: number) => {
 };
 
 /**
- * What lets a chart be read moment by moment, with the pointer or with the arrow keys. A graphic of your own
- * can have it too: it lies over the graphic and says which moment is meant.
+ * What lets a chart be read moment by moment, with the mouse, a finger or the arrow keys. A graphic of your
+ * own can have it too: it lies over the graphic and says which moment is meant.
  */
 export function Pointer({
   label,
@@ -47,9 +48,12 @@ export function Pointer({
   words: (index: number) => string;
   onMove: (index: number | null) => void;
 }) {
+  const range = useRef<HTMLInputElement>(null);
+  useElsewhere(range, at !== null, () => onMove(null));
   // A range over the chart: the browser brings the keyboard and the screen reader with it.
   return (
     <input
+      ref={range}
       type="range"
       className="docket-chart-pointer"
       style={{ width }}
@@ -59,12 +63,13 @@ export function Pointer({
       max={count - 1}
       value={at ?? count - 1}
       onChange={(event) => onMove(Number(event.target.value))}
-      onPointerMove={(event) => {
-        const box = event.currentTarget.getBoundingClientRect();
-        const share = (event.clientX - box.left) / box.width;
-        onMove(Math.max(0, Math.min(count - 1, Math.floor(share * count))));
+      onPointerMove={(event) => onMove(partAt(event, count))}
+      onClick={(event) => onMove(partAt(event, count))}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") onMove(null);
       }}
-      onPointerLeave={() => onMove(null)}
+      // The finger scrolls the page.
+      onPointerCancel={() => onMove(null)}
       onBlur={() => onMove(null)}
     />
   );

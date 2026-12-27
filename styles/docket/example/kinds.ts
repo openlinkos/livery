@@ -13,7 +13,7 @@ import type {
   Whereabouts,
   WindowSpan,
 } from "@openlinkos/livery-example";
-import { conditions, format, text } from "@openlinkos/livery-example";
+import { conditions, format, hour, minute, now, text } from "@openlinkos/livery-example";
 import type { Icon } from "@phosphor-icons/react";
 import {
   AirplaneIcon,
@@ -159,17 +159,20 @@ export const windColumns = (spans: WindowSpan[]): Columns =>
     words: `${format.dateTime(span.from)}: ${span.wind} kn, ${text.flights.windows[span.window].toLowerCase()}`,
   }));
 
+const checkedAt = (party: Party, index: number) =>
+  now - 24 * minute - (party.checks.length - 1 - index) * party.every * hour;
 /** Radio checks as a silhouette. */
 export const checkColumns = (party: Party): Columns =>
-  party.checks.map((check) =>
-    check === "made"
+  party.checks.map((check, index) => ({
+    ...(check === "made"
       ? { share: 1 }
       : check === "late"
         ? { share: 0.5, missing: "warning" }
         : check === "missed"
           ? { share: 0, missing: "danger" }
-          : { share: 0.12, tone: "neutral" },
-  );
+          : { share: 0.12, tone: "neutral" }),
+    words: `${format.dateTime(checkedAt(party, index))}: ${text.parties.checks[check]}`,
+  }));
 
 export const isWindy = conditions.wind > 25;
 export const shareOf = (item: Stock) => item.amount / item.capacity;
