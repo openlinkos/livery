@@ -19,7 +19,7 @@ Version 1.2.0, 27 December 2026, with the example application. The numbers are t
 | 6 | An experiment is found, opened, read and left with the keyboard, and the focus returns to its name in the list | Script |
 | 7 | Named first from a picture 1000 pixels wide: the seismometer array. The agent knew the data, so this has to be repeated by one that does not. | Agent |
 | 29 | Passed at 1440 and 390 pixels for 58 of the 60 lines, among them all 53 that are required. A list is not divided into groups, and does not stay beside an open object. `style.json` gives the reasons. That a list has pages is shown with the component alone, because no list of the example is long enough | Script |
-| 30 | Failed at first: 34 controls did nothing at 1440 pixels and 21 at 390. 21 and 15 of them were on the pages of single components, and the others were in the application, such as the button that edits a flight. Now passed: 1,736 presses in 368 states at 1440, 1,565 presses in 362 states at 390. The numbers differ by a few from run to run | Script |
+| 30 | Failed at first: 34 controls did nothing at 1440 pixels and 22 at 390. 21 and 16 of them were on the pages of single components, and the others were in the application, such as the button that edits a flight. Now passed: 1,736 presses in 368 states at 1440, 1,565 presses in 362 states at 390. The numbers differ by a few from run to run | Script |
 
 ## What is seen
 
