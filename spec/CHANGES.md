@@ -10,6 +10,8 @@ Added on 27 December 2026:
 - Checks 29 and 30: each line of that list is done in the example, and everything that can be pressed there does something.
 - [Vocabulary](vocabulary.md): `turn` goes to the next object of a list and to the one before, and `steps` shows the way of an object from its first step to its last.
 - [Replace a style](replace.md) compares the capabilities of the two styles before the first page is changed.
+- [Use a style](use.md) and [Replace a style](replace.md) are for the person who gives the work to an agent. The steps of the agent are in the skills that come into the project with the style.
+- [Checks](checks.md) begins with what `livery check` measures and what `livery look` shows. The numbers are the same. Checks 5, 9, 15, 16, 22, 23 and 26 are for a style alone now, because no command looks at them in a project.
 
 Corrected on 26 December 2026, when the second style, [Docket](../styles/docket), was measured. These places had assumed something that is true of Ledger only:
 
@@ -21,7 +23,7 @@ Corrected on 26 December 2026, when the second style, [Docket](../styles/docket)
 
 Two checks were made stricter, because Docket had passed all scripts with these faults: grey is looked at in dark as well (9), and a long name is part of checking the width (18).
 
-Corrected after an application had been built with Ledger, given Docket, and given Ledger again. [The report](../trials/loans.md) has the details:
+Corrected after an application had been built with Ledger, given Docket, and given Ledger again. It is the application of [the trials](../trials/loans.md):
 
 - [Replace a style](replace.md) was written anew. It begins with a count at two widths and with pictures, asks for the changes that the project had made in its copy, has a table for the components besides the one for the pages, and says what a script does not see.
 - [Use a style](use.md) says what a project has to bring itself, and in which order to begin.

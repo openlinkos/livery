@@ -16,5 +16,6 @@ __screenshots__/
 .idea/
 .vscode/
 
-# What the tool writes when it runs in this repository
+# What the tool writes when it runs in this repository. The application of the trials keeps its own.
 .livery/
+!/trials/loans/.livery/

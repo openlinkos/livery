@@ -19,6 +19,7 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | `pnpm pictures --out <folder>` | Takes pictures of every screen at 1440 and 390 pixels, in light and dark. `--style` and `--screen` narrow it |
 | `pnpm pair <new> <other> --out <folder>` | Takes the pictures of the tests that compare two styles: values exchanged, and grey without text |
 | `node cli/bin/livery.js check styles/<name>` | Finds what a style lacks, and values and classes that nothing uses |
+| `node trials/run.ts` | Prepares a trial with an agent and scores it. [trials/README.md](trials/README.md) says how one goes |
 | `pnpm --filter ./site run serve` | Serves the built site on <http://127.0.0.1:4761> under the headers of the server |
 | `pnpm --filter ./site run texts` | Lists the Chinese texts that are missing or older than the English ones |
 

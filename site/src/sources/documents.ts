@@ -1,8 +1,9 @@
 import { lexer, type Tokens } from "marked";
+import type { Run } from "../../../trials/harness/runs.ts";
 import type { FolderPart, Language, Text } from "../model.ts";
 import { place } from "./links.ts";
 import { plain, sections, tables, titled } from "./markdown.ts";
-import { exists, read, readJson, textOf } from "./repository.ts";
+import { exists, files, read, readJson, textOf } from "./repository.ts";
 
 /** The files of a style, from the drawing of its folder in spec/style.md. */
 export function folderOf(language: Language, style?: string): FolderPart[] {
@@ -41,33 +42,15 @@ export function completeOf(language: Language) {
   return { ...table, language: text.language };
 }
 
-/** What was measured when a style was replaced in an application, from the tables in trials/loans.md. */
-export function trialOf(language: Language) {
-  const path = "trials/loans.md";
-  const wanted = {
-    time: "Time from start to report",
-    tokens: "Tokens, as reported",
-    files: "Files and lines changed",
-    data: "Changed in the data",
-    tests: "Files of tests that were changed",
-    passed: "Tests that passed at the end",
-    left: "Values, components and packages of the old style left",
-  };
-  const rows = (markdown: string) => tables(markdown).flatMap((one) => one.rows);
-  const english = rows(read(path));
-  const text = textOf(path, language);
-  // An older text can have other rows.
-  const own = text.behind ? english : rows(text.markdown);
-  const at = (label: string) => {
-    const index = english.findIndex(([name]) => name?.startsWith(label));
-    const found = own[index]?.slice(1);
-    if (!found?.length) throw new Error(`${path} has no row "${label}".`);
-    return found;
-  };
-  const measured = Object.fromEntries(
-    Object.entries(wanted).map(([name, label]) => [name, at(label)]),
-  ) as Record<keyof typeof wanted, string[]>;
-  return { measured, language: text.behind ? ("en" as const) : text.language };
+/** The newest usable run for each change from one style to another, from trials/runs. */
+export function switchesOf(): Run[] {
+  const newest = new Map<string, Run>();
+  for (const path of files("trials/runs/*.json")) {
+    const run = readJson<Run>(path);
+    const [from, to] = [run.from, run.to].map((one) => one?.replace(/ \S+$/, ""));
+    if (run.usable && run.compare && from && from !== to) newest.set(`${from} ${to}`, run);
+  }
+  return [...newest.values()];
 }
 
 export interface Rule {
@@ -188,7 +171,7 @@ export function checksOf(language: Language) {
     language: text.language,
     groups: sections(text.markdown)
       .sections.map(({ title, markdown }) => ({
-        title,
+        title: plain(title),
         checks: tables(markdown)
           .flatMap((one) => one.rows)
           .map(([number, what = "", passed = "", who = ""]) => ({

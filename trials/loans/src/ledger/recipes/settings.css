@@ -1,0 +1,118 @@
+/* ---- a form in a dialog */
+.ledger-form {
+  display: grid;
+  gap: 22px;
+}
+.ledger-form-group > legend {
+  margin-bottom: 12px;
+  padding-top: 18px;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  font-weight: var(--weight-strong);
+}
+
+/* ---- settings: a line between groups, the name of a group at the left, and beside it its settings, each
+   with its name at the left and its field at the right */
+.ledger-settings {
+  --group: 200px;
+  --setting: 200px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.ledger-settings-group {
+  display: grid;
+  grid-template-columns: var(--group) minmax(0, 1fr);
+  gap: 12px 32px;
+  padding: 24px var(--page-edge);
+  border-top: 1px solid var(--line);
+}
+.ledger-settings-group > h2 {
+  padding: 6px 0;
+  line-height: 20px;
+}
+.ledger-settings-group > div {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ledger-settings-group .ledger-field {
+  display: grid;
+  grid-template-columns: var(--setting) minmax(0, 400px);
+  gap: 3px 16px;
+  align-items: start;
+}
+.ledger-settings-group .ledger-field > .ledger-field-label {
+  padding: 6px 0;
+  color: var(--text-3);
+}
+.ledger-settings-group .ledger-field > :not(.ledger-field-label) {
+  grid-column: 2;
+}
+.ledger-settings-group > div > .ledger-choice {
+  margin-left: calc(var(--setting) + 16px);
+  padding: 6px 0;
+}
+@media (pointer: fine) {
+  .ledger-settings-group :is(.ledger-input, .ledger-input-bare):not(.ledger-textarea) {
+    min-height: 32px;
+    height: 32px;
+    padding-block: 5px;
+  }
+  .ledger-settings-group .ledger-input-group {
+    min-height: 32px;
+  }
+  .ledger-settings-group .ledger-number-step {
+    height: 13px;
+  }
+}
+.ledger-settings-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px var(--page-edge) 12px calc(var(--page-edge) + var(--group) + var(--setting) + 48px);
+  border-top: 1px solid var(--line);
+  background: var(--page);
+}
+/* Whatever the focus comes to stops over the bar, with room for the message under a field. */
+.ledger-sheet:has(.ledger-settings-save) {
+  scroll-padding-block: 24px 108px;
+}
+@container sheet (max-width: 900px) {
+  .ledger-settings-group {
+    --setting: 168px;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 16px 20px;
+  }
+  .ledger-settings-save {
+    padding-left: calc(var(--page-edge) + 168px + 16px);
+  }
+}
+@container sheet (max-width: 620px) {
+  .ledger-settings-group .ledger-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger-settings-group .ledger-field > * {
+    grid-column: 1;
+  }
+  .ledger-settings-group .ledger-field > :not(.ledger-field-label) {
+    grid-column: 1;
+  }
+  .ledger-settings-group .ledger-field > .ledger-field-label {
+    padding: 0 0 3px;
+  }
+  .ledger-settings-group > div {
+    gap: 16px;
+  }
+  .ledger-settings-group > div > .ledger-choice {
+    margin-left: 0;
+    padding: 7px 0;
+  }
+  .ledger-settings-save {
+    padding-left: var(--page-edge);
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

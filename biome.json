@@ -21,7 +21,7 @@
   },
   "overrides": [
     {
-      "includes": ["styles/*/values/motion.css"],
+      "includes": ["styles/*/values/motion.css", "trials/loans/src/*/values/motion.css"],
       "linter": {
         "rules": {
           "complexity": {

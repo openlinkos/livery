@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { type Recipe, type Screen, screens } from "@openlinkos/livery-example";
+import type { Run } from "../../trials/harness/runs.ts";
 import type {
   ChangesPage,
   ChecksPage,
@@ -31,7 +32,7 @@ import {
   folderOf,
   questionsOf,
   rulesAbout,
-  trialOf,
+  switchesOf,
 } from "./sources/documents.ts";
 import { leadFrom, place, type SpecDocument, specification, specPath } from "./sources/links.ts";
 import { sections, titled, withLinks } from "./sources/markdown.ts";
@@ -69,7 +70,7 @@ const shortPageOf = (id: string) => `${origin}/${id}.md`;
 
 const agentText = (kind: "build" | "replace", id: string, words: Words): Code => ({
   name: words.agent.names[kind],
-  lines: words.agent[kind](manifestOf(id).name, shortPageOf(id)),
+  lines: words.agent[kind](shortPageOf(id)),
   syntax: "words",
 });
 
@@ -77,35 +78,22 @@ const agentText = (kind: "build" | "replace", id: string, words: Words): Code =>
 export const textFor = (kind: "build" | "replace", id: string, language: Language) =>
   agentText(kind, id, wordsOf(language)).lines;
 
-/** The commands with which a change of style is counted, as spec/replace.md names them. */
-const counting = ({ agent }: Words): Code => ({
+/** The commands of a change of style, in the order in which the agent runs them. */
+const switching = (id: string, { agent }: Words): Code => ({
   name: agent.terminal,
   lines: `# ${agent.before}
-livery changes
-livery inventory --pages pages.json --out before.json --pictures before
+livery switch ${id} --plan
+livery switch ${id}
+livery record
 
 # ${agent.after}
-livery inventory --pages pages.json --out after.json --pictures after
-livery compare before.json after.json
-livery check`,
+livery compare
+livery check
+livery look`,
   syntax: "sh",
 });
 
 const trialPath = "/replace/loans";
-type Measured = keyof Words["replace"]["measured"];
-/** Rows of the record of the trial, under names that a reader understands without the rest of it. */
-function trialTable(language: Language, names: Measured[]) {
-  const { measured, language: written } = trialOf(language);
-  const text = wordsOf(language).replace;
-  return {
-    head: [text.measure, ...text.ways],
-    rows: names.map((name) => [text.measured[name], ...measured[name]]),
-    language: written,
-  };
-}
-
-/** What a person says. The rest of the text tells the agent where everything is. */
-const sentenceOf = (text: string) => /^.+?(?:\.(?=\s)|。|$)/.exec(text)?.[0] ?? text;
 
 /** How many components and recipes a style has, with those that only it has. */
 function holdsOf(id: string, words: Words) {
@@ -132,13 +120,11 @@ const actsOf = (words: Words): DemoAct[] =>
   ids.map((id, index) => {
     const { name } = manifestOf(id);
     const kind = index === 0 ? "build" : "replace";
-    const text = words.agent[kind](name, shortPageOf(id));
     return {
       style: id,
       name,
       label: words.demo.labels[kind](name),
-      says: sentenceOf(text),
-      text,
+      says: words.agent[kind](shortPageOf(id)),
       steps: words.demo.steps[kind],
       holds: holdsOf(id, words),
       paints: paintsOf(id),
@@ -507,8 +493,7 @@ function checks(id: string, language: Language): ChecksPage {
     language: all.language,
     checks: group.checks.map(({ number, what, passed }) => ({
       number,
-      // The letter marks what a project has to pass as well, and says nothing about a style.
-      what: what.replace(/\s*[（(]P[）)]$/, ""),
+      what,
       passed,
       ...audit.results.get(number),
     })),
@@ -580,6 +565,9 @@ const helpText = () => {
   return help;
 };
 
+/** The skills that come into a project with a style, by what they are for. */
+const skills = { build: "build-ui", switch: "switch-style", review: "review-ui" };
+
 const table = (head: string[], rows: string[][]) =>
   [head, head.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 
@@ -615,8 +603,10 @@ function agents(language: Language): GuidePage {
           table(
             [text.document, text.why],
             [
-              [to("/spec/use", "`spec/use.md`"), text.reading.use],
-              [to("/spec/replace", "`spec/replace.md`"), text.reading.replace],
+              ...(["build", "switch", "review"] as const).map((name) => [
+                onGitHub(`skills/livery-${skills[name]}/SKILL.md`),
+                text.reading[name],
+              ]),
               [to(`/styles/${id}/rules`, `\`styles/${id}/RULES.md\``), text.reading.rules],
               [onGitHub(`styles/${id}/style.json`), text.reading.manifest],
               [
@@ -662,16 +652,7 @@ function replace(language: Language): GuidePage {
   const text = words.replace;
   const complete = completeOf(language);
   const lead = leadFrom("spec/replace.md", language);
-  const steps = `[${words.spec.pages.replace}](${place("/spec/replace", language)})`;
-  const trial = trialTable(language, [
-    "time",
-    "tokens",
-    "files",
-    "data",
-    "tests",
-    "passed",
-    "left",
-  ]);
+  const steps = `[${words.agents.reading.switch}](${repository}/blob/main/skills/livery-${skills.switch}/SKILL.md)`;
   return {
     type: "guide",
     path: "/replace",
@@ -695,10 +676,18 @@ function replace(language: Language): GuidePage {
         ],
       },
       {
-        id: "counts",
-        title: text.counts,
+        id: "asked",
+        title: text.asked,
         blocks: [
-          text.countsText,
+          text.askedText,
+          `[${words.spec.pages.capabilities}](${place("/spec/capabilities", language)})`,
+        ],
+      },
+      {
+        id: "complete",
+        title: text.complete,
+        blocks: [
+          text.completeText,
           table(
             complete.head,
             complete.rows.map((row) => row.map((cell) => withLinks(cell, lead))),
@@ -708,11 +697,7 @@ function replace(language: Language): GuidePage {
       {
         id: "commands",
         title: text.commands,
-        blocks: [
-          text.commandsText,
-          counting(words),
-          { name: "pages.json", lines: samplePages(), syntax: "json" },
-        ],
+        blocks: [text.commandsText, switching(first, words)],
       },
       { id: "result", title: text.receive, blocks: [text.receiveText, steps] },
       {
@@ -720,29 +705,47 @@ function replace(language: Language): GuidePage {
         title: text.trial,
         blocks: [
           text.trialText,
-          trialPicture(language),
-          table(trial.head, trial.rows),
-          text.trialResult,
+          runsTable(words),
           text.trialDecisions,
+          trialPicture(language),
           `[${text.record}](${place(trialPath, language)})`,
         ],
       },
     ],
   };
 }
-/** The first picture of the record with the sentences under it: the same pages in each of the three states. */
+/** What the newest runs came to, one column for each change of style. */
+function runsTable({ replace: { measure, measured, minutes, of, facts } }: Words) {
+  const runs = switchesOf();
+  const row = (name: keyof typeof measured, say: (run: Run) => string | undefined) => {
+    const cells = runs.map((run) => say(run) ?? "—");
+    return cells.some((one) => one !== "—") ? [[measured[name], ...cells]] : [];
+  };
+  const style = (words = "") => words.replace(/ \S+$/, "");
+  return table(
+    [measure, ...runs.map((one) => `${style(one.from)} → ${style(one.to)}`)],
+    [
+      ...row("model", (one) => one.model),
+      ...row("time", (one) => (one.minutes ? minutes(one.minutes) : undefined)),
+      ...row("calls", (one) => one.calls?.toString()),
+      ...row("tests", ({ works: { logic, browser } }) =>
+        of(logic.passed + (browser?.passed ?? 0), logic.all + (browser?.all ?? 0)),
+      ),
+      ...row("wiring", ({ compare }) => compare && of(compare.wiring.there, compare.wiring.all)),
+      ...row("flows", ({ compare }) => compare && of(compare.flows.done, compare.flows.all)),
+      ...row("facts", ({ compare }) => compare && facts(compare.facts.there, compare.facts.open)),
+      ...row("left", (one) => String(one.left ?? 0)),
+    ],
+  );
+}
+
+/** The first picture of the record with the sentences under it: the same pages in both styles. */
 function trialPicture(language: Language) {
   const file = "trials/loans.md";
   const found = /^!\[.+\n\n.+$/m.exec(textOf(file, language).markdown)?.[0];
   if (!found) throw new Error(`${file} has no picture.`);
   return withLinks(found, leadFrom(file, language));
 }
-/** The example of pages.json in spec/replace.md. */
-const samplePages = () =>
-  (/```json\n([\s\S]*?)```/.exec(textOf("spec/replace.md", "en").markdown)?.[1] ?? "")
-    .replace(/^ {3}/gm, "")
-    .trim();
-
 function contribute(language: Language): GuidePage {
   const words = wordsOf(language);
   const text = words.contribute;

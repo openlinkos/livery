@@ -10,7 +10,7 @@ export default defineConfig({
         test: {
           ...shared,
           name: "repository",
-          include: ["test/**/*.test.ts"],
+          include: ["test/**/*.test.ts", "trials/*.test.ts"],
           exclude: ["test/press.test.ts"],
         },
       },

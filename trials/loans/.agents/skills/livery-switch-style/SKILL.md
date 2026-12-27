@@ -1,0 +1,50 @@
+---
+name: livery-switch-style
+description: Give a project that has an interface another Livery style, bring a Livery style into it for the first time, or take over a newer version of the style it has. Use it when asked to restyle, redesign, reskin, migrate or replace the whole interface, or to update the style. 给已有界面的项目换一套 Livery 风格、第一次套用 Livery 风格、升级风格版本时使用，例如“把整个项目换成 Docket”。
+---
+
+# Give a project another Livery style
+
+`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record`, and `livery compare` after a change, open every page many times and take several minutes: give them a long time limit, or run them in the background.
+
+## Rules
+
+1. **Make the record before you change a page.** Afterwards nothing can show what was lost.
+2. **What the project does stays:** its data, addresses, permissions and texts, every link, every field, and what every form sends.
+3. **Every page is composed anew from a recipe of the new style.** The old composition with new components belongs to neither style.
+4. **Never change `record.json`, or the goal, start or end of a flow, to make a comparison pass.** The steps of a flow may become others.
+5. **Nothing disappears without a reason that is written down.** `livery compare` asks for each. "Not compared" is not "still there".
+6. **A test may take another way to the same thing. It never asks for less.** When it has to, name it to the person. `livery compare` lists every expectation that has changed.
+7. **Ask the person once, at the plan,** and only when it says that something will be gone.
+
+## Steps
+
+1. Commit everything. Run the build and the tests of the project, and note what fails already.
+2. **Plan:** `livery switch <style> --plan`. It opens the pages and says what the new style cannot do, what it does in another way, which recipe each page becomes, what the project had changed in the old style, and what an earlier change left out that can come back. When something will be gone, ask the person the question that it prints.
+3. **Copy:** `livery switch <style>`, or with `--agreed` when the person was asked. The new style stands beside the old one, and no page has changed.
+4. **Record:** `livery record`. The first run drafts `.livery/record/flows.json` from the forms. Add what people do here every day, five to ten flows with an end that can be checked. Run it again until it says that the record is locked. Commit.
+5. **Change the pages.** Put the sheet of the new style in place of the old one. Take the recipes from the plan, and read `livery guide <recipe>` before the first page of each. Begin with the frame, the list that people open most, and the object it leads to. Then the other pages, each with `livery check --page /its/address`. At the end remove the folder of the old style and the packages that only it needed.
+6. **Compare:** `livery compare`. Go through what it lists: bring it back, or answer it.
+   - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
+   - `livery compare --drop <id> --why "…"` when it is gone on purpose. A link, a field or what a form does is only dropped when the person has said so.
+7. **Check:** `livery check` until it ends with 0. Then the tests of the project.
+8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.
+9. `livery compare` once more. It is the last command. It ends with 0 only when everything has an answer and the pictures are of the pages as they are now.
+
+## A small project
+
+With up to five pages and no form that sends something, the plan can be read from the source: `livery switch <style> --plan --files`. Make the record all the same. Two flows are enough there.
+
+## When it does not run by itself
+
+- The application is not found: name it with `--url <address>`, or write `start` into `.livery/project.json`. `livery guide states` says how, also for signing in and for states that no press reaches.
+- Forms are filled in and sent, but what they send is held back. When a flow has to reach the server, use data that is only for trying, and write `"send": true` into `flows.json`.
+- The old interface was not made with Livery: write what only it has into `replaces` in `.livery/lock.json`, such as the path of its components or the prefix of its classes. `livery check` then finds what is left of it.
+
+## A newer version of the same style
+
+Commit, then `livery update`. It takes over what the project had not touched, brings together what both have changed, and puts a file with `.new` beside each one in which both changed the same lines. Merge these by hand and keep what the project needed. Do not copy a new version over the folder: what the project has changed there would be gone.
+
+## In your answer
+
+Repeat the first lines of `livery compare` and the first line of `livery check`. Say what is gone and why, what was not compared, and which tests ask for something else now.

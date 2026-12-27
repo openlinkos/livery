@@ -7,7 +7,7 @@ import { ids, sentencesOf } from "./styles.ts";
  * Every Chinese text names the English one that it was written to: a document in its first line, and a style.json in
  * `english`. When the English text changes, its name does too, and the Chinese one is older.
  */
-const documents = files("{spec,styles/*,trials}/*.md").filter(
+const documents = [...files("{spec,styles/*}/*.md"), "trials/loans.md"].filter(
   (one) => !one.endsWith("LICENSES.md"),
 );
 const manifests = ids.map((id) => `styles/${id}/style.json`);
