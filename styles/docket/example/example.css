@@ -40,7 +40,7 @@
   }
 }
 
-/* The picture of the station: a sun behind the ice, in three tones of the frame and one of the day. */
+/* The picture of the station: a sun behind the ice, in two tones between the frame and what is well, and the one of the day. */
 .station-horizon {
   position: absolute;
   z-index: -1;
@@ -57,7 +57,7 @@
   cy: var(--ice);
   r: min(17vw, 34%);
   fill: var(--day);
-  animation: station-rise 900ms var(--ease) both;
+  animation: station-rise calc(var(--time-move) * 2) var(--ease) both;
 }
 @keyframes station-rise {
   from {
@@ -66,11 +66,11 @@
 }
 .station-horizon > rect {
   y: var(--ice);
-  fill: light-dark(oklch(0.55 0.075 200), oklch(0.36 0.055 200));
+  fill: color-mix(in oklab, var(--frame), var(--good) 55%);
 }
 .station-horizon > rect:last-child {
   y: calc(var(--ice) + 16%);
-  fill: light-dark(oklch(0.42 0.062 199), oklch(0.27 0.045 199));
+  fill: color-mix(in oklab, var(--frame), var(--good) 28%);
 }
 
 .station-year > .docket-silhouette {

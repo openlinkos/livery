@@ -89,6 +89,8 @@ const kinds: [ButtonProps["kind"], string][] = [
   ["quiet", text.clear],
   ["danger", words.remove],
 ];
+/** The main action stands once on a page. The page of all parts shows it with the buttons, a part alone has its own. */
+const main = (alone: boolean) => (alone ? "main" : "plain");
 /** What a button of an example does: it says that it was pressed. */
 const say = (said: string) => () => toast(said);
 const shown = experiments.filter((one) =>
@@ -195,7 +197,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       </Link>
     </Row>
   ),
-  button: () => (
+  button: (alone) => (
     <>
       <Row>
         {kinds.map(([kind, label]) => (
@@ -204,12 +206,12 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
           </Button>
         ))}
         <Button disabled>{words.edit}</Button>
-        <Button kind="main" busy>
+        <Button kind={main(alone)} busy>
           {text.save}
         </Button>
       </Row>
       <Row>
-        {kinds.map(([kind, label]) => (
+        {kinds.slice(alone ? 0 : 1).map(([kind, label]) => (
           <Button key={kind} kind={kind} small onClick={say(label)}>
             {label}
           </Button>
@@ -667,7 +669,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       )}
     </Held>
   ),
-  "bulk-bar": () => (
+  "bulk-bar": (alone) => (
     <Held first={3}>
       {(count, set) => {
         const answer = (said: string) => () => {
@@ -686,7 +688,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
                 <Button kind="danger" onClick={answer(words.removed)}>
                   {words.remove}
                 </Button>
-                <Button kind="main" onClick={answer(words.paused)}>
+                <Button kind={main(alone)} onClick={answer(words.paused)}>
                   {words.pause}
                 </Button>
               </BulkBar>
@@ -1016,12 +1018,12 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       </Held>
     </Band>
   ),
-  foot: () => (
+  foot: (alone) => (
     <Foot
       answers={
         <>
           <Button onClick={say(words.edit)}>{words.edit}</Button>
-          <Button kind="main" onClick={say(words.paused)}>
+          <Button kind={main(alone)} onClick={say(words.paused)}>
             {words.pause}
           </Button>
         </>

@@ -264,8 +264,10 @@
 .docket-chart [data-course="6"] {
   --course: var(--data-6);
 }
+/* The drawing has the width of its place. It does not keep the place as wide as it was once drawn. */
 .docket-chart-plot {
   position: relative;
+  contain: inline-size;
 }
 .docket-chart-plot > svg {
   display: block;
