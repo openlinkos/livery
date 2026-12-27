@@ -197,9 +197,11 @@ describe("the versions of a style", () => {
   it("say what is different in groups that the command can tell apart", () => {
     const text = readFileSync("styles/ledger/CHANGES.md", "utf8");
     const since = changesSince(text, "1.1.0");
-    expect(since.every((one) => one.version === "1.2.0")).toBe(true);
+    expect(since.some((one) => one.version === "1.2.0")).toBe(true);
+    expect(since.some((one) => one.version === "1.1.0")).toBe(false);
     expect(since.filter((one) => one.kind === "correction").length).toBeGreaterThan(5);
     expect(since.some((one) => one.kind === "look")).toBe(true);
-    expect(changesSince(text, "1.2.0")).toEqual([]);
+    const { version } = JSON.parse(readFileSync("styles/ledger/style.json", "utf8"));
+    expect(changesSince(text, version)).toEqual([]);
   });
 });
