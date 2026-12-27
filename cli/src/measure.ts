@@ -1,0 +1,1264 @@
+/**
+ * What runs inside a page and measures it. `install` is sent there as text, so it knows nothing of this file
+ * around it, and everything it needs stands in it. It changes nothing that a person could see.
+ */
+
+/** What was measured at one place of a page. */
+export interface Measured {
+  rule: string;
+  /** Finds the same cause again on another page: the element and those around it by their classes. */
+  key: string;
+  /** The element, by the number under which the page keeps it. */
+  ref: number;
+  /** How a person recognises it. */
+  element: string;
+  measured: string;
+  required: string;
+  /** What helps to correct it, such as a value that would do. */
+  hint?: string;
+  /** Properties of CSS that are the cause. */
+  properties?: string[];
+}
+
+/** Something that can be pressed to see more of a page. */
+export interface Control {
+  ref: number;
+  /** Finds it again after the page was loaded anew. */
+  path: string;
+  name: string;
+  /** Controls that look the same and have the same name. Only the first of them is pressed. */
+  key: string;
+  /** Controls that look the same, such as the heads of columns. Only some of them are pressed. */
+  group: string;
+  /** Outside of the page itself, such as in the navigation. It is pressed on one page only. */
+  around: boolean;
+  kind: "layer" | "tab" | "fold" | "sort" | "button";
+}
+
+export interface Seen {
+  url: string;
+  /** The surfaces that lie over the page. */
+  layers: string[];
+  words: string;
+  title: string;
+}
+
+export interface Frame {
+  url: string;
+  line: number;
+  column: number;
+}
+
+/** Text on a picture or a gradient, whose ground has to be taken from a picture of the page. */
+export interface Unknown {
+  ref: number;
+  least: number;
+  /** Red, green, blue and how much covers what is below. */
+  ink: number[];
+  box: { x: number; y: number; width: number; height: number };
+}
+
+export interface Tools {
+  geometry: (options: { phone: boolean; mainAction?: string | undefined }) => Measured[];
+  contrast: (options: {
+    /** Only what is below this element. */
+    within?: number | undefined;
+    state: "rest" | "hover" | "focus";
+    /** Names of values that text can be written in. */
+    values: string[];
+  }) => { found: Measured[]; unknown: Unknown[] };
+  marks: () => Measured[];
+  controls: () => Control[];
+  hoverable: () => { ref: number; key: string; x: number; y: number }[];
+  focusable: () => { ref: number; key: string }[];
+  /** Puts the focus on it and says where it is. */
+  focus: (ref: number) => {
+    box: { x: number; y: number; width: number; height: number };
+    visible: boolean;
+  } | null;
+  blur: () => void;
+  covered: () => Measured[];
+  seen: () => Seen;
+  find: (path: string) => number;
+  /** Where it is. With `scroll` it is brought into the window first. */
+  box: (
+    ref: number,
+    scroll?: boolean,
+  ) => { x: number; y: number; width: number; height: number } | null;
+  where: (
+    ref: number,
+    properties: string[],
+  ) => { frames: Frame[][]; rule?: { selector: string; file?: string }; classes: string[]; words: string };
+  shifts: () => Measured[];
+  still: () => void;
+  links: () => string[];
+  describe: (ref: number, rule: string, measured: string, required: string) => Measured;
+  hide: (ref: number, hidden: boolean) => void;
+  lengthen: () => number;
+  kind: (recipes: Record<string, string>) => string;
+}
+
+declare global {
+  interface Window {
+    __livery?: Tools;
+    __liveryShifts?: { value: number; node: Element | null; by: number }[];
+  }
+}
+
+/** Listens from the start for parts of the page that move by themselves. */
+export function listen() {
+  window.__liveryShifts = [];
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+        sources?: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[];
+      })[]) {
+        if (entry.hadRecentInput) continue;
+        // Something that was not there before has not moved.
+        const moved = (entry.sources ?? []).filter(
+          (one) => one.previousRect.width > 0 && one.currentRect.width > 0,
+        );
+        const far = (one: (typeof moved)[number]) =>
+          Math.abs(one.currentRect.top - one.previousRect.top) +
+          Math.abs(one.currentRect.left - one.previousRect.left);
+        const [most] = moved.sort((one, other) => far(other) - far(one));
+        if (!most) continue;
+        const node = most.node instanceof Element ? most.node : (most.node?.parentElement ?? null);
+        window.__liveryShifts?.push({ value: entry.value, node, by: Math.round(far(most)) });
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  } catch {
+    // This browser does not tell it.
+  }
+}
+
+export function install() {
+  if (window.__livery) return;
+  const refs: Element[] = [];
+  const numbers = new WeakMap<Element, number>();
+  const refOf = (one: Element) => {
+    const known = numbers.get(one);
+    if (known !== undefined) return known;
+    refs.push(one);
+    numbers.set(one, refs.length - 1);
+    return refs.length - 1;
+  };
+  const elementAt = (ref: number) => refs[ref] as HTMLElement | undefined;
+
+  const isShown = (one: Element) =>
+    one.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  const trim = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+  const cutTo = (text: string, most = 40) =>
+    text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text;
+
+  /** Class names, without those that a tool has made up for one build. */
+  const classesOf = (one: Element) =>
+    [...one.classList].filter((name) => !/^(css|sc|jss)-|^_|__[\w-]{5,}$/.test(name));
+  const short = (one: Element) => {
+    const [first, second] = classesOf(one);
+    const kind = one.getAttribute("data-kind") ?? one.getAttribute("data-tone");
+    return `${one.tagName.toLowerCase()}${first ? `.${first}` : ""}${second && !first?.includes("-") ? `.${second}` : ""}${kind ? `[${kind}]` : ""}`;
+  };
+  const keyOf = (one: Element) => {
+    const parts: string[] = [];
+    let classed = 0;
+    for (let up: Element | null = one; up && up !== document.body && classed < 2; up = up.parentElement) {
+      parts.unshift(short(up));
+      if (up.classList.length > 0) classed++;
+      if (parts.length > 4) break;
+    }
+    return parts.join(" > ");
+  };
+  const nameOf = (one: Element): string => {
+    const by = one.getAttribute("aria-labelledby");
+    const labels = (one as HTMLInputElement).labels;
+    return trim(
+      one.getAttribute("aria-label") ||
+        (by &&
+          by
+            .split(" ")
+            .map((id) => document.getElementById(id)?.textContent ?? "")
+            .join(" ")) ||
+        (labels?.length ? labels[0]?.textContent : "") ||
+        (one.matches("input, select, textarea")
+          ? one.getAttribute("placeholder") || one.getAttribute("name")
+          : one.textContent) ||
+        one.getAttribute("title") ||
+        one.querySelector("title")?.textContent ||
+        one.querySelector("img[alt]")?.getAttribute("alt") ||
+        "",
+    );
+  };
+  const elementOf = (one: Element) => {
+    const words = cutTo(nameOf(one));
+    return `${short(one)}${words ? ` "${words}"` : ""}`;
+  };
+  const note = (
+    rule: string,
+    one: Element,
+    measured: string,
+    required: string,
+    more: Pick<Measured, "hint" | "properties"> = {},
+  ): Measured => ({
+    rule,
+    key: `${rule} ${keyOf(one)}`,
+    ref: refOf(one),
+    element: elementOf(one),
+    measured,
+    required,
+    ...more,
+  });
+
+  // ---------------------------------------------------------------- colours
+
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  const colours = new Map<string, number[]>();
+  /** Red, green, blue and how much covers what is below, from 0 to 1. The browser knows every way to write a colour. */
+  const colourOf = (written: string): number[] => {
+    const known = colours.get(written);
+    if (known) return known;
+    let found = [0, 0, 0, 0];
+    if (pen) {
+      pen.clearRect(0, 0, 1, 1);
+      pen.fillStyle = "#000";
+      pen.fillStyle = written;
+      pen.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0, a = 0] = pen.getImageData(0, 0, 1, 1).data;
+      found = [r, g, b, a / 255];
+    }
+    colours.set(written, found);
+    return found;
+  };
+  const over = (top: number[], below: number[]) => {
+    const share = top[3] ?? 1;
+    return [0, 1, 2].map((at) => (top[at] ?? 0) * share + (below[at] ?? 0) * (1 - share)).concat(1);
+  };
+  const lightOf = ([r = 0, g = 0, b = 0]: number[]) => {
+    const line = (part: number) =>
+      part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4;
+    return 0.2126 * line(r) + 0.7152 * line(g) + 0.0722 * line(b);
+  };
+  const ratioOf = (one: number[], other: number[]) => {
+    const [high = 0, low = 0] = [lightOf(one), lightOf(other)].sort((a, b) => b - a);
+    return (high + 0.05) / (low + 0.05);
+  };
+  const hex = (colour: number[]) =>
+    `#${colour
+      .slice(0, 3)
+      .map((part) => Math.round(part).toString(16).padStart(2, "0"))
+      .join("")}`;
+  /** What the window shows where nothing is painted. */
+  const ground = () => {
+    const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
+    const scheme = getComputedStyle(document.documentElement).colorScheme;
+    return isDark && scheme.includes("dark") ? [18, 18, 18, 1] : [255, 255, 255, 1];
+  };
+  /** How much of it is seen, with every part that it is in. */
+  const opacityOf = (one: Element) => {
+    let share = 1;
+    for (let up: Element | null = one; up; up = up.parentElement)
+      share *= Number(getComputedStyle(up).opacity);
+    return share;
+  };
+  /** The ground behind an element at a point, from the surfaces that lie there. `null` when a picture or a gradient is among them. */
+  const behind = (one: Element, x: number, y: number): number[] | null => {
+    const inWindow = x >= 0 && y >= 0 && x < innerWidth && y < innerHeight;
+    const stack = inWindow ? document.elementsFromPoint(x, y) : [];
+    const at = stack.indexOf(one);
+    // What takes no pointer is not in the stack. Then its own parents are the surfaces.
+    const parents: Element[] = [];
+    for (let up: Element | null = one; up; up = up.parentElement) parents.push(up);
+    const layers = at >= 0 ? stack.slice(at) : parents;
+    const found: number[][] = [];
+    for (const layer of layers) {
+      const style = getComputedStyle(layer);
+      if (style.backgroundImage !== "none" && layer.getBoundingClientRect().width > 1) return null;
+      const colour = colourOf(style.backgroundColor);
+      if ((colour[3] ?? 0) === 0) continue;
+      found.push([...colour.slice(0, 3), (colour[3] ?? 1) * Number(style.opacity)]);
+      if ((found.at(-1)?.[3] ?? 0) > 0.995) break;
+    }
+    return found.reverse().reduce((below, layer) => over(layer, below), ground());
+  };
+
+  /** The boxes of the words that stand directly in an element. */
+  const linesOf = (one: Element) => {
+    const own = [...one.childNodes].filter(
+      (node) => node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim(),
+    );
+    if (own.length === 0) return [];
+    return own.flatMap((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].filter((box) => box.width > 0 && box.height > 0);
+    });
+  };
+  const isOff = (one: Element) =>
+    Boolean(one.closest(":disabled, [aria-disabled=true], [data-disabled], [inert]"));
+
+  const contrast: Tools["contrast"] = ({ within, state, values }) => {
+    const from = within === undefined ? document.body : elementAt(within);
+    const found: Measured[] = [];
+    const unknown: Unknown[] = [];
+    if (!from) return { found, unknown };
+    const suffix = state === "rest" ? "" : `-${state}`;
+    const tried = new Set<string>();
+    for (const one of [from, ...from.querySelectorAll("*")]) {
+      if (one.closest("script, style, [aria-hidden=true], noscript") || !isShown(one) || isOff(one))
+        continue;
+      const style = getComputedStyle(one);
+      const isField = one.matches("input:not([type=checkbox], [type=radio], [type=range]), textarea");
+      const field = one as HTMLInputElement;
+      const isWaiting = isField && !field.value && Boolean(field.placeholder);
+      const boxes = isField ? [one.getBoundingClientRect()] : linesOf(one);
+      const box = boxes[0];
+      if (!box || (isField && !field.value && !field.placeholder)) continue;
+      if (one.closest("svg")) continue;
+      // Words that are only there for a screen reader.
+      const outer = one.getBoundingClientRect();
+      if (outer.width <= 2 || outer.height <= 2 || style.clipPath === "inset(50%)") continue;
+      const written = isWaiting ? getComputedStyle(one, "::placeholder").color : style.color;
+      const size = Number.parseFloat(style.fontSize);
+      const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+      const least = isLarge ? 3 : 4.5;
+      const [x, y] = [box.x + Math.min(box.width / 2, 40), box.y + box.height / 2];
+      const back = behind(one, x, y);
+      const ink = colourOf(written);
+      const share = (ink[3] ?? 1) * opacityOf(one);
+      if (share < 0.05) continue;
+      const same = `${keyOf(one)} ${written} ${back && hex(back)} ${least}`;
+      if (tried.has(same)) continue;
+      tried.add(same);
+      if (!back) {
+        const { width, height } = box;
+        unknown.push({
+          ref: refOf(one),
+          least,
+          ink: [...ink.slice(0, 3), share],
+          box: { x: box.x, y: box.y, width, height },
+        });
+        continue;
+      }
+      const front = over([...ink.slice(0, 3), share], back);
+      const ratio = ratioOf(front, back);
+      if (ratio >= least - 0.005) continue;
+      // The faintest value of the style that would do here.
+      const better = values
+        .map((name) => ({ name, colour: colourOf(resolved(name)) }))
+        .map(({ name, colour }) => ({ name, ratio: ratioOf(over(colour, back), back) }))
+        .filter((value) => value.ratio >= least)
+        .sort((a, b) => a.ratio - b.ratio)[0];
+      found.push(
+        note(
+          `contrast${suffix}`,
+          one,
+          `${ratio.toFixed(2)}:1, ${hex(front)} on ${hex(back)}${isWaiting ? ", the placeholder" : ""}`,
+          `${least}:1`,
+          {
+            properties: ["color", "opacity", "background-color", "background"],
+            ...(better && { hint: `var(${better.name}) has ${better.ratio.toFixed(1)}:1 on this ground` }),
+          },
+        ),
+      );
+    }
+    return { found, unknown };
+  };
+  const probe = document.createElement("i");
+  const resolvedValues = new Map<string, string>();
+  function resolved(name: string) {
+    const mode = `${name} ${matchMedia("(prefers-color-scheme: dark)").matches}`;
+    const known = resolvedValues.get(mode);
+    if (known) return known;
+    probe.style.color = `var(${name})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    resolvedValues.set(mode, colour);
+    return colour;
+  }
+
+  // ---------------------------------------------------------------- places and sizes
+
+  interface Words {
+    one: HTMLElement;
+    lines: DOMRect[];
+    words: string;
+  }
+
+  /** Whether it stays in the window while the page is scrolled. */
+  const staysOf = (one: Element | null) => {
+    for (let up = one; up && up !== document.body; up = up.parentElement)
+      if (/fixed|sticky/.test(getComputedStyle(up).position)) return up;
+    return null;
+  };
+
+  /** The words that are seen, with the boxes of their letters, and those that are cut off without a sign. */
+  const wordsOnPage = () => {
+    const seen: Words[] = [];
+    const cut: Measured[] = [];
+    for (const one of document.querySelectorAll<HTMLElement>("body *")) {
+      if (one.closest("svg, script, style, noscript, [aria-hidden=true]")) continue;
+      const drawn = linesOf(one);
+      if (drawn.length === 0 || !isShown(one)) continue;
+      const words = cutTo(trim(one.textContent), 32);
+      let [left, top] = [
+        Math.min(...drawn.map((box) => box.left)),
+        Math.min(...drawn.map((box) => box.top)),
+      ];
+      let [right, bottom] = [
+        Math.max(...drawn.map((box) => box.right)),
+        Math.max(...drawn.map((box) => box.bottom)),
+      ];
+      const [wide, high] = [right - left, bottom - top];
+      // The box of a line has room over and under its letters, and large type shares that room.
+      const letters = Number.parseFloat(getComputedStyle(one).fontSize) * 0.72;
+      const room = Math.max(0, ((drawn[0]?.height ?? 0) - letters) / 2);
+      top += room;
+      bottom -= room;
+      let hidden: { by: HTMLElement; side: "width" | "height"; shown: number } | undefined;
+      for (let up: HTMLElement | null = one; up; up = up.parentElement) {
+        const style = getComputedStyle(up);
+        if (up === document.body || up === document.documentElement) continue;
+        if (style.overflow === "visible" && style.clipPath === "none") continue;
+        const box = up.getBoundingClientRect();
+        const isTold =
+          style.textOverflow === "ellipsis" || !["none", ""].includes(style.webkitLineClamp ?? "");
+        const hides = (way: string) => way === "hidden" || way === "clip";
+        const isUnseen = box.width <= 2 || box.height <= 2 || style.clipPath !== "none";
+        // What fades out at its edge says that it goes on.
+        const isFaded = style.maskImage !== "none" && style.maskImage !== "";
+        if (!isUnseen && !isTold && !isFaded && right - left > 0 && !hidden) {
+          if (hides(style.overflowX) && (right > box.right + 2 || left < box.left - 2))
+            hidden = {
+              by: up,
+              side: "width",
+              shown: Math.min(right, box.right) - Math.max(left, box.left),
+            };
+          else if (hides(style.overflowY) && (bottom > box.bottom + 2 || top < box.top - 2))
+            hidden = {
+              by: up,
+              side: "height",
+              shown: Math.min(bottom, box.bottom) - Math.max(top, box.top),
+            };
+        }
+        [left, top] = [Math.max(left, box.left), Math.max(top, box.top)];
+        [right, bottom] = [Math.min(right, box.right), Math.min(bottom, box.bottom)];
+      }
+      if (right - left < 4 || bottom - top < 4) continue;
+      if (hidden)
+        cut.push(
+          note(
+            "truncated",
+            one,
+            `${Math.round(hidden.shown)} of ${Math.round(hidden.side === "width" ? wide : high)}px of its ${hidden.side} are seen, and nothing says that there is more. ${short(hidden.by)} cuts it off`,
+            "All of it, or a sign such as an ellipsis",
+            { properties: ["overflow", "white-space", "width", "height", "max-height"] },
+          ),
+        );
+      // A sentence that runs on in the next line lies on nothing that stands beside its first line.
+      const lines = drawn.flatMap((line) => {
+        const [x, y] = [Math.max(left, line.left), Math.max(top, line.top + room)];
+        const width = Math.min(right, line.right) - x;
+        const height = Math.min(bottom, line.bottom - room) - y;
+        return width > 0 && height > 0 ? [new DOMRect(x, y, width, height)] : [];
+      });
+      if (!staysOf(one)) seen.push({ one, lines, words });
+    }
+    return { seen, cut };
+  };
+
+  /** A menu lies over the page on purpose: its own ground is between its words and those under it. */
+  const isCovered = (one: Element, other: Element, x: number, y: number) => {
+    const stack = document.elementsFromPoint(x, y);
+    const [a, b] = [stack.indexOf(one), stack.indexOf(other)];
+    if (a < 0 && b < 0) return stack.length > 0;
+    // Only the one in front is hit when the other one does not take the pointer.
+    const front = b < 0 || (a >= 0 && a < b) ? one : other;
+    const back = front === one ? other : one;
+    return stack.slice(stack.indexOf(front)).some((layer) => {
+      if (layer.contains(back)) return false;
+      const { backgroundColor, backgroundImage } = getComputedStyle(layer);
+      return backgroundImage !== "none" || (colourOf(backgroundColor)[3] ?? 0) > 0.8;
+    });
+  };
+
+  const pressable =
+    "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=menuitem], [role=option], [role=combobox], [role=slider]";
+  const layerOf = (one: Element) =>
+    one.closest(
+      "[role=menu], [role=listbox], [role=dialog], [role=alertdialog], dialog, [popover], [data-side]",
+    );
+
+  const overlaps = (seen: Words[]): Measured[] => {
+    const found: Measured[] = [];
+    const sorted = seen
+      .filter((one) => one.lines.length > 0)
+      .map((one) => ({
+        ...one,
+        top: Math.min(...one.lines.map((line) => line.top)),
+        bottom: Math.max(...one.lines.map((line) => line.bottom)),
+      }))
+      .sort((one, other) => one.top - other.top);
+    sorted.forEach((one, index) => {
+      for (const other of sorted.slice(index + 1)) {
+        if (other.top >= one.bottom) break;
+        if (one.one.contains(other.one) || other.one.contains(one.one)) continue;
+        const area = one.lines.flatMap((line) =>
+          other.lines.flatMap((under) => {
+            const [x, y] = [Math.max(line.left, under.left), Math.max(line.top, under.top)];
+            const wide = Math.min(line.right, under.right) - x;
+            const high = Math.min(line.bottom, under.bottom) - y;
+            return wide > 4 && high > 6 ? [{ x, y, wide, high }] : [];
+          }),
+        )[0];
+        if (!area) continue;
+        const { x, y, wide, high } = area;
+        if (isCovered(one.one, other.one, x + wide / 2, y + high / 2)) continue;
+        found.push(
+          note(
+            "overlap",
+            other.one,
+            `It lies on "${one.words}" by ${Math.round(wide)} by ${Math.round(high)}px`,
+            "No words on other words",
+            { properties: ["position", "margin", "top", "left", "height", "width"] },
+          ),
+        );
+      }
+    });
+    // Two things to press can lie on each other where no words do, such as two signs.
+    const pressed = [...document.querySelectorAll<HTMLElement>("a[href], button, [role=button]")]
+      .filter(isShown)
+      .map((one) => ({
+        one,
+        layer: layerOf(one),
+        stays: staysOf(one),
+        box: one.getBoundingClientRect(),
+      }))
+      .filter(({ box }) => box.width > 4 && box.height > 4)
+      .sort((one, other) => one.box.top - other.box.top);
+    pressed.forEach((first, index) => {
+      for (const other of pressed.slice(index + 1)) {
+        const [a, b] = [first.box, other.box];
+        if (b.top >= a.bottom) break;
+        if (first.layer !== other.layer || first.stays !== other.stays) continue;
+        if (first.one.contains(other.one) || other.one.contains(first.one)) continue;
+        const wide = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const high = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        // The place to press may be larger than the thing, so the edges of two may meet.
+        if (wide <= 4 || high <= 4) continue;
+        if (wide * high > 0.2 * Math.min(a.width * a.height, b.width * b.height))
+          found.push(
+            note(
+              "overlap",
+              other.one,
+              `It lies on ${elementOf(first.one)} by ${Math.round(wide)} by ${Math.round(high)}px`,
+              "Nothing that is pressed lies on another",
+              { properties: ["position", "margin", "top", "left"] },
+            ),
+          );
+      }
+    });
+    return found;
+  };
+
+  const overflow = (): Measured[] => {
+    const wide = document.documentElement.scrollWidth - innerWidth;
+    const clips = (one: Element | null) => {
+      for (let up = one; up && up !== document.body && up !== document.documentElement; up = up.parentElement)
+        if (/auto|scroll|hidden|clip/.test(getComputedStyle(up).overflowX)) return true;
+      return false;
+    };
+    const isPast = (one: HTMLElement) => {
+      const box = one.getBoundingClientRect();
+      return (
+        box.width > 0 &&
+        box.right > innerWidth + 1 &&
+        isShown(one) &&
+        !clips(one.parentElement) &&
+        getComputedStyle(one).position !== "fixed"
+      );
+    };
+    const past = [...document.querySelectorAll<HTMLElement>("body *")].filter(isPast);
+    // The innermost one is the cause, and those around it only follow it.
+    const cause = past.filter((one) => ![...one.children].some((child) => past.includes(child as HTMLElement)))[0];
+    if (wide <= 1 && !cause) return [];
+    const one = cause ?? document.body;
+    const by = Math.round(Math.max(wide, one.getBoundingClientRect().right - innerWidth));
+    return [
+      note(
+        "overflow",
+        one,
+        `It goes ${by}px past the window${wide > 1 ? ", and the page scrolls sideways" : ", where nobody can scroll to it"}`,
+        "Nothing goes past the window",
+        { properties: ["width", "min-width", "white-space", "grid-template-columns"] },
+      ),
+    ];
+  };
+
+  /** Things of one kind that break into rows, with fewer in the last one. */
+  const uneven = (): Measured[] =>
+    [...document.querySelectorAll<HTMLElement>("body *")].flatMap((one) => {
+      const items = [...one.children].filter((child) => isShown(child));
+      if (items.length < 4 || items.length > 8 || one.closest("svg, table, nav, [role=menu]")) return [];
+      if (!/grid|flex/.test(getComputedStyle(one).display)) return [];
+      const [first] = items;
+      if (!first || items.some((item) => short(item) !== short(first))) return [];
+      // Words that go on in the next line, such as tags, are a text and not a row of parts.
+      const boxes = items.map((item) => item.getBoundingClientRect());
+      if (boxes.some((box) => box.height < 32 || box.width < 48)) return [];
+      if (!items.every((item) => /\d/.test(item.textContent ?? ""))) return [];
+      const rows = new Map<number, number>();
+      for (const box of boxes) rows.set(Math.round(box.top), (rows.get(Math.round(box.top)) ?? 0) + 1);
+      const counts = [...rows].sort(([a], [b]) => a - b).map(([, count]) => count);
+      const [most = 0, last = 0] = [counts[0], counts.at(-1)];
+      if (counts.length < 2 || most < 3 || most - last < 2) return [];
+      return [
+        note(
+          "uneven-row",
+          one,
+          `${items.length} parts stand in rows of ${counts.join(" and ")}`,
+          "Rows that are equally long, such as " +
+            (items.length % 3 === 0 ? `${items.length / 3} rows of 3` : `rows of ${Math.ceil(items.length / 2)}`),
+          { properties: ["grid-template-columns", "flex-wrap", "flex"] },
+        ),
+      ];
+    });
+
+  const targets = (phone: boolean): Measured[] => {
+    const all = [...document.querySelectorAll<HTMLElement>(pressable)].filter((one) => {
+      const box = one.getBoundingClientRect();
+      const style = getComputedStyle(one);
+      return (
+        isShown(one) &&
+        box.width > 1 &&
+        box.height > 1 &&
+        style.pointerEvents !== "none" &&
+        !isOff(one) &&
+        !one.closest("[aria-hidden=true]") &&
+        !one.matches("[tabindex='-1']:not([role=option], [role=menuitem], [role=tab])")
+      );
+    });
+    /** What is pressed for it: a label counts for its field, and so does the frame around an input. */
+    const areaOf = (one: HTMLElement) => {
+      const label = one.closest("label") ?? (one as HTMLInputElement).labels?.[0];
+      const own = one.getBoundingClientRect();
+      const other = (label ?? (one.matches("input") ? one.parentElement : null))?.getBoundingClientRect();
+      const box = other && other.height > own.height ? other : own;
+      // A layer that is laid over it makes the place larger than the thing that is seen.
+      const more = ["::before", "::after"].map((part) => {
+        const style = getComputedStyle(one, part);
+        if (style.content === "none" || style.position !== "absolute") return [0, 0];
+        const grow = (a: string, b: string) =>
+          Math.max(0, -Number.parseFloat(a) || 0) + Math.max(0, -Number.parseFloat(b) || 0);
+        return [grow(style.left, style.right), grow(style.top, style.bottom)];
+      });
+      return {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        width: box.width + Math.max(...more.map(([wide = 0]) => wide)),
+        height: box.height + Math.max(...more.map(([, high = 0]) => high)),
+      };
+    };
+    const areas = all.map((one) => ({ one, ...areaOf(one) }));
+    return areas.flatMap(({ one, x, y, width, height }) => {
+      const isInText =
+        one.matches("a, [role=link], button") &&
+        getComputedStyle(one).display.startsWith("inline") &&
+        [...(one.parentElement?.childNodes ?? [])].some(
+          (node) => node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim(),
+        );
+      if (isInText) return [];
+      const size = `${Math.round(width)} by ${Math.round(height)}px`;
+      const fix = { properties: ["height", "min-height", "width", "padding", "block-size"] };
+      if (width < 23.5 || height < 23.5) {
+        // Something small may stand alone: then nothing else is hit when one misses it.
+        const near = areas.find(
+          (other) =>
+            other.one !== one &&
+            !other.one.contains(one) &&
+            !one.contains(other.one) &&
+            layerOf(other.one) === layerOf(one) &&
+            Math.hypot(
+              Math.max(0, Math.abs(other.x - x) - other.width / 2),
+              Math.max(0, Math.abs(other.y - y) - other.height / 2),
+            ) < 12,
+        );
+        if (near)
+          return [
+            note(
+              "target-size",
+              one,
+              `${size}, and ${elementOf(near.one)} is next to it`,
+              "24 by 24px, or as much room around it",
+              fix,
+            ),
+          ];
+      }
+      const isInRow = one.closest("tr, li, p, dd, h1, small, [role=row], [role=option]");
+      if (phone && !isInRow && (height < 33.5 || width < 23.5) && one.matches("button, select, input, textarea, [role=button], [role=combobox], [role=tab]"))
+        return [note("target-size", one, `${size} on a touch screen`, "34px high for a finger", fix)];
+      return [];
+    });
+  };
+
+  const names = (): Measured[] =>
+    [...document.querySelectorAll<HTMLElement>(pressable)]
+      .filter(
+        (one) =>
+          isShown(one) &&
+          !one.closest("[aria-hidden=true]") &&
+          !nameOf(one) &&
+          !(one.matches("input") && one.closest("label, [role=checkbox], [role=switch], [role=radio]")),
+      )
+      .map((one) => note("nameless", one, "It has no name", "Visible words, or an aria-label"));
+
+  /** What a mouse can press and a keyboard cannot reach. */
+  const unreachable = (): Measured[] => {
+    const reached = `${pressable}, [tabindex]:not([tabindex='-1']), label, [contenteditable=true]`;
+    const handlers = (one: Element) => {
+      const key = Object.keys(one).find((name) => name.startsWith("__reactProps$"));
+      const props = key ? (one as unknown as Record<string, Record<string, unknown>>)[key] : undefined;
+      return Boolean(props?.onClick) || one.hasAttribute("onclick");
+    };
+    return [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter(
+        (one) =>
+          handlers(one) &&
+          isShown(one) &&
+          getComputedStyle(one).cursor === "pointer" &&
+          !one.closest(reached) &&
+          !one.querySelector(reached) &&
+          !one.closest("[aria-hidden=true]"),
+      )
+      .map((one) =>
+        note(
+          "keyboard",
+          one,
+          "It can be pressed with a pointer, and the Tab key does not reach it",
+          "A button or a link in it or around it",
+        ),
+      );
+  };
+
+  const geometry: Tools["geometry"] = ({ phone, mainAction }) => {
+    const { seen, cut } = wordsOnPage();
+    const main = mainAction
+      ? [...document.querySelectorAll<HTMLElement>(mainAction)].filter(
+          (one) => isShown(one) && !one.closest("[role=dialog], [role=alertdialog], dialog"),
+        )
+      : [];
+    return [
+      ...overflow(),
+      ...cut,
+      ...overlaps(seen),
+      ...uneven(),
+      ...targets(phone),
+      ...names(),
+      ...unreachable(),
+      ...(main.length > 1 && main[1]
+        ? [
+            note(
+              "main-action",
+              main[1],
+              `${main.length} main actions on one page: ${main.map((one) => `"${cutTo(nameOf(one), 24)}"`).join(", ")}`,
+              "At most one",
+            ),
+          ]
+        : []),
+    ];
+  };
+
+  // ---------------------------------------------------------------- charts
+
+  /** The number of values that a component was given, from what React keeps at the element. */
+  const givenTo = (one: Element): number[] => {
+    const key = Object.keys(one).find((name) => name.startsWith("__reactFiber$"));
+    interface Fiber {
+      type: unknown;
+      memoizedProps?: Record<string, unknown> | null;
+      return?: Fiber | null;
+    }
+    let fiber = key ? (one as unknown as Record<string, Fiber>)[key] : undefined;
+    let components = 0;
+    while (fiber && components < 1) {
+      if (typeof fiber.type === "function") {
+        components++;
+        return Object.values(fiber.memoizedProps ?? {})
+          .filter((value): value is unknown[] => Array.isArray(value) && value.length > 3)
+          .map((value) => value.length);
+      }
+      fiber = fiber.return ?? undefined;
+    }
+    return [];
+  };
+
+  /** Rows of marks: bars, dots or segments that stand beside each other without words. */
+  const rowsOfMarks = () =>
+    [...document.querySelectorAll<Element>("body *")].flatMap((one) => {
+      if (one.childElementCount < 2 || one.closest("script, style, head")) return [];
+      const marks = [...one.children].filter((child) => {
+        if (child.textContent?.trim() || child.childElementCount > 1) return false;
+        const isDrawn = child instanceof SVGElement ? child.matches("rect, circle, path") : true;
+        const box = child.getBoundingClientRect();
+        return isDrawn && box.width > 0.5 && box.height > 2 && isShown(child);
+      });
+      if (marks.length < 2 || marks.length < one.childElementCount * 0.7) return [];
+      const boxes = marks.map((mark) => mark.getBoundingClientRect());
+      const [first] = boxes;
+      if (!first) return [];
+      // They stand in a row, or on one line at the bottom of a chart.
+      const isRow = boxes.every(
+        (box) => Math.abs(box.bottom - first.bottom) < 2 || Math.abs(box.top - first.top) < 2,
+      );
+      const isColumn = boxes.every((box) => Math.abs(box.left - first.left) < 2);
+      return isRow || isColumn ? [{ one, marks, boxes, isRow }] : [];
+    });
+
+  const paintOf = (mark: Element) => {
+    const style = getComputedStyle(mark);
+    const written = mark instanceof SVGElement ? style.fill : style.backgroundColor;
+    return {
+      colour: written === "none" ? [0, 0, 0, 0] : colourOf(written),
+      drawn: style.backgroundImage !== "none" || /url\(/.test(written),
+    };
+  };
+
+  const marks: Tools["marks"] = () => {
+    const found: Measured[] = [];
+    for (const { one, marks: all, boxes, isRow } of rowsOfMarks()) {
+      // How many there should be stands in words that are seen: at the head of the column, over it or under it.
+      if (all.length >= 3) {
+        const cell = one.closest("td, th");
+        const head =
+          cell &&
+          one.closest("table")?.querySelectorAll("thead th")[(cell as HTMLTableCellElement).cellIndex];
+        const around = one.closest("figure, section, [role=group], [role=img], [role=figure]");
+        const words = [
+          head?.textContent,
+          around?.querySelector("figcaption, h2, h3, h4, caption")?.textContent,
+          one.parentElement?.previousElementSibling?.textContent,
+          one.previousElementSibling?.textContent,
+          one.nextElementSibling?.textContent,
+        ];
+        const told = words
+          .map((text) =>
+            /(?:^|\D)(\d{1,3})\s*(?:hours?|days?|weeks?|months?|years?|bars?|values?|points?|个?小时|天|周|个?星期|个?月|年|次)(?![a-z])/i.exec(
+              trim(text),
+            ),
+          )
+          .find(Boolean);
+        const said = Number(told?.[1] ?? 0);
+        const written = Number(one.getAttribute("data-values") ?? 0);
+        const given = written || Math.max(0, ...givenTo(one));
+        const isShort = given > all.length && (written > 0 || said === given);
+        // Without React only the words are known. Bars for two hours each may stand for 48 hours.
+        const isOdd =
+          given === 0 && said > all.length && said % all.length !== 0 && said / all.length < 2.5;
+        if (isShort || isOdd)
+          found.push(
+            note(
+              "chart-marks",
+              one,
+              `${all.length} marks are drawn${given ? ` for ${given} values` : ""}${told ? `, and "${cutTo(trim(told[0]), 24)}" stands beside it` : ""}`,
+              `${given || said} marks, or words that say how many are shown`,
+              { properties: ["width", "min-width"] },
+            ),
+          );
+      }
+      // Parts that touch and have two hues, but the same lightness, are one part without colour.
+      const paints = all.map(paintOf);
+      for (let at = 1; at < all.length; at++) {
+        const [before, now] = [boxes[at - 1], boxes[at]];
+        const [left, right] = [paints[at - 1], paints[at]];
+        const mark = all[at];
+        if (!before || !now || !left || !right || !mark) continue;
+        const gap = isRow
+          ? Math.max(now.left - before.right, before.left - now.right)
+          : Math.max(now.top - before.bottom, before.top - now.bottom);
+        if (gap > 4 || left.drawn || right.drawn) continue;
+        if ((left.colour[3] ?? 0) < 0.3 || (right.colour[3] ?? 0) < 0.3) continue;
+        const isTold = (one_: Element) => one_.getAttribute("title") && one_.textContent;
+        if (isTold(mark)) continue;
+        const under = behind(one, now.x + now.width / 2, now.y + now.height / 2) ?? ground();
+        const [a, b] = [over(left.colour, under), over(right.colour, under)];
+        const apart = Math.hypot(...[0, 1, 2].map((part) => (a[part] ?? 0) - (b[part] ?? 0)));
+        const ratio = ratioOf(a, b);
+        if (apart < 40 || ratio >= 1.2) continue;
+        // Bars that also differ in height tell the difference by it.
+        if (isRow && Math.abs(before.height - now.height) > 3) continue;
+        found.push(
+          note(
+            "grey-neighbours",
+            mark,
+            `${hex(a)} and ${hex(b)} stand beside each other and have ${ratio.toFixed(2)}:1 in grey`,
+            "1.2:1 between neighbours, or another sign than the colour",
+            { properties: ["background-color", "background", "fill"] },
+          ),
+        );
+        break;
+      }
+    }
+    return found;
+  };
+
+  // ---------------------------------------------------------------- what can be pressed
+
+  const pathOf = (one: Element) => {
+    const parts: string[] = [];
+    for (let up: Element | null = one; up && up !== document.documentElement; up = up.parentElement) {
+      const same = [...(up.parentElement?.children ?? [])].filter((it) => it.tagName === up?.tagName);
+      parts.unshift(`${up.tagName.toLowerCase()}:nth-of-type(${same.indexOf(up) + 1})`);
+    }
+    return parts.join(" > ");
+  };
+
+  const topLayer = () => {
+    const open = [
+      ...document.querySelectorAll<HTMLElement>(
+        "[role=dialog], [role=alertdialog], dialog[open], [role=menu], [role=listbox], [popover]:popover-open",
+      ),
+    ].filter(isShown);
+    return open.at(-1);
+  };
+
+  const controls: Tools["controls"] = () => {
+    const top = topLayer();
+    const from: ParentNode = top ?? document;
+    const main = document.querySelector("main, [role=main]");
+    const all = [
+      ...from.querySelectorAll<HTMLElement>(
+        "button, summary, [role=button], [role=tab], [role=combobox], [role=menuitem], [role=menuitemradio], [aria-haspopup]",
+      ),
+    ];
+    return all.flatMap((one) => {
+      if (!isShown(one) || isOff(one) || one.matches("a[href]:not([aria-haspopup])")) return [];
+      if (one.matches("[role=tab][aria-selected=true]")) return [];
+      const box = one.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) return [];
+      const name = nameOf(one);
+      const plain = name.replace(/[\d.,:%]+/g, "#");
+      const looks = keyOf(one);
+      const kind: Control["kind"] = one.matches("[role=tab]")
+        ? "tab"
+        : one.closest("th, [role=columnheader]")
+          ? "sort"
+          : one.matches("[aria-haspopup]:not([aria-haspopup=false]), [role=combobox]")
+            ? "layer"
+            : one.matches("summary, [aria-expanded]")
+              ? "fold"
+              : "button";
+      return [
+        {
+          ref: refOf(one),
+          path: pathOf(one),
+          name: cutTo(name || short(one), 48),
+          key: `${looks} ${plain}`,
+          group: looks,
+          around: !top && Boolean(main) && !main?.contains(one),
+          kind,
+        },
+      ];
+    });
+  };
+
+  const isHit = (one: Element, x: number, y: number) => {
+    const hit = document.elementFromPoint(x, y);
+    return Boolean(hit && (one.contains(hit) || hit.contains(one)));
+  };
+
+  const hoverable: Tools["hoverable"] = () => {
+    const rows = "tbody tr, li, [role=row], [role=option], [role=menuitem]";
+    const from: ParentNode = topLayer() ?? document;
+    return [...from.querySelectorAll<HTMLElement>(`${pressable}, ${rows}`)].flatMap((one) => {
+      if (!isShown(one) || isOff(one)) return [];
+      const line = one.matches("a") ? linesOf(one)[0] : undefined;
+      const box = line ?? one.getBoundingClientRect();
+      const [x, y] = [box.x + Math.min(box.width / 2, 60), box.y + box.height / 2];
+      if (box.width < 2 || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return [];
+      return isHit(one, x, y) ? [{ ref: refOf(one), key: keyOf(one), x, y }] : [];
+    });
+  };
+
+  const focusable: Tools["focusable"] = () => {
+    const from: ParentNode = topLayer() ?? document;
+    return [
+      ...from.querySelectorAll<HTMLElement>(
+        "a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex], [contenteditable=true]",
+      ),
+    ]
+      .filter((one) => one.tabIndex >= 0 && isShown(one) && !isOff(one))
+      .map((one) => ({ ref: refOf(one), key: keyOf(one) }));
+  };
+
+  const focus: Tools["focus"] = (ref) => {
+    const one = elementAt(ref);
+    if (!one?.isConnected) return null;
+    one.style.caretColor = "transparent";
+    one.focus();
+    if (document.activeElement !== one) return null;
+    const { x, y, width, height } = one.getBoundingClientRect();
+    return { box: { x, y, width, height }, visible: one.matches(":focus-visible") };
+  };
+
+  /** Goes through everything that can have the focus, and looks whether a bar that stays in the window lies over it. */
+  const covered: Tools["covered"] = () => {
+    const start = [scrollX, scrollY] as const;
+    const found = focusable().flatMap(({ ref }) => {
+      const one = elementAt(ref);
+      if (!one || staysOf(one)) return [];
+      one.focus();
+      if (document.activeElement !== one) return [];
+      const box = one.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) return [];
+      const spots = [
+        [0.5, 0.5],
+        [0.08, 0.15],
+        [0.92, 0.15],
+        [0.08, 0.85],
+        [0.92, 0.85],
+      ].map(([a = 0, b = 0]) => [box.x + box.width * a, box.y + box.height * b] as const);
+      const hits = spots
+        .filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)
+        .map(([x, y]) => document.elementFromPoint(x, y));
+      if (hits.length < spots.length / 2) return [];
+      const bars = hits.map((hit) =>
+        hit && !one.contains(hit) && !hit.contains(one) ? staysOf(hit) : null,
+      );
+      const bar = bars[0];
+      if (!bar || bars.some((other) => !other) || bar.contains(one)) return [];
+      return [
+        note(
+          "focus-covered",
+          one,
+          `It has the focus and lies behind ${short(bar)}, which stays in the window`,
+          "It is seen when it has the focus",
+          { properties: ["scroll-margin", "scroll-padding"] },
+        ),
+      ];
+    });
+    (document.activeElement as HTMLElement | null)?.blur();
+    scrollTo(...start);
+    return found;
+  };
+
+  // ---------------------------------------------------------------- everything else
+
+  const seen: Tools["seen"] = () => {
+    const layers = [
+      ...document.querySelectorAll<HTMLElement>(
+        "[role=dialog], [role=alertdialog], dialog[open], [role=menu], [role=listbox], [role=tooltip], [popover]:popover-open, [data-side]",
+      ),
+    ]
+      .filter(isShown)
+      .map((one) => `${short(one)} ${cutTo(trim(one.textContent), 80)}`);
+    const words = [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((one) => linesOf(one).length > 0 && isShown(one))
+      .map((one) => trim(one.textContent))
+      .join("\n");
+    const states = [
+      ...document.querySelectorAll("[aria-expanded], [aria-selected], [aria-pressed], [aria-sort], [aria-checked]"),
+    ]
+      .map((one) =>
+        ["aria-expanded", "aria-selected", "aria-pressed", "aria-sort", "aria-checked"]
+          .map((name) => one.getAttribute(name))
+          .join(""),
+      )
+      .join(" ");
+    return {
+      url: location.href,
+      layers,
+      words: `${words}\n${states}`,
+      title: trim(document.querySelector("h1")?.textContent) || document.title,
+    };
+  };
+
+  /** Where the element comes from: the places of the source, from the inside outwards, and the rule of the style sheet. */
+  const where: Tools["where"] = (ref, properties) => {
+    const one = elementAt(ref);
+    const frames: Frame[][] = [];
+    if (!one) return { frames, classes: [], words: "" };
+    const key = Object.keys(one).find((name) => name.startsWith("__reactFiber$"));
+    interface Fiber {
+      _debugStack?: Error | string;
+      _debugOwner?: Fiber | null;
+    }
+    let fiber = key ? (one as unknown as Record<string, Fiber>)[key] : undefined;
+    while (fiber && frames.length < 12) {
+      const stack =
+        typeof fiber._debugStack === "string" ? fiber._debugStack : (fiber._debugStack?.stack ?? "");
+      const places = [...stack.matchAll(/(https?:\/\/[^\s)]+?):(\d+):(\d+)/g)]
+        .map((match) => ({
+          url: match[1] ?? "",
+          line: Number(match[2]),
+          column: Number(match[3]),
+        }))
+        .filter((place) => !/node_modules|\/@react-refresh|\/@vite|\/@id\//.test(place.url));
+      if (places.length > 0) frames.push(places.slice(0, 2));
+      fiber = fiber._debugOwner ?? undefined;
+    }
+    let rule: { selector: string; file?: string } | undefined;
+    const search = (rules: CSSRuleList, file: string | undefined, around: string) => {
+      for (const it of rules) {
+        if (it instanceof CSSStyleRule) {
+          const selector = it.selectorText.includes("&")
+            ? it.selectorText.replaceAll("&", around)
+            : around && it.parentRule instanceof CSSStyleRule
+              ? `${around} ${it.selectorText}`
+              : it.selectorText;
+          let fits = false;
+          try {
+            fits = one.matches(selector.replace(/::[\w-]+(\([^)]*\))?/g, "").replace(/:(hover|focus-visible|focus|active)/g, ""));
+          } catch {
+            // A selector that only a style sheet may have.
+          }
+          if (fits && properties.some((name) => it.style.getPropertyValue(name)))
+            rule = { selector, ...(file && { file }) };
+          if (it.cssRules.length > 0) search(it.cssRules, file, selector);
+        } else if ("cssRules" in it) {
+          if (it instanceof CSSMediaRule && !matchMedia(it.conditionText).matches) continue;
+          search((it as CSSGroupingRule).cssRules, file, around);
+        } else if (it instanceof CSSImportRule && it.styleSheet)
+          search(it.styleSheet.cssRules, it.href, around);
+      }
+    };
+    if (properties.length > 0)
+      for (const sheet of document.styleSheets)
+        try {
+          const node = sheet.ownerNode instanceof Element ? sheet.ownerNode : undefined;
+          search(sheet.cssRules, node?.getAttribute("data-vite-dev-id") ?? undefined, "");
+        } catch {
+          // A sheet of another site does not show its rules.
+        }
+    return {
+      frames,
+      ...(rule && { rule }),
+      classes: [one, one.parentElement, one.parentElement?.parentElement].flatMap((it) =>
+        it ? classesOf(it) : [],
+      ),
+      words: trim([...one.childNodes].find((node) => node.nodeType === 3 && node.nodeValue?.trim())?.nodeValue),
+    };
+  };
+
+  window.__livery = {
+    geometry,
+    contrast,
+    marks,
+    controls,
+    hoverable,
+    focusable,
+    focus,
+    blur: () => (document.activeElement as HTMLElement | null)?.blur(),
+    covered,
+    seen,
+    find: (path) => {
+      const one = document.querySelector(path);
+      return one && isShown(one) ? refOf(one) : -1;
+    },
+    box: (ref, scroll) => {
+      const one = elementAt(ref);
+      if (!one?.isConnected) return null;
+      if (scroll) one.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      const { x, y, width, height } = one.getBoundingClientRect();
+      return width > 0 && height > 0 ? { x, y, width, height } : null;
+    },
+    where,
+    shifts: () => {
+      const all = window.__liveryShifts ?? [];
+      const sum = all.reduce((most, one) => most + one.value, 0);
+      const [worst] = [...all].sort((one, other) => other.value - one.value);
+      window.__liveryShifts = [];
+      if (sum < 0.02 || !worst || worst.by < 3 || !worst.node?.isConnected) return [];
+      return [
+        note(
+          "shift",
+          worst.node,
+          `It moved by ${worst.by}px while the page was loading (${sum.toFixed(2)} in all)`,
+          "Nothing that is in sight moves when the content comes",
+          { properties: ["height", "min-height", "margin"] },
+        ),
+      ];
+    },
+    still: () => {
+      for (const one of document.getAnimations())
+        if (one.effect?.getTiming().iterations !== Infinity && one.timeline === document.timeline)
+          one.finish();
+    },
+    links: () => [
+      ...new Set(
+        [...document.querySelectorAll<HTMLAnchorElement>("a[href]")]
+          .map((one) => one.href)
+          .filter((href) => href.startsWith(location.origin)),
+      ),
+    ],
+    describe: (ref, rule, measured, required) =>
+      note(rule, elementAt(ref) ?? document.body, measured, required, {
+        properties: ["outline", "box-shadow", "border", "background"],
+      }),
+    hide: (ref, hidden) => {
+      const one = elementAt(ref);
+      if (!one) return;
+      if (hidden) {
+        one.style.setProperty("color", "transparent", "important");
+        one.style.setProperty("text-shadow", "none", "important");
+      } else {
+        one.style.removeProperty("color");
+        one.style.removeProperty("text-shadow");
+      }
+    },
+    /** Gives the names on the page sixty letters, as a real name can have. */
+    lengthen: () => {
+      const long = "Archive of the Northern Institute for Applied Oceanography, II";
+      let changed = 0;
+      for (const one of document.querySelectorAll<HTMLElement>(
+        "main tbody tr :is(td, th):first-of-type a, main li a, main h1, main [role=row] a",
+      )) {
+        const node = [...one.childNodes].find((it) => it.nodeType === 3 && it.nodeValue?.trim());
+        if (!node || !isShown(one) || trim(node.nodeValue).length < 3) continue;
+        node.nodeValue = long;
+        changed++;
+      }
+      return changed;
+    },
+    kind: (recipes) => {
+      interface Fiber {
+        type?: { name?: string; displayName?: string } | string | null;
+        child?: Fiber | null;
+        sibling?: Fiber | null;
+      }
+      // The components have their names while the project is being worked on.
+      const host = [...document.querySelectorAll("body > *")].find((one) =>
+        Object.keys(one).some((name) => name.startsWith("__reactContainer$")),
+      );
+      const key = host && Object.keys(host).find((name) => name.startsWith("__reactContainer$"));
+      const byName = new Map(Object.entries(recipes).map(([recipe, name]) => [name, recipe]));
+      const found: string[] = [];
+      const root = key ? (host as unknown as Record<string, Fiber>)[key] : undefined;
+      const stack: Fiber[] = root ? [root] : [];
+      for (let steps = 0; stack.length > 0 && steps < 50_000; steps++) {
+        const fiber = stack.pop() as Fiber;
+        const name = typeof fiber.type === "string" ? "" : (fiber.type?.displayName ?? fiber.type?.name ?? "");
+        const recipe = byName.get(name);
+        if (recipe) found.push(recipe);
+        if (fiber.sibling) stack.push(fiber.sibling);
+        if (fiber.child) stack.push(fiber.child);
+      }
+      const special = found.filter((one) => one !== "frame");
+      // An object that lies over its list, or a form over it, is what the page shows.
+      const last = ["form", "object", "settings", "empty", "no-match", "error", "loading"].find((one) =>
+        special.includes(one),
+      );
+      if (last || special[0]) return last ?? special[0] ?? "";
+      const fields = document.querySelectorAll("main input, main select, main textarea, form input").length;
+      const password = document.querySelector("input[type=password]");
+      const rows = document.querySelectorAll("main tbody tr, main [role=row], main li").length;
+      if (password && fields < 5) return "sign-in";
+      if (fields >= 3 && fields * 3 > rows) return "form";
+      if (rows >= 4) return "list";
+      return location.pathname === "/" ? "overview" : "object";
+    },
+  };
+}

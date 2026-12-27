@@ -1,49 +1,45 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { add, changes, type ProjectRecord, recordFile } from "./add.ts";
-import { type Count, checkProject, checkStyle } from "./check.ts";
-import { readJson } from "./files.ts";
-import {
-  compare,
-  countCalls,
-  countHandlers,
-  countPages,
-  type Inventory,
-  type PageToCount,
-} from "./inventory.ts";
-import { documents, officialStyles } from "./styles.ts";
+import { type Count, checkStyle } from "./check.ts";
+import { checkProject } from "./check-project.ts";
+import { content } from "./content.ts";
+import { findText, guide } from "./guide.ts";
+import { lockOf, paths, readLock } from "./project.ts";
+import { textOf } from "./report.ts";
+import { rulesText } from "./rules.ts";
+import { UserError } from "./say.ts";
+import { newest, storeOf } from "./store.ts";
+import { use } from "./use.ts";
 
-const help = `livery: brings a style into a project and counts what a change of style left behind.
+const help = `livery ${content.version}: brings a style into a project, and checks what was built with it.
 
-  livery list                       The official styles, with one line about each
-  livery read [<document>]          A document of the specification: use, replace, checks and others
-  livery add <style> [--to <dir>]   Copies a style into this project and writes livery.json
-  livery changes                    What this project has changed in its copy of the style
-  livery check [<dir>]              In a project: what is left of the old style, and values that are not from the
-                                    new one. In the folder of a style: whether it holds what the specification asks for
-  livery inventory --out <file>     Counts links, fields, buttons, headings, texts and handlers, at 1440 and at 390
-      --pages <pages.json>          The pages to count: [{ "name", "url", "press": ["Add order"] }]. A step in
-                                    "press" is the name of a button, a tab, a line of a menu, a box, a select or
-                                    a link, { "press": "Name", "number": 2 } when several have that name,
-                                    { "fill": "Name of a field", "with": "Text" } or { "key": "Escape" }.
-                                    "only": 390 is for a state that exists at one width
-                                    It also names words that are cut off or lie on others, and buttons on
-                                    buttons, at 1280 and 768 too
-      --pictures <dir>              Takes a picture of each page at both widths, in light and in dark
-      --source <dir>                Where the source is. Default: src
-  livery compare <before> <after>   What the first inventory has and the second has not, and where it is now
+  livery list                    The styles, with one line about each
+  livery use <style>             Brings a style into this project and says what to do next. It is the same for a
+                                 new project and for one that has an interface
+      --to <folder>              Where it goes. Without it: src/<style>
+      --new, --existing          What the project is, when the command takes it for the other
+  livery guide [<topic>]         How a recipe or a component is used, the rules, the values and more
+  livery find "<what you need>"  The part of the style for it, in English or Chinese words
+  livery check                   Opens every page and state of the application and measures it, and checks the source
+      --url <address>            Where the application runs. Without it the command starts it itself
+      --page <address>           Only this page, such as /orders. It can be given more than once
+      --files                    Only the source, without a browser
 
-  add --json for output that a program reads. A check that finds something ends with 1.`;
+  --json prints what a program can read. A command ends with 0 when all is well, with 1 when it found something
+  and with 2 when it could not do or see something.`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     to: { type: "string" },
-    out: { type: "string" },
-    pages: { type: "string" },
-    pictures: { type: "string" },
-    source: { type: "string", multiple: true },
+    from: { type: "string" },
+    new: { type: "boolean" },
+    existing: { type: "boolean" },
+    url: { type: "string" },
+    page: { type: "string", multiple: true },
+    files: { type: "boolean" },
+    most: { type: "string" },
     json: { type: "boolean" },
     help: { type: "boolean", short: "h" },
     version: { type: "boolean" },
@@ -53,9 +49,16 @@ const [command, ...rest] = positionals;
 const root = process.cwd();
 const say = (words: string, data?: unknown) =>
   console.log(values.json && data !== undefined ? JSON.stringify(data, null, 2) : words);
+/** Where the style of this project came from. What was fetched is kept in the project, and outside of one nowhere. */
+function storeHere() {
+  const origin = readLock(root)?.origin;
+  return storeOf(
+    values.from ?? (origin === content.origin ? undefined : origin),
+    existsSync(join(root, paths.lock)) ? join(root, paths.cache) : undefined,
+  );
+}
 
-function report(counts: Count[]) {
-  const sum = counts.reduce((all, one) => all + one.found.length, 0);
+function reportStyle(counts: Count[]) {
   say(
     counts
       .flatMap(({ what, found }) => [
@@ -66,117 +69,46 @@ function report(counts: Count[]) {
       .join("\n"),
     counts,
   );
-  if (sum > 0) process.exitCode = 1;
+  if (counts.some((one) => one.found.length > 0)) process.exitCode = 1;
 }
 
 async function run() {
-  if (values.version)
-    return console.log(
-      readJson<{ version: string }>(new URL("../package.json", import.meta.url).pathname).version,
-    );
+  if (values.version) return console.log(content.version);
   switch (values.help ? undefined : command) {
     case "list": {
-      const styles = officialStyles().map((one) => one.manifest);
+      const { styles } = await storeHere().index();
       return say(
-        styles.map((one) => `${one.id}  ${one.version}  ${one.summary}`).join("\n"),
+        Object.entries(styles)
+          .map(([id, all]) => `${id}  ${newest(all)?.version}  ${newest(all)?.summary}`)
+          .join("\n"),
         styles,
       );
     }
-    case "read": {
-      const all = documents();
-      if (!rest[0]) return say(Object.keys(all).join("\n"), Object.keys(all));
-      const path = all[rest[0]];
-      if (!path)
-        throw new Error(
-          `There is no document "${rest[0]}". There are: ${Object.keys(all).join(", ")}.`,
-        );
-      return console.log(readFileSync(path, "utf8"));
+    case "use": {
+      if (!rest[0]) throw new UserError("Name a style: livery use <style>. livery list shows them.");
+      const as = values.new ? "new" : values.existing ? "existing" : undefined;
+      return console.log(await use(root, rest[0], storeHere(), { to: values.to, as }));
     }
-    case "add": {
-      if (!rest[0]) throw new Error("Name a style: livery add <style>. livery list shows them.");
-      return console.log(add(rest[0], values.to, root));
+    case "guide": {
+      if (rest[0] === "checks") return console.log(rulesText());
+      return console.log(await guide(root, lockOf(root), storeHere(), rest[0], rest[1]));
     }
-    case "changes": {
-      if (!existsSync(join(root, recordFile))) throw new Error(`${recordFile} is not in ${root}.`);
-      const { said, files } = changes(root);
-      return say(said, files);
+    case "find": {
+      if (!rest[0])
+        throw new UserError('Say what you need: livery find "success message".');
+      return console.log(findText(root, lockOf(root), rest.join(" ")));
     }
     case "check": {
       const folder = resolve(rest[0] ?? ".");
-      if (existsSync(join(folder, "style.json"))) return report(checkStyle(folder));
-      if (existsSync(join(folder, recordFile))) return report(checkProject(folder));
-      throw new Error(`Neither ${recordFile} nor style.json is in ${folder}.`);
-    }
-    case "inventory": {
-      const record = existsSync(join(root, recordFile))
-        ? readJson<ProjectRecord>(join(root, recordFile))
-        : undefined;
-      const pages = values.pages ? readJson<PageToCount[]>(resolve(values.pages)) : [];
-      const folders = values.source ?? record?.source ?? ["src"];
-      const without = record ? [record.path] : [];
-      const inventory: Inventory = {
-        ...(await countPages(pages, root, values.pictures && resolve(values.pictures))),
-        handlers: countHandlers(root, folders, without),
-        called: countCalls(root, folders, without),
-      };
-      const written = `${JSON.stringify(inventory, null, 2)}\n`;
-      if (values.out) writeFileSync(resolve(values.out), written);
-      say(
-        values.out
-          ? `${Object.keys(inventory.pages).length} pages and ${inventory.handlers.length} handlers are in ${values.out}.`
-          : written,
-        inventory,
-      );
-      if (inventory.failed.length > 0) {
-        console.error(
-          `Not reached, and counted only as far as they came:\n${inventory.failed.map((one) => `  ${one}`).join("\n")}`,
-        );
-        process.exitCode = 1;
-      }
-      if (inventory.questions.length > 0)
-        console.error(
-          `See in a picture whether this was meant, or write { "press": "Name", "number": 2 }:\n${inventory.questions.map((one) => `  ${one}`).join("\n")}`,
-        );
-      if (inventory.faults.length > 0)
-        console.error(
-          `Look at these places in the window:\n${inventory.faults.map((one) => `  ${one}`).join("\n")}`,
-        );
-      return;
-    }
-    case "compare": {
-      const [before, after] = rest.map(
-        (one) => JSON.parse(readFileSync(resolve(one), "utf8")) as Inventory,
-      );
-      if (!before || !after)
-        throw new Error("Name two inventories: livery compare <before> <after>.");
-      const lost = compare(before, after);
-      const few = (names: string[]) =>
-        `${names.slice(0, 3).join("; ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
-      const kinds = [...new Set(lost.map((one) => one.kind))];
-      const moved = lost.filter((one) => one.now.length > 0).length;
-      const words = lost.filter((one) => one.words.length > 0).length;
-      say(
-        lost.length === 0
-          ? "Nothing is lost."
-          : [
-              ...kinds.flatMap((kind) => {
-                const names = lost.filter((one) => one.kind === kind);
-                return [
-                  `${kind}: ${names.length}`,
-                  ...names.flatMap(({ name, on, now, words }) => [
-                    `  ${name}`,
-                    ...(on.length > 0 ? [`      was on: ${few(on)}`] : []),
-                    ...(now.length > 0 ? [`      is on: ${few(now)}`] : []),
-                    ...(words.length > 0 ? [`      only its words are on: ${few(words)}`] : []),
-                  ]),
-                ];
-              }),
-              "",
-              `${lost.length} are not where they were. ${moved} of them are on another page now, of ${words} only the words are there, and ${lost.length - moved - words} are nowhere.`,
-            ].join("\n"),
-        lost,
-      );
-      if (lost.length > 0) process.exitCode = 1;
+      if (existsSync(join(folder, "style.json"))) return reportStyle(checkStyle(folder));
+      const report = await checkProject(folder, lockOf(folder), {
+        url: values.url,
+        only: values.page,
+        files: values.files,
+        most: values.most ? Number(values.most) : undefined,
+      });
+      say(textOf(report), report);
+      process.exitCode = report.code;
       return;
     }
     default:
@@ -186,6 +118,6 @@ async function run() {
 }
 
 run().catch((error: Error) => {
-  console.error(error.message);
+  console.error(error instanceof UserError ? error.message : (error.stack ?? error.message));
   process.exitCode = 2;
 });

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
 import { build, createServer, type Manifest } from "vite";
+import { handOut } from "./handout.ts";
 import { serveSite } from "./serve.ts";
 
 // React reads this when it is loaded, and the example application loads it.
@@ -34,9 +35,9 @@ const vite = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
   optimizeDeps: { noDiscovery: true },
 });
-const { ids } = (await vite.ssrLoadModule("/src/sources/styles.ts")) as {
-  ids: string[];
-};
+const { ids, manifestOf } = (await vite.ssrLoadModule(
+  "/src/sources/styles.ts",
+)) as typeof import("../src/sources/styles.ts");
 
 const server = await serveSite();
 try {
@@ -82,7 +83,9 @@ for (const [address, page] of site.pages) {
   write(`${file}.html`, html);
   if (page.type !== "lost") write(`${file}.md`, markdownOf(page, site));
 }
-write("llms.txt", llmsOf(site));
+for (const id of ids)
+  if (site.pages.has(`/${id}`)) throw new Error(`/${id} is a page and the short page of a style.`);
+write("llms.txt", handOut(dist, ids.map(manifestOf), llmsOf(site), write));
 await vite.close();
 
 const git = (...words: string[]) => execFileSync("git", words, { cwd: root, encoding: "utf8" });

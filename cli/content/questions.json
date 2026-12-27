@@ -1,0 +1,55 @@
+{
+  "every": [
+    { "at": "page", "ask": "Would somebody who knows the right page say that the left one belongs to the same family?" },
+    { "at": "page", "ask": "Is the first thing that one sees at the left what people come to this page for?" },
+    { "at": "head", "ask": "Do the title and the main action stand in the same places as at the right?" },
+    { "at": "body", "ask": "Do the parts at the left stand as close to each other as at the right?" },
+    { "at": "page", "ask": "Is every part of the left page free of boxes, icons and lines that the right one would not have?" },
+    { "at": "phone", "ask": "On the phone, is what people come for in the first screen?" }
+  ],
+  "frame": [],
+  "overview": [
+    { "at": "head", "ask": "Can one say within a moment whether something needs somebody?" },
+    { "at": "body", "ask": "Does every figure and chart answer a question that somebody has?" }
+  ],
+  "list": [
+    { "at": "body", "ask": "Is the name of each row louder than everything else in it?" },
+    { "at": "body", "ask": "Can one find the rows that need somebody without reading all of them?" },
+    { "at": "body", "ask": "Does each column say something that differs from row to row?" },
+    { "at": "phone", "ask": "On the phone, does a row still show its name, its state and the most important fact?" }
+  ],
+  "object": [
+    { "at": "head", "ask": "Does the head say what this is and how it is, before anything else?" },
+    { "at": "body", "ask": "Do the facts stand in groups that one can tell from each other?" },
+    { "at": "body", "ask": "Is there one part that is clearly the most important?" }
+  ],
+  "single": [
+    { "at": "head", "ask": "Can one say within a moment which question this page answers?" }
+  ],
+  "form": [
+    { "at": "body", "ask": "Can one see which fields have to be filled in and which can be left out?" },
+    { "at": "body", "ask": "Are the fields as wide as what is written into them?" },
+    { "at": "page", "ask": "Is it clear which button sends the form and which one leaves it?" }
+  ],
+  "settings": [
+    { "at": "body", "ask": "Can one find one setting without reading all of them?" }
+  ],
+  "sign-in": [
+    { "at": "page", "ask": "Is it clear which application this is?" }
+  ],
+  "public": [
+    { "at": "head", "ask": "Does somebody who has never seen this know after the first screen what it is?" }
+  ],
+  "empty": [
+    { "at": "body", "ask": "Does the page say what will stand here and what the first step is?" }
+  ],
+  "no-match": [
+    { "at": "body", "ask": "Does the page say what was looked for and how one gets back to everything?" }
+  ],
+  "loading": [
+    { "at": "body", "ask": "Does the placeholder have the shape of what comes?" }
+  ],
+  "error": [
+    { "at": "body", "ask": "Does the page say what did not work and what one can do now?" }
+  ]
+}

@@ -1,13 +1,11 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    "noEmit": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],
-    "rewriteRelativeImportExtensions": true,
-    "rootDir": "src",
-    "outDir": "dist",
-    "declaration": false
+    "allowImportingTsExtensions": true
   },
-  "include": ["src"]
+  "include": ["src", "scripts", "test"]
 }
