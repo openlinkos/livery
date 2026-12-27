@@ -119,15 +119,19 @@ describe("livery record and livery compare", () => {
       expect(itemsNow().every((one) => one.layer === "flows")).toBe(true);
       const { flows } = readFlows();
       writeFlows({
-        flows: flows.map((one) => ({
+        flows: flows.map(({ steps, ...one }) => ({
           ...one,
-          steps: one.steps.map((step) => (step === "Add order" ? "Enter order" : step)),
+          steps: [
+            ...(one.goal.startsWith("Open ") ? ["Due"] : []),
+            ...steps.map((step) => (step === "Add order" ? "Enter order" : step)),
+          ],
         })),
       });
       const { words, code } = await livery("compare");
       expect(code, words).toBe(0);
       expect(words).toContain("0 lost");
       expect(words).toContain("0 without an answer");
+      expect(words).toMatch(/"Open "A-10\d" from the list" takes 2 steps at 1440 and took 1/);
       expect(words.trim().split("\n").at(-1)).toContain("Everything has an answer");
     },
     8 * minutes,

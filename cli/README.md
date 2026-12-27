@@ -51,7 +51,7 @@ To find out which page shows which field, the command changes one field of the d
 
 `livery record` drafts the flows from the forms that it could send. It refuses a flow that cannot be done in the old interface, and one that reaches its end without its last step. Before it locks the record it takes a link, a field and the work of a button away, one after the other, and makes sure that the comparison notices each. After that only the steps of a flow may change.
 
-`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed. What was gathered is kept as long as the source is the same, so a second comparison takes seconds.
+`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed. Both commands load every page many times. For an application with 16 pages and 58 fields that is about 700 loads, which take two to five minutes on a machine that does nothing else. What was gathered is kept as long as the source is the same, and then only the flows are walked again.
 
 ## livery update
 
