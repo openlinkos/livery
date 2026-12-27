@@ -89,7 +89,8 @@ describe("every page", () => {
           continue;
         }
         if (/^https?:/.test(link)) continue;
-        const [path = "", hash] = link.split("#");
+        // What stands behind the question mark chooses something on the page and does not lead elsewhere.
+        const [path = "", hash] = link.replace(/\?[^#]*/, "").split("#");
         const to = path === "" ? address : path;
         if (/\.\w+$/.test(to) || to.startsWith("/view/")) files.add(to);
         else if (!html.has(to)) broken.add(`${address} ${link}`);

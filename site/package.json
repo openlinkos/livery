@@ -17,6 +17,7 @@
     "@openlinkos/livery-example": "workspace:*",
     "@openlinkos/livery-preview": "workspace:*",
     "@openlinkos/livery-style-ledger": "workspace:*",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

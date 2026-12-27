@@ -1,15 +1,18 @@
 import { createContext, type ReactNode, use } from "react";
-import type { Still } from "../islands/showcase.tsx";
+import type { Still } from "../islands/still.tsx";
 import type { Page } from "../model.ts";
 import { type Site, wordsOf } from "../site.ts";
 import { place } from "../sources/links.ts";
 
 /** What a page needs beside its own content. */
+/** The window of a laptop or a phone, and smaller pictures of both for a list or a card. */
+export type PictureSize = "desktop" | "half" | "small" | "phone" | "hand";
+
 export interface Around {
   site: Site;
   page: Page;
   /** A picture of a screen or a component, when it was taken. */
-  picture: (style: string, id: string, device: "desktop" | "phone") => Still | undefined;
+  picture: (style: string, id: string, size: PictureSize) => Still | undefined;
 }
 
 const Context = createContext<Around | null>(null);

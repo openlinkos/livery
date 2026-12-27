@@ -1,0 +1,459 @@
+/* The first screen: what Livery is, beside a demonstration of it. */
+.site-hero {
+  position: relative;
+  display: grid;
+  grid-template:
+    "text window" auto
+    "talk window" 1fr
+    "talk player" auto
+    "talk note" auto / minmax(300px, 0.44fr) minmax(0, 1fr);
+  column-gap: clamp(28px, 3.4vw, 48px);
+  padding: clamp(28px, 3.6vw, 52px) clamp(20px, 2.8vw, 40px) 30px var(--page-edge);
+  border-radius: var(--radius-4) var(--radius-4) 0 0;
+  overflow: clip;
+  isolation: isolate;
+}
+.site-hero-text {
+  grid-area: text;
+  position: relative;
+  z-index: 1;
+  padding-bottom: 26px;
+}
+.site-hero-kind {
+  margin-bottom: 12px;
+  color: var(--text-3);
+}
+.site-hero h1 {
+  font-size: clamp(32px, 3.2vw, 46px);
+  line-height: 1.06;
+  letter-spacing: var(--track-display);
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.site-hero-text > p:not(.site-hero-kind) {
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: var(--size-lead);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.site-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.site-hero > [data-island],
+.site-demo {
+  display: contents;
+}
+
+.site-demo button,
+.site-screen {
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- what is said to the agent, and what it does */
+.site-talk {
+  grid-area: talk;
+  align-self: end;
+  position: relative;
+  z-index: 1;
+  padding: 10px 16px 12px;
+  border-radius: var(--radius-4);
+  background: var(--raised);
+  box-shadow: var(--shadow-menu);
+}
+.site-talk > figcaption,
+.site-talk-agent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-3);
+  font-size: var(--size-note);
+}
+.site-talk > figcaption > button {
+  margin-right: -8px;
+}
+.site-talk-says {
+  /* Room for three lines, so that no sentence changes the height. */
+  min-height: calc(3 * 1.55em);
+  margin-top: 4px;
+  color: var(--text);
+  font-size: var(--size-lead);
+  font-weight: var(--weight-strong);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+/* The caret is the end of what is typed, so that no element moves with it. */
+.site-talk-says > span:first-child {
+  margin-inline-end: -2px;
+  border-inline-end: 2px solid transparent;
+}
+.site-talk-says > span[data-on] {
+  border-color: var(--chosen);
+}
+/* The words that are not typed yet keep their place, so that no line breaks anew. */
+.site-talk-waits {
+  opacity: 0;
+}
+.site-talk-agent {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.site-talk-agent > b {
+  font-weight: var(--weight-text);
+  font-variant-numeric: tabular-nums;
+}
+.site-talk ol {
+  display: grid;
+  gap: 1px;
+  margin-top: 5px;
+}
+.site-talk li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 27px;
+  color: var(--text-4);
+  transition: color var(--time-open) ease;
+}
+.site-talk li > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--field-edge-hover);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-talk li path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.site-talk li[data-state="now"] {
+  color: var(--text);
+}
+.site-talk li[data-state="now"] > svg {
+  stroke: var(--chosen);
+  animation: site-turn var(--time-turn) linear infinite;
+}
+.site-talk li[data-state="now"] circle {
+  stroke-dasharray: 32 100;
+}
+.site-talk li[data-state="done"] {
+  color: var(--text-2);
+}
+.site-talk li[data-state="done"] > svg {
+  stroke: var(--success-mark);
+}
+.site-talk li[data-state="done"] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--time-move) var(--ease-out);
+}
+.site-demo:not([data-playing]) .site-talk li > svg {
+  animation-play-state: paused;
+}
+@keyframes site-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* ---- the window in which the application runs, and the light of its style around it */
+.site-window {
+  grid-area: window;
+  position: relative;
+  align-self: start;
+  animation: ledger-rise var(--time-settle) var(--ease-out) both;
+}
+.site-stage[data-size="demo"] {
+  aspect-ratio: 1280 / 832;
+  border-radius: var(--radius-4);
+  box-shadow: var(--shadow-dialog);
+}
+.site-glow {
+  position: absolute;
+  inset: -140px -120px -160px -220px;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side, var(--paint-3, transparent), transparent) 0 100% / 62% 78%,
+    radial-gradient(closest-side, var(--paint-5, transparent), transparent) 100% 0 / 58% 72%,
+    radial-gradient(closest-side, var(--paint-4, transparent), transparent) 70% 100% / 60% 60%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity var(--time-draw) ease,
+    transform var(--time-draw) var(--ease-out);
+  pointer-events: none;
+}
+.site-glow[data-on] {
+  opacity: 0.42;
+  transform: none;
+}
+.site-window-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--line-faint) 1px, transparent 1px) 0 0 / 100% 40px,
+    linear-gradient(90deg, var(--line-faint) 1px, transparent 1px) 0 0 / 40px 100%,
+    var(--ground);
+  color: var(--text-4);
+  opacity: 0;
+  transition: opacity var(--time-move) ease;
+}
+.site-demo[data-empty] .site-window-empty {
+  opacity: 1;
+}
+.site-window-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: var(--radius-4);
+  overflow: clip;
+  pointer-events: none;
+}
+.site-window-marks > i {
+  position: absolute;
+  border-radius: var(--radius-1);
+  outline: 1.5px solid var(--chosen);
+  outline-offset: 1px;
+  background: var(--chosen-soft);
+}
+
+/* ---- what the agent copies into the project */
+.site-copied {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 12px 12px;
+  border-radius: var(--radius-4);
+  background: var(--raised);
+  box-shadow: var(--shadow-menu);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 14px) scale(0.96);
+  transition:
+    opacity var(--time-open) ease,
+    transform var(--time-move) var(--ease-out);
+  pointer-events: none;
+}
+.site-copied[data-middle] {
+  bottom: calc(50% - 30px);
+}
+.site-copied[data-on] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.site-copied > span:last-child {
+  color: var(--text-3);
+}
+.site-paints {
+  display: flex;
+}
+.site-paints > i {
+  width: 22px;
+  height: 30px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.site-paints > i:first-child {
+  border-radius: var(--radius-1) 0 0 var(--radius-1);
+}
+.site-paints > i:last-child {
+  border-radius: 0 var(--radius-1) var(--radius-1) 0;
+}
+.site-copied .site-paints > i {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.site-copied[data-on] .site-paints > i {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--time-open) ease,
+    transform var(--time-settle) var(--ease-spring);
+}
+.site-copied[data-on] .site-paints > i:nth-child(2) {
+  transition-delay: 60ms;
+}
+.site-copied[data-on] .site-paints > i:nth-child(3) {
+  transition-delay: 120ms;
+}
+.site-copied[data-on] .site-paints > i:nth-child(4) {
+  transition-delay: 180ms;
+}
+.site-copied[data-on] .site-paints > i:nth-child(5) {
+  transition-delay: 240ms;
+}
+.site-copied[data-on] .site-paints > i:nth-child(6) {
+  transition-delay: 300ms;
+}
+
+/* ---- the player */
+.site-player {
+  grid-area: player;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 14px;
+}
+.site-player-keys {
+  display: flex;
+  gap: 2px;
+}
+.site-player-keys > button {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border-radius: var(--radius-2);
+  color: var(--text-2);
+  transition: background-color var(--time-touch) ease;
+}
+.site-player-keys > button:nth-child(2) {
+  background: var(--action);
+  color: var(--on-action);
+}
+.site-player-keys > button:hover {
+  background: var(--hover);
+}
+.site-player-keys > button:nth-child(2):hover {
+  background: var(--action-hover);
+}
+.site-player-keys > button:active {
+  transform: scale(0.95);
+}
+.site-player-keys svg {
+  width: 16px;
+  height: 16px;
+}
+.site-player-acts {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.site-player-acts > li {
+  flex: 1;
+  min-width: 0;
+}
+.site-player-acts button {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 0;
+  color: var(--text-3);
+  text-align: start;
+  transition: color var(--time-touch) ease;
+}
+.site-player-acts button:hover,
+.site-player-acts button[aria-current] {
+  color: var(--text);
+}
+.site-player-acts button[aria-current] {
+  font-weight: var(--weight-strong);
+}
+.site-player-acts button > span {
+  display: block;
+  height: 3px;
+  border-radius: var(--radius-bar);
+  background: var(--line-strong);
+  overflow: clip;
+}
+.site-player-acts button:hover > span {
+  background: var(--field-edge-hover);
+}
+.site-player-acts button i {
+  display: block;
+  height: 100%;
+  background: var(--chosen);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+.site-player-note {
+  grid-area: note;
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: var(--size-note);
+  line-height: 1.6;
+}
+.site-hero :is(.site-player-keys, .site-player-acts) button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1080px) {
+  .site-hero {
+    grid-template:
+      "text" auto
+      "talk" auto
+      "window" auto
+      "player" auto
+      "note" auto / minmax(0, 1fr);
+  }
+  .site-talk {
+    margin-bottom: 18px;
+  }
+  .site-hero h1 {
+    font-size: clamp(32px, 6vw, 46px);
+  }
+}
+@media (max-width: 760px) {
+  .site-hero {
+    padding: 22px 16px 24px;
+  }
+  .site-hero-text {
+    padding-bottom: 18px;
+  }
+  /* The demonstration begins on the first screen, and the styles and the text come right after it. */
+  .site-hero-actions {
+    display: none;
+  }
+  .site-stage[data-size="demo"] {
+    aspect-ratio: auto;
+    height: 540px;
+  }
+  /* The name over what is in the style, so that both fit beside the colours. */
+  .site-copied {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0 12px;
+  }
+  .site-copied > .site-paints {
+    grid-row: span 2;
+    align-self: center;
+  }
+  .site-copied .site-paints > i {
+    width: 14px;
+  }
+  /* One step at a time, in the place of one line. */
+  .site-talk li:not([data-last]) {
+    display: none;
+  }
+  .site-talk-says {
+    min-height: calc(2 * 1.55em);
+  }
+  .site-player-acts {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .site-player > :last-child {
+    margin-left: auto;
+  }
+}

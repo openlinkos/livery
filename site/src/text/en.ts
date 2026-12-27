@@ -14,7 +14,7 @@ export const en = {
     skip: "Skip to the content",
     styles: "Styles",
     spec: "Specification",
-    agents: "For agents",
+    agents: "Use a style",
     replace: "Replace a style",
     contribute: "Make a style",
     changes: "Changes",
@@ -46,8 +46,47 @@ export const en = {
     mode: "Mode",
     light: "Light",
     dark: "Dark",
-    alone: "Open alone",
+    alone: "Open in a new tab",
+    back: "Back to the beginning",
+    use: "The application runs on this page. Press anything in it to use it.",
+    usePart: "The component runs on this page. Use it to see how it answers.",
+    pressed: (name: string) => `Pressed: ${name}`,
     title: (screen: string, style: string) => `${screen}, in the style ${style}`,
+  },
+  demo: {
+    title: "Demonstration",
+    you: "You",
+    copy: "Copy the whole text",
+    agent: "Your coding agent",
+    /** What the agent does, from spec/use.md and spec/replace.md. */
+    steps: {
+      build: [
+        "Copies the style into the project",
+        "Builds the frame around the pages",
+        "Composes each page with your data",
+        "Runs livery check",
+      ],
+      replace: [
+        "Counts links, buttons and fields",
+        "Copies the new style",
+        "Composes every page anew",
+        "Counts again and compares",
+      ],
+    },
+    labels: {
+      build: (style: string) => `Build in ${style}`,
+      replace: (style: string) => `Change to ${style}`,
+    },
+    empty: "Your project, before it has an interface",
+    use: "The application is real and runs on this page. Press anything in it to use it yourself.",
+    used: "You are using the application now. Press play to see the demonstration again.",
+    note: (time: string) =>
+      `The agent's work is shortened here. In a trial with an application of 3,700 lines, the change of style took ${time}.`,
+    pause: "Pause",
+    play: "Play",
+    back: "One step back",
+    on: "One step on",
+    app: (style: string) => `Example application in the style ${style}`,
   },
   agent: {
     name: "Text for your agent",
@@ -64,12 +103,15 @@ export const en = {
     title: "Agent-native UI infrastructure",
     kind: "Open source · Agent UI Infra",
     description:
-      "Choose a style by looking at it, and your coding agent builds your interface in it, or replaces the interface you have.",
-    lead: "Choose a style by looking at it, and your coding agent builds your interface in it. Livery consists of a public style specification, official styles made to it, and tools for agents.",
+      "Complete interface styles for coding agents. Your agent builds an interface in the one that you name, or gives your application another one.",
+    lead: "Livery gives coding agents complete interface styles to build with. Tell your agent which one you want, and it builds your interface with the pages, components and rules of that style. One more sentence gives the whole application another style.",
+    choose: "Choose a style",
+    copy: "Copy the text for your agent",
+    styles: "Official styles",
+    stylesText:
+      "A style decides everything about an interface, from the place of the main button to the way a list behaves. Choose the one that was made for work like yours, and open it to use the example application in it.",
+    start: "Text for your agent",
     note: "Give this text to a coding agent that can run commands in your project. The agent clones the repository and runs the command from there. It needs Git and Node 24.",
-    stage: "Example application",
-    stageText:
-      "The example is the operations desk of a polar research station. Every style shows it with the same content, so you can compare two styles screen by screen. It runs on this page: open a list, an object or a form to see how the style behaves.",
     contains: "What a style contains",
     containsText:
       "Your agent has to decide how each page and each detail of your project looks and behaves. A style has the answers in one folder, as text and source code that you can read as well.",
@@ -82,9 +124,10 @@ export const en = {
   gallery: {
     title: "Styles",
     description: "The official Livery styles, each shown by a real screen of the same application.",
-    lead: "Each picture shows the same page of the same application. Open a style to use the whole application in it and to read why it looks this way.",
+    lead: "The pictures show the same application in each style. Open a style to use the whole application in it and to read why it looks this way.",
     all: "Official styles",
-    for: "For",
+    for: "Made for",
+    open: (style: string) => `Open ${style}`,
     make: "Make a style",
     makeText:
       "A style that suits work which none of these suits is welcome in this repository. The specification says what it has to contain, and a command checks it.",
@@ -230,7 +273,7 @@ export const en = {
     examples: "Examples",
   },
   agents: {
-    title: "For agents",
+    title: "Use a style",
     description: "The text to give your agent, the documents it reads and the commands it runs.",
     lead: "A coding agent works with Livery through files and one command. This page has the text to give it, and what it then reads and runs.",
     text: "Text for your agent",

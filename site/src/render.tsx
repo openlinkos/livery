@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Still } from "./islands/showcase.tsx";
+import type { Still } from "./islands/still.tsx";
 import type { Page } from "./model.ts";
-import { AroundPage } from "./pages/context.tsx";
+import { AroundPage, type PictureSize } from "./pages/context.tsx";
 import { PageView } from "./pages/page.tsx";
 import { languages, type Site, siteOf, wordsOf } from "./site.ts";
 import { place } from "./sources/links.ts";
@@ -20,7 +20,7 @@ export interface Assets {
   script: string;
   styles: string[];
   font?: string;
-  /** Addresses of the pictures, by style, id, device and mode. */
+  /** Addresses of the pictures, by style, id, size and mode. */
   pictures: Record<string, { to: string; width: number; height: number }>;
 }
 
@@ -44,9 +44,9 @@ export const fileOf = (address: string) => (address === "/" ? "/index" : address
 
 export function render(page: Page, site: Site, assets: Assets): string {
   const words = wordsOf(page.language);
-  const picture = (style: string, id: string, device: "desktop" | "phone"): Still | undefined => {
+  const picture = (style: string, id: string, size: PictureSize): Still | undefined => {
     const [light, dark] = (["light", "dark"] as const).map(
-      (mode) => assets.pictures[`${style}/${id}-${device}-${mode}`],
+      (mode) => assets.pictures[`${style}/${id}-${size}-${mode}`],
     );
     return light && dark
       ? { light: light.to, dark: dark.to, width: light.width, height: light.height }

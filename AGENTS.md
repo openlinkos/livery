@@ -46,7 +46,8 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 **Site**
 
 - [site/README.md](site/README.md) says which pages there are and where their words come from. A page takes them from the specification and the styles. Correct them there.
-- It is built from the style Ledger and has no style sheet of its own. What it needs and Ledger lacks is added to Ledger, with a rule.
+- It is built from the style Ledger. `site/src/look` holds what only the site has: the stage, the demonstration and the cards of the styles. It takes every colour, size of text, corner and time from the values of Ledger, and a test looks for others. Anything else that the site needs and Ledger lacks is added to Ledger, with a rule.
+- What looks as if it could be pressed answers, or is not drawn that way. A test presses everything.
 - No code names a style, but for the one line that says in which style the site is built.
 - What is chosen above a stage moves nothing on the page. A test measures that.
 

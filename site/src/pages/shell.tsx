@@ -24,7 +24,7 @@ export function useShell() {
       mark: <img src="/favicon.svg" alt="" width={24} height={24} />,
       to: to("/"),
     },
-    parts: (["styles", "spec", "agents", "replace", "contribute", "changes"] as const).map(
+    parts: (["styles", "agents", "replace", "contribute", "spec", "changes"] as const).map(
       (name) => ({ to: to(`/${name}`), label: words.nav[name], here: inside(`/${name}`) }),
     ),
     action: (
@@ -156,7 +156,7 @@ export function Sheet({
   const { words } = useAround();
   const ofSpec = useSpecMenu();
   const ofStyle = useStyleMenu(
-    style ?? { id: "", name: "", version: "", summary: "", for: [], language: "en" },
+    style ?? { id: "", name: "", version: "", summary: "", for: [], language: "en", paints: [] },
   );
   const menu = style ? ofStyle : spec ? ofSpec : undefined;
   return (
@@ -173,27 +173,35 @@ export function Sheet({
   );
 }
 
-/** Screens or a component of the styles, running. */
+/** Screens or a component of a style, running. */
 export function Showing({
-  styles,
+  style,
   shown,
   size,
 }: {
-  styles: StyleSummary[];
+  style: StyleSummary;
   shown: Shown[];
   size: "page" | "part";
 }) {
   const { words, picture } = useAround();
-  const { title, ...rest } = words.stage;
-  const [style, first] = [styles[0]?.id ?? "", shown[0]?.id ?? ""];
-  const desktop = size === "page" ? picture(style, first, "desktop") : undefined;
-  const phone = size === "page" ? picture(style, first, "phone") : undefined;
+  const { title, pressed, usePart, ...rest } = words.stage;
+  const first = shown[0]?.id ?? "";
+  const desktop = size === "page" ? picture(style.id, first, "desktop") : undefined;
+  const phone = size === "page" ? picture(style.id, first, "phone") : undefined;
   const props: ShowcaseProps = {
-    styles: styles.map(({ id, name }) => ({ id, name })),
-    shown,
+    style: { id: style.id, name: style.name },
+    shown: shown.map((one) => {
+      const small = shown.length > 1 ? picture(style.id, one.id, "small") : undefined;
+      return small ? { ...one, small } : one;
+    }),
     size,
     ...(desktop && { stills: { desktop, ...(phone && { phone }) } }),
-    words: { ...rest, title: title("{screen}", "{style}") },
+    words: {
+      ...rest,
+      ...(size === "part" && { use: usePart }),
+      pressed: pressed("{name}"),
+      title: title("{screen}", "{style}"),
+    },
   };
   return <Island name="showcase" props={props} />;
 }

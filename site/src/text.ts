@@ -1,4 +1,4 @@
-import type { Code, Language, Page } from "./model.ts";
+import type { Code, Language, Page, Shown, StyleSummary } from "./model.ts";
 import { languages, type Site, wordsOf } from "./site.ts";
 import { leadFrom, place } from "./sources/links.ts";
 import { withLinks } from "./sources/markdown.ts";
@@ -21,12 +21,31 @@ const fence = ({ lines, syntax, name }: Code) =>
 const file = (address: string) => `${origin}${address === "/" ? "/index" : address}.md`;
 
 function contentOf(page: Page, site: Site): (string | false | undefined)[] {
-  const words = wordsOf(page.language);
+  const { language } = page;
+  const words = wordsOf(language);
   const link = ({ to, label }: { to: string; label: string }) => `[${label}](${to})`;
   const withoutIn = (without: { name: string; instead: string }[], title: string) =>
     without.length > 0
       ? [`## ${title}`, list(without.map((one) => `\`${one.name}\`${words.colon}${one.instead}`))]
       : [];
+  /** Each style, what it is like, whom it is for, and the application in it. */
+  const stylesIn = (page: {
+    styles: StyleSummary[] | { styles: StyleSummary[] };
+    screens?: Shown[];
+  }) => {
+    const { styles, screens = [] } = Array.isArray(page.styles)
+      ? { styles: page.styles, screens: page.screens }
+      : (page.styles as { styles: StyleSummary[]; screens: Shown[] });
+    return styles.flatMap((style) => [
+      `### ${link({ to: place(`/styles/${style.id}`, language), label: style.name })}`,
+      style.summary,
+      `${words.gallery.for}${words.colon}`,
+      list(style.for),
+      `${words.stage.screen}${words.colon}${screens
+        .map((one) => `[${one.title}](${origin}/view/${style.id}${one.address})`)
+        .join(", ")}`,
+    ]);
+  };
   const document = (text: { markdown: string; of: string }) =>
     withLinks(text.markdown, leadFrom(text.of, page.language));
   switch (page.type) {
@@ -34,19 +53,16 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
       return [
         page.kind,
         page.lead,
-        fence(page.start.code),
+        `## ${page.styles.title}`,
+        page.styles.text,
+        ...stylesIn(page),
+        `## ${page.start.title}`,
         page.start.note,
-        `## ${page.stage.title}`,
-        page.stage.text,
-        table(
-          [words.stage.style, words.stage.screen],
-          page.stage.styles.map((style) => [
-            link({ to: place(`/styles/${style.id}`, page.language), label: style.name }),
-            page.stage.screens
-              .map((one) => `[${one.title}](${origin}/view/${style.id}${one.address})`)
-              .join(", "),
-          ]),
-        ),
+        fence(page.start.code),
+        `## ${page.demo.title}`,
+        ...page.demo.acts.flatMap((act) => [`> ${act.says}`, list(act.steps)]),
+        page.demo.note,
+        link(page.demo.record),
         `## ${page.contains.title}`,
         page.contains.text,
         table(
@@ -67,12 +83,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
       return [
         page.lead,
         `## ${words.gallery.all}`,
-        ...page.styles.flatMap((style) => [
-          `### ${link({ to: place(`/styles/${style.id}`, page.language), label: style.name })}`,
-          style.summary,
-          `${words.gallery.for}${words.colon}`,
-          list(style.for),
-        ]),
+        ...stylesIn(page),
         `## ${words.gallery.make}`,
         page.make.text,
         link(page.make.more),

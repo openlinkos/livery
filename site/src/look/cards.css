@@ -1,0 +1,110 @@
+/* The styles beside each other, each with a finished screen, what it is like and what it is for. */
+.site-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 40px 32px;
+}
+/* The rows of all cards are the same rows, so that what is alike stands beside each other. */
+.site-card {
+  grid-row: span 6;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.site-card-picture {
+  position: relative;
+  display: block;
+  border-radius: var(--radius-4);
+  transition: transform var(--time-move) var(--ease-out);
+}
+.site-card-picture > span {
+  display: block;
+  aspect-ratio: 1440 / 900;
+  border-radius: inherit;
+  background: var(--ground);
+  box-shadow: var(--shadow-menu);
+  overflow: clip;
+}
+.site-card-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+/* The same screen on a phone, in front of the large one. */
+.site-card-picture > span + span {
+  position: absolute;
+  right: 18px;
+  bottom: -14px;
+  width: 21%;
+  aspect-ratio: 390 / 780;
+  border-radius: var(--radius-3);
+  transition: transform var(--time-move) var(--ease-out);
+}
+.site-card-picture:hover {
+  transform: translateY(-3px);
+}
+.site-card-picture:hover > span + span {
+  transform: translateY(-8px);
+}
+.site-card-picture:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.site-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.site-card h3 {
+  font-size: var(--size-number);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-number);
+  line-height: 1.2;
+}
+.site-card-what {
+  color: var(--text-2);
+  font-size: var(--size-lead);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.site-card dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 2px 14px;
+  line-height: 1.6;
+}
+.site-card dt {
+  color: var(--text-3);
+}
+.site-card dd {
+  grid-column: 2;
+}
+.site-card-screens {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.site-card-screens .site-screen {
+  width: auto;
+}
+.site-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  /* The phone would be as wide as a finger. It is not loaded either. */
+  .site-card-picture > span + span {
+    display: none;
+  }
+  .site-card-screens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

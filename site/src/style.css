@@ -1,2 +1,7 @@
-/* The look of the site is the style Ledger and nothing else. What a page needs beyond it is added to Ledger. */
+/* The look of the site is the style Ledger, and after it what the site alone has: the stage on which the example
+   application runs, the demonstration on the first page and the cards of the styles. They take every colour, size of
+   text, corner and time from the values of Ledger. */
 @import "@openlinkos/livery-style-ledger/style.css";
+@import "./look/stage.css" layer(site);
+@import "./look/demo.css" layer(site);
+@import "./look/cards.css" layer(site);

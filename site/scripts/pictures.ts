@@ -71,6 +71,8 @@ interface Wanted {
   card?: boolean;
   /** The component of which the picture is a close one. */
   part?: string;
+  /** The picture is smaller than the window by this much. */
+  scale?: number;
 }
 const desktop = { viewport: { width: 1440, height: 900 } };
 const phone = {
@@ -96,7 +98,13 @@ function wantedOf(style: string): Wanted[] {
   const wanted = (["light", "dark"] as const).flatMap((mode) =>
     [
       ...screens.map((one) => ({ ...one, id: `${one.id}-desktop`, options: desktop })),
+      ...screens.map((one) => ({ ...one, id: `${one.id}-small`, options: desktop, scale: 1 / 4 })),
       ...firsts.map((one) => ({ ...one, id: `${one.id}-phone`, options: phone })),
+      // On the card of a style its first screen stands at half the size, with a phone in front of it.
+      ...screens.slice(0, 1).flatMap((one) => [
+        { ...one, id: `${one.id}-half`, options: desktop, scale: 1 / 2 },
+        { ...one, id: `${one.id}-hand`, options: phone, scale: 1 / 3 },
+      ]),
       ...Object.keys({ ...components, ...own }).map((name) => ({
         id: `part-${name}-desktop`,
         address: `/parts/${name}`,
@@ -106,6 +114,7 @@ function wantedOf(style: string): Wanted[] {
     ].map(({ id, address, options, ...one }) => ({
       id: `${id}-${mode}`,
       address,
+      ...("scale" in one && { scale: Number(one.scale) }),
       ...("part" in one && { part: one.part }),
       options: { ...options, colorScheme: mode },
     })),
@@ -227,7 +236,9 @@ export async function takePictures(origin: string, styles: string[]) {
             await page.goto(`${origin}/view/${style}${one.address}`);
             await still(page);
             if (one.part) await operate(page, one.part);
-            const clip = one.part ? await closeUp(page) : undefined;
+            const { viewport, deviceScaleFactor = 1 } = one.options;
+            const all = { x: 0, y: 0, width: 0, height: 0, ...viewport, scale: one.scale ?? 1 };
+            const clip = one.part ? await closeUp(page) : one.scale ? all : undefined;
             const devtools = await context.newCDPSession(page);
             const { data } = await devtools.send("Page.captureScreenshot", {
               format: one.card ? "jpeg" : "webp",
@@ -238,11 +249,11 @@ export async function takePictures(origin: string, styles: string[]) {
             const name = createHash("sha256").update(image).digest("hex").slice(0, 8);
             const file = `${one.id}-${name}.${one.card ? "jpg" : "webp"}`;
             writeFileSync(join(folder, style, file), image);
-            const { viewport, deviceScaleFactor = 1 } = one.options;
+            const size = deviceScaleFactor * all.scale;
             pictures[one.id] = {
               file,
-              width: Math.round((clip?.width ?? viewport?.width ?? 0) * deviceScaleFactor),
-              height: Math.round((clip?.height ?? viewport?.height ?? 0) * deviceScaleFactor),
+              width: Math.round((clip?.width ?? all.width) * size),
+              height: Math.round((clip?.height ?? all.height) * size),
             };
             await context.close();
           }

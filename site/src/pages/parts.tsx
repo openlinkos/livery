@@ -4,7 +4,7 @@ import {
   ProseHeading,
   ProseTable,
 } from "@openlinkos/livery-style-ledger/components/prose.tsx";
-import { StillPicture } from "../islands/showcase.tsx";
+import { StillPicture } from "../islands/still.tsx";
 import type { PartPage, PartsPage, Property } from "../model.ts";
 import { onGitHub } from "../sources/repository.ts";
 import { Lines } from "./code.tsx";
@@ -107,7 +107,7 @@ export function PartView(page: PartPage) {
       lead={<span lang={lang(part.whatLanguage)}>{part.what}</span>}
       contents={contents}
     >
-      <Showing styles={[style]} shown={shown} size={what === "recipes" ? "page" : "part"} />
+      <Showing style={style} shown={shown} size={what === "recipes" ? "page" : "part"} />
       <Prose>
         {heading("use")}
         {page.remark && <p lang={lang("en")}>{<Line>{page.remark}</Line>}</p>}
