@@ -1,0 +1,549 @@
+import { mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "playwright";
+import { NotLooked, openBrowser, type Running, runningOf } from "./browser.ts";
+import { type Census, readPage, takeCensus } from "./census.ts";
+import { type Explored, explore, missing, type NotLooked as Open } from "./explore.ts";
+import { type Facts, factsOf, inTurn } from "./facts.ts";
+import { complaintsOf, fillIn } from "./fill.ts";
+import type { Control } from "./measure.ts";
+import { countPage, type PageCount } from "./page.ts";
+import { type ProjectFile, readProject, type Step } from "./project.ts";
+import { routesOf } from "./routes.ts";
+import { type Device, desktop, type Opened, phone, pressAgain, settled } from "./visit.ts";
+
+/** One page, or what it shows after something was pressed, and what was found there. */
+export interface Place {
+  name: string;
+  address: string;
+  /** The address without the names of objects. */
+  shape: string;
+  width: number;
+  kind: "page" | "layer" | "words";
+  steps: string[];
+  chain: Control[];
+  census: Census;
+  names: PageCount;
+  /** Every text that can be read on it. */
+  words: string[];
+}
+
+/** The order in which a list stands after the head of a column was pressed. */
+export interface Order {
+  shape: string;
+  width: number;
+  label: string;
+  rows: string[];
+  /** The words of that column, by the address of the row. */
+  values: Record<string, string>;
+  groups: number;
+}
+
+/** States whose count is said with nought, when a search has left one record. */
+export interface Noughts {
+  shape: string;
+  width: number;
+  labels: string[];
+  /** How many states have a count while everything is shown. */
+  of: number;
+}
+
+export interface Effect {
+  /** Requests that change something, with the names of what they carry. */
+  sends: string[];
+  /** What is kept in the browser. */
+  keeps: string[];
+  /** The page on which one is afterwards. */
+  goes: string;
+  /** Fields whose words can be read afterwards. */
+  reads: string[];
+  /** What the page says that it has done, such as "Settings saved". */
+  says: string[];
+}
+
+export interface Submit {
+  title: string;
+  address: string;
+  shape: string;
+  chain: Control[];
+  button: string;
+  labels: string[];
+  /** Fields that the form asks for when it is sent empty. */
+  asks: string[];
+  effect?: Effect;
+  /** What was put in, for whoever wants to do the same by hand. */
+  steps: Step[];
+  /** Words that were typed and can be read afterwards. */
+  said: string[];
+  /** Why it could not be sent. */
+  why?: string;
+}
+
+export interface Gathered {
+  places: Place[];
+  pages: string[];
+  /** Addresses that something leads to when it is pressed, and that is no link. */
+  reached: string[];
+  /** The addresses with the same page behind them, by address. */
+  shapes: Record<string, string>;
+  orders: Order[];
+  noughts: Noughts[];
+  submits: Submit[];
+  facts: Facts;
+  notLooked: Open[];
+  /** Said in the report, so that nobody wonders which application was looked at. */
+  how: string;
+}
+
+export interface GatherWishes {
+  url?: string | undefined;
+  /** The folders of the source, without those of the styles. */
+  source: string[];
+  style: string[];
+  /** Addresses that have to be opened, and the pages that they belong to. */
+  first?: Record<string, string>;
+  /** Names of buttons that send a form, from the interface before. */
+  known?: string[];
+  /** Only pages and what a press opens on them, for a plan. */
+  few?: boolean;
+  /** Where a picture of every page is put. */
+  pictures?: string;
+  most?: number | undefined;
+}
+
+export const devices: Device[] = [desktop, phone];
+const nothing: Facts = { facts: [], measured: [], notLooked: [] };
+/** How many pages are open at once where each is loaded again and again. */
+const workers = 4;
+
+/** Says every now and then how far it is, beside the report, so that nobody takes long work for a stuck one. */
+export function telling(what: string) {
+  let last = Date.now();
+  return (done: number, waiting: number) => {
+    if (Date.now() - last < 15_000 || waiting <= 0) return;
+    last = Date.now();
+    console.error(`${what}: ${done} done, ${waiting} more are known.`);
+  };
+}
+
+/** An application that runs, with a browser beside it. Both are closed when the work is done. */
+export async function running<Result>(
+  root: string,
+  url: string | undefined,
+  project: ProjectFile,
+  work: (browser: Awaited<ReturnType<typeof openBrowser>>, at: Running) => Promise<Result>,
+): Promise<Result> {
+  const browser = await openBrowser(root);
+  let at: Running | undefined;
+  try {
+    at = await runningOf(root, url, project);
+    return await work(browser, at);
+  } finally {
+    at?.stop();
+    await browser.close();
+  }
+}
+
+/** Opens a page again and presses what led to a state of it. */
+export async function reopen(
+  enter: Explored["enter"],
+  { address, chain }: Pick<Place, "address" | "chain">,
+  device: Device,
+  before?: (page: Page) => Promise<unknown>,
+): Promise<Opened> {
+  const opened = await enter(address, device);
+  try {
+    await before?.(opened.page);
+    await opened.hold();
+    for (const one of chain)
+      if (!(await pressAgain(opened, one))) throw new Error(`"${one.name}" was not there any more`);
+    return opened;
+  } catch (error) {
+    await opened.close();
+    throw error;
+  }
+}
+
+/** What a request carries, by its names, so that two interfaces can be compared. */
+function carried(body: string | null): string {
+  if (!body) return "";
+  try {
+    const value = JSON.parse(body) as unknown;
+    const names = typeof value === "object" && value !== null ? Object.keys(value).sort() : [];
+    return names.length > 0 ? ` with ${names.join(", ")}` : "";
+  } catch {
+    const form = [...body.matchAll(/name="([^"]+)"/g)].map((one) => one[1] ?? "");
+    const names = form.length > 0 ? form : [...new URLSearchParams(body).keys()];
+    return names.length > 0 && names.every((one) => /^[\w.[\]-]+$/.test(one))
+      ? ` with ${[...new Set(names)].sort().join(", ")}`
+      : "";
+  }
+}
+
+const keptIn = (page: Page) =>
+  page.evaluate(() =>
+    [localStorage, sessionStorage].flatMap((one) =>
+      Object.entries(one).map(([name, value]) => [name, String(value)] as const),
+    ),
+  );
+
+/** The same path for every object of a kind. */
+export const withoutIds = (path: string) =>
+  path
+    .split("/")
+    .map((part) =>
+      /\d/.test(part) && part.length > 2 ? ":one" : /^\d+$/.test(part) ? ":one" : part,
+    )
+    .join("/");
+
+/** Listens for what a page sends and keeps. */
+export async function listening(page: Page) {
+  const sends: string[] = [];
+  page.on("request", (one) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(one.method())) return;
+    const said = `${one.method()} ${withoutIds(new URL(one.url()).pathname)}${carried(one.postData())}`;
+    if (!sends.includes(said)) sends.push(said);
+  });
+  const before = new Map(await keptIn(page));
+  return {
+    sends,
+    keeps: async () =>
+      (await keptIn(page))
+        .filter(([name, value]) => before.get(name) !== value)
+        .map(([name]) => name)
+        .sort(),
+  };
+}
+
+const wordsOn = (page: Page) =>
+  page.evaluate(() => {
+    const parts: string[] = [];
+    for (const one of document.querySelectorAll<HTMLElement>("body *"))
+      if (one.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        for (const node of one.childNodes)
+          if (node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim())
+            parts.push(node.nodeValue);
+    return parts.join(" ").replace(/\s+/g, " ");
+  });
+
+/** Fills a form in and sends it, and says what came of it. Nothing leaves for a server. */
+export async function trySubmit(
+  enter: Explored["enter"],
+  place: Pick<Place, "address" | "chain" | "shape">,
+  at: number,
+  known: string[],
+  shapeOf: (address: string) => string,
+  start?: (page: Page) => Promise<unknown>,
+): Promise<Submit | undefined> {
+  const formOn = async (page: Page) => {
+    const census = await page.evaluate(takeCensus, known);
+    const form = census.forms[at];
+    return (
+      form && {
+        form,
+        labels: census.fields.filter((one) => one.form === at).map((one) => one.label),
+      }
+    );
+  };
+  // Empty first: then it says what it asks for.
+  let opened = await reopen(enter, place, desktop, start);
+  const found = await formOn(opened.page);
+  if (!found?.form.submit) {
+    await opened.close();
+    return undefined;
+  }
+  const { form, labels } = found;
+  const button = form.submit?.name ?? "";
+  const submit: Submit = {
+    title: form.title,
+    address: place.address,
+    shape: place.shape,
+    chain: place.chain,
+    button,
+    labels,
+    asks: [],
+    steps: [],
+    said: [],
+  };
+  const press = async (page: Page) => {
+    const now = await formOn(page);
+    if (!now?.form.submit) return "its button was not there any more";
+    const place = page.locator(now.form.submit.path);
+    if (await place.isDisabled()) return `"${now.form.submit.name}" stays switched off`;
+    await place.click({ timeout: 4000 });
+    await settled(page);
+    return undefined;
+  };
+  try {
+    if (!(await press(opened.page)))
+      submit.asks = Object.keys(await complaintsOf(opened.page)).filter((one) =>
+        labels.includes(one),
+      );
+  } catch {
+    // It is tried again with something in it.
+  } finally {
+    await opened.close();
+  }
+
+  opened = await reopen(enter, place, desktop, start);
+  const { page } = opened;
+  try {
+    const heard = await listening(page);
+    const from = page.url();
+    const filled = await fillIn(page, at, { known });
+    const before = new Set((await page.evaluate(readPage)).words);
+    let why = await press(page);
+    let complaints = await complaintsOf(page);
+    const isOpen = async () =>
+      heard.sends.length === 0 &&
+      page.url() === from &&
+      labels.some((one) => one in complaints) &&
+      (await formOn(page)) !== undefined;
+    for (let tries = 0; !why && tries < 2 && (await isOpen()); tries++) {
+      const more = await fillIn(page, at, { known, complaints });
+      filled.typed.push(...more.typed);
+      filled.steps.push(...more.steps);
+      why = await press(page);
+      complaints = await complaintsOf(page);
+    }
+    submit.steps = [...filled.steps, button];
+    const open = Object.entries(complaints).filter(([one]) => labels.includes(one));
+    if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === from)
+      why = open.map(([label, words]) => `${label}: ${words || "it is not accepted"}`).join("; ");
+    if (why) {
+      submit.why = filled.failed.length > 0 ? `${why} (${filled.failed.join("; ")})` : why;
+      return submit;
+    }
+    const words = await wordsOn(page);
+    const last = new Map(filled.typed.map((one) => [one.label, one.value]));
+    const read = [...last].filter(([, value]) => value.length > 3 && words.includes(value));
+    submit.said = read.map(([, value]) => value);
+    submit.effect = {
+      sends: heard.sends,
+      keeps: await heard.keeps(),
+      goes: shapeOf(new URL(page.url()).pathname),
+      reads: read.map(([label]) => label),
+      // On another page everything is new, and the address says it already.
+      says:
+        page.url() === from
+          ? (await page.evaluate(readPage)).words
+              .filter((one) => !before.has(one) && /\p{L}{3}/u.test(one) && one.length < 120)
+              .slice(0, 3)
+          : [],
+    };
+    return submit;
+  } catch (error) {
+    submit.why = (error as Error).message.split("\n")[0] ?? "";
+    return submit;
+  } finally {
+    await opened.close();
+  }
+}
+
+/** Presses the heads of a list and writes down in which order the rows stand then. */
+async function ordersOf(explored: Explored, place: Place, device: Device): Promise<Order[]> {
+  const opened = await explored.enter(place.address, device);
+  const { page } = opened;
+  const orders: Order[] = [];
+  try {
+    await opened.hold();
+    for (const { label, at } of place.census.sorts.slice(0, 10)) {
+      const now = (await page.evaluate(takeCensus, [])).sorts.find((one) => one.label === label);
+      if (!now) continue;
+      await page.locator(now.path).click();
+      await settled(page);
+      const { rows } = await page.evaluate(takeCensus, []);
+      orders.push({
+        shape: place.shape,
+        width: place.width,
+        label,
+        rows: rows.map((one) => one.to),
+        values: Object.fromEntries(rows.map((one) => [one.to, one.cells[at] ?? ""])),
+        groups: new Set(rows.map((one) => one.group)).size,
+      });
+    }
+  } finally {
+    await opened.close();
+  }
+  return orders;
+}
+
+/** Searches for the first record alone, and reads which states still have a count. */
+async function noughtsOf(
+  explored: Explored,
+  place: Place,
+  device: Device,
+): Promise<Noughts | undefined> {
+  const [first] = place.census.rows;
+  const name = place.census.links.find((one) => one.to.split("?")[0] === first?.to)?.name;
+  if (!name || !place.census.search) return undefined;
+  const opened = await explored.enter(place.address, device);
+  const { page } = opened;
+  try {
+    await opened.hold();
+    await page.locator(place.census.search).fill(name);
+    await settled(page);
+    await page.waitForTimeout(250);
+    const { counts } = await page.evaluate(takeCensus, []);
+    const known = new Set(place.census.counts.map((one) => one.label));
+    return {
+      shape: place.shape,
+      width: place.width,
+      labels: counts
+        .filter((one) => one.value === 0 && known.has(one.label))
+        .map((one) => one.label),
+      of: place.census.counts.length,
+    };
+  } finally {
+    await opened.close();
+  }
+}
+
+/** Opens everything of an application and writes down what is there. */
+export async function gather(root: string, wishes: GatherWishes): Promise<Gathered> {
+  const project = readProject(root);
+  return running(root, wishes.url, project, async (browser, at) => {
+    const places: Place[] = [];
+    const notLooked: Open[] = [];
+    const known = wishes.known ?? [];
+    if (wishes.pictures) {
+      rmSync(join(root, wishes.pictures), { recursive: true, force: true });
+      mkdirSync(join(root, wishes.pictures), { recursive: true });
+    }
+    const shapes: Record<string, string> = { ...wishes.first };
+    const start = new URL(at.url).pathname.replace(/\/$/, "");
+    /** An address below the start of the application, which is not always the root of its server. */
+    const below = (address: string) =>
+      start && address.startsWith(`${start}/`)
+        ? address.slice(start.length)
+        : address === start
+          ? "/"
+          : address;
+    const explored = await explore({
+      browser,
+      url: at.url,
+      routes: routesOf(root, wishes.source, wishes.style),
+      first: Object.keys(wishes.first ?? {}),
+      ...(project.states && { states: project.states }),
+      ...(project.skip && { skip: project.skip }),
+      ...(project.signIn && { signIn: project.signIn }),
+      ...(wishes.most && { most: wishes.most }),
+      tell: telling("Pages and states"),
+      note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
+      look: async ({ name, address, device, opened, kind, steps, chain }) => {
+        if (address === missing) return;
+        const { page } = opened;
+        const census = await page.evaluate(takeCensus, known);
+        for (const one of [...census.links, ...census.rows]) one.to = below(one.to);
+        const names = await page.evaluate(countPage);
+        const { words } = kind === "page" ? await page.evaluate(readPage) : { words: [] };
+        places.push({
+          name,
+          address,
+          shape: "",
+          width: device.width,
+          kind,
+          steps,
+          chain,
+          census,
+          names,
+          words,
+        });
+        if (wishes.pictures && kind === "page")
+          await page.screenshot({
+            path: join(root, wishes.pictures, `${pictureOf(address)}-${device.width}.jpg`),
+            type: "jpeg",
+            quality: 70,
+          });
+      },
+    });
+    // Which addresses belong to one page is known when all of them were seen.
+    const shapeOf = (address: string) => {
+      const path = below(address.split("?")[0] || "/");
+      return shapes[address] ?? shapes[path] ?? explored.shapeOf(path);
+    };
+    for (const one of places) one.shape = shapeOf(one.address);
+    for (const one of explored.pages) shapes[one] = shapeOf(one);
+    places.sort((one, other) => one.name.localeCompare(other.name) || other.width - one.width);
+    const gathered: Gathered = {
+      places,
+      pages: explored.pages,
+      reached: explored.reached,
+      shapes,
+      orders: [],
+      noughts: [],
+      submits: [],
+      facts: nothing,
+      notLooked: [...explored.notLooked, ...notLooked],
+      how: at.how,
+    };
+    const deviceOf = (one: Place) => (one.width === phone.width ? phone : desktop);
+    const fail = (what: string, error: unknown) =>
+      gathered.notLooked.push({ what, why: (error as Error).message.split("\n")[0] ?? "" });
+
+    // One list of each page is enough, and the one without a filter shows everything.
+    const lists = places.filter(
+      (one) => one.kind === "page" && one.census.rows.length > 2 && !one.address.includes("?"),
+    );
+    const isFirst = (one: Place, at: number, all: Place[]) =>
+      all.findIndex((it) => it.shape === one.shape && it.width === one.width) === at;
+    await inTurn(lists.filter(isFirst), workers, async (one) => {
+      try {
+        if (one.census.sorts.length > 0)
+          gathered.orders.push(...(await ordersOf(explored, one, deviceOf(one))));
+        const noughts = await noughtsOf(explored, one, deviceOf(one));
+        if (noughts) gathered.noughts.push(noughts);
+      } catch (error) {
+        fail(`the order of ${one.name}`, error);
+      }
+    });
+    gathered.orders.sort(
+      (one, other) =>
+        one.shape.localeCompare(other.shape) ||
+        other.width - one.width ||
+        one.label.localeCompare(other.label),
+    );
+    if (wishes.few) return gathered;
+
+    const seen = new Set<string>();
+    const forms = places
+      .filter((one) => one.width === desktop.width)
+      .flatMap((one) => one.census.forms.map((form, at) => ({ one, form, at })))
+      .filter(({ one, form }) => {
+        const key = `${one.shape} ${form.title} ${form.submit?.name}`;
+        if (!form.submit || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    await inTurn(forms, workers, async ({ one, form, at }) => {
+      try {
+        const submit = await trySubmit(explored.enter, one, at, known, shapeOf);
+        if (submit) gathered.submits.push(submit);
+      } catch (error) {
+        fail(`what "${form.title}" sends`, error);
+      }
+    });
+    gathered.submits.sort((one, other) => one.shape.localeCompare(other.shape));
+
+    gathered.facts = await factsOf({
+      root,
+      browser,
+      style: wishes.style,
+      pages: explored.pages
+        .filter((one) => !one.includes("?"))
+        .map((address) => ({ address, shape: shapeOf(address) })),
+      devices,
+      enter: explored.enter,
+      url: at.url,
+      workers,
+      tell: telling("Pages loaded with changed data"),
+    });
+    return gathered;
+  });
+}
+
+/** An address as the name of a picture. */
+export const pictureOf = (address: string) =>
+  address.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "start";
+
+export { NotLooked };

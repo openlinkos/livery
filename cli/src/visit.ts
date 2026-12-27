@@ -232,6 +232,18 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
   return unsure;
 }
 
+/** Presses something that was found on this page when it was opened before. */
+export async function pressAgain({ page }: Opened, one: Control): Promise<boolean> {
+  const here = await ask(page, "controls");
+  const same =
+    here.find((it) => it.path === one.path && it.key === one.key) ??
+    here.find((it) => it.key === one.key);
+  if (!same) return false;
+  await page.locator(same.path).first().click({ timeout: 2500 });
+  await settled(page);
+  return true;
+}
+
 export type Way = { address: string; steps: Step[] } | { address: string; paths: string[] };
 
 /** What is different after a step. Nothing, another page, a surface over the page, or something in it. */

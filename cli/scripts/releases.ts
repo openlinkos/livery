@@ -28,7 +28,9 @@ export interface Recorded {
 }
 export const recorded = (): Recorded => JSON.parse(readFileSync(recordPath, "utf8")) as Recorded;
 
-export const tagOf = (id: string, version: string) => `${id}@${version}`;
+/** The tag of a version: `style-ledger-v1.2.0` for a style, `livery-v1.0.0` for the command. */
+export const tagOf = (id: string, version: string) =>
+  id === "livery" ? `livery-v${version}` : `style-${id}-v${version}`;
 /** The one file of a released version, packed. The packages that go into it change, so it cannot be made again. */
 export const keptAt = (version: string) =>
   fileURLToPath(new URL(`../releases/livery-${version}.mjs.gz`, import.meta.url));
