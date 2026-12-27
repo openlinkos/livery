@@ -295,6 +295,22 @@ export const bad: Page[] = [
     body: `${Array.from({ length: 24 }, (_, at) => `<p class="line"><button>Order ${at + 1}</button></p>`).join("")}<div class="foot">24 orders</div>`,
   },
   {
+    name: "behind-the-bar-in-a-dialog",
+    finds: "focus-covered",
+    says: /after "Choose"/,
+    css: "dialog { height: 420px; padding: 0 20px; overflow: auto; background: var(--plane); color: var(--ink); } dialog .foot { position: sticky; bottom: 0; padding: 14px 0; background: var(--plane); } .line { margin: 0 0 40px; }",
+    body: `<button onclick="document.querySelector('dialog').showModal()">Choose</button>
+      <dialog aria-label="Crates">${Array.from({ length: 16 }, (_, at) => `<p class="line"><button>Crate ${at + 1}</button></p>`).join("")}<div class="foot">Sixteen crates</div></dialog>`,
+  },
+  {
+    name: "behind-the-foot-of-a-dialog",
+    finds: "focus-covered",
+    says: /after "Choose"/,
+    css: "dialog { height: 420px; padding: 0; overflow: hidden; background: var(--plane); color: var(--ink); } .all { height: 100%; padding: 0 20px; overflow: auto; } dialog .foot { position: absolute; inset: auto 0 0; padding: 20px; background: var(--plane); } .line { margin: 0 0 40px; }",
+    body: `<button onclick="document.querySelector('dialog').showModal()">Choose</button>
+      <dialog aria-label="Crates"><div class="all">${Array.from({ length: 16 }, (_, at) => `<p class="line"><button>Crate ${at + 1}</button></p>`).join("")}</div><div class="foot">Sixteen crates</div></dialog>`,
+  },
+  {
     name: "small",
     finds: "target-size",
     css: ".signs { display: flex; gap: 2px; } .signs button { width: 16px; min-height: 16px; height: 16px; padding: 0; font-size: 12px; line-height: 1; }",
@@ -396,6 +412,12 @@ export const good: Page[] = [
     css: ".menu { position: absolute; padding: 8px; background: var(--plane); border: 1px solid var(--soft); } .menu button { border: 0; } .more { margin-top: 1500px; }",
     body: `<button class="more" aria-haspopup="menu" aria-expanded="false" ${toggles("down")}>More</button>
       <div id="down" class="menu" role="menu" hidden><button role="menuitem">Export the list</button></div>`,
+  },
+  {
+    name: "scrolls-in-a-dialog",
+    css: "dialog { height: 420px; padding: 0 20px; overflow: auto; scroll-padding: 10px 0 80px; background: var(--plane); color: var(--ink); } dialog .foot { position: sticky; bottom: 0; padding: 14px 0; background: var(--plane); } .line { margin: 0 0 40px; }",
+    body: `<button onclick="document.querySelector('dialog').showModal()">Choose</button>
+      <dialog aria-label="Crates">${Array.from({ length: 16 }, (_, at) => `<p class="line"><button>Crate ${at + 1}</button></p>`).join("")}<div class="foot"><button>Take them</button></div></dialog>`,
   },
   {
     name: "scrolls-inside",

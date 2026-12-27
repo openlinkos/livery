@@ -1347,11 +1347,21 @@ export function install() {
     for (const one of document.querySelectorAll("body *")) if (one.scrollTop > 0) one.scrollTop = 0;
     scrollTo(0, 0);
   };
+  /** The bar over an element: it stays where it is while the element is scrolled. */
+  const barOver = (hit: Element, one: Element) => {
+    const scroller = scrollerOf(one);
+    for (let up: Element | null = hit; up && !up.contains(one); up = up.parentElement) {
+      const { position } = getComputedStyle(up);
+      if (/fixed|sticky/.test(position)) return up;
+      if (position === "absolute" && scroller && !scroller.contains(up)) return up;
+    }
+    return null;
+  };
   const covered: Tools["covered"] = () => {
     toTop();
     const found = focusable().flatMap(({ ref }) => {
       const one = elementAt(ref);
-      if (!one || staysOf(one)) return [];
+      if (!one) return [];
       one.focus();
       if (document.activeElement !== one) return [];
       const box = one.getBoundingClientRect();
@@ -1368,10 +1378,10 @@ export function install() {
         .map(([x, y]) => document.elementFromPoint(x, y));
       if (hits.length < spots.length / 2) return [];
       const bars = hits.map((hit) =>
-        hit && !one.contains(hit) && !hit.contains(one) ? staysOf(hit) : null,
+        hit && !one.contains(hit) && !hit.contains(one) ? barOver(hit, one) : null,
       );
       const bar = bars[0];
-      if (!bar || bars.some((other) => !other) || bar.contains(one)) return [];
+      if (!bar || bars.some((other) => !other)) return [];
       return [
         note(
           "focus-covered",

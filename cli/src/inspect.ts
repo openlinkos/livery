@@ -53,6 +53,10 @@ function narrower(width: number, wide: Room, narrow: Room) {
   return { refs: both.map((one) => one.ref), ...middle };
 }
 
+/** A menu has its own way of moving the focus, and closes when it loses it. */
+const isMenu = ({ kind, seen }: Stop) =>
+  kind === "layer" && seen.layers.some((one) => /menu|listbox/.test(one));
+
 /** Measures what it is shown, and reports the same cause once. */
 export class Inspector {
   readonly found = new Map<string, Finding>();
@@ -202,9 +206,7 @@ export class Inspector {
   /** Every kind of control once on each ground: whether one can see that it has the focus, and read it then. */
   private async focus(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
     const { page } = stop.opened;
-    const isMenu =
-      stop.seen.layers.some((one) => /menu|listbox/.test(one)) && stop.kind === "layer";
-    if (isMenu) return;
+    if (isMenu(stop)) return;
     // A browser shows the focus when the keyboard was used last.
     await page.keyboard.press("F9");
     const size = page.viewportSize() ?? desktop;
@@ -280,7 +282,8 @@ export class Inspector {
     }
     await page.emulateMedia({ colorScheme: "light" });
     await drawn(page);
-    if (kind === "page") await this.add(stop, await ask(page, "covered"), device.width, "light");
+    if (kind === "page" || (kind === "layer" && !isMenu(stop)))
+      await this.add(stop, await ask(page, "covered"), device.width, "light");
     await this.report(stop);
     if (device.phone) {
       await this.geometry(stop, device.width);
