@@ -87,7 +87,7 @@ export class Inspector {
 
   /** Everything that was found, in the order of the pages. */
   get found(): Finding[] {
-    const most = this.options.pictures ?? 40;
+    const most = this.options.pictures ?? 100;
     return [...this.all.values()]
       .filter((one) => !this.isKnownAtRest(one))
       .sort((one, other) => one.order - other.order || (one.key < other.key ? -1 : 1))
@@ -170,7 +170,7 @@ export class Inspector {
       if (one.rule !== "focus-covered")
         entry.cause = await this.options.places.causeOf(where, properties);
       const before = [...this.all.values()].filter((it) => it.order < order).length;
-      if (before < (this.options.pictures ?? 40)) {
+      if (before < (this.options.pictures ?? 100)) {
         // Only while it has the focus does the bar lie over it.
         if (one.rule === "focus-covered") {
           await ask(page, "top");
