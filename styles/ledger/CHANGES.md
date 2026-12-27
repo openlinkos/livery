@@ -11,6 +11,10 @@ A project that uses 1.2.0 changes nothing in its pages. Corrected, after `livery
 - The head of a `Disclosure` is 40 pixels high on a touch screen. It had 32.
 - Until Geist has come, a font of the system stands in for it, scaled to the same width, so that a line breaks at the same place before and after.
 
+Corrected, found by hand on a touch screen:
+
+- A tap on a chart, a `Heartbeat` or a `Band` shows the value there, until something else is pressed, and a finger that is drawn along them reads one value after the other. A tap showed nothing, and the bars answered to the mouse alone.
+
 
 ## 1.2.0, 27 December 2026
 

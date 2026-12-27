@@ -23,6 +23,8 @@
   gap: 3px;
   height: 22px;
   border-radius: var(--radius-bar);
+  /* A finger that is drawn along the bars reads them, and one that goes up or down scrolls the page. */
+  touch-action: pan-y;
 }
 .ledger-heartbeat[data-large] > .ledger-beats {
   height: 32px;
@@ -101,6 +103,7 @@
   gap: clamp(0px, 0.09cqw, 1px);
   height: 92px;
   border-radius: var(--radius-1);
+  touch-action: pan-y;
 }
 .ledger-band-bars > span {
   flex: 1 1 0;

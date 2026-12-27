@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { along } from "../lib/along";
+import { evenly, usePoint } from "../lib/point";
 
 /** How one stretch of time went. */
 export type BeatTone = "fine" | "partly" | "wrong" | "paused" | "none";
@@ -40,7 +41,6 @@ const steps = [
 export function Heartbeat({ beats, label, large, whole, ends }: HeartbeatProps) {
   const box = useRef<HTMLDivElement>(null);
   const [{ fits, between }, setRoom] = useState({ fits: beats.length, between: gap });
-  const [at, setAt] = useState<number | null>(null);
   useEffect(() => {
     const row = box.current;
     if (!row) return;
@@ -57,6 +57,7 @@ export function Heartbeat({ beats, label, large, whole, ends }: HeartbeatProps) 
   }, [beats.length]);
 
   const shown = beats.slice(-fits);
+  const [at, setAt, pointing] = usePoint(evenly(shown.length));
   const current = at === null ? undefined : shown[at];
   return (
     <div
@@ -79,7 +80,7 @@ export function Heartbeat({ beats, label, large, whole, ends }: HeartbeatProps) 
               onMove: setAt,
             })
           : { role: "img", "aria-label": label })}
-        onPointerLeave={() => setAt(null)}
+        {...pointing}
       >
         {shown.map((beat, index) => (
           <span
@@ -87,7 +88,6 @@ export function Heartbeat({ beats, label, large, whole, ends }: HeartbeatProps) 
             className="ledger-beat"
             data-tone={beat.tone}
             data-near={at === null ? undefined : Math.min(3, Math.abs(at - index))}
-            onPointerEnter={() => setAt(index)}
           />
         ))}
       </div>
