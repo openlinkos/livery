@@ -178,8 +178,9 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
       </div>
       <div ref={place} className="site-stage" data-size={size} data-window={device}>
         <div className="site-stage-still">
-          {/* Until the application is there, a press is answered with the small picture of what was chosen. */}
-          {screen?.small && screen !== shown[0] && device === "desktop" ? (
+          {/* Until the application is there, a press is answered with the small picture of what was chosen. Behind the
+              application nothing changes any more: nobody would see it, and the press would wait for it. */}
+          {!there && screen?.small && screen !== shown[0] && device === "desktop" ? (
             <img src={screen.small[mode]} alt="" />
           ) : (
             stills && <StillPicture {...stills} first />
@@ -205,20 +206,23 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
 
 /**
  * The small pictures are in the mode in which the application is shown. Those outside the row are loaded once the
- * application is there, so that none is empty when the row is moved, and one takes the place of the other when it can be
- * drawn.
+ * application is there, so that none is empty when the row is moved. One takes the place of the other when it can be
+ * drawn, and is only asked for when the application has answered the press.
  */
 function SmallPicture({ still, mode, wanted }: { still: Still; mode: Mode; wanted: boolean }) {
   const [src, setSrc] = useState(still[mode]);
   useEffect(() => {
     if (src === still[mode]) return;
     let left = false;
-    const next = new Image();
-    next.src = still[mode];
-    const take = () => !left && setSrc(still[mode]);
-    next.decode().then(take, take);
+    const later = window.setTimeout(() => {
+      const next = new Image();
+      next.src = still[mode];
+      const take = () => !left && setSrc(still[mode]);
+      next.decode().then(take, take);
+    }, 120);
     return () => {
       left = true;
+      window.clearTimeout(later);
     };
   }, [src, still, mode]);
   return (
