@@ -62,3 +62,34 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm --filter "@openlinkos/livery-preview" run build
       - run: pnpm exec vitest run --project press -t "${{ matrix.style }} at ${{ matrix.width }}"
+
+  # Runs `livery check` on the example application of a style with every state opened, as a project runs it on
+  # its own. It fails for whatever is found, also for what is only to be looked at.
+  check-styles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        style: [ledger, docket]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter "@openlinkos/livery-preview" run build
+      - run: node preview/scripts/check.ts ${{ matrix.style }}
+      # The pictures of what was found.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: check-${{ matrix.style }}
+          path: .livery/out/check
+          include-hidden-files: true
+          retention-days: 14

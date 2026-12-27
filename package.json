@@ -19,7 +19,8 @@
     "press": "pnpm run build && vitest run --project press",
     "pictures": "pnpm run build && node preview/scripts/pictures.ts",
     "pair": "pnpm run build && node preview/scripts/pair.ts",
-    "audit-styles": "pnpm run build && node preview/scripts/audit.ts"
+    "audit-styles": "pnpm run build && node preview/scripts/audit.ts",
+    "check-styles": "pnpm run build && node preview/scripts/check.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
