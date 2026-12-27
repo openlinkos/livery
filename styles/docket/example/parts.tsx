@@ -959,7 +959,8 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
             rowId={(one) => one.id}
             groups={experimentGroups}
             groupOf={(one) => one.state}
-            to={addressOf}
+            // What is paused has no address here, to show a row that is only read.
+            to={(one) => (one.state === "paused" ? undefined : addressOf(one))}
             current={current}
             name={(one) => one.name}
             brief={(one) => one.reason ?? one.place}
@@ -979,6 +980,10 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
         note: one.role,
         lead: <Person short name={one.name} />,
         cells: [one.team, one.callSign],
+        more: {
+          label: `${text.team.facts.training}, ${one.name}`,
+          content: one.training.join(", "),
+        },
       }))}
       total={[words.selected, "", "4"]}
     />

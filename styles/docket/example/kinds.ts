@@ -13,7 +13,7 @@ import type {
   Whereabouts,
   WindowSpan,
 } from "@openlinkos/livery-example";
-import { conditions, text } from "@openlinkos/livery-example";
+import { conditions, format, text } from "@openlinkos/livery-example";
 import type { Icon } from "@phosphor-icons/react";
 import {
   AirplaneIcon,
@@ -138,20 +138,25 @@ export const groupOf = (groups: Group[], key: string): Group =>
 type Columns = SilhouetteProps["columns"];
 
 /** Readings as a silhouette: what is missing is bitten out of it. */
-export const readingColumns = (spans: { reading: Reading; share: number }[]): Columns =>
-  spans.map((span) =>
-    span.reading === "paused"
+export const readingColumns = (
+  spans: { from: number; reading: Reading; share: number }[],
+  moment = format.dateTime,
+): Columns =>
+  spans.map((span) => ({
+    ...(span.reading === "paused"
       ? { share: 0.12, tone: "neutral" }
       : span.reading === "none"
         ? { share: 0 }
-        : { share: span.share, missing: "danger" },
-  );
+        : { share: span.share, missing: "danger" }),
+    words: `${moment(span.from)}: ${text.experiments.readings[span.reading]}`,
+  }));
 
 /** Wind as a silhouette. An hour in which no aircraft can use the place is the plane of that state. */
 export const windColumns = (spans: WindowSpan[]): Columns =>
   spans.map((span) => ({
     share: span.wind / 40,
     tone: span.window === "closed" ? "danger" : span.window === "marginal" ? "warning" : undefined,
+    words: `${format.dateTime(span.from)}: ${span.wind} kn, ${text.flights.windows[span.window].toLowerCase()}`,
   }));
 
 /** Radio checks as a silhouette. */

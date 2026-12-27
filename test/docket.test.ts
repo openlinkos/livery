@@ -351,6 +351,51 @@ describe("Docket: a strict content security policy", () => {
   });
 });
 
+describe("Docket: its parts", () => {
+  /** One part alone, on a page that has no title. */
+  const part = async (name: string) => {
+    const context = await served.open(1440, "light");
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    pages.push(page);
+    await page.goto(`${served.origin}/view/docket/parts/${name}`);
+    await page.locator(`[data-part="${name}"]`).waitFor();
+    return page;
+  };
+
+  it("unfolds a line of a small table, and opens it for a press anywhere else in it", async () => {
+    const page = await part("lines");
+    const more = page.getByRole("button", { name: "Training, Ingrid Solheim" });
+    await more.click();
+    await expect.poll(() => more.getAttribute("aria-expanded")).toBe("true");
+    await page.getByText("Crevasse rescue, Fire team").waitFor();
+    expect(page.url()).toContain("/parts/lines");
+    await more.click();
+    await page.getByText("Crevasse rescue, Fire team").waitFor({ state: "detached" });
+    await page.getByRole("cell", { name: "Fulmar 6" }).click();
+    await title(page, "Tomás Arrieta");
+  });
+
+  it("says what a column of a silhouette stands for, when it is pointed at", async () => {
+    const page = await show("/experiments/seismometer-array");
+    const hours = page.getByRole("img", { name: /Last 48 hours/ }).first();
+    const box = await hours.boundingBox();
+    if (!box) throw new Error("The silhouette is not drawn.");
+    await hours.hover({ position: { x: box.width - 4, y: 10 } });
+    await page.getByText(/^14 Nov, .*: No readings$/).waitFor();
+    await hours.hover({ position: { x: 4, y: 10 } });
+    await page.getByText(/^12 Nov, .*: All readings$/).waitFor();
+  });
+
+  it("reads a row of the queue that has no address, and opens the others", async () => {
+    const page = await part("queue");
+    const queue = page.locator(".docket-queue");
+    const paused = queue.getByRole("listitem").filter({ hasText: "Emperor colony count" });
+    expect(await paused.getByRole("link").count()).toBe(0);
+    expect(await queue.getByRole("link").count()).toBeGreaterThan(3);
+  });
+});
+
 describe("Docket: its planes", () => {
   it("can be read on, whatever is pressed, filled in or pointed at there", async () => {
     for (const mode of ["light", "dark"] as const) {

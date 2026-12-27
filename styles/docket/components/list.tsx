@@ -365,9 +365,10 @@ export interface QueueProps<Row> {
   rowId: (row: Row) => string;
   groups: Group[];
   groupOf: (row: Row) => string;
-  to: (row: Row) => string;
-  /** The open row. */
-  current: string;
+  /** The address at which a row is open. A row without one is only read. */
+  to?: (row: Row) => string | undefined;
+  /** The open row. None is open beside a page that is about all of them. */
+  current?: string;
   /** Its name. */
   name: (row: Row) => string;
   /** One line under the name: what is the matter with it, or where it is. */
@@ -415,23 +416,33 @@ export function Queue<Row>({
             <ul>
               {own.map((row) => {
                 const here = rowId(row) === current;
+                const address = to?.(row);
+                const inside = (
+                  <>
+                    <b>{name(row)}</b>
+                    {brief && <span>{brief(row)}</span>}
+                  </>
+                );
                 return (
                   <li key={rowId(row)}>
-                    <a
-                      href={hrefOf(to(row))}
-                      aria-current={here ? "true" : undefined}
-                      onClick={(event) => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                          return;
-                        event.preventDefault();
-                        const all = inOrder(rows, groups, groupOf).map(rowId);
-                        const back = all.indexOf(rowId(row)) < all.indexOf(current);
-                        navigate(to(row), back ? "previous" : "next");
-                      }}
-                    >
-                      <b>{name(row)}</b>
-                      {brief && <span>{brief(row)}</span>}
-                    </a>
+                    {address === undefined ? (
+                      <div aria-current={here ? "true" : undefined}>{inside}</div>
+                    ) : (
+                      <a
+                        href={hrefOf(address)}
+                        aria-current={here ? "true" : undefined}
+                        onClick={(event) => {
+                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                            return;
+                          event.preventDefault();
+                          const all = inOrder(rows, groups, groupOf).map(rowId);
+                          const back = all.indexOf(rowId(row)) < all.indexOf(current ?? "");
+                          navigate(address, back ? "previous" : "next");
+                        }}
+                      >
+                        {inside}
+                      </a>
+                    )}
                   </li>
                 );
               })}

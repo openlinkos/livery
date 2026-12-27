@@ -188,6 +188,10 @@
   fill: var(--stop);
   opacity: 0.22;
 }
+.docket-silhouette rect.docket-silhouette-at {
+  fill: var(--text);
+  opacity: 0.32;
+}
 /* On the plane of a state there is one ink, and what is missing is the plane itself. */
 [data-plane="state"] .docket-silhouette rect {
   fill: var(--on-state);

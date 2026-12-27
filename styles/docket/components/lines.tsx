@@ -1,5 +1,7 @@
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useId, useState } from "react";
+import { navigate } from "../lib/route";
+import { IconButton } from "./button";
 import { Link } from "./link";
 
 export interface LinesProps {
@@ -10,7 +12,7 @@ export interface LinesProps {
   rows: {
     key: string;
     name: string;
-    /** The address that the name leads to. */
+    /** The address that the name leads to. A press anywhere in the line goes there as well. */
     to?: string;
     /** Under the name. */
     note?: ReactNode;
@@ -18,6 +20,8 @@ export interface LinesProps {
     lead?: ReactNode;
     /** One for each column after the first. The last one stands at the end. */
     cells: ReactNode[];
+    /** The rest of a line, which a button before its name unfolds under it. `label` names the button. */
+    more?: { label: string; content: ReactNode };
   }[];
   /** The last line: what the columns come to. One for each column, the word for it first. */
   total?: ReactNode[];
@@ -36,6 +40,12 @@ export interface LinesProps {
 
 /** A few things inside a matter, such as its instruments. They are read, and not taken one after another. */
 export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesProps) {
+  const [unfolded, setUnfolded] = useState<string[]>([]);
+  const id = useId();
+  const press = (event: MouseEvent, to: string) => {
+    if ((event.target as Element).closest("a, button, input, label")) return;
+    if (!window.getSelection()?.toString()) navigate(to);
+  };
   const turn = (column: string) => {
     if (!sort) return;
     if (sort.order?.column !== column) sort.onOrder({ column, down: false });
@@ -68,29 +78,63 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => (
-          <tr key={row.key}>
-            <th scope="row">
-              <span>
-                {row.lead}
-                <span>
-                  {row.to ? (
-                    <Link to={row.to} plain>
-                      {row.name}
-                    </Link>
-                  ) : (
-                    row.name
-                  )}
-                  {row.note && <small>{row.note}</small>}
-                </span>
-              </span>
-            </th>
-            {row.cells.map((cell, index) => (
-              // A cell is known by its column.
-              <td key={columns[index + 1]}>{cell}</td>
-            ))}
-          </tr>
-        ))}
+        {rows.map((row, place) => {
+          const { to, more } = row;
+          const isOpen = more !== undefined && unfolded.includes(row.key);
+          return (
+            <Fragment key={row.key}>
+              {/* The link in the first cell does the same for the keyboard. */}
+              <tr
+                data-opens={to ? true : undefined}
+                onClick={to ? (event) => press(event, to) : undefined}
+              >
+                <th scope="row">
+                  <span>
+                    {more && (
+                      <IconButton
+                        small
+                        quiet
+                        icon={isOpen ? CaretUpIcon : CaretDownIcon}
+                        label={more.label}
+                        aria-expanded={isOpen}
+                        aria-controls={isOpen ? `${id}-${place}` : undefined}
+                        onClick={() =>
+                          setUnfolded(
+                            isOpen
+                              ? unfolded.filter((other) => other !== row.key)
+                              : [...unfolded, row.key],
+                          )
+                        }
+                      />
+                    )}
+                    {row.lead}
+                    <span>
+                      {to ? (
+                        <Link to={to} plain>
+                          {row.name}
+                        </Link>
+                      ) : (
+                        row.name
+                      )}
+                      {row.note && <small>{row.note}</small>}
+                    </span>
+                  </span>
+                </th>
+                {row.cells.map((cell, index) => (
+                  // A cell is known by its column.
+                  <td key={columns[index + 1]}>{cell}</td>
+                ))}
+              </tr>
+              {isOpen && (
+                <tr id={`${id}-${place}`} className="docket-lines-more">
+                  <td colSpan={columns.length}>
+                    <div>{more.content}</div>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          );
+        })}
       </tbody>
       {total && (
         <tfoot>

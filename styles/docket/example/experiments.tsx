@@ -449,7 +449,7 @@ function ExperimentPage({
         >
           <Silhouette
             height={64}
-            columns={readingColumns(days)}
+            columns={readingColumns(days, format.date)}
             label={without(words.lastDays, days)}
           />
           <p className="station-ends">
