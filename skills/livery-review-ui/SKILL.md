@@ -20,11 +20,12 @@ A program finds what can be measured: contrast, words that are cut off or lie on
 
 ## Steps
 
-1. Run `livery look`. It takes one page of each kind and puts it beside the page of the same kind in the example of the style, at the same width. The pictures are in `.livery/out/look/`. Under the name of each picture it prints the questions for it. `livery look /address /another` takes these pages, and `--dark` shows them in dark.
-2. See whether it took each page for the right recipe. The last line says how to correct it.
+1. Run `livery look`. It takes one page of each kind and puts it beside the page of the same kind in the example of the style, at the same width. The pictures are in `.livery/out/look/`. Under the name of each picture it prints the questions for it. `dark-1.png` and those after it show the same pages in the dark, four in one picture: open these too. `livery look /address /another` takes these pages, and `--dark` shows them in the dark beside the style.
+2. See whether it took each page for the right recipe. It says at the end how to correct it.
 3. Go through the pictures in the printed order and answer the questions. The words over each picture say which is the project and which is the style.
 4. Run `livery look` with the addresses of the pages that are left, and answer three questions about all of them: Is the main action in the same place on every list? Does the same thing have the same name everywhere? Which page is the weakest, and what makes it so?
 5. Check the findings as rule 5 says.
+6. When something was changed because of a finding, run `livery look` again and open the pictures of what was changed.
 
 The two pages have other contents, so the words, the numbers and the amount of rows say nothing. Compare the composition: what stands where, what is loud and what is quiet, how close things stand, what a state looks like.
 
