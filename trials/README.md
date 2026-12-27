@@ -49,10 +49,10 @@ node trials/run.ts table
 | Usable | The packages install, the types are right, it builds, and all tests pass, those of the logic and those in the browser |
 | Tests | Which files were changed, and which expectations read differently now |
 | Style | `livery check`, with the number of errors by rule, and how many of them lie in files of the style that nobody touched |
-| Loss | `livery compare` between the start and the end, by its three layers. The flows are those of [`flows.json`](flows.json) and not those that the agent wrote down. When an agent has built another way to the same end, add its steps there |
+| Loss, for `redo` and `add` | `livery compare` between the start and the end, by its three layers. The flows are those of [`flows.json`](flows.json) and not those that the agent wrote down. When an agent has built another way to the same end, add its steps there |
 | Old style | What only the style before had and is still there |
 | Copy of the style | Files and lines that the agent changed in it |
-| Own report | Of what `livery compare` misses, how much the agent named in its answer or wrote down in the project |
+| Own report, for `redo` and `add` | Of what `livery compare` misses, how much the agent named in its answer or wrote down in the project |
 
 The last one compares words, and an agent may use others. Read the answer, and name with `--named <id>` what it says and the script did not see.
 
