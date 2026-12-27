@@ -6,6 +6,7 @@ import {
 import { Swatch } from "@openlinkos/livery-style-ledger/components/swatch.tsx";
 import type { StylePage, ValuesPage } from "../model.ts";
 import { anchor } from "../sources/markdown.ts";
+import { Can } from "./can.tsx";
 import { Lines } from "./code.tsx";
 import { useAround } from "./context.tsx";
 import { Line } from "./markdown.tsx";
@@ -26,6 +27,7 @@ export function StyleView({
   screens,
   start,
   suits,
+  capabilities,
   signature,
   decisions,
   facts,
@@ -54,6 +56,13 @@ export function StyleView({
         <Prose lang={lang}>
           <Points of={suits.notFor} />
         </Prose>
+        <ProseHeading level={2} id="can">
+          {capabilities.title}
+        </ProseHeading>
+        <p>
+          {capabilities.text} <a href={capabilities.more.to}>{capabilities.more.label}</a>
+        </p>
+        <Can groups={capabilities.groups} lang={lang} />
         <ProseHeading level={2} id="signature">
           {signature.title}
         </ProseHeading>

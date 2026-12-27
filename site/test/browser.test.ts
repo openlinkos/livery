@@ -153,8 +153,11 @@ describe("without scripts", () => {
 });
 
 describe("a new visitor", () => {
-  /** What is loaded for the first page before one scrolls or presses anything, in thousands of bytes. */
-  const budget = { 1440: { all: 350, before: 215 }, 390: { all: 350, before: 215 } };
+  /**
+   * What is loaded for the first page before one scrolls or presses anything, in thousands of bytes: without which it
+   * could not be read and used, and everything, with the pictures and the application in every style.
+   */
+  const budget = { needed: 215, all: 900 };
 
   it.each([1440, 390] as Width[])(
     "at %i loads little before the page can be used",
@@ -169,14 +172,24 @@ describe("a new visitor", () => {
       session.on("Network.loadingFinished", (one) =>
         sizes.set(one.requestId, one.encodedDataLength),
       );
-      await page.goto("/", { waitUntil: "load" });
+      await page.goto("/", { waitUntil: "networkidle" });
+      const named = new Set(
+        await page
+          .locator(
+            "head :is(link[rel=stylesheet], link[rel=preload], link[rel=modulepreload], script)",
+          )
+          .evaluateAll((all) =>
+            all.map((one) => (one as HTMLScriptElement).src || (one as HTMLLinkElement).href),
+          ),
+      );
       const thousands = (of: (name: string) => boolean) =>
         [...sizes]
           .filter(([id]) => of(names.get(id) ?? ""))
           .reduce((sum, [, size]) => sum + size, 0) / 1000;
-      const before = thousands((name) => !/\/view\//.test(name) && !/\.webp$/.test(name));
-      expect(before).toBeLessThan(budget[width].before);
-      expect(thousands(() => true)).toBeLessThan(budget[width].all);
+      const needed = thousands((name) => name === page.url() || named.has(name));
+      expect(needed).toBeGreaterThan(100);
+      expect(needed).toBeLessThan(budget.needed);
+      expect(thousands(() => true)).toBeLessThan(budget.all);
       await context.close();
     },
   );

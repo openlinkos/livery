@@ -70,7 +70,7 @@ function useSpecMenu(): Menu {
       { title: words.spec.groups.work, places: places(["use", "replace"]) },
       {
         title: words.spec.groups.contents,
-        places: places(["style", "vocabulary", "recipes"]),
+        places: places(["style", "vocabulary", "recipes", "capabilities"]),
       },
       {
         title: words.spec.groups.make,
@@ -97,7 +97,7 @@ function useStyleMenu(style: StyleSummary): Menu {
   const within = page.type === "part" ? page.what : undefined;
   const list = within && site.pages.get(to(`${base}/${within}`));
   return {
-    title: style.name,
+    title: words.style.menu(style.name),
     groups: [
       {
         title: style.name,

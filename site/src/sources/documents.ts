@@ -2,7 +2,7 @@ import { lexer, type Tokens } from "marked";
 import type { FolderPart, Language, Text } from "../model.ts";
 import { place } from "./links.ts";
 import { plain, sections, tables, titled } from "./markdown.ts";
-import { exists, read, textOf } from "./repository.ts";
+import { exists, read, readJson, textOf } from "./repository.ts";
 
 /** The files of a style, from the drawing of its folder in spec/style.md. */
 export function folderOf(language: Language, style?: string): FolderPart[] {
@@ -162,6 +162,24 @@ export const differencesOf = (language: Language): Record<string, string> =>
       ([name = "", question = ""]) => [plain(name), question],
     ),
   );
+
+/** What people can do in every style, by the kinds of page, from spec/capabilities.md. */
+export function capabilitiesOf(language: Language) {
+  const listed = readJson<{ capabilities: { id: string; what: string; required: boolean }[] }>(
+    "spec/capabilities.json",
+  ).capabilities;
+  const list = sections(textOf("spec/capabilities.md", language).markdown).sections.at(-1);
+  return sections(list?.markdown ?? "", 3).sections.map(({ title, markdown }) => {
+    const lines = tables(markdown)
+      .flatMap((one) => one.rows)
+      .flatMap(([cell = "", what = ""]) => {
+        const name = plain(cell);
+        const found = listed.find((one) => one.id === name);
+        return found ? [{ name, what: what.replace(/\.$/, ""), required: found.required }] : [];
+      });
+    return { title, recipe: lines[0]?.name.split(".")[0], lines };
+  });
+}
 
 /** The checks of the specification, by their numbers. */
 export function checksOf(language: Language) {

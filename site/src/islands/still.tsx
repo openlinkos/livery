@@ -16,10 +16,13 @@ export function StillPicture({
   desktop,
   half,
   phone,
+  first = false,
 }: {
   desktop: Still;
   half?: Still;
   phone?: Still;
+  /** It stands on the first screen of the page, and is loaded before what comes later. */
+  first?: boolean;
 }) {
   const of = (mode: "light" | "dark") =>
     half ? `${half[mode]} ${half.width}w, ${desktop[mode]} ${desktop.width}w` : desktop[mode];
@@ -49,7 +52,8 @@ export function StillPicture({
         width={desktop.width}
         height={desktop.height}
         alt=""
-        loading="lazy"
+        loading={first ? "eager" : "lazy"}
+        fetchPriority={first ? "high" : undefined}
       />
     </picture>
   );

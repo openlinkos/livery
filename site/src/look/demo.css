@@ -4,6 +4,7 @@
   display: grid;
   grid-template:
     "text window" auto
+    "more window" auto
     "talk window" 1fr
     "talk player" auto
     "talk note" auto / minmax(300px, 0.44fr) minmax(0, 1fr);
@@ -15,6 +16,11 @@
 }
 .site-hero-text {
   grid-area: text;
+  position: relative;
+  z-index: 1;
+}
+.site-hero-more {
+  grid-area: more;
   position: relative;
   z-index: 1;
   padding-bottom: 26px;
@@ -33,6 +39,11 @@
 }
 .site-hero-text > p:not(.site-hero-kind) {
   margin-top: 16px;
+}
+.site-hero-more > p {
+  margin-top: 8px;
+}
+:is(.site-hero-text, .site-hero-more) > p:not(.site-hero-kind) {
   color: var(--text-2);
   font-size: var(--size-lead);
   line-height: 1.6;
@@ -172,7 +183,6 @@
   grid-area: window;
   position: relative;
   align-self: start;
-  animation: ledger-rise var(--time-settle) var(--ease-out) both;
 }
 .site-stage[data-size="demo"] {
   aspect-ratio: 1280 / 832;
@@ -398,36 +408,116 @@
   outline-offset: 2px;
 }
 
+/* From here on two lines have room for every sentence. */
+@media (min-width: 1320px) {
+  .site-talk-says {
+    min-height: calc(2 * 1.55em);
+  }
+}
 @media (max-width: 1080px) {
   .site-hero {
     grid-template:
       "text" auto
+      "more" auto
       "talk" auto
-      "window" auto
       "player" auto
+      "window" auto
       "note" auto / minmax(0, 1fr);
   }
-  .site-talk {
-    margin-bottom: 18px;
+  .site-player {
+    margin-bottom: 14px;
   }
   .site-hero h1 {
     font-size: clamp(32px, 6vw, 46px);
   }
 }
+/* What Livery is, a sentence and what comes of it stand together on the first screen of a phone. The keys are above the
+   window, because the lower edge of the screen can hide what is under it. All other text comes after. */
 @media (max-width: 760px) {
   .site-hero {
-    padding: 22px 16px 24px;
+    grid-template:
+      "text text" auto
+      "talk talk" auto
+      "keys acts" auto
+      "window window" auto
+      "mode mode" auto
+      "note note" auto
+      "more more" auto / auto minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 16px 16px 24px;
   }
-  .site-hero-text {
-    padding-bottom: 18px;
+  .site-hero-kind {
+    display: none;
   }
-  /* The demonstration begins on the first screen, and the styles and the text come right after it. */
+  .site-hero h1 {
+    font-size: clamp(26px, 7.4vw, 30px);
+  }
+  .site-hero-text > p:not(.site-hero-kind) {
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .site-hero-more {
+    padding: 16px 0 0;
+  }
   .site-hero-actions {
     display: none;
   }
+  .site-talk {
+    margin-top: 14px;
+    padding: 6px 14px 8px;
+  }
+  /* Two lines have room for every sentence. */
+  .site-talk-says {
+    min-height: calc(2 * 1.45em);
+    margin-top: 0;
+    line-height: 1.45;
+  }
+  /* One step at a time, in the line that names the agent. */
+  .site-talk-agent > span {
+    display: none;
+  }
+  .site-talk-agent {
+    position: absolute;
+    right: 14px;
+    bottom: 11px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .site-talk ol {
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+  .site-talk li:not([data-last]) {
+    display: none;
+  }
+  .site-player {
+    display: contents;
+  }
+  .site-player-keys {
+    grid-area: keys;
+    margin-block: 10px;
+  }
+  .site-player-acts {
+    grid-area: acts;
+    align-self: center;
+  }
+  .site-player > :last-child {
+    grid-area: mode;
+    justify-self: start;
+    margin-top: 12px;
+  }
+  /* The present one is told by its colour alone, because a bolder name could need a second line. */
+  .site-player-acts button,
+  .site-player-acts button[aria-current] {
+    font-size: var(--size-note);
+    font-weight: var(--weight-text);
+  }
   .site-stage[data-size="demo"] {
-    aspect-ratio: auto;
-    height: 540px;
+    aspect-ratio: 440 / 500;
+    height: auto;
+    max-height: 500px;
   }
   /* The name over what is in the style, so that both fit beside the colours. */
   .site-copied {
@@ -442,18 +532,12 @@
   .site-copied .site-paints > i {
     width: 14px;
   }
-  /* One step at a time, in the place of one line. */
-  .site-talk li:not([data-last]) {
-    display: none;
-  }
+}
+@media (max-width: 345px) {
   .site-talk-says {
-    min-height: calc(2 * 1.55em);
+    min-height: calc(3 * 1.45em);
   }
-  .site-player-acts {
-    order: 3;
-    flex-basis: 100%;
-  }
-  .site-player > :last-child {
-    margin-left: auto;
+  .site-talk li {
+    font-size: var(--size-note);
   }
 }

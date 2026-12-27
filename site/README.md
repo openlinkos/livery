@@ -10,7 +10,7 @@ Every page is in English and, below `/zh`, in Chinese. Every page is also there 
 | --- | --- | --- |
 | `/` | `home` | What Livery is, with a demonstration that plays by itself. Every style with a finished screen, what it is like and what it is made for. The text for an agent, what a style contains and how a change of style is counted |
 | `/styles` | `gallery` | The same cards of every style in `preview/src/styles.ts` |
-| `/styles/<style>` | `style` | Every screen, whom the style suits, its answers to the eighteen questions: `style.json` |
+| `/styles/<style>` | `style` | Every screen, whom the style suits, what people can do in it, its answers to the eighteen questions: `style.json` |
 | `/styles/<style>/rationale`, `/rules` | `document` | `RATIONALE.md` and `RULES.md` |
 | `/styles/<style>/values` | `values` | The custom properties in `values/`, in the groups of their comments |
 | `/styles/<style>/components`, `/recipes` | `parts` | What `style.json` lists, with a picture of each |
@@ -19,7 +19,7 @@ Every page is in English and, below `/zh`, in Chinese. Every page is also there 
 | `/styles/<style>/changes`, `/changes` | `changes` | `CHANGES.md` of the style, and of all styles and the specification |
 | `/spec`, `/spec/<document>` | `document` | The documents in `spec/` |
 | `/spec/vocabulary` | `vocabulary` | `spec/vocabulary.md`, with a link from each name to the part in every style |
-| `/replace/loans` | `document` | `trials/loans.md`. The home page and `/replace` take their numbers from its tables |
+| `/replace/loans` | `document` | `trials/loans.md`. `/replace` takes its numbers from its tables |
 | `/agents`, `/replace`, `/contribute` | `guide` | What an agent reads and runs, how a style is replaced, how one is made |
 
 A new style needs no work here: its line in `preview/src/styles.ts` adds its pages.
@@ -47,25 +47,27 @@ What each kind of page has to say is written in `model.ts` beside its slots. For
 
 | Slot | What a visitor learns from it |
 | --- | --- |
-| `title`, `lead` | What Livery is and what one does with it |
+| `title`, `lead`, `more` | What Livery is and what one does with it |
 | `demo` | What happens when one says a sentence to an agent. The first act builds an interface, and each later act gives it another style. Every act has its sentence, the four steps of the agent, and the colours of its style |
 | `styles` | Which styles there are, seen beside each other: a finished screen, one line about the character, whom it is for |
 | `start` | The text to copy |
-| `contains`, `replace` | What is in a style, and what a change of style was measured to take |
+| `contains`, `replace` | What is in a style, and what stays and what changes with another one |
 
 These hold for every look, and `site/test` checks them:
 
 - Everything that looks as if it could be pressed answers (`press.test.ts`).
 - What is chosen about a stage changes nothing outside it: not the height of the page, not the place of the stage, not the scrolling (`stage.test.ts`).
 - The wheel over the application moves the page until somebody uses the application (`demo.test.ts`).
-- On a machine at a quarter of the speed of a laptop, no task takes 200 ms, every press is answered within 200 ms, another style is there within 400 ms, and nothing shifts (`speed.test.ts`).
+- On a machine at a quarter of the speed of a laptop, no task takes 200 ms, every press is answered within 200 ms, another style is drawn within 300 ms, and nothing shifts (`speed.test.ts`).
 - The page can be read without scripts, and nothing in it needs a style or a script in the HTML. The policy of the server refuses both.
 - Nothing is wider than a window of 390 pixels, and axe finds nothing in light or in dark.
-- The first page loads at most 215 kB before it can be used.
+- The first page loads at most 215 kB before it can be used, and at most 900 kB with its pictures and the application in every style.
 
 ## The application on a page
 
 `/view/<style>/<address>` is the example application alone in one style. A stage shows it in a frame, and `src/islands/apps.ts` holds the frames: one for each style, all in the same place and at the same address. Another style is therefore there when it is chosen, and another screen is a step inside the application.
+
+The application asks for its files in four steps, each of which takes a journey to the server. `scripts/build.ts` therefore writes them into every page that runs it, as files that the browser may bring ahead when it has nothing else to do.
 
 `preview/src/view.tsx` hears three messages from the page around it:
 
@@ -83,6 +85,8 @@ It tells the page its own address with `{ at: "/science" }`.
 
 `src/islands/player.ts` is its clock and `src/islands/demo.tsx` what one sees of it. All of its times stand at the top of `player.ts`. Its sentence is the first sentence of the text for an agent in `src/text/`, so the two cannot differ.
 
+- The page is written as the first act ends, with a picture of the finished interface, and the demonstration goes on from there. The application takes the place of its picture when it has come, and an empty window is seen from the second round on.
+- On a phone the title, the sentence, the keys and the window stand together on the first screen, and all other text comes after them.
 - It wakes when a letter or a step is due, and nothing runs in between.
 - It stands while less than a third of the stage is seen, and while the window is hidden.
 - A press or a key inside the application ends it, and the application stays as it is. The buttons below then change the style of what is being used.
@@ -90,7 +94,7 @@ It tells the page its own address with `{ at: "/science" }`.
 
 ## Chinese texts
 
-The first line of a document in `content/zh/` names the version of the English text that it was written to. When the English text changes, the site shows the English one with a note until the Chinese one has followed:
+The first line of a document in `content/zh/` names the version of the English text that it was written to, and `english` does the same in a `style.json`. A change of an English text and of its Chinese one belong together: `test/model.test.ts` fails while one is older, and the site says so above the text.
 
 1. `pnpm --filter ./site run texts` lists what is missing or older.
 2. Write the text. Keep the sections, tables and numbers of rules, which the pages are made from.

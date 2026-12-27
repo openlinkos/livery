@@ -59,11 +59,11 @@ export async function running(page: Page) {
   );
 }
 
-/** Brings the demonstration on the first page to the end of its first act, where it stands. */
+/** Stops the demonstration on the first page at the end of its first act, with which the page begins. */
 export async function toEnd(page: Page) {
-  const on = page.locator(".site-player-keys button").nth(2);
-  await on.click();
-  await on.click();
+  const back = page.locator(".site-player-keys button").first();
+  do await back.click();
+  while ((await page.locator(".site-demo[data-act='0']").count()) === 0);
   await running(page);
 }
 

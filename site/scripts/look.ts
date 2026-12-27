@@ -45,7 +45,9 @@ for (const width of Object.keys(sizes).map(Number) as Width[])
           await new Promise((done) => setTimeout(done, 40));
         }
         window.scrollTo(0, 0);
-        await Promise.all([...document.images].map((one) => one.decode().catch(() => undefined)));
+        // One that is not shown at this width is never loaded.
+        const shown = [...document.images].filter((one) => one.checkVisibility());
+        await Promise.all(shown.map((one) => one.decode().catch(() => undefined)));
       });
       const name = address.replace(/^\//, "").replaceAll("/", "-") || "home";
       await page.screenshot({ path: join(out, `${name}-${width}-${mode}.png`), fullPage: true });

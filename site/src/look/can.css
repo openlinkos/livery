@@ -1,0 +1,129 @@
+/* What people can do in a style: one row for each kind of page, and in it one bar for each thing that they do. */
+.site-can,
+.site-can ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ledger-prose > .site-can {
+  max-width: none;
+  margin-block: 4px 22px;
+  border-top: 1px solid var(--line);
+  font-size: var(--size-body);
+  line-height: 1.6;
+}
+.site-can > li {
+  margin: 0;
+  border-bottom: 1px solid var(--line-faint);
+}
+.site-can summary {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 4px;
+  border-radius: var(--radius-1);
+  color: var(--text-3);
+  list-style: none;
+  cursor: pointer;
+  transition: background var(--time-touch) ease;
+}
+.site-can summary::-webkit-details-marker {
+  display: none;
+}
+.site-can summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline: 2px 4px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--time-open) var(--ease-out);
+}
+.site-can details[open] > summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+.site-can summary:hover {
+  background: var(--hover);
+}
+.site-can summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.site-can summary > strong {
+  font-weight: var(--weight-strong);
+}
+.site-can-bars {
+  display: flex;
+  gap: 3px;
+}
+.site-can-bars > i {
+  flex: 0 1 14px;
+  height: 18px;
+  border-radius: var(--radius-bar);
+  background: var(--beat);
+}
+.site-can-bars > [data-how="stands-in"] {
+  background: linear-gradient(to top, var(--beat) 55%, var(--beat-partly) 55%);
+}
+.site-can-bars > [data-how="has-not"] {
+  background: var(--beat-none);
+}
+.site-can li > ul,
+.site-can details > ul {
+  display: grid;
+  gap: 5px 28px;
+  padding: 2px 4px 14px;
+}
+.site-can details > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+.site-can ul > li[data-how] {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 9px;
+  margin: 0;
+  color: var(--text-2);
+}
+.site-can li > svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2.5px;
+  fill: none;
+  stroke: var(--success-mark);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-can [data-how="stands-in"] > svg {
+  stroke: var(--warning);
+}
+.site-can [data-how="has-not"] > svg {
+  stroke: var(--text-4);
+}
+.site-can li b {
+  margin-inline-start: 8px;
+  color: var(--text-3);
+  font-weight: var(--weight-strong);
+}
+.site-can [data-how="stands-in"] b {
+  color: var(--warning);
+}
+.site-can li b + span {
+  display: block;
+  color: var(--text-3);
+}
+@media (max-width: 760px) {
+  .site-can summary {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px 12px;
+  }
+  .site-can-bars {
+    order: 4;
+    grid-column: 1 / -1;
+  }
+  .site-can-bars > i {
+    height: 14px;
+  }
+}

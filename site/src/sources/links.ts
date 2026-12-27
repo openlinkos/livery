@@ -16,6 +16,7 @@ export const specification = [
   "style",
   "vocabulary",
   "recipes",
+  "capabilities",
   "difference",
   "checks",
   "contribute",

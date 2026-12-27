@@ -52,7 +52,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
     case "home":
       return [
         page.kind,
-        page.lead,
+        `${page.lead}${language === "en" ? " " : ""}${page.more}`,
         `## ${page.styles.title}`,
         page.styles.text,
         ...stylesIn(page),
@@ -75,8 +75,8 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         link(page.contains.more),
         `## ${page.replace.title}`,
         page.replace.text,
-        table(page.replace.trial.head, page.replace.trial.rows),
-        link(page.replace.trial.record),
+        list(page.replace.rows.map((one) => `${one.label}${words.colon}${one.what}`)),
+        link(page.replace.record),
         link(page.replace.more),
       ];
     case "gallery":
@@ -98,6 +98,19 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         list(page.suits.for),
         `${page.suits.notForTitle}${words.colon}`,
         list(page.suits.notFor),
+        `## ${page.capabilities.title}`,
+        page.capabilities.text,
+        ...page.capabilities.groups.flatMap(({ title, lines }) => [
+          `### ${title}`,
+          table(
+            [words.part.what, page.style.name],
+            lines.map((one) => [
+              one.what,
+              [words.style.how[one.how], one.why].filter(Boolean).join(words.colon),
+            ]),
+          ),
+        ]),
+        link(page.capabilities.more),
         `## ${page.signature.title}`,
         page.signature.text,
         `## ${page.decisions.title}`,
@@ -183,6 +196,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
             )
           : words.part.none,
         page.rules.length > 0 && `## ${words.part.rules}`,
+        page.rules.length > 0 && words.part.rulesText,
         ...page.rules.map(
           (rule) => `${rule.number}. ${rule.markdown.replace(/\n(?=.)/g, "\n   ")}`,
         ),
@@ -227,14 +241,21 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
     case "vocabulary":
       return [
         page.lead,
-        ...page.groups.flatMap((group) => [
-          `## ${group.title}`,
-          group.text,
-          table(
-            [words.part.property, words.part.what, words.spec.examples],
-            group.entries.map((one) => [`\`${one.name}\``, one.what, one.examples ?? ""]),
-          ),
-        ]),
+        ...page.groups.flatMap((group) => {
+          const examples = group.entries.some((one) => one.examples);
+          return [
+            `## ${group.title}`,
+            group.text,
+            table(
+              [words.part.property, words.part.what, ...(examples ? [words.spec.examples] : [])],
+              group.entries.map((one) => [
+                `\`${one.name}\``,
+                one.what,
+                ...(examples ? [one.examples ?? ""] : []),
+              ]),
+            ),
+          ];
+        }),
       ];
     case "guide":
       return [

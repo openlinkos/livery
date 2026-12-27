@@ -18,8 +18,12 @@ const look = "ledger";
 export interface Assets {
   /** Addresses of the files that every page loads. */
   script: string;
+  /** What the script imports, so that a browser asks for all of it at once. */
+  imports?: string[];
   styles: string[];
   font?: string;
+  /** What the example application loads in each style. */
+  runs?: Record<string, string[]>;
   /** Addresses of the pictures, by style, id, size and mode. */
   pictures: Record<string, { to: string; width: number; height: number }>;
 }
@@ -96,18 +100,34 @@ export function render(page: Page, site: Site, assets: Assets): string {
       : []),
     ...assets.styles.map((one) => `<link rel="stylesheet" href="${one}">`),
     `<script type="module" src="${assets.script}"></script>`,
+    ...(assets.imports ?? []).map((one) => `<link rel="modulepreload" href="${one}">`),
   ];
+  // The application asks for its files one after the other. The page around it has them brought before that.
+  const ahead = stylesIn(page).flatMap((style) => assets.runs?.[style] ?? []);
+  const kinds = { js: "script", css: "style", woff2: "font" } as Record<string, string>;
+  const prefetched = [...new Set(ahead)].map(
+    (one) =>
+      `<link rel="prefetch" href="${one}" as="${kinds[one.split(".").at(-1) ?? ""]}"${one.endsWith(".css") ? "" : " crossorigin"}>`,
+  );
   return `<!doctype html>
 <html lang="${page.language === "zh" ? "zh-CN" : "en"}">
 <head>
 ${head.join("\n")}
 </head>
 <body>
-${body}
+${[body, ...prefetched].join("\n")}
 </body>
 </html>
 `;
 }
+
+/** The styles in which the example application runs on a page. */
+const stylesIn = (page: Page) =>
+  page.type === "home"
+    ? page.demo.acts.map((one) => one.style)
+    : page.type === "style" || page.type === "part"
+      ? [page.style.id]
+      : [];
 
 /** The picture that another site shows beside a link: the first screen of the style, or of the first style. */
 function cardOf(page: Page, assets: Assets): string[] {

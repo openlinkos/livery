@@ -1,4 +1,4 @@
-<!-- English: b55237ddb2 -->
+<!-- English: da509e7b19 -->
 
 # Livery 风格规范，第 1 版
 
@@ -15,9 +15,10 @@ Livery 是 Agent UI Infra，即 Agent 原生界面基础设施，由本规范、
 | 用一套风格搭建新项目 | [在新项目中使用风格](use.md) |
 | 为现有项目换一套风格 | [替换项目的风格](replace.md) |
 | 了解一套风格包含什么 | [风格的内容](style.md)，然后是[词汇表](vocabulary.md)和[页面模板](recipes.md) |
+| 了解每套风格都支持哪些操作 | [用户能做什么](capabilities.md) |
 | 制作一套风格 | 先读以上全部，再读[风格之间的差异](difference.md)、[检查项](checks.md)和[提交一套风格](contribute.md) |
 
-每套风格都有一个 `style.json`，它的格式由 `style.schema.json` 定义。
+每套风格都有一个 `style.json`，它的格式由 `style.schema.json` 定义。`capabilities.json` 是“用户能做什么”这份清单的程序可读版本。
 
 ## 制定思路
 
