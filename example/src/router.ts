@@ -1,4 +1,4 @@
-import { useMemo, useRef, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 /**
  * The addresses of the application. This belongs to the project: a style is given `go` and `path`
@@ -47,13 +47,11 @@ export function useAddress() {
 
 export const currentAddress = read;
 
-/** The query of a page. It stays the same while an object or a form is shown over that page. */
+/** The query of a page, also while an object or a form is shown over that page. */
 export function useQueryOf(page: string): URLSearchParams {
   const { path, query } = useAddress();
-  const kept = useRef(query);
-  if (path === page) kept.current = query;
-  else if (!path.startsWith(`${page}/`)) kept.current = new URLSearchParams();
-  return kept.current;
+  const kept = path === page ? query.toString() : (lastAddress(page).split("?")[1] ?? "");
+  return useMemo(() => new URLSearchParams(kept), [kept]);
 }
 
 /** Changes the query of the address: null takes a name out. */
@@ -67,6 +65,20 @@ export function setQuery(changes: Record<string, string | null>) {
   const written = next.toString();
   go(path + (written && `?${written}`), { replace: true });
 }
+
+/** The column that a list is put in order by, and in which direction. */
+export interface Order {
+  key: string;
+  down: boolean;
+}
+
+/** The order of a list, which its address keeps as `by=weight`, or as `by=-weight` from the largest down. */
+export function orderIn(query: URLSearchParams): Order | null {
+  const by = query.get("by");
+  return by ? { key: by.replace(/^-/, ""), down: by.startsWith("-") } : null;
+}
+export const setOrder = (order: Order | null) =>
+  setQuery({ by: order && `${order.down ? "-" : ""}${order.key}` });
 
 /** The browser's own Back and Forward. `turn` may show the change as a movement. */
 export function onHistory(turn: (change: () => void) => void) {

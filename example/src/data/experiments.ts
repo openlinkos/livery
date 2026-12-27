@@ -58,6 +58,13 @@ export interface Experiment {
   reason?: string;
   started: number;
   notes?: string;
+  /** After how many minutes without a reading a gap is reported. */
+  report?: number;
+  /** The lead is called by radio when it stops. */
+  call?: boolean;
+  files?: { name: string; size: number }[];
+  /** What was done to it while the application was open, the newest first. */
+  log?: Note[];
 }
 
 const ago = (length: number) => now - length;
@@ -565,6 +572,10 @@ export function instrumentsOf(experiment: Experiment): Instrument[] {
 }
 
 export function notesOf(experiment: Experiment): Note[] {
+  const first = experimentOf(experiment.id);
+  return [...(experiment.log ?? []), ...(first ? earlierNotesOf(first) : [])];
+}
+function earlierNotesOf(experiment: Experiment): Note[] {
   if (experiment.state === "stopped") {
     return [
       {
