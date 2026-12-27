@@ -18,6 +18,11 @@ Corrected, after `livery check` had opened every page and every state of the exa
 - Until Archivo has come, a font of the system stands in for it, scaled to the same width. A name that broke into two lines in the other font moved the whole page before.
 - A chart could keep its place as wide as it had been drawn, so that a page scrolled sideways after the window had become narrower.
 
+Corrected, found in pictures and with a search for words that leave their plane:
+
+- A unit that has no room beside its number stands under it, in `Figures`, in the courses of the desk and in the figures of a public page. The next plane covered the end of it.
+- A step of `Steps` is not narrower than its longest word. With many steps the names were cut between 960 and 1160 pixels.
+- A matter or a form that has no `Queue` beside it has all of the page. It stood in the column of the list.
 
 ## 1.1.0, 27 December 2026
 

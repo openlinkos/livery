@@ -394,6 +394,39 @@ describe("Docket: its parts", () => {
     expect(await paused.getByRole("link").count()).toBe(0);
     expect(await queue.getByRole("link").count()).toBeGreaterThan(3);
   });
+
+  // The next plane covers what goes past its own, so that a word is cut there without a sign of it.
+  it("keeps every word on its plane, also where the planes are narrow", async () => {
+    const past = (page: Page) =>
+      page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            ".docket-figures > div, .docket-course > button, .docket-steps > li",
+          ),
+        ].flatMap((plane) => {
+          const words = document.createRange();
+          words.selectNodeContents(plane);
+          const end = Math.max(...[...words.getClientRects()].map((one) => one.right));
+          return end > plane.getBoundingClientRect().right + 0.5 ? [plane.textContent] : [];
+        }),
+      );
+    for (const [path, width] of [
+      ["/experiments/cosmic-rays", 360],
+      ["/", 1160],
+      ["/orders/PO-1192", 1040],
+      ["/orders/PO-1192", 964],
+    ] as const) {
+      const page = await show(path);
+      await page.setViewportSize({ width, height: 900 });
+      expect(await past(page), `${path} at ${width}`).toEqual([]);
+    }
+  });
+
+  it("gives a form without a list beside it all of the page", async () => {
+    const page = await show("/samples/new");
+    const form = await page.locator(".docket-case").boundingBox();
+    expect(form?.width).toBeGreaterThan(1300);
+  });
 });
 
 describe("Docket: its planes", () => {

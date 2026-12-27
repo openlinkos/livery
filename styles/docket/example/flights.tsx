@@ -109,7 +109,7 @@ const columns: Column<Flight>[] = [
   {
     key: "departs",
     label: words.columns.departs,
-    width: "176px",
+    width: "200px",
     end: true,
     phone: "end",
     sort: (one) => one.departs,

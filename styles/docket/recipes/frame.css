@@ -191,9 +191,11 @@
   margin-left: auto;
 }
 
-/* The list as a column, and the open matter beside it. */
+/* The list as a column, and the open matter beside it. A matter without a list has all of the page. */
 .docket-page[data-open] {
   grid-template-rows: minmax(0, 1fr) auto;
+}
+.docket-page[data-open]:has(> .docket-queue) {
   grid-template-columns: var(--queue) minmax(0, 1fr);
 }
 .docket-page[data-open] > .docket-queue {
@@ -218,7 +220,7 @@
 }
 
 @media (max-width: 960px) {
-  .docket-page[data-open] {
+  .docket-page[data-open]:has(> .docket-queue) {
     grid-template-columns: minmax(0, 1fr);
   }
   .docket-page[data-open] > .docket-queue {

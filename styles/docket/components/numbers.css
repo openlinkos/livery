@@ -36,8 +36,12 @@
   color: var(--text-2);
   font-size: var(--size-note);
 }
+/* A unit that has no room beside its number stands under it. */
 .docket-figures b {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  align-items: baseline;
   margin: 4px 0 3px;
   font-size: var(--size-number);
   font-weight: var(--weight-large);
@@ -47,7 +51,6 @@
   white-space: nowrap;
 }
 .docket-figures b > small {
-  margin-left: 4px;
   font-weight: var(--weight-name);
   letter-spacing: 0;
 }

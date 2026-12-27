@@ -193,8 +193,20 @@
   letter-spacing: var(--track-large);
   line-height: 1;
 }
-.docket-course b > small {
+/* A unit that has no room beside its number stands under it. */
+.docket-course > button > b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  max-width: 100%;
+}
+.docket-course > button > b > .docket-turning {
+  margin-right: 4px;
+}
+.docket-course > header > b > small {
   margin-left: 4px;
+}
+.docket-course b > small {
   font-weight: var(--weight-name);
   letter-spacing: 0;
 }
