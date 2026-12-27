@@ -350,3 +350,85 @@ describe("Docket: a strict content security policy", () => {
     expect(refused).toEqual([]);
   });
 });
+
+describe("Docket: its planes", () => {
+  it("can be read on, whatever is pressed, filled in or pointed at there", async () => {
+    for (const mode of ["light", "dark"] as const) {
+      const page = await show("/team", { mode });
+      const weak = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const pen = canvas.getContext("2d", {
+          willReadFrequently: true,
+        }) as CanvasRenderingContext2D;
+        /** How light the colour is that these values make, painted one over the other in an element. */
+        const lightOf = (place: HTMLElement, values: string[]) => {
+          pen.clearRect(0, 0, 1, 1);
+          for (const value of values) {
+            const probe = document.createElement("i");
+            probe.style.color = `var(${value})`;
+            place.append(probe);
+            pen.fillStyle = getComputedStyle(probe).color;
+            pen.fillRect(0, 0, 1, 1);
+            probe.remove();
+          }
+          const [red = 0, green = 0, blue = 0] = [...pen.getImageData(0, 0, 1, 1).data].map(
+            (part) => {
+              const share = part / 255;
+              return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+            },
+          );
+          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        type Plane = { name: string; ground: string; marks: Record<string, string> };
+        const planes: Plane[] = [
+          ...["--case", "--evidence", "--evidence-2", "--waiting"].map((ground) => ({
+            name: ground,
+            ground,
+            marks: {},
+          })),
+          { name: "frame", ground: "--frame", marks: { "data-plane": "frame" } },
+          { name: "over", ground: "--over", marks: { "data-plane": "over" } },
+          ...["danger", "warning", "success", "info", "neutral"].map((tone) => ({
+            name: tone,
+            ground: "--tone",
+            marks: { "data-plane": "state", "data-tone": tone },
+          })),
+        ];
+        const inks = ["--text", "--text-2", "--text-3"];
+        /** What lies on the plane, and the inks that stand on it. */
+        const layers: [string[], string[]][] = [
+          [[], inks],
+          [["--hover"], ["--text", "--text-2"]],
+          // The second of two groups with one state is a tone darker, and can be pointed at.
+          [
+            ["--hover", "--hover"],
+            ["--text", "--text-2"],
+          ],
+          [["--press"], inks],
+          [["--press", "--press-2"], ["--text"]],
+          [["--field"], inks],
+          [["--chosen"], ["--on-chosen"]],
+        ];
+        const found: string[] = [];
+        for (const { name, ground, marks } of planes) {
+          const place = document.createElement("div");
+          for (const [key, value] of Object.entries(marks)) place.setAttribute(key, value);
+          document.body.append(place);
+          for (const [over, read] of layers) {
+            for (const ink of read) {
+              const below = lightOf(place, [ground, ...over]);
+              const above = lightOf(place, [ground, ...over, ink]);
+              const ratio = (Math.max(below, above) + 0.05) / (Math.min(below, above) + 0.05);
+              if (ratio < 4.5)
+                found.push(`${ink} on ${[name, ...over].join(" and ")}: ${ratio.toFixed(2)}`);
+            }
+          }
+          place.remove();
+        }
+        return found;
+      });
+      expect(weak, mode).toEqual([]);
+    }
+  });
+});
