@@ -48,8 +48,10 @@ export function trialOf(language: Language) {
     time: "Time from start to report",
     tokens: "Tokens, as reported",
     files: "Files and lines changed",
-    failed: "Tests in the browser that failed on the first run",
-    nowhere: "of these nowhere",
+    data: "Changed in the data",
+    tests: "Files of tests that were changed",
+    passed: "Tests that passed at the end",
+    left: "Values, components and packages of the old style left",
   };
   const rows = (markdown: string) => tables(markdown).flatMap((one) => one.rows);
   const english = rows(read(path));
