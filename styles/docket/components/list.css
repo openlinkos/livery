@@ -659,6 +659,10 @@
 .docket-lines tfoot :is(th, td):last-child {
   padding-right: 12px;
 }
+/* For the moment in which it is measured how wide the names are in one line. */
+.docket-lines[data-whole] tbody :is(th, th *) {
+  white-space: nowrap;
+}
 /* Without room for the columns, the values stand under the name, each after the name of its column. */
 .docket-lines[data-tight],
 .docket-lines[data-tight] :is(thead, tbody, tfoot) {
@@ -667,6 +671,7 @@
 .docket-lines[data-tight] tr {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 2px 18px;
   height: auto;
   padding-block: 8px;

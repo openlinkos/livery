@@ -66,6 +66,7 @@ When there is little room, columns go in the order that each list declares. On a
 - A press anywhere in a row opens the object. The name is a link, so that it can be opened in another tab and read by a screen reader. A row that has no page of its own unfolds in place.
 - The arrow keys go from name to name. On the page of an object `J` goes to the next one of the list and `K` to the one before. `/` goes to the search of the list, `⌘K` finds every page and object. `Escape` closes what lies on top.
 - Actions for one row stand at its end as faint icons and darken when the row is pointed at. Actions for ticked rows come up in a bar over the end of the list, so that a tick moves nothing.
+- With a mouse the value of a chart, a heartbeat or a band is seen while the pointer is over it. A tap shows the value there, and it stays until something else is pressed. A finger lies over what it touches, so the value can only be read when the finger is gone. A finger that is drawn along them reads one value after the other.
 - Something that can be taken back is done at once, and a message offers to undo it. Something that cannot be taken back is asked about once. The question names the object, and the button repeats the verb.
 - A form is checked when it is sent. The focus goes to the first field that is wrong, and from then on a message leaves as soon as its field is right. Nothing is called wrong while it is still being filled in.
 - A button never appears where another one stood a moment before.

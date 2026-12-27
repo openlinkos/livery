@@ -2,14 +2,13 @@
 
 ## 1.2.0, 27 December 2026
 
-New parts. A project that uses 1.1.0 changes nothing in its pages:
+New parts. A project that uses 1.1.0 changes nothing in its pages, but `Lines` looks different where its columns have no room:
 
 - A line of `Lines` that leads somewhere is opened by a press anywhere in it. With `more` a button before the name unfolds the rest of a line under it.
 - A column of a `Silhouette` takes `words`, such as its hour and its amount. They are shown when it is pointed at or tapped, by the new `TooltipOver`.
 - `Queue` can do without `to` and `current`, and `to` can give nothing for a single row. Such a row is only read.
 - `Lines` measures whether its columns have room beside each other. Where they have none, the values stand under the name, each after the name of its column. Four columns of long words went past a phone before.
 - `account` of the `Frame` takes a `label`, the name of its button for a screen reader.
-
 - Rule 38 says what a list without states is grouped by, and rule 16 how a history of weeks is drawn.
 
 Corrected, after `livery check` had opened every page and every state of the example:

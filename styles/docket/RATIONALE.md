@@ -64,6 +64,7 @@ A shop would choose the opposite of the first, because there people compare befo
 - `/` goes to the search of a list, `⌘K` finds every page and matter, `Escape` closes what lies on top.
 - When a matter opens, the focus goes to its name. When it closes, the focus returns to its row.
 - Ticked rows put a bar in the place of the bar at the foot, with what can be done to all of them. The answer is again at its end. This is also the way to act on one row without opening it, on a desk and on a phone, so a row needs no buttons.
+- With a mouse the value of a chart or a silhouette is seen while the pointer is over it. A tap shows the value there, and it stays until something else is pressed. A finger lies over what it touches, so the value can only be read when the finger is gone. A finger that is drawn along a chart reads one value after the other.
 - On a phone the search takes the place of the answers while somebody types. The button of the filters stands before it and stays where it is, so that both can be used together.
 - What can be taken back is done at once, and a message above the foot offers to undo it. What cannot be taken back is asked about once. The question rises from the foot. The button that keeps everything stands where the hand already is, and the one that goes on is beside it, so that a second press by mistake does no harm.
 - A form is checked when it is sent. The focus goes to the first field that is wrong, and a field that is wrong is a plane of that state.
@@ -119,6 +120,8 @@ A row is 56 pixels high with two lines of 20 and 13. At 1440 by 900 that shows 1
 
 From the edge of a plane to what stands on it are 32 pixels, 18 on a phone. All planes on one page share this edge, so that names, titles and charts begin on one line. The distances inside a part are written where they are used, and their exact numbers are taste.
 
+A small table inside a plane, `Lines`, has its columns beside each other as long as its words have room. How much they need depends on the words, so the table measures it. Without the room every line becomes its name with the values under it, each after the name of its column. A table that is pushed sideways was the alternative. It hides the last column, and that is often the amount or the date (assumed).
+
 ## 8. Shape, elevation and material
 
 Two shapes tell two things apart. What is pressed or filled in has round ends, and nothing else is round. A plane, a state, a person, a tick box and a menu are square. Whoever knows the rule sees what can be pressed without pointing at it.
@@ -170,7 +173,7 @@ The large sentence of an empty page is a statement: "No samples". The sentence u
 
 Kept, and checked by a script on every screen in both modes:
 
-- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.6:1, of what is read second on red in light, under the pointer. A test computes it for every ink on every plane, with everything that can lie between them. Two kinds of large words have less, for which WCAG asks 3:1 at that size: the names of the other pages beside a title have 3.1:1 in light and 4.5:1 in dark, and the placeholder of the name in a form has 4.9:1 and 7.2:1. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
+- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.6:1, of what is read second on red in light, under the pointer. A test computes it for every ink on every plane, with everything that can lie between them. The names of the other pages beside a title have less, 3.1:1 in light and 4.4:1 in dark. They are set in 56 pixels, and in 40 on a phone, and WCAG asks 3:1 at such a size. The placeholder of the name in a form has 4.9:1 and 7.2:1. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
 - A state has its word on its plane, on every page and at every size. Where only the plane is left, in the column of the desk, the sentence beside it has to let the state be understood: "Due back 10 days ago" on the plane of what is late.
 - Everything that can be done with a pointer can be done with the keyboard. The focus is a ring of 3 pixels in the ink of the frame on light planes (12:1), in yellow on dark ones (12.6:1), and in the ink of the state on the plane of a state.
 - What gets the focus is never behind a bar that stays in the window. The window scrolls until it stands beside the bar.

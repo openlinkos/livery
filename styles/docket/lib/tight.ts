@@ -1,6 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
-/** The names in the first column need this many pixels, or they break after every word. */
+/** With fewer pixels than this a name that does not fit into one line breaks after every word. */
 const nameRoom = 112;
 
 /**
@@ -14,13 +14,16 @@ export function useTight(): RefObject<HTMLTableElement | null> {
     if (!table) return;
     delete table.dataset.tight;
     const needed = table.offsetWidth;
-    const name = table.querySelector<HTMLElement>("tbody th")?.offsetWidth ?? nameRoom;
-    const isMany = (table.tHead?.rows[0]?.cells.length ?? 0) > 2;
+    const name = table.querySelector<HTMLElement>("tbody th");
+    const room = name?.offsetWidth ?? 0;
+    table.dataset.whole = "";
+    const whole = name?.offsetWidth ?? 0;
+    delete table.dataset.whole;
     // With a fixed layout a table is as wide as it was told to be, whatever is in it.
     table.style.tableLayout = "fixed";
     const given = table.offsetWidth;
     table.style.tableLayout = "";
-    if (needed > given + 1 || (isMany && name < nameRoom)) table.dataset.tight = "";
+    if (needed > given + 1 || room < Math.min(whole, nameRoom)) table.dataset.tight = "";
   });
   // Other lines may need another width.
   useLayoutEffect(() => fit.current());
