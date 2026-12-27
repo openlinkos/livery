@@ -84,7 +84,7 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
   try {
     const running = await runningOf(root, options.url, project);
     try {
-      const { notLooked, pages: found } = await explore({
+      const { notLooked, linked } = await explore({
         browser,
         url: running.url,
         routes: routesOf(root, lock.source, [lock.path]),
@@ -121,8 +121,8 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
       // Of each kind the first one that something stands on, in the order in which the application leads to them.
       if (which.length === 0) {
         const place = (one: Taken) => {
-          const at = found.indexOf(one.address);
-          return at < 0 ? found.length : at;
+          const at = linked.indexOf(one.address);
+          return at < 0 ? linked.length : at;
         };
         const best = new Map<string, Taken>();
         for (const one of taken.values()) {

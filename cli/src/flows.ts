@@ -120,11 +120,13 @@ async function missing(
 /** Names of what can be pressed that have a word of the step, for whoever has to correct it. */
 async function namesLike(page: Page, step: Step): Promise<string[]> {
   const name = typeof step === "string" ? step : "press" in step ? step.press : "";
-  const words = name.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
+  const words = name.toLowerCase().match(/\p{L}{4,}|\d{2,}/gu) ?? [];
+  const same = (one: string) => words.filter((word) => one.toLowerCase().includes(word)).length;
   if (words.length === 0) return [];
   const all = (await ask(page, "controls")).map((one) => one.name);
   return [...new Set(all)]
-    .filter((one) => words.some((word) => one.toLowerCase().includes(word)))
+    .filter((one) => same(one) > 0)
+    .sort((one, other) => same(other) - same(one))
     .slice(0, 3);
 }
 

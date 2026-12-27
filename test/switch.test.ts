@@ -111,6 +111,17 @@ describe("livery switch", () => {
     expect(said).not.toContain("Unfolding a row");
   });
 
+  it("proposes a recipe for each page, and names what was changed in the old style", () => {
+    write("src/pages/orders.tsx", list.replace("SORT", ""));
+    const button = "src/ledger/components/button.css";
+    write(button, `${readFileSync(at(button), "utf8")}\n.ledger-button { min-width: 80px; }\n`);
+    const plan = planOf("docket");
+    expect(plan.compose).toEqual([{ recipe: "list", pages: ["src/pages/orders.tsx"] }]);
+    expect(plan.changed).toEqual(["components/button.css"]);
+    const { said } = livery("switch", "docket", "--plan", "--files");
+    expect(said).toContain("The project has changed 1 file of its copy of Ledger");
+  });
+
   it("does not begin a change that leads nowhere", () => {
     expect(livery("switch", "docket", "--plan", "--files").said).toContain("no interface yet");
     write("src/pages/orders.tsx", list);

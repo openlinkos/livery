@@ -208,9 +208,11 @@ function report(result: Result, answers: Answers): Said {
   };
   const isUnpictured = result.pictured === false;
   const code = lost.length > 0 ? 1 : unseen.length + notLooked.length > 0 || isUnpictured ? 2 : 0;
-  const changed = result.tests.flatMap((one) =>
-    pairsOf(one).map((pair) => `  ${one.path}: ${pair}`),
-  );
+  // What has nothing in its place asks for less, so it comes first.
+  const changed = result.tests
+    .flatMap((one) => pairsOf(one).map((pair) => ({ path: one.path, pair })))
+    .sort((one, other) => Number(/^was /.test(one.pair)) - Number(/^was /.test(other.pair)))
+    .map(({ path, pair }) => `  ${path}: ${pair}`);
   const words = [
     `${result.to} beside the record of ${result.from} from ${result.recorded}: ${count(result.pages, "page")}, at 1440 and at 390.`,
     lineOf("wiring"),
@@ -239,8 +241,8 @@ function report(result: Result, answers: Answers): Said {
       ? [
           "",
           `${count(result.tests.length, "file")} of tests ${result.tests.length === 1 ? "expects" : "expect"} something else than before. Name to the person each that asks for less now:`,
-          ...changed.slice(0, 8),
-          ...(changed.length > 8 ? [`  and ${changed.length - 8} more: ${testsPath}`] : []),
+          ...changed.slice(0, 6),
+          ...(changed.length > 6 ? [`  and ${changed.length - 6} more: ${testsPath}`] : []),
         ]
       : []),
     ...(differences.length > 0

@@ -64,6 +64,8 @@ export interface Wishes {
 
 export interface Explored {
   pages: string[];
+  /** Where links lead, in the order in which they were found: first those of the frame. */
+  linked: string[];
   states: number;
   notLooked: NotLooked[];
   /** Addresses that something led to when it was pressed. */
@@ -107,6 +109,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   const addresses = new Addresses(wishes.routes);
   const found: Explored = {
     pages: [],
+    linked: [],
     states: 0,
     notLooked: [],
     reached: [],
@@ -339,5 +342,6 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       why: `at most ${limit} states are opened. --most ${limit + left} opens all`,
     });
   found.pages.sort();
+  found.linked = [...linked];
   return found;
 }

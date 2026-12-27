@@ -281,7 +281,7 @@ export function planText(plan: Plan, style: string): string {
           `Compose each page anew from a recipe of ${name}. This is a proposal, from what the pages are now:`,
           ...plan.compose.map(
             (one) =>
-              `  ${one.recipe}  ${one.pages.length > 8 ? `${one.pages.slice(0, 8).join(", ")} and ${one.pages.length - 8} more` : one.pages.join(", ")}`,
+              `  ${one.recipe}  ${one.pages.length > 8 ? `${one.pages.slice(0, 8).join(", ")} and ${one.pages.length - 8} more` : one.pages.join(", ")}${one.recipe === "empty" ? ", and the recipe of the page as it is once something stands there" : ""}`,
           ),
         ]
       : []),

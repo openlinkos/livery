@@ -1420,7 +1420,19 @@ export function install() {
         type?: { name?: string; displayName?: string } | string | null;
         child?: Fiber | null;
         sibling?: Fiber | null;
+        stateNode?: unknown;
       }
+      // A form that lies over the page is there while it is closed, and draws nothing.
+      const isDrawn = (fiber: Fiber): boolean => {
+        const below: Fiber[] = fiber.child ? [fiber.child] : [];
+        for (let steps = 0; below.length > 0 && steps < 5000; steps++) {
+          const one = below.pop() as Fiber;
+          if (one.stateNode instanceof HTMLElement && isShown(one.stateNode)) return true;
+          if (one.sibling) below.push(one.sibling);
+          if (one.child) below.push(one.child);
+        }
+        return false;
+      };
       // The components have their names while the project is being worked on.
       const host = [...document.querySelectorAll("body > *")].find((one) =>
         Object.keys(one).some((name) => name.startsWith("__reactContainer$")),
@@ -1435,7 +1447,7 @@ export function install() {
         const name =
           typeof fiber.type === "string" ? "" : (fiber.type?.displayName ?? fiber.type?.name ?? "");
         const recipe = byName.get(name);
-        if (recipe) found.push(recipe);
+        if (recipe && isDrawn(fiber)) found.push(recipe);
         if (fiber.sibling) stack.push(fiber.sibling);
         if (fiber.child) stack.push(fiber.child);
       }
