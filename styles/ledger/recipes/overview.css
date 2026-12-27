@@ -74,7 +74,7 @@
   transform: scaleX(0);
   transition: transform var(--time-open) var(--ease-out);
 }
-.ledger-courses button[aria-pressed="true"]::after {
+.ledger-courses button[aria-current]::after {
   transform: none;
 }
 .ledger-courses button:focus-visible {
@@ -83,7 +83,7 @@
 .ledger-courses button > span {
   color: var(--text-3);
 }
-.ledger-courses button[aria-pressed="true"] > span {
+.ledger-courses button[aria-current] > span {
   color: var(--text);
 }
 .ledger-courses button > strong {
@@ -151,6 +151,21 @@
 }
 :is(.ledger-short, .ledger-ranking) a:hover {
   background: var(--hover);
+}
+.ledger-short li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ledger-short li > a {
+  flex: 1;
+  min-width: 0;
+}
+.ledger-short li > a:not(:only-child) {
+  margin-right: 0;
+}
+.ledger-short li > .ledger-icon-button {
+  margin-right: -8px;
 }
 .ledger-short a > .ledger-icon {
   color: var(--text-3);

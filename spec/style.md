@@ -24,11 +24,12 @@ A style MUST have all of these files. `lib/`, `fonts/` and `LICENSES.md` MAY be 
 
 ## style.json
 
-It is what a program reads and what an agent opens first. [The schema](style.schema.json) describes every field. Four fields carry most of the meaning:
+It is what a program reads and what an agent opens first. [The schema](style.schema.json) describes every field. Five fields carry most of the meaning:
 
 - `decisions` answers the eighteen questions of [How styles differ](difference.md), one sentence each.
 - `values`, `components` and `recipes` map the names of the [vocabulary](vocabulary.md) to the names and files of the style. With two such maps an agent knows which part takes the place of which.
 - `own` lists what only this style has, and says what it is for.
+- `capabilities` says for each line of [What people can do](capabilities.md) whether people can do it in this style, or in which other way they get the same result. An official style has an entry for every line, and none is missing that is required.
 - `promises` holds numbers that the style commits to, such as the sizes of text and the rows in view. The checks hold it to them.
 
 ## Values
@@ -62,6 +63,10 @@ A project composes its pages from the recipes. Where a page of the project fits 
 - `/parts/<name>` shows one of them alone, under the name that it has in `style.json`. What lies over a page, such as a dialog, is open there.
 
 The words and the data of these examples are those of the example application.
+
+Everything in the example that looks as if it could be pressed does something real with the data in memory. What cannot work in an example is left out of it.
+
+`example/driver.ts` tells the tests how to use the example where styles differ, such as how a filter is opened. `test/driver.ts` says what it contains.
 
 ## The rationale
 

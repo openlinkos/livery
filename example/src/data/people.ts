@@ -319,6 +319,3 @@ export const people: Person[] = [
     [],
   ),
 ];
-
-const byId = new Map(people.map((one) => [one.id, one]));
-export const personOf = (id: string): Person => byId.get(id) ?? (people[0] as Person);

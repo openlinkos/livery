@@ -1,8 +1,12 @@
 /* Rows under the plane of their state. Few of them share the height that there is. */
 .docket-list table {
   width: 100%;
-  /* The height of a table holds that of its column heads. Over it is the head of the page. */
-  height: min(calc(100dvh - var(--foot) - 92px), calc(var(--rows) * var(--row-few) + 34px));
+  /* The height of a table holds that of its column heads. Over it is the head of the page. A strip keeps its
+     height, and the rows share what is left. */
+  height: min(
+    calc(100dvh - var(--foot) - 92px),
+    calc(var(--rows) * var(--row-few) + var(--folded, 0) * 48px + var(--none, 0) * 36px + 34px)
+  );
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -104,11 +108,20 @@
   padding: 10px 14px 0 16px;
 }
 .docket-list-head i {
+  display: block;
+  margin-block: -0.125em;
   font-size: var(--size-name);
   font-style: normal;
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
-  line-height: 0.75;
+  line-height: 1;
+}
+/* What the group comes to. */
+.docket-list-head small {
+  display: block;
+  margin-top: 7px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 .docket-list-head b {
   font-size: var(--size-title);
@@ -120,7 +133,6 @@
 }
 
 .docket-row {
-  height: var(--row);
   background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat var(--evidence);
   transition: background-size var(--time-open) var(--ease);
 }
@@ -145,8 +157,31 @@
 .docket-list tbody[data-folded] tr {
   height: 48px;
 }
+/* A state in which nothing is. It keeps its place in the order, and has the plane of no state. */
+.docket-list tbody[data-none] tr {
+  height: 36px;
+  background: var(--waiting);
+  color: var(--text-2);
+}
+.docket-list tbody[data-none] .docket-list-head,
+.docket-list tbody[data-none] .docket-list-folded {
+  background: none;
+}
+.docket-list tbody[data-none]:nth-of-type(even) tr {
+  background-image: linear-gradient(var(--hover), var(--hover));
+}
+.docket-list tbody[data-none] :is(i, b) {
+  font-size: var(--size-body);
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  letter-spacing: 0;
+}
+.docket-list tbody[data-none] :is(i, small, b) {
+  margin: 0;
+  line-height: 1;
+}
 /* The count of a folded group stands in the middle of its strip and is not cut. */
-.docket-list tbody[data-folded] .docket-list-head > button > span {
+.docket-list tbody:is([data-folded], [data-none]) .docket-list-head > button > span {
   align-items: center;
   height: 100%;
   min-height: 0;
@@ -188,35 +223,38 @@
   align-items: center;
   gap: 16px;
 }
+.docket-row .docket-row-name {
+  min-height: var(--row);
+  padding-block: 7px;
+}
 .docket-name {
   display: block;
   flex: 1;
   min-width: 0;
   container: docket-name / inline-size;
 }
-/* The name has the whole line when it needs it. What stands beside it then falls into a second line, which is
-   not seen. */
+/* A long name goes on in the next line, and what stands beside it then stands after it. */
 .docket-name > b {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 10px;
-  overflow: hidden;
-  height: 1lh;
+  display: block;
   font-size: var(--size-name);
   font-stretch: var(--width-name);
   line-height: var(--leading-name);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
-.docket-name > b > a {
-  overflow: hidden;
-  max-width: 100%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.docket-name > b > .docket-mark {
+  margin-right: 0.4em;
+  vertical-align: -0.12em;
+}
+.docket-name > b > .docket-mark > .docket-icon {
+  width: 0.95em;
+  height: 0.95em;
 }
 .docket-name > b > small {
-  flex: none;
+  margin-left: 10px;
   color: var(--text-2);
   font-weight: var(--weight-read);
+  white-space: nowrap;
 }
 .docket-name > span {
   display: block;
@@ -282,18 +320,43 @@
     display: block;
     height: auto;
   }
-  /* A name, its number and the line under it are not cut on a phone, and a cell with nothing in it takes no room. */
-  .docket-list .docket-name > b {
-    height: auto;
-  }
-  .docket-list .docket-name :is(b > a, span) {
+  /* The line under a name is not cut on a phone, and a cell with nothing in it takes no room. */
+  .docket-list .docket-name > span:not(.docket-mark) {
     white-space: normal;
+  }
+  .docket-row .docket-row-name {
+    min-height: 0;
+    padding-block: 0;
   }
   .docket-list tbody > tr > td[data-phone]:empty {
     display: none;
   }
-  .docket-list :is(colgroup, thead) {
+  .docket-list colgroup,
+  .docket-list thead:not(:has(button)) {
     display: none;
+  }
+  /* The heads of the columns are one line here, and its end is reached by pushing it aside. */
+  .docket-list thead tr {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 var(--edge) 12px;
+    scrollbar-width: none;
+  }
+  .docket-list thead :is(td, th:not(:first-of-type, :has(button))) {
+    display: none;
+  }
+  .docket-list thead th:is(:first-of-type, :has(button)) {
+    flex: none;
+    height: auto;
+    padding: 0;
+  }
+  .docket-list thead button:not([role="checkbox"]) {
+    height: 34px;
+    margin: 0;
+    padding: 0 14px;
+    background-color: var(--press);
   }
   .docket-list tbody > tr {
     position: relative;
@@ -320,6 +383,23 @@
     align-items: center;
     height: 48px;
     padding: 0 var(--edge);
+  }
+  .docket-list-head > button > span > span {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .docket-list-head small {
+    margin: 0;
+  }
+  .docket-list tbody[data-none] tr {
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+  }
+  .docket-list tbody[data-none] .docket-list-head,
+  .docket-list tbody[data-none] .docket-list-head > button > span {
+    height: 36px;
   }
   .docket-list tbody[data-folded] tr {
     height: 48px;
@@ -398,12 +478,11 @@
 }
 .docket-queue li > a > b {
   display: block;
-  overflow: hidden;
   font-size: var(--size-name);
   font-stretch: var(--width-name);
   line-height: var(--leading-name);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .docket-queue li > a > span {
   display: block;
@@ -516,6 +595,23 @@
   font-weight: var(--weight-read);
   line-height: 1.3;
 }
-.docket-lines tbody td {
+.docket-lines :is(tbody, tfoot) td {
   font-variant-numeric: tabular-nums;
+}
+/* What the lines come to stands on the second tone, because no line may be drawn over it. */
+.docket-lines tfoot tr {
+  height: 42px;
+  background: var(--hover);
+}
+.docket-lines tfoot :is(th, td) {
+  font-weight: var(--weight-name);
+}
+.docket-lines tfoot th {
+  text-align: left;
+}
+.docket-lines tfoot :is(th, td):first-child {
+  padding-left: 12px;
+}
+.docket-lines tfoot :is(th, td):last-child {
+  padding-right: 12px;
 }

@@ -4,28 +4,28 @@ import {
   conditions,
   type Flight,
   type FlightState,
-  flightOf,
   format,
   hour,
-  lastAddress,
   now,
   personOf,
-  setQuery,
   text,
-  useAddress,
   useFlights,
-  useQueryOf,
+  useOrders,
+  usePapers,
   type WindowSpan,
   windowOf,
 } from "@openlinkos/livery-example";
 import { DotsThreeOutlineIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button, IconButton } from "../components/button";
+import { Confirm } from "../components/dialog";
 import { Empty } from "../components/empty";
 import { Search } from "../components/field";
-import { Turn } from "../components/foot";
+import { FileField } from "../components/file-field";
+import { Turn, type TurnProps } from "../components/foot";
 import { Lines } from "../components/lines";
-import { type Column, inOrder, Large, List, Queue, RowName } from "../components/list";
+import { type Column, Large, List, Queue, RowName, sortedBy } from "../components/list";
+import { Mark } from "../components/mark";
 import { Menu } from "../components/menu";
 import { Meter } from "../components/meter";
 import { Figures } from "../components/number";
@@ -38,6 +38,9 @@ import { ListPage } from "../recipes/list-page";
 import { MatterPage } from "../recipes/matter-page";
 import { NoMatch } from "../recipes/states";
 import { craftSigns, groupOf, flightGroups as groups, windColumns } from "./kinds";
+import { NoRecord } from "./no-record";
+import { RecordForm } from "./record-form";
+import { useRows } from "./rows";
 
 const words = text.flights;
 const isOver = (one: Flight) => one.state === "landed" || one.state === "cancelled";
@@ -56,6 +59,7 @@ const columns: Column<Flight>[] = [
     cell: (one) => (
       <RowName
         to={addressOf(one)}
+        mark={<Mark icon={craftSigns[one.craft]} label={words.craft[one.craft]} />}
         with={words.craft[one.craft]}
         note={one.reason && one.state === "holding" ? one.reason : `${one.from} – ${one.to}`}
       >
@@ -119,72 +123,41 @@ const columns: Column<Flight>[] = [
 ];
 
 export function Flights() {
-  const flights = useFlights();
-  const { path } = useAddress();
-  const query = useQueryOf("/flights");
-  const inside = path === "/flights" ? "" : path.slice("/flights/".length);
-  const typed = query.get("q") ?? "";
-  const state = query.get("state") as FlightState | null;
-  const found = flights.filter((one) =>
-    [one.id, one.from, one.to, words.craft[one.craft]]
-      .join(" ")
-      .toLowerCase()
-      .includes(typed.trim().toLowerCase()),
-  );
-  const open = inside ? (flights.find((one) => one.id === inside) ?? flightOf(inside)) : undefined;
+  const rows = useRows({
+    page: "/flights",
+    label: words.title,
+    all: useFlights(),
+    columns,
+    groups,
+    groupOf: stateOf,
+    words: (one) => `${one.id} ${one.from} ${one.to} ${words.craft[one.craft]}`,
+    name: (one) => one.id,
+    brief: (one) => `${one.to}, ${format.moment(one.departs)}`,
+  });
   return (
     <ListPage
       title={words.title}
-      find={
-        <Search
-          hint="/"
-          label={words.search}
-          value={typed}
-          onChange={(value) => setQuery({ q: value })}
-        />
+      find={<Search label={words.search} {...rows.find} />}
+      answers={
+        <Button kind="main" to="/flights/new">
+          {words.add}
+        </Button>
       }
-      answers={<Button kind="main">{words.add}</Button>}
-      queue={
-        <Queue
-          label={words.title}
-          rows={found}
-          rowId={(one) => one.id}
-          groups={groups}
-          groupOf={stateOf}
-          to={addressOf}
-          current={inside}
-          name={(one) => one.id}
-          brief={(one) => `${one.to}, ${format.moment(one.departs)}`}
-        />
-      }
+      queue={<Queue {...rows.queue} />}
       open={
-        open && (
-          <FlightPage
-            key={open.id}
-            flight={open}
-            order={inOrder(found, groups, stateOf).map(addressOf)}
-          />
+        rows.form ? (
+          <RecordForm key={rows.form.key} form={rows.form} back={words.title} />
+        ) : rows.open ? (
+          <FlightPage key={rows.id} flight={rows.open} back={rows.back} turn={rows.turn} />
+        ) : (
+          rows.id && <NoRecord page="/flights" />
         )
       }
     >
-      {found.length > 0 ? (
-        <List
-          label={words.title}
-          rows={found}
-          rowId={(one) => one.id}
-          groups={groups}
-          groupOf={stateOf}
-          columns={columns}
-          to={addressOf}
-          only={state}
-          onOnly={(key) => setQuery({ state: key })}
-        />
+      {rows.found.length > 0 ? (
+        <List {...rows.list} />
       ) : (
-        <NoMatch
-          title={text.palette.empty}
-          clear={text.clear}
-          onClear={() => setQuery({ q: null, state: null })}
-        >
+        <NoMatch title={text.palette.empty} clear={text.clear} onClear={rows.clear}>
           {words.search}
         </NoMatch>
       )}
@@ -192,16 +165,39 @@ export function Flights() {
   );
 }
 
-function FlightPage({ flight, order }: { flight: Flight; order: string[] }) {
+function FlightPage({
+  flight,
+  back,
+  turn,
+}: {
+  flight: Flight;
+  back: { to: string; label: string };
+  turn: TurnProps;
+}) {
   const [tab, setTab] = useState("people");
+  const [cancelling, setCancelling] = useState(false);
+  const [order, setOrder] = useState<{ column: string; down: boolean } | null>(null);
+  const papers = usePapers(flight.id);
   const group = groupOf(groups, flight.state);
   const here = windowOf(flight.from);
   const there = windowOf(flight.to);
-  const cargo = cargoOf(flight);
+  const orders = useOrders();
+  const cargo = sortedBy(
+    cargoOf(flight, orders),
+    [
+      { key: words.cargoColumns.owner, sort: (one) => personOf(one.owner).name },
+      { key: words.cargoColumns.weight, sort: (one) => one.weight },
+    ],
+    order && { key: order.column, down: order.down },
+  );
   const waits = flight.state === "holding" || flight.state === "planned";
-  return (
+  const set = (state: FlightState, said: string) => {
+    const undo = actions.setFlight(flight.id, state);
+    toast(said, { undo: { label: text.undo, onUndo: undo } });
+  };
+  const page = (
     <MatterPage
-      back={{ to: lastAddress("/flights"), label: words.title }}
+      back={back}
       tone={group.tone}
       state={group.label}
       since={
@@ -219,55 +215,25 @@ function FlightPage({ flight, order }: { flight: Flight; order: string[] }) {
         },
         { name: words.pilot, value: personOf(flight.pilot).name },
       ]}
-      turn={
-        <Turn
-          order={order}
-          current={addressOf(flight)}
-          previousLabel={text.frame.previous}
-          nextLabel={text.frame.next}
-          of={words.of}
-        />
-      }
+      turn={<Turn {...turn} />}
       answers={
         <>
-          <Menu
-            trigger={<IconButton label={text.more} icon={DotsThreeOutlineIcon} />}
-            groups={[
-              [
-                {
-                  label: words.cancel,
-                  danger: true,
-                  disabled: isOver(flight),
-                  onChoose: () => actions.setFlight(flight.id, "cancelled"),
-                },
-              ],
-            ]}
-          />
-          <Button>{words.edit}</Button>
+          {!isOver(flight) && (
+            <Menu
+              trigger={<IconButton label={text.more} icon={DotsThreeOutlineIcon} />}
+              groups={[
+                [{ label: words.cancel, danger: true, onChoose: () => setCancelling(true) }],
+              ]}
+            />
+          )}
+          <Button to={`${addressOf(flight)}/edit`}>{words.edit}</Button>
           {waits && (
-            <Button
-              kind="main"
-              onClick={() => {
-                actions.setFlight(flight.id, "ready");
-                toast(words.cleared, {
-                  undo: {
-                    label: text.undo,
-                    onUndo: () => actions.setFlight(flight.id, flight.state),
-                  },
-                });
-              }}
-            >
+            <Button kind="main" onClick={() => set("ready", words.cleared)}>
               {words.depart}
             </Button>
           )}
           {flight.state === "ready" && (
-            <Button
-              kind="main"
-              onClick={() => {
-                actions.setFlight(flight.id, "holding");
-                toast(words.held);
-              }}
-            >
+            <Button kind="main" onClick={() => set("holding", words.held)}>
               {words.hold}
             </Button>
           )}
@@ -350,6 +316,7 @@ function FlightPage({ flight, order }: { flight: Flight; order: string[] }) {
                 rows={flight.people.map(personOf).map((one) => ({
                   key: one.id,
                   name: one.name,
+                  to: `/team/${one.id}`,
                   note: one.role,
                   lead: <Person short name={one.name} />,
                   cells: [one.team, one.callSign],
@@ -370,12 +337,26 @@ function FlightPage({ flight, order }: { flight: Flight; order: string[] }) {
                     words.cargoColumns.owner,
                     words.cargoColumns.weight,
                   ]}
+                  sort={{
+                    by: [words.cargoColumns.owner, words.cargoColumns.weight],
+                    order,
+                    onOrder: setOrder,
+                  }}
                   rows={cargo.map((one) => ({
                     key: one.id,
                     name: one.what,
+                    // What is not on an order, such as baggage, has no page.
+                    to: orders.some((order) => order.id === one.id)
+                      ? `/orders/${one.id}`
+                      : undefined,
                     note: one.id,
                     cells: [personOf(one.owner).name, `${format.number(one.weight)} kg`],
                   }))}
+                  total={[
+                    words.columns.cargo,
+                    "",
+                    `${format.number(cargo.reduce((sum, one) => sum + one.weight, 0))} kg`,
+                  ]}
                 />
               ) : (
                 <Empty icon={craftSigns[flight.craft]} title={words.noCargo} />
@@ -384,17 +365,57 @@ function FlightPage({ flight, order }: { flight: Flight; order: string[] }) {
           {
             value: "papers",
             label: words.tabs.papers,
-            count: 0,
+            count: papers.length,
             content: (
-              <Empty
-                icon={FileTextIcon}
-                title={words.noPapers}
-                action={<Button>{words.addPaper}</Button>}
-              />
+              <>
+                {papers.length > 0 ? (
+                  <Lines
+                    label={words.tabs.papers}
+                    columns={[words.paper, words.size]}
+                    rows={papers.map((one, index) => ({
+                      key: `${index}`,
+                      name: one.name,
+                      lead: <Mark icon={FileTextIcon} />,
+                      cells: [`${format.number(Math.max(1, one.size / 1000))} KB`],
+                    }))}
+                  />
+                ) : (
+                  <Empty icon={FileTextIcon} title={words.noPapers} />
+                )}
+                <Plane ground="evidence-2">
+                  <FileField
+                    files={[]}
+                    onChange={(files) => {
+                      actions.addPapers(
+                        flight.id,
+                        files.map(({ name, size }) => ({ name, size })),
+                      );
+                      toast(words.paperAdded);
+                    }}
+                    action={words.addPaper}
+                    drop={words.dropPaper}
+                    removeLabel={(name) => name}
+                  />
+                </Plane>
+              </>
             ),
           },
         ]}
       />
     </MatterPage>
+  );
+  return (
+    <>
+      {page}
+      <Confirm
+        open={cancelling}
+        onClose={() => setCancelling(false)}
+        title={words.cancelTitle}
+        what={words.cancelWhat}
+        confirm={words.cancel}
+        keep={words.keep}
+        onConfirm={() => set("cancelled", words.cancelled)}
+      />
+    </>
   );
 }

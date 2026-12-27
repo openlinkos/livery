@@ -1,6 +1,6 @@
 # Docket: what the checks found
 
-Version 1.0.0, 26 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test` or `pnpm audit-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet.
+Version 1.1.0, 27 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test` or `pnpm audit-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0. What is new in 1.1.0 was looked at in pictures, and these checks were not repeated.
 
 ## Reasons
 
@@ -9,7 +9,7 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 | 1 | Twenty values and placements were drawn at random. Nine had no design in them, such as `display: flex`. Five led to a reason. Three did not (the thickness of a chart line, the underline of a link, the height of the public picture), and the rationale was completed. Two are taste, both distances. One was a mistake: the link that skips the navigation had the colour of the main action, against principle 4. It was corrected. | Script drew, agent |
 | 2 | Not done | |
 | 3 | Two pages broke a rule. A chart without a single value was an empty plane, and now says "No readings yet" in large words. A message covered the bar at the foot on a phone, and now stands above it. | Agent |
-| 4 | Passed against Ledger 1.0.0. See the next section | Script, another agent |
+| 4 | Passed against Ledger 1.2.0. See the next section | Script, another agent |
 
 ## Difference from Ledger
 
@@ -17,11 +17,11 @@ Version 1.0.0, 26 December 2026, with the example application. The numbers are t
 | --- | --- |
 | Values exchanged | 10 of 10 pairs. The pages of Ledger in the colours, the font and the corners of Docket beside the real Docket, in both modes. Each pair in a random order, with one picture of Docket as the pattern |
 | Without colour and text | 10 of 10 pairs. Both styles in grey, with bars for text |
-| In words | Two agents described one style each, without colour, font or radius. The descriptions share no sentence. The word "dense" stands in both, for the rows of a list |
+| In words | One agent described both styles from the pictures of the pairs, without colour, font or radius. The descriptions share no sentence |
 
 [Values exchanged](audit/values.jpg) shows Ledger with the values of Docket on the left and Docket on the right. [Without colour and text](audit/blocks.jpg) shows Ledger on the left and Docket on the right. `pnpm pair docket ledger --out <folder>` takes all of them again.
 
-One vision model named all twenty pairs, and the pattern showed it what to look for. That is easier than what a person does who has seen a style once.
+One vision model named all twenty pairs, and the pattern showed it what to look for. That is easier than what a person does who has seen a style once. The column of functions and the bar at the foot gave the answer at the first look. The pairs in grey show the same ten screens as the pairs in colour, which the model had seen before.
 
 ## Tasks
 
@@ -30,6 +30,8 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | 5 | Take in a matter, decide it, take the next: the first page has the most pressing one open, its answer is at the end of the foot, and the next is one press away. See what waits: the column beside it. Compare many: a press on the head of a column. No step failed. An order across all groups is not possible, as section 13 of the rationale says | Agent |
 | 6 | An experiment is found, opened, decided, followed by the next one and left with the keyboard, and the focus returns to its row | Script |
 | 7 | Named first from a picture 1000 pixels wide: the seismometer array, because of the plane of its group, and then the two with gaps. The same agent could not tell what the depth of a cut in a silhouette means, and took "90%" beside a stopped experiment for a good sign at first | Another agent |
+| 29 | Passed at 1440 and 390 pixels for 58 of the 60 lines, among them all 53 that are required. One of the 58 is done in another way: a row has no buttons, and what can be done with one thing stands at the foot after a tick. An order across all groups and a row that unfolds are missing, and `style.json` gives the reasons. That a list has pages is shown with the component alone, because no list of the example is long enough | Script |
+| 30 | Failed at first: 40 controls did nothing at 1440 pixels and 40 at 390. 29 of each were on the pages of single components, and the others were in the application, such as the button that edits a flight. Now passed: 1,636 presses in 489 states at 1440, 1,661 presses in 493 states at 390. The numbers differ by a few from run to run | Script |
 
 ## What is seen
 
@@ -50,7 +52,7 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | 15 | Lowest 3.5:1 in light and 4.5:1 in dark. The planes of "soon" and "well" have 1.6:1 to 1.7:1 against the page in light, with their word on them. The rationale gives the reason | Script |
 | 16 | Nothing found on 80 pictures of 20 screens | Script |
 | 17 | Passed | Script |
-| 18 | Failed at first between the two widths. At 768 pixels a list fell apart when its groups were folded, and at 1280 the names of the two parts of a chart were cut. On a phone the way to the next flight lay under the button of the menu, which no check saw until buttons were looked at too. Now passed at 390, 768, 1280 and 1440 pixels and at 200 per cent. A name of 61 characters breaks into two lines at 1440 and into three at 390 on its page, and is cut off in a list | Script, agent |
+| 18 | Failed at first between the two widths. At 768 pixels a list fell apart when its groups were folded, and at 1280 the names of the two parts of a chart were cut. On a phone the way to the next flight lay under the button of the menu, which no check saw until buttons were looked at too. Now passed at 390, 768, 1280 and 1440 pixels and at 200 per cent. A name of 61 characters breaks into two lines at 1440 and into three at 390 on its page, and into three lines in a list at both widths. It was cut off there before 1.1.0 | Script, agent |
 | 19 | Nothing moves | Script |
 | 20 | 1.2:1 in light and 1.4:1 in dark, with the reason in section 12 of the rationale. When the system asks for more contrast, a line of ink goes around each field | Agent |
 

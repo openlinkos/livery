@@ -43,7 +43,8 @@
 /* How many filters are on is seen on a phone as well. */
 @container sheet (max-width: 560px) {
   .ledger-filters-button[data-on]::before {
-    content: attr(data-on);
+    /* The name of the button says it as well, so it is not read twice. */
+    content: attr(data-on) / "";
     position: absolute;
     top: -5px;
     right: -5px;
@@ -95,8 +96,21 @@
   gap: 16px;
   padding: 12px var(--page-edge) calc(var(--page-edge) + 8px);
 }
-.ledger-object > .ledger-back {
+.ledger-object-way {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: -8px;
+}
+.ledger-beside {
+  display: inline-flex;
+  align-items: center;
+  margin: -4px -6px -4px 0;
+  color: var(--text-3);
+}
+.ledger-beside > span:first-child {
+  margin-right: 6px;
 }
 .ledger-object-head {
   display: flex;

@@ -35,6 +35,7 @@ A style may name its files, its classes and its custom properties as it likes.
 | `segmented-control` | One of a few views or values, all of them in sight |
 | `tabs` | Parts of one page that take turns in one place |
 | `back-link` | From an object to its list |
+| `turn` | From an object to the next one of its list, and to the one before |
 | `copy` | Copies a code or an address |
 | `command-palette` | Reaches every page, object and command by typing |
 
@@ -78,6 +79,7 @@ A style may name its files, its classes and its custom properties as it likes.
 | `bar-chart` | Amounts for each stretch of time |
 | `facts` | Names and values of one object |
 | `timeline` | What happened, in order |
+| `steps` | The way of one thing from its first step to its last: what is done, where it stands, what is to come |
 
 ### What holds and what comes over
 

@@ -193,21 +193,21 @@ a.ledger-public-brand {
   }
 }
 @media (max-width: 760px) {
-  .ledger-public-bar:not([data-pages]) > nav {
-    display: none;
-  }
   .ledger-public-bar > :last-child:not(nav) {
     margin-left: auto;
   }
-  /* The pages of the site get a row of their own, which scrolls sideways like that of the frame. */
-  .ledger-public-bar[data-pages] {
+  /* The parts of the page, or the pages of the site, get a row of their own. It scrolls like that of the frame. */
+  html:has(.ledger-public) {
+    scroll-padding-top: 12px;
+  }
+  .ledger-public-bar {
     position: static;
     flex-wrap: wrap;
     gap: 4px 12px;
     height: auto;
     padding-block: 10px 6px;
   }
-  .ledger-public-bar[data-pages] > nav {
+  .ledger-public-bar > nav {
     order: 5;
     flex: 1 1 100%;
     margin: 0 -11px;

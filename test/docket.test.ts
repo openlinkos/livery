@@ -183,7 +183,11 @@ describe("Docket: a matter", () => {
         return Math.round(range.getBoundingClientRect()[side]);
       };
       return {
-        left: [words(".docket-list-head > button > span", "left"), words(".docket-name a", "left")],
+        // The sign of the kind is the first thing on the line of the name.
+        left: [
+          words(".docket-list-head > button > span", "left"),
+          words(".docket-row .docket-name > b", "left"),
+        ],
         right: [
           words(".docket-list-head b", "right"),
           words(".docket-row > [data-phone=end]", "right"),
@@ -261,7 +265,7 @@ describe("Docket: the frame", () => {
       "/experiments",
       "/experiments/new",
       "/experiments/ozone-column",
-      "/flights/fs-214",
+      "/flights/FS-214",
       "/stock",
       "/settings",
       "/sign-in",

@@ -39,6 +39,7 @@ Do this before you change anything, on a branch of its own.
 2. Read `RULES.md`, "Page composition" in `RATIONALE.md`, and `style.json`. Look at the pictures of the example and read its source. The command prints where they are.
 3. Write a table with one line for each page: the page, the recipe it becomes, what moves to another place, what the new style shows in another way. An example: "Orders: `list`. The filter by state in the side column becomes the counts. Export goes into the menu after the main action."
 4. Write a second table for the components: old part, its name in the vocabulary, the part of the new style. When both styles have a `style.json`, the two maps give it. Then compare what the two parts can do, such as ticking all rows, an order by a column, or keys. The maps do not say when the new part does less.
+   When both styles have `capabilities`, compare them too. An entry with `has-not` in the new style is something that the pages lose, and one with `stands-in` says where people find the same result.
 5. For something that the new part does not do, change the copied part. For something that neither the vocabulary nor `own` of the new style covers, build a component from the values and rules of the new style, in the project and not in the folder of the style.
 6. Give each state of the project's things its place in the new style before you compose the first list. The new style can have room for fewer groups, or ask for a sentence where the old one had a word.
 

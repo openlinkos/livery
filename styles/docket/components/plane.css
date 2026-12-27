@@ -159,6 +159,72 @@
   margin: 0;
 }
 
+/* The way of a matter: planes that touch, and the one at which it stands is that of its state. */
+.docket-steps {
+  display: flex;
+}
+.docket-steps > li {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 14px 14px 12px;
+  background: var(--evidence);
+  animation: docket-sweep-right var(--time-move) var(--ease-sweep) both;
+  animation-delay: calc(var(--turn) * var(--time-step));
+}
+.docket-steps > li:first-child {
+  padding-left: var(--edge);
+}
+.docket-steps > li:nth-child(even) {
+  background: var(--evidence-2);
+}
+.docket-steps > li[data-step="ahead"] {
+  background: var(--waiting);
+  color: var(--text-2);
+}
+.docket-steps > li[data-step="ahead"]:nth-child(even) {
+  background: linear-gradient(var(--hover), var(--hover)) var(--waiting);
+}
+.docket-steps b {
+  font-weight: var(--weight-name);
+  font-stretch: var(--width-name);
+  line-height: var(--leading-name);
+}
+.docket-steps time {
+  font-size: var(--size-note);
+  font-variant-numeric: tabular-nums;
+}
+.docket-steps > li[data-step="here"] {
+  flex-grow: 2.4;
+  background: var(--tone);
+}
+.docket-steps > li[data-step="here"] > b {
+  font-size: var(--size-number);
+  font-weight: var(--weight-large);
+  font-stretch: var(--width-large);
+  letter-spacing: var(--track-large);
+  line-height: var(--leading-large);
+}
+@media (max-width: 760px) {
+  .docket-steps {
+    flex-direction: column;
+  }
+  .docket-steps > li,
+  .docket-steps > li:first-child {
+    flex-direction: row;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 var(--edge);
+  }
+  .docket-steps > li[data-step="here"] {
+    min-height: 64px;
+  }
+}
+
 .docket-timeline {
   display: grid;
   gap: 14px;
@@ -254,7 +320,7 @@
   padding: var(--edge);
   background: var(--tone, var(--evidence));
 }
-.docket-empty > h2 {
+.docket-empty > :is(h1, h2) {
   max-width: 14ch;
   font-size: var(--size-matter);
   font-weight: var(--weight-large);
@@ -431,7 +497,10 @@
       padding: 0;
     }
   }
-  /* A search with other controls beside it is its sign until somebody types, and has the whole bar then. */
+  /*
+   * A search with other controls beside it is its sign until somebody types. It has the place of the answers
+   * then, and the filters stay, so that both can be used together.
+   */
   .docket-foot-place > .docket-group[data-search]:not(:only-child) {
     flex: 0 0 var(--control);
     padding: 0 13px;
@@ -449,8 +518,7 @@
   .docket-foot-place > .docket-group[data-search] > input:focus::placeholder {
     color: var(--text-3);
   }
-  .docket-foot:has([data-search] > input:focus) > .docket-foot-answers,
-  .docket-foot-place:has([data-search] > input:focus) > :not([data-search]) {
+  .docket-foot:has([data-search] > input:focus) > .docket-foot-answers {
     display: none;
   }
 }

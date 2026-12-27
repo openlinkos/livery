@@ -111,6 +111,7 @@
 
 .docket-counts {
   display: flex;
+  flex-wrap: wrap;
   width: 100%;
 }
 .docket-counts > button {
@@ -119,7 +120,8 @@
   height: var(--control);
   padding: 0 14px;
   border: 0;
-  background: linear-gradient(var(--press), var(--press)) 0 0 / 0 100% no-repeat var(--tone);
+  background: linear-gradient(var(--press), var(--press)) 0 0 / 0 100% no-repeat
+    var(--tone, var(--waiting));
   text-align: left;
   white-space: nowrap;
   transition: background-size var(--time-open) var(--ease);
@@ -130,6 +132,9 @@
 }
 .docket-counts > button:disabled {
   cursor: default;
+}
+.docket-counts > button:not([data-tone]) {
+  color: var(--text-2);
 }
 .docket-counts b {
   margin-right: 3px;

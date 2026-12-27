@@ -17,6 +17,13 @@
   line-height: 1;
   white-space: nowrap;
 }
+.docket-strip a {
+  background: linear-gradient(var(--text), var(--text)) 0 100% / 0 3px no-repeat;
+  transition: background-size var(--time-open) var(--ease);
+}
+.docket-strip a:hover {
+  background-size: 100% 3px;
+}
 .docket-strip small {
   margin-left: 7px;
   color: var(--text-2);

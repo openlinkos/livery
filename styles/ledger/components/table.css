@@ -173,18 +173,13 @@
 }
 .ledger-name-link {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: inherit;
 }
 .ledger-name-words {
   font-weight: var(--weight-strong);
-  white-space: nowrap;
 }
 .ledger-name-line > .ledger-name-words {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .ledger-name-line > .ledger-state {
   flex: none;
@@ -199,7 +194,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A long name is cut, and does not widen the table past its sheet. */
+/* A long name goes on in a second line, and does not widen the table past its sheet. */
 .ledger-table td[data-first] {
   width: 34%;
   min-width: 190px;
@@ -244,8 +239,49 @@
   .ledger-table tbody {
     display: block;
   }
+  /* The head is one line. It is pushed sideways when there is more to sort by than the phone is wide. */
   .ledger-table thead {
+    display: block;
+  }
+  .ledger-table thead:not(:has(.ledger-sort, .ledger-cell-tick)) {
     display: none;
+  }
+  .ledger-table thead > tr {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 var(--page-edge) 0 calc(var(--page-edge) - 10px);
+    border-bottom: 1px solid var(--line);
+    background: var(--head);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ledger-table thead > tr > * {
+    position: static;
+    flex: none;
+    display: none;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .ledger-table thead > tr > :is([data-sorts], .ledger-cell-tick) {
+    display: block;
+  }
+  .ledger-table thead .ledger-sort,
+  .ledger-table th[data-align="end"] .ledger-sort {
+    flex-direction: row;
+    height: 40px;
+    padding: 0 10px;
+  }
+  .ledger-table .ledger-cell-tick > .ledger-tick {
+    display: inline-grid;
+  }
+  .ledger-table thead > tr > .ledger-cell-tick:first-child {
+    width: 30px;
+    padding: 11px 0 11px 10px;
+    line-height: 1;
   }
   .ledger-table tbody > tr:not(.ledger-row-detail) {
     display: flex;
@@ -290,6 +326,20 @@
   .ledger-table tbody > tr:not(.ledger-row-detail) > .ledger-cell-actions {
     margin-right: -10px;
   }
+  /* The place of the tick is as high as the row, so that a finger finds it. */
+  .ledger-table tbody > tr:has(> .ledger-cell-tick) {
+    position: relative;
+    padding-left: calc(var(--page-edge) + 30px);
+  }
+  .ledger-table tbody > tr:not(.ledger-row-detail) > .ledger-cell-tick {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--page-edge) + 30px);
+    padding: 22px 0 0 var(--page-edge);
+  }
+  .ledger-table tbody > tr[data-chosen] {
+    background: var(--chosen-soft);
+  }
   .ledger-table tbody > tr:not(.ledger-row-detail) > .ledger-cell-unfold {
     order: 0;
     flex: none;
@@ -308,7 +358,7 @@
   .ledger-table
     tbody
     > tr:not(.ledger-row-detail)
-    > td:is([data-phone="hide"], .ledger-cell-tick, :empty, :has(> .ledger-none)) {
+    > td:is([data-phone="hide"], :empty, :has(> .ledger-none)) {
     display: none;
   }
   .ledger-table tbody > tr:hover {
@@ -317,9 +367,6 @@
   .ledger-name-line {
     flex-wrap: wrap;
     row-gap: 0;
-  }
-  .ledger-name-line .ledger-name-words {
-    white-space: normal;
   }
   /* A mere dot follows the last word of the name and has no line of its own. */
   .ledger-name-line:has(> .ledger-state[data-dot]) {
@@ -366,6 +413,19 @@
   margin-right: 8px;
   color: var(--text-2);
   white-space: nowrap;
+}
+
+/* On a phone the page itself is scrolled, and the bar stays at the end of the window. */
+@media (max-width: 760px) {
+  .ledger-bulk {
+    position: sticky;
+    bottom: 14px;
+    left: auto;
+    align-self: center;
+    margin-top: 14px;
+    transform: none;
+    animation-name: ledger-rise;
+  }
 }
 
 .ledger-pages-row {

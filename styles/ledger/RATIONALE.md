@@ -6,7 +6,7 @@ Nobody was interviewed or watched for this version. What is said about people is
 
 ## 1. Who it is for
 
-People who are responsible for some twenty to a few thousand objects of a few kinds: machines, experiments, orders, stock, flights. They have the application open all day beside other work and look at it many times, mostly for a short time (assumed). They work on a laptop or a larger screen with a pointer, and use the keyboard for searching and for moving within a list (assumed). On a phone they look, answer and act on one object, and rarely set anything up (assumed).
+People who are responsible for some twenty to a few thousand objects of a few kinds: machines, experiments, orders, stock, flights. They have the application open all day beside other work and look at it many times, mostly for a short time (assumed). They work on a laptop or a larger screen with a pointer, and use the keyboard for searching and for moving within a list (assumed). On a phone they look and answer, act on one object or on a few at once, and rarely set anything up (assumed).
 
 Their tasks, in this order (assumed; Beacon puts what is down above everything else):
 
@@ -38,15 +38,15 @@ A shop would choose the opposite of the first, because there the offer is the st
 
 **Sheet.** All content lies on one sheet on a slightly darker ground. Lines divide it. A list runs from edge to edge of the sheet, and its first column stands under the title. Cards would give every part an edge and a distance of its own, and rows would be lost to them.
 
-**List.** One row holds the title, the main action directly after it, and at the far end the search and one button for the filters. The action follows the title because "Experiments, add experiment" is one thought, and because the end of the row changes with the width of the window while the title does not. Below stands a strip of counts, one for each state. A count is a filter: one press shows only those objects, a second press all of them again. The counts are the first thing read, since they answer whether anything is wrong at all. A list that seldom has more than ten rows has no counts, because the rows say it just as fast. Then come the rows, with what is wrong first.
+**List.** One row holds the title, the main action directly after it, and at the far end the search and one button for the filters. The action follows the title because "Experiments, add experiment" is one thought, and because the end of the row changes with the width of the window while the title does not. Below stands a strip of counts, one for each state. A count is a filter: one press shows only those objects, a second press all of them again. A count can carry a sum, such as the weight of all orders in that state. Both stay as they are while the rows are in another order. A state that no object has shows a zero, because "none is late" is an answer that people look for. The counts are the first thing read, since they answer whether anything is wrong at all. A list that seldom has more than ten rows has no counts, because the rows say it just as fast. Then come the rows, with what is wrong first.
 
-A row begins with a mark for the kind, the name, and the state right after the name. An object that is well has only the dot. Under the name stands one line that tells it from others. The recent time of the object follows as a heartbeat as wide as its column allows, then who is responsible, then numbers at the right. A page explains itself by its content and has no subtitle.
+A row begins with a mark for the kind, the name, and the state right after the name. An object that is well has only the dot. A name that is longer than its line goes on in the next one and is never cut, because two long names often differ at their end. Under the name stands one line that tells it from others. The recent time of the object follows as a heartbeat as wide as its column allows, then who is responsible, then numbers at the right. A page explains itself by its content and has no subtitle.
 
-When there is little room, columns go in the order that each list declares. On a phone the main action goes to the end of the title's row, where the thumb is, and the search takes a row of its own. On a phone a row has the name and its most important number on the first line, and the heartbeat across the whole width on the second. What this page makes harder is comparing objects by a fact that has no column.
+When there is little room, columns go in the order that each list declares. On a phone the main action goes to the end of the title's row, where the thumb is, and the search takes a row of its own. On a phone a row has the name and its most important number on the first line, and the heartbeat across the whole width on the second. Its tick stands before the name, as on a desk. The heads of the columns stay as one line that is pushed sideways, with the tick for all rows at its beginning. The first version had left ticks and heads out on a phone. In an application for loans, made for a trial, loans could then only be handed over one by one on a phone, and the decision was reopened. What this page makes harder is comparing objects by a fact that has no column.
 
-**Object.** It takes the place of the list, and the list stays as it was underneath, with its search, its filter and its scroll position. A panel beside the list was the alternative. It leaves about half of the sheet for the object, and two heartbeats, six figures and a chart need more. Beacon had such panels and removed them in favour of pages (Beacon). At the head stand the way back, the mark, the name with its state and its code, and the actions. A line of facts follows. Then comes one panel that says how the object stands: the last two days, the last ninety days, and up to six figures, in one frame because they answer one question. The chart follows, then parts, then history. The action that removes the object is in the menu after the others.
+**Object.** It takes the place of the list, and the list stays as it was underneath, with its search, its filter and its scroll position. A panel beside the list was the alternative. It leaves about half of the sheet for the object, and two heartbeats, six figures and a chart need more. Beacon had such panels and removed them in favour of pages (Beacon). At the head stand the way back and, at the other end of that line, the way to the object above and below in the list. Then come the mark, the name with its state and its code, and the actions. A line of facts follows. Then comes one panel that says how the object stands: the last two days, the last ninety days, and up to six figures, in one frame because they answer one question. An object that goes through steps, such as an order from the request to the delivery, has them as a row of bars under its facts, each with its word and the day on which it was reached. The chart follows, then parts, then history. The action that removes the object is in the menu after the others.
 
-**Overview.** It answers what needs somebody. That list stands at the right behind a line, on a phone first. At the left are four numbers over one chart, and a press on a number draws how it came about. Two short rankings and a strip of present values close the page. No list that has its own page is repeated, and nothing is done here: every line leads to where it can be done.
+**Overview.** It answers what needs somebody. That list stands at the right behind a line, on a phone first. At the left are four numbers over one chart, and a press on a number draws how it came about. Two short rankings and a strip of present values close the page. No list that has its own page is repeated. Every line leads to where the thing can be seen to. Where one step answers it and can be taken back, such as ordering more of what runs out, that step stands at the end of the line as an icon.
 
 **Form.** A dialog over the list that it adds to, so that the list is there again when the form closes, at the same place and with the new row in it. Names stand above their fields, and short fields share a row. The buttons stay in view at the foot. It bears about twelve fields in up to three groups. A longer form is composed like settings. When something typed would be lost, the dialog asks first.
 
@@ -54,7 +54,7 @@ When there is little room, columns go in the order that each list declares. On a
 
 **Sign-in.** A narrow sheet on the ground. There is no picture and no praise beside it, because everybody who sees it already uses the application.
 
-**Public page.** The same bar, sheet and lines, with larger text and one column for names beside one for content. It shows what the place measures, with the same components as inside.
+**Public page.** The same bar, sheet and lines, with larger text and one column for names beside one for content. On a phone the parts of the page stand in a row under the bar, which scrolls sideways. It shows what the place measures, with the same components as inside.
 
 **Document.** Instructions and reference stand beside many applications, and people look something up in them more often than they read them through (assumed). So the pages that belong together stand in a menu at the left and the headings of the page at the right, both in sight while the text is scrolled. The text has one column of at most 72 characters, because a longer line is hard to follow back. On a phone the menu is closed above the text, since the text is what somebody came for. A table with more than three columns turns into a list there, and each value carries the name of its column.
 
@@ -64,7 +64,7 @@ When there is little room, columns go in the order that each list declares. On a
 
 - What can be pressed gets a ground one step darker under the pointer, a link gets darker itself, and a button shrinks a little while it is pressed.
 - A press anywhere in a row opens the object. The name is a link, so that it can be opened in another tab and read by a screen reader. A row that has no page of its own unfolds in place.
-- The arrow keys go from name to name. `/` goes to the search of the list, `⌘K` finds every page and object. `Escape` closes what lies on top.
+- The arrow keys go from name to name. On the page of an object `J` goes to the next one of the list and `K` to the one before. `/` goes to the search of the list, `⌘K` finds every page and object. `Escape` closes what lies on top.
 - Actions for one row stand at its end as faint icons and darken when the row is pointed at. Actions for ticked rows come up in a bar over the end of the list, so that a tick moves nothing.
 - Something that can be taken back is done at once, and a message offers to undo it. Something that cannot be taken back is asked about once. The question names the object, and the button repeats the verb.
 - A form is checked when it is sent. The focus goes to the first field that is wrong, and from then on a message leaves as soon as its field is right. Nothing is called wrong while it is still being filled in.
@@ -159,7 +159,7 @@ Exceptions, with their reasons:
 
 ## 13. Known weaknesses and rejected alternatives
 
-**What Ledger does badly.** It looks bare with fewer than ten objects. The two rows of the frame take 100 pixels of a phone. A document page has no search and does not mark the heading that is being read. Counts work for up to about six states. The bar at the top holds about eight functions before it needs another answer. The table draws all rows that it is given, so a list of more than a few hundred has to come in parts, with `Pagination`.
+**What Ledger does badly.** It looks bare with fewer than ten objects. The two rows of the frame take 100 pixels of a phone. A document page has no search and does not mark the heading that is being read. Counts work for up to about eight states, and with more than six they are small on a phone. The bar at the top holds about eight functions before it needs another answer. The table draws all rows that it is given, so a list of more than a few hundred has to come in parts, with `Pagination`.
 
 **What was changed from Beacon.**
 
@@ -184,7 +184,7 @@ Exceptions, with their reasons:
 - *Edges of fields at 3:1.* An earlier style of this project had them. In its form they were the darkest lines and the first thing one saw.
 - *Compact rows as a setting.* A second height has to be designed and checked everywhere, and 46 pixels already show 14 rows.
 
-**What would reopen a decision.** The frame, when an application has more than eight functions. The page for an object, when people go back and forth between neighbours more than they read one. The faint row actions, when a list has more than two.
+**What would reopen a decision.** The frame, when an application has more than eight functions. The page for an object, when people go back and forth between neighbours more than they read one: the two buttons at its head take them there, but the list is not in sight. The faint row actions, when a list has more than two.
 
 ## 14. Decision index
 
@@ -213,3 +213,6 @@ Exceptions, with their reasons:
 | 21 | A document has its neighbours at the left and its headings at the right, both in sight | 3 | `recipes/document-page.tsx` |
 | 22 | Code has no hue | 1, 4 | `components/text.css` |
 | 23 | A stage has a size that nothing on it changes | 3 | `components/stage.tsx`, `components/stage.css` |
+| 24 | The way to the object above and below stands at the head of the page | 3 | `components/record.tsx`, `recipes/object-page.tsx` |
+| 25 | The steps of an object are drawn with the bars of the heartbeat | 1 | `components/steps.tsx` |
+| 26 | A name is never cut in a list | 2 | `components/table.css` |

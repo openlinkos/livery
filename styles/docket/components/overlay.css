@@ -141,6 +141,10 @@
   padding-left: var(--rail);
   inset: 0;
 }
+/* A public page has no column at the left. */
+:root:not(:has(.docket-frame)) .docket-dialog-place {
+  padding-left: 0;
+}
 .docket-dialog {
   width: 100%;
   max-height: 86dvh;

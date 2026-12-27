@@ -1,4 +1,5 @@
 import { day, hour, minute, now, seeded } from "../now.ts";
+import { type Order, orders } from "./supplies.ts";
 
 export type FlightState = "holding" | "planned" | "ready" | "flying" | "landed" | "cancelled";
 export type Craft = "ski-plane" | "helicopter" | "cargo-plane";
@@ -168,8 +169,6 @@ export const flights: Flight[] = [
   },
 ];
 
-export const flightOf = (id: string) => flights.find((one) => one.id === id);
-
 export interface WindowSpan {
   from: number;
   to: number;
@@ -203,26 +202,55 @@ export interface Parcel {
   kind: "samples" | "waste" | "post" | "equipment";
 }
 
-export const cargoOf = (flight: Flight): Parcel[] =>
-  flight.id !== "FS-214"
-    ? []
-    : [
-        {
-          id: "C-881",
-          what: "Ice cores, 42 m, frozen",
-          owner: "arrieta",
-          weight: 940,
-          kind: "samples",
-        },
-        { id: "C-882", what: "Aerosol filters", owner: "okonkwo", weight: 36, kind: "samples" },
-        { id: "C-883", what: "Waste oil, four drums", owner: "drozd", weight: 760, kind: "waste" },
-        { id: "C-884", what: "Sorted waste", owner: "quispe", weight: 312, kind: "waste" },
-        { id: "C-885", what: "Post", owner: "fernandes", weight: 24, kind: "post" },
-        {
-          id: "C-886",
-          what: "Gravimeter, for repair",
-          owner: "brandt",
-          weight: 68,
-          kind: "equipment",
-        },
-      ];
+/** A sheet that goes with a flight, such as its list of dangerous goods. */
+export interface Paper {
+  name: string;
+  size: number;
+}
+
+export function cargoOf(flight: Flight, among: Order[] = orders): Parcel[] {
+  if (flight.id === "FS-214") return loaded;
+  const ordered = among
+    .filter((one) => one.flight === flight.id)
+    .map(
+      (one): Parcel => ({
+        id: one.id,
+        what: one.what,
+        owner: one.by,
+        weight: one.weight,
+        kind: "equipment",
+      }),
+    );
+  const rest = flight.cargo - ordered.reduce((sum, one) => sum + one.weight, 0);
+  if (rest <= 0) return ordered;
+  return [
+    ...ordered,
+    {
+      id: flight.id.replace("FS-", "B-"),
+      what: "Baggage and tools",
+      owner: flight.pilot,
+      weight: rest,
+      kind: "equipment",
+    },
+  ];
+}
+const loaded: Parcel[] = [
+  {
+    id: "C-881",
+    what: "Ice cores, 42 m, frozen",
+    owner: "arrieta",
+    weight: 940,
+    kind: "samples",
+  },
+  { id: "C-882", what: "Aerosol filters", owner: "okonkwo", weight: 36, kind: "samples" },
+  { id: "C-883", what: "Waste oil, four drums", owner: "drozd", weight: 760, kind: "waste" },
+  { id: "C-884", what: "Sorted waste", owner: "quispe", weight: 312, kind: "waste" },
+  { id: "C-885", what: "Post", owner: "fernandes", weight: 24, kind: "post" },
+  {
+    id: "C-886",
+    what: "Gravimeter, for repair",
+    owner: "brandt",
+    weight: 68,
+    kind: "equipment",
+  },
+];

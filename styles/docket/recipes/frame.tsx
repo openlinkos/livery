@@ -14,8 +14,8 @@ export interface FrameArea {
   icon: Icon;
   /** How many matters of this function need somebody now. */
   count?: number;
-  /** The pages. The first one is where the function leads. */
-  pages: { key: string; label: string; to: string }[];
+  /** The pages. The first one is where the function leads. `count` says on which of them those matters are. */
+  pages: { key: string; label: string; to: string; count?: number }[];
 }
 
 export interface FrameProps {
@@ -139,6 +139,7 @@ export function PageHead({ title, end }: PageHeadProps) {
             ) : (
               <Link key={one.key} to={one.to} plain>
                 {one.label}
+                {one.count ? <b>{one.count}</b> : null}
               </Link>
             ),
           )}

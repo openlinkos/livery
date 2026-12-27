@@ -19,6 +19,8 @@ export interface LinesProps {
     /** One for each column after the first. The last one stands at the end. */
     cells: ReactNode[];
   }[];
+  /** The last line: what the columns come to. One for each column, the word for it first. */
+  total?: ReactNode[];
   /** The names of the columns are only read aloud, when the title of the plane says what the values are. */
   hideColumns?: boolean;
   /**
@@ -33,7 +35,7 @@ export interface LinesProps {
 }
 
 /** A few things inside a matter, such as its instruments. They are read, and not taken one after another. */
-export function Lines({ label, columns, rows, hideColumns, sort }: LinesProps) {
+export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesProps) {
   const turn = (column: string) => {
     if (!sort) return;
     if (sort.order?.column !== column) sort.onOrder({ column, down: false });
@@ -90,6 +92,21 @@ export function Lines({ label, columns, rows, hideColumns, sort }: LinesProps) {
           </tr>
         ))}
       </tbody>
+      {total && (
+        <tfoot>
+          <tr>
+            {total.map((value, index) =>
+              index === 0 ? (
+                <th key={columns[index]} scope="row">
+                  {value}
+                </th>
+              ) : (
+                <td key={columns[index]}>{value}</td>
+              ),
+            )}
+          </tr>
+        </tfoot>
+      )}
     </table>
   );
 }

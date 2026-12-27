@@ -8,6 +8,8 @@ export interface PaletteEntry {
   label: string;
   /** Where it is, or what it is called besides. It is searched as well. */
   note?: string;
+  /** Other words by which it is found, and which are not shown. */
+  words?: string[];
   icon?: Icon;
   /** The state of a matter, at the end of the line. */
   state?: ReactNode;
@@ -35,7 +37,8 @@ const bare = (text: string) =>
 /** A name that begins with the typed text comes first, then one with a word that does, then the rest. */
 function weigh(_id: string, typed: string, texts: string[] = []): number {
   const sought = bare(typed).trim();
-  const [name = "", note = ""] = texts.map(bare);
+  const [name = "", ...rest] = texts.map(bare);
+  const note = rest.join(" ");
   if (name.startsWith(sought)) return 1;
   if (` ${name}`.includes(` ${sought}`)) return 0.8;
   if (` ${note}`.includes(` ${sought}`)) return 0.6;
@@ -73,7 +76,7 @@ export function CommandPalette({
                       <Command.Item
                         key={entry.id}
                         value={entry.id}
-                        keywords={[entry.label, entry.note ?? ""]}
+                        keywords={[entry.label, entry.note ?? "", ...(entry.words ?? [])]}
                         onSelect={() => {
                           close();
                           entry.onChoose();

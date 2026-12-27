@@ -7,6 +7,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  vertical-align: middle;
 }
 .ledger-amount > .ledger-meter {
   width: 64px;
@@ -94,4 +95,20 @@
 .ledger-part-page .ledger-parts-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 340px));
   justify-content: center;
+}
+
+/* the papers of a flight, and the field that adds one */
+.ledger-papers {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+}
+.ledger-papers > .ledger-table {
+  margin: -16px calc(var(--page-edge) * -1) 0;
+}
+.ledger-papers > .ledger-empty {
+  padding-block: 32px 16px;
+}
+.ledger-row-detail .ledger-facts + .ledger-button {
+  margin-top: 12px;
 }

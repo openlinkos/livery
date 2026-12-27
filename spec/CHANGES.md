@@ -4,7 +4,14 @@
 
 The first version. Added on the same day: the example of a style shows each component alone under `/parts/<name>`.
 
-Corrected on the same day, when the second style, [Docket](../styles/docket), was measured. These places had assumed something that is true of Ledger only:
+Added on 27 December 2026:
+
+- [What people can do](capabilities.md) lists what a person can do on each kind of page, and which of it every official style lets people do. `style.json` declares it in `capabilities`. The field may be left out by a style that is not in this repository, so that every valid style stays valid.
+- Checks 29 and 30: each line of that list is done in the example, and everything that can be pressed there does something.
+- [Vocabulary](vocabulary.md): `turn` goes to the next object of a list and to the one before, and `steps` shows the way of an object from its first step to its last.
+- [Replace a style](replace.md) compares the capabilities of the two styles before the first page is changed.
+
+Corrected on 26 December 2026, when the second style, [Docket](../styles/docket), was measured. These places had assumed something that is true of Ledger only:
 
 - [Vocabulary](vocabulary.md): `on-raised` is what is read on something that lies over the page, and `on-mark` is what is read on the mark of a state. A style may have a dark dialog on a light page, and may say a state with a surface. A style without them lists both under `without`.
 - [The schema](style.schema.json): a size in `promises.sizes` may be a pair, for a size that follows the width of the window.

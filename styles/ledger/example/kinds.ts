@@ -3,8 +3,10 @@ import type {
   ExperimentState,
   Field,
   FlightState,
+  OrderState,
   Party,
   Reading,
+  SampleKind,
   StockKind,
   StockState,
   ToHandle,
@@ -14,20 +16,31 @@ import type {
 import {
   Activity,
   Bird,
+  ClipboardCheck,
   CloudSun,
   Cross,
+  Droplets,
   FlaskConical,
   Fuel,
+  Gem,
+  HandCoins,
   Helicopter,
   House,
   type LucideIcon,
   Magnet,
   MountainSnow,
   Package,
+  PackageCheck,
+  PackageOpen,
   Plane,
   PlaneTakeoff,
   RadioTower,
+  ShoppingCart,
+  Snowflake,
+  Stamp,
   Telescope,
+  Truck,
+  Undo2,
   Waves,
   Wheat,
   Wind,
@@ -66,6 +79,42 @@ export const stockKinds: Record<StockKind, Kind> = {
   spares: { icon: Wrench, hue: 262 },
   science: { icon: FlaskConical, hue: 300 },
   house: { icon: House, hue: 200 },
+};
+
+export const sampleKinds: Record<SampleKind, Kind> = {
+  ice: { icon: Gem, hue: 230 },
+  snow: { icon: Snowflake, hue: 200 },
+  air: { icon: Wind, hue: 165 },
+  water: { icon: Droplets, hue: 262 },
+  rock: { icon: MountainSnow, hue: 75 },
+};
+/** The signs of the choices in a form, by what they are kinds of. */
+export const signs: Record<"craft" | "stock" | "sample", Record<string, Kind>> = {
+  craft: craftKinds,
+  stock: stockKinds,
+  sample: sampleKinds,
+};
+
+/** An order has one kind, so its drawing says how far it is. */
+export const orderIcons: Record<OrderState, LucideIcon> = {
+  asked: ShoppingCart,
+  approved: ClipboardCheck,
+  bought: HandCoins,
+  customs: Stamp,
+  packed: PackageOpen,
+  arriving: Truck,
+  received: PackageCheck,
+  returned: Undo2,
+};
+export const orderTones: Record<OrderState, Tone> = {
+  asked: "warning",
+  approved: "neutral",
+  bought: "neutral",
+  customs: "neutral",
+  packed: "neutral",
+  arriving: "info",
+  received: "success",
+  returned: "neutral",
 };
 
 export const handleIcons: Record<ToHandle["kind"], LucideIcon> = {

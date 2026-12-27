@@ -1,4 +1,4 @@
-import { text } from "@openlinkos/livery-example";
+import { actions, text, useSettings } from "@openlinkos/livery-example";
 import { useState } from "react";
 import { Checkbox, RadioGroup, SegmentedControl, Slider, Switch } from "../components/choice";
 import { Field, NumberField, TextField } from "../components/field";
@@ -10,9 +10,8 @@ const page = { save: text.save, undo: text.undo };
 const list = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
 
 /** Values on a page, and whether they differ from the saved ones. */
-function useDraft<Values extends object>(first: Values) {
-  const [saved, setSaved] = useState(first);
-  const [draft, setDraft] = useState(first);
+function useDraft<Values extends object>(saved: Values, onSave: (values: Values) => void) {
+  const [draft, setDraft] = useState(saved);
   return {
     draft,
     changed: JSON.stringify(saved) !== JSON.stringify(draft),
@@ -21,7 +20,7 @@ function useDraft<Values extends object>(first: Values) {
       (value: Values[Key]) =>
         setDraft((before) => ({ ...before, [key]: value })),
     save: () => {
-      setSaved(draft);
+      onSave(draft);
       toast(text.saved);
     },
     undo: () => setDraft(saved),
@@ -30,20 +29,7 @@ function useDraft<Values extends object>(first: Values) {
 
 export function StationSettings() {
   const words = text.settings.station;
-  const { draft, changed, set, save, undo } = useDraft({
-    name: text.station as string,
-    code: "Fulmar",
-    position: "74° 12′ S, 38° 06′ E",
-    language: text.settings.languages[0] as string,
-    zone: text.settings.zones[0] as string,
-    temperature: "celsius",
-    wind: "knots",
-    windLimit: 25,
-    gustLimit: 35,
-    check: 6 as number | null,
-    shown: true,
-    live: true,
-  });
+  const { draft, changed, set, save, undo } = useDraft(useSettings("station"), actions.saveStation);
   return (
     <SettingsPage title={words.title} changed={changed} onSave={save} onUndo={undo} words={page}>
       <SettingsGroup title={words.identity}>
@@ -132,15 +118,7 @@ export function StationSettings() {
 
 export function Notices() {
   const words = text.settings.notices;
-  const { draft, changed, set, save, undo } = useDraft({
-    stopped: true,
-    missed: true,
-    hold: false,
-    daily: true,
-    at: "07:00",
-    weekly: false,
-    night: "quiet",
-  });
+  const { draft, changed, set, save, undo } = useDraft(useSettings("notices"), actions.saveNotices);
   return (
     <SettingsPage title={words.title} changed={changed} onSave={save} onUndo={undo} words={page}>
       <SettingsGroup title={words.radio}>

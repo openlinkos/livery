@@ -3,7 +3,7 @@ import {
   type Area,
   areas,
   currentAddress,
-  experiments,
+  exportReadings,
   format,
   go,
   href,
@@ -11,15 +11,20 @@ import {
   onHistory,
   pageAt,
   pages,
-  parties,
   text,
-  toHandle,
   useAddress,
   useExperiments,
+  useFlights,
+  useOrders,
+  useParties,
+  usePeople,
+  useStock,
+  useWaiting,
 } from "@openlinkos/livery-example";
 import {
   Bell,
   CloudSun,
+  Download,
   FlaskConical,
   Globe,
   LayoutDashboard,
@@ -30,6 +35,7 @@ import {
   Moon,
   Package,
   Plane,
+  Plus,
   RadioTower,
   Sun,
   TestTubes,
@@ -40,7 +46,7 @@ import {
 import { useEffect, useState } from "react";
 import { Button } from "../components/button";
 import { SegmentedControl } from "../components/choice";
-import { CommandPalette } from "../components/command-palette";
+import { CommandPalette, type PaletteEntry } from "../components/command-palette";
 import { Empty } from "../components/record";
 import { Toasts } from "../components/toast";
 import { type Mode, restoreMode, setMode, useMode } from "../lib/mode";
@@ -50,16 +56,17 @@ import { AccountPanel, Frame } from "../recipes/frame";
 import { StationMark } from "./brand";
 import { Door } from "./door";
 import { ExperimentForm } from "./experiment-form";
-import { ExperimentPage, Experiments } from "./experiments";
+import { ExperimentPage, Experiments, NoRecord } from "./experiments";
 import { FlightPage, Flights } from "./flights";
-import { fieldKinds } from "./kinds";
+import { craftKinds, fieldKinds, orderIcons, stockKinds } from "./kinds";
 import { Overview } from "./overview";
 import { Part, Parts } from "./parts";
-import { Parties, Team } from "./people";
+import { Parties, PartyPage, Team } from "./people";
 import { Public } from "./public";
+import { RecordForm } from "./record-form";
 import { Samples } from "./samples";
 import { Notices, StationSettings } from "./settings";
-import { Orders, StockPage } from "./supplies";
+import { OrderPage, Orders, StockItemPage, StockPage } from "./supplies";
 import { Weather } from "./weather";
 
 restoreMode();
@@ -84,21 +91,6 @@ const icons: Record<string, LucideIcon> = {
   notices: Bell,
 };
 
-const counts: Record<string, number> = {
-  experiments: experiments.filter((one) => one.state === "stopped").length,
-  stock: toHandle.filter((one) => one.kind === "stock" && one.urgent).length,
-  parties: parties.filter((one) => one.state === "late").length,
-};
-
-const frameAreas = areas.map((area: Area) => ({
-  ...area,
-  pages: area.pages.map((page) => ({
-    ...page,
-    icon: icons[page.key] ?? LayoutDashboard,
-    count: counts[page.key],
-  })),
-}));
-
 const screens: Record<string, () => React.ReactNode> = {
   overview: Overview,
   experiments: Experiments,
@@ -112,6 +104,24 @@ const screens: Record<string, () => React.ReactNode> = {
   station: StationSettings,
   notices: Notices,
 };
+/** The pages of the objects that have one. A person has none and unfolds in the list. */
+const objects: Record<string, (props: { id: string }) => React.ReactNode> = {
+  experiments: ExperimentPage,
+  flights: FlightPage,
+  stock: StockItemPage,
+  orders: OrderPage,
+  parties: PartyPage,
+};
+
+const adding = [
+  { to: "/experiments/new", label: text.experiments.add },
+  { to: "/samples/new", label: text.samples.add },
+  { to: "/flights/new", label: text.flights.add },
+  { to: "/stock/new", label: text.stock.add },
+  { to: "/orders/new", label: text.orders.add },
+  { to: "/team/new", label: text.team.add },
+  { to: "/field-parties/new", label: text.parties.add },
+];
 
 function ModeChoice() {
   const mode = useMode();
@@ -130,13 +140,67 @@ function ModeChoice() {
   );
 }
 
+/** Every record that can be found by typing, each with the drawing of its kind. */
+function useRecords(): PaletteEntry[] {
+  const [experiments, flights, stock, orders, parties, people] = [
+    useExperiments(),
+    useFlights(),
+    useStock(),
+    useOrders(),
+    useParties(),
+    usePeople(),
+  ];
+  const entry = (
+    page: string,
+    id: string,
+    label: string,
+    note: string,
+    icon: LucideIcon,
+    words: string[] = [],
+  ): PaletteEntry => ({
+    id: `${page}/${id}`,
+    label,
+    note,
+    icon,
+    words,
+    onChoose: () => navigate(`${page}/${id}`),
+  });
+  return [
+    ...experiments.map((one) =>
+      entry("/experiments", one.id, one.name, one.code, fieldKinds[one.field].icon, [one.place]),
+    ),
+    ...flights.map((one) =>
+      entry("/flights", one.id, one.id, `${one.from} – ${one.to}`, craftKinds[one.craft].icon),
+    ),
+    ...stock.map((one) => entry("/stock", one.id, one.name, one.place, stockKinds[one.kind].icon)),
+    ...orders.map((one) => entry("/orders", one.id, one.what, one.id, orderIcons[one.state])),
+    ...parties.map((one) =>
+      entry("/field-parties", one.id, one.name, one.place, RadioTower, [one.purpose]),
+    ),
+    ...people.map((one) => entry("/team", one.id, one.name, one.role, UsersRound, [one.callSign])),
+  ];
+}
+
 function Desk() {
   const { path } = useAddress();
-  const found = useExperiments();
+  const experiments = useExperiments();
+  const people = usePeople();
+  const records = useRecords();
+  const waiting = useWaiting();
   const [searching, setSearching] = useState(false);
   const page = pageAt(path);
-  const inside = page && path !== page.path ? path.slice(page.path.length + 1) : "";
+  const [id = "", ...rest] =
+    page && path !== page.path ? path.slice(page.path.length + 1).split("/") : [];
   const Page = page && screens[page.key];
+  const ObjectOf = page && objects[page.key];
+  const frameAreas = areas.map((area: Area) => ({
+    ...area,
+    pages: area.pages.map((one) => ({
+      ...one,
+      icon: icons[one.key] ?? LayoutDashboard,
+      count: waiting[one.key],
+    })),
+  }));
 
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
@@ -148,12 +212,13 @@ function Desk() {
     return () => window.removeEventListener("keydown", press);
   }, []);
 
-  const object =
-    page?.key === "experiments" && inside && inside !== "new" ? (
-      <ExperimentPage key={inside} id={inside} />
-    ) : page?.key === "flights" && inside ? (
-      <FlightPage key={inside} id={inside} />
-    ) : undefined;
+  // Under the address of a record there is only its form.
+  const known = rest.length === 0 || (rest.length === 1 && rest[0] === "edit");
+  let object: React.ReactNode;
+  if (page && id && (id !== "new" || !known)) {
+    if (known && ObjectOf) object = <ObjectOf key={id} id={id} />;
+    else if (!known || !people.some((one) => one.id === id)) object = <NoRecord page={page.path} />;
+  }
 
   return (
     <>
@@ -183,19 +248,21 @@ function Desk() {
         }}
         words={text.frame}
         object={object}
-        objectAt={object ? path : undefined}
+        objectAt={object && page ? `${page.path}/${id}` : undefined}
       >
         {Page ? (
           <Page />
         ) : (
           <Empty
+            whole
             icon={MapPinOff}
             title={text.missing.title}
             action={<Button onClick={() => navigate("/")}>{text.missing.action}</Button>}
           />
         )}
       </Frame>
-      <ExperimentForm open={path === "/experiments/new"} />
+      <ExperimentForm />
+      <RecordForm />
       <CommandPalette
         open={searching}
         onClose={() => setSearching(false)}
@@ -213,20 +280,25 @@ function Desk() {
             })),
           },
           {
-            heading: text.palette.experiments,
+            heading: text.palette.records,
             onlyFound: true,
-            entries: found.map((one) => ({
-              id: one.id,
-              label: one.name,
-              note: one.code,
-              words: [one.place],
-              icon: fieldKinds[one.field].icon,
-              onChoose: () => navigate(`/experiments/${one.id}`),
-            })),
+            entries: records,
           },
           {
             heading: text.palette.commands,
             entries: [
+              ...adding.map(({ to, label }) => ({
+                id: to,
+                label,
+                icon: Plus,
+                onChoose: () => navigate(to),
+              })),
+              {
+                id: "export",
+                label: text.experiments.export,
+                icon: Download,
+                onChoose: () => exportReadings(experiments, "readings"),
+              },
               {
                 id: "light",
                 label: text.account.light,
@@ -240,6 +312,19 @@ function Desk() {
                 icon: Moon,
                 words: [text.account.mode],
                 onChoose: () => setMode("dark"),
+              },
+              {
+                id: "system",
+                label: text.account.system,
+                icon: Monitor,
+                words: [text.account.mode],
+                onChoose: () => setMode("system"),
+              },
+              {
+                id: "sign-out",
+                label: text.account.signOut,
+                icon: LogOut,
+                onChoose: () => navigate("/sign-in"),
               },
             ],
           },

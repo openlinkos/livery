@@ -4,24 +4,28 @@ import {
   conditions,
   coursesOf,
   day,
-  experiments,
-  flights,
+  type Experiment,
+  type Flight,
   format,
   hour,
   hoursOf,
   lastsOf,
   minute,
   now,
-  parties,
-  people,
+  type Party,
   personOf,
   type Range,
   ranges,
-  stock,
+  type Stock,
   stockStateOf,
   type ToHandle,
   text,
-  toHandle,
+  useExperiments,
+  useFlights,
+  useParties,
+  usePeople,
+  useStock,
+  useToHandle,
   windowOf,
 } from "@openlinkos/livery-example";
 import { useMemo, useState } from "react";
@@ -70,19 +74,32 @@ const Evidence = ({
   </>
 );
 
-/** What a matter of each kind is judged by, and what is answered to it. */
-function matterOf(one: ToHandle, answered: (done: string, act: () => void) => void): Matter {
+interface Known {
+  experiments: Experiment[];
+  flights: Flight[];
+  stock: Stock[];
+  parties: Party[];
+}
+const recordOf = <One extends { id: string }>(all: One[], id: string) =>
+  all.find((one) => one.id === id) as One;
+
+/**
+ * What a matter of each kind is judged by, and what is answered to it. `answer` gets what is done, which
+ * says how it is taken back.
+ */
+function matterOf(
+  one: ToHandle,
+  known: Known,
+  answer: (done: string, act: () => () => void) => void,
+): Matter {
   const base = { id: one.id, name: one.name, what: one.what, to: one.to };
   const show = (to: string) => <Button to={to}>{text.frame.show}</Button>;
   if (one.kind === "party") {
-    const party =
-      parties.find((other) => other.id === one.id) ?? (parties[0] as (typeof parties)[0]);
+    const party = recordOf(known.parties, one.id);
     const group = groupOf(partyGroups, party.state);
-    const to = `/field-parties?open=${one.id}`;
     return {
       ...base,
       ...group,
-      to,
       state: group.label,
       measure: short(now - (one.since ?? now)),
       facts: [
@@ -105,8 +122,11 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
       ),
       answers: (
         <>
-          {show(to)}
-          <Button kind="main" onClick={() => answered(text.parties.calling, () => undefined)}>
+          {show(one.to)}
+          <Button
+            kind="main"
+            onClick={() => answer(text.parties.called, () => actions.callParties([one.id]))}
+          >
             {text.parties.call}
           </Button>
         </>
@@ -114,8 +134,7 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
     };
   }
   if (one.kind === "flight") {
-    const flight =
-      flights.find((other) => other.id === one.id) ?? (flights[0] as (typeof flights)[0]);
+    const flight = recordOf(known.flights, one.id);
     const group = groupOf(flightGroups, "holding");
     return {
       ...base,
@@ -148,7 +167,7 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
           {show(one.to)}
           <Button
             kind="main"
-            onClick={() => answered(text.flights.cleared, () => actions.setFlight(one.id, "ready"))}
+            onClick={() => answer(text.flights.cleared, () => actions.setFlight(one.id, "ready"))}
           >
             {text.flights.depart}
           </Button>
@@ -157,13 +176,11 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
     };
   }
   if (one.kind === "stock") {
-    const item = stock.find((other) => other.id === one.id) ?? (stock[0] as (typeof stock)[0]);
+    const item = recordOf(known.stock, one.id);
     const group = groupOf(stockGroups, stockStateOf(item));
-    const to = `/stock?open=${one.id}`;
     return {
       ...base,
       ...group,
-      to,
       state: group.label,
       measure:
         item.amount === 0
@@ -186,16 +203,18 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
       ),
       answers: (
         <>
-          {show(to)}
-          <Button kind="main" onClick={() => answered(text.stock.ordered, () => undefined)}>
+          {show(one.to)}
+          <Button
+            kind="main"
+            onClick={() => answer(text.stock.ordered, () => actions.orderStock([one.id]).undo)}
+          >
             {text.stock.order}
           </Button>
         </>
       ),
     };
   }
-  const experiment =
-    experiments.find((other) => other.id === one.id) ?? (experiments[0] as (typeof experiments)[0]);
+  const experiment = recordOf(known.experiments, one.id);
   const group = groupOf(experimentGroups, experiment.state);
   const hours = hoursOf(experiment);
   return {
@@ -226,7 +245,7 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
         <Button
           kind="main"
           onClick={() =>
-            answered(text.experiments.paused, () => actions.setExperiment(one.id, "paused"))
+            answer(text.experiments.paused, () => actions.setExperiments([one.id], "paused"))
           }
         >
           {text.experiments.pause}
@@ -237,18 +256,25 @@ function matterOf(one: ToHandle, answered: (done: string, act: () => void) => vo
 }
 
 export function Overview() {
+  const known: Known = {
+    experiments: useExperiments(),
+    flights: useFlights(),
+    stock: useStock(),
+    parties: useParties(),
+  };
+  const { experiments, flights, stock, parties } = known;
+  const people = usePeople();
+  const waiting = useToHandle();
   const [range, setRange] = useState<Range>("24h");
-  const [answered, setAnswered] = useState<string[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const courses = useMemo(() => coursesOf(range, words.parts), [range]);
-  const waiting = toHandle.filter((one) => !answered.includes(one.id));
 
   /** An answer takes the matter out, and the next one comes into its place. */
-  const answer = (id: string) => (done: string, act: () => void) => {
+  const answer = (id: string) => (done: string, act: () => () => void) => {
     const next = waiting[waiting.findIndex((one) => one.id === id) + 1] ?? waiting[0];
+    let undo = () => {};
     move("next", () => {
-      act();
-      setAnswered((before) => [...before, id]);
+      undo = act();
       setCurrent(next?.id === id ? null : (next?.id ?? null));
     });
     toast(done, {
@@ -256,7 +282,7 @@ export function Overview() {
         label: text.undo,
         onUndo: () =>
           move("previous", () => {
-            setAnswered((before) => before.filter((other) => other !== id));
+            undo();
             setCurrent(id);
           }),
       },
@@ -285,20 +311,28 @@ export function Overview() {
         {
           name: words.strip.temperature,
           value: `${format.number(conditions.temperature, 1)} °C`,
+          to: "/weather",
         },
         {
           name: words.strip.wind,
           value: `${conditions.wind} kn`,
           with: `${text.weather.gusts.toLowerCase()} ${conditions.gusts}`,
+          to: "/weather",
         },
-        { name: words.strip.next, value: next ? format.time(next.departs) : "–", with: next?.to },
+        {
+          name: words.strip.next,
+          value: next ? format.time(next.departs) : "–",
+          with: next?.to,
+          to: next ? `/flights/${next.id}` : "/flights",
+        },
         {
           name: words.strip.people,
           value: people.filter((one) => one.whereabouts === "station").length,
           with: `${text.flights.of} ${people.length}`,
+          to: "/team",
         },
       ]}
-      matters={waiting.map((one) => matterOf(one, answer(one.id)))}
+      matters={waiting.map((one) => matterOf(one, known, answer(one.id)))}
       current={current}
       onCurrent={(id) => {
         const order = waiting.map((one) => one.id);
@@ -354,7 +388,7 @@ export function Overview() {
             rows={shortest.map((item) => ({
               key: item.id,
               name: item.name,
-              to: `/stock?open=${item.id}`,
+              to: `/stock/${item.id}`,
               value: lastsOf(item),
               words: format.number(lastsOf(item)),
               tone: stockStateOf(item) === "low" ? "warning" : undefined,
@@ -374,7 +408,7 @@ export function Overview() {
             rows={parties.map((one) => ({
               key: one.id,
               name: one.name,
-              to: `/field-parties?open=${one.id}`,
+              to: `/field-parties/${one.id}`,
               lead: <Person short name={personOf(one.leader).name} />,
               cells: [format.date(one.back)],
             }))}

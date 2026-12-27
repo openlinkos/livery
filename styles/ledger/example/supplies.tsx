@@ -1,32 +1,42 @@
 import {
+  actions,
   format,
+  lastAddress,
   lastsOf,
   type Order,
   type OrderState,
-  orders,
+  orderCourse,
   personOf,
   type Stock,
   type StockKind,
   type StockState,
   setQuery,
-  stock,
   stockStateOf,
   text,
-  useQueryOf,
+  useOrders,
+  useStock,
 } from "@openlinkos/livery-example";
-import { PackageCheck, PackageOpen, Plane, Plus, SearchX, ShoppingCart, Truck } from "lucide-react";
-import { Button, IconButton } from "../components/button";
+import { ArrowRight, Pencil, Plane, Plus, SearchX, ShoppingCart } from "lucide-react";
+import { useState } from "react";
+import { Button, ButtonLink, IconButton } from "../components/button";
 import { Field } from "../components/field";
+import { Link } from "../components/link";
 import { Mark } from "../components/mark";
 import { Meter } from "../components/meter";
+import { Figures } from "../components/numbers";
 import { Person } from "../components/person";
+import { Copy, Panel, PanelRow } from "../components/record";
 import { Select } from "../components/select";
 import { State, type Tone } from "../components/state";
-import { type Column, Name, Table } from "../components/table";
+import { Steps } from "../components/steps";
+import { BulkBar, type Column, Name, Table } from "../components/table";
 import { toast } from "../components/toast";
 import { ListPage } from "../recipes/list-page";
+import { ObjectPage } from "../recipes/object-page";
 import { NoMatch } from "../recipes/states";
-import { stockKinds, stockTones } from "./kinds";
+import { NoRecord } from "./experiments";
+import { orderIcons, orderTones, stockKinds, stockTones } from "./kinds";
+import { useRows } from "./rows";
 
 const words = text.stock;
 const states = Object.keys(words.states) as StockState[];
@@ -34,6 +44,29 @@ const lasts = (item: Stock) => {
   const days = lastsOf(item);
   return days > 365 ? words.years : `${format.number(days)} ${words.days}`;
 };
+const levelTones: Record<StockState, Tone> = {
+  enough: "neutral",
+  low: "warning",
+  out: "danger",
+  expiring: "neutral",
+};
+
+const StockWord = ({ item, dot }: { item: Stock; dot?: boolean }) => (
+  <State
+    tone={stockTones[stockStateOf(item)]}
+    label={words.states[stockStateOf(item)]}
+    dot={dot && stockStateOf(item) === "enough"}
+  />
+);
+const Level = ({ item }: { item: Stock }) => (
+  <Meter
+    value={item.amount / item.capacity}
+    limit={item.minimum / item.capacity}
+    tone={levelTones[stockStateOf(item)]}
+    label={item.name}
+    words={`${format.number(item.amount)} ${text.flights.of} ${format.number(item.capacity)} ${item.unit}`}
+  />
+);
 
 const columns: Column<Stock>[] = [
   {
@@ -42,15 +75,10 @@ const columns: Column<Stock>[] = [
     sort: (one) => one.name,
     cell: (one) => (
       <Name
+        to={`/stock/${one.id}`}
         name={one.name}
         mark={<Mark {...stockKinds[one.kind]} label={words.kinds[one.kind]} />}
-        state={
-          <State
-            tone={stockTones[stockStateOf(one)]}
-            label={words.states[stockStateOf(one)]}
-            dot={stockStateOf(one) === "enough"}
-          />
-        }
+        state={<StockWord item={one} dot />}
         note={one.expires ? `${one.place} · ${format.longDate(one.expires)}` : one.place}
       />
     ),
@@ -61,19 +89,7 @@ const columns: Column<Stock>[] = [
     width: "26%",
     from: "narrow",
     sort: (one) => one.amount / one.capacity,
-    cell: (one) => (
-      <Meter
-        value={one.amount / one.capacity}
-        limit={one.minimum / one.capacity}
-        tone={
-          { enough: "neutral", low: "warning", out: "danger", expiring: "neutral" }[
-            stockStateOf(one)
-          ] as Tone
-        }
-        label={one.name}
-        words={`${format.number(one.amount)} ${text.flights.of} ${format.number(one.capacity)} ${one.unit}`}
-      />
-    ),
+    cell: (one) => <Level item={one} />,
   },
   {
     key: "amount",
@@ -85,32 +101,39 @@ const columns: Column<Stock>[] = [
   { key: "lasts", label: words.columns.lasts, align: "end", sort: lastsOf, cell: lasts },
 ];
 
+const useStockRows = () =>
+  useRows("/stock", useStock(), columns, {
+    words: (one) => `${one.name} ${one.place}`,
+    stateOf: stockStateOf,
+    keeps: (one, query) => !query.get("kind") || one.kind === query.get("kind"),
+  });
+
+/** Orders more of a few items. The message says so and takes it back. */
+export function orderMore(ids: string[]) {
+  const { order, undo } = actions.orderStock(ids);
+  toast(`${words.ordered}, ${order.id}`, { undo: { label: text.undo, onUndo: undo } });
+}
+
 export function StockPage() {
-  const query = useQueryOf("/stock");
-  const typed = query.get("q") ?? "";
-  const state = query.get("state") as StockState | null;
-  const kind = query.get("kind") as StockKind | null;
-  const found = stock.filter(
-    (one) =>
-      (!kind || one.kind === kind) &&
-      `${one.name} ${one.place}`.toLowerCase().includes(typed.trim().toLowerCase()),
-  );
-  const rows = state ? found.filter((one) => stockStateOf(one) === state) : found;
+  const list = useStockRows();
+  const [ticked, setTicked] = useState<string[]>([]);
+  const chosen = ticked.filter((id) => list.rows.some((one) => one.id === id));
+  const kind = list.query.get("kind") as StockKind | null;
   return (
     <ListPage
       title={words.title}
       action={
-        <Button kind="main" icon={Plus}>
+        <ButtonLink kind="main" icon={Plus} to="/stock/new">
           {words.add}
-        </Button>
+        </ButtonLink>
       }
-      search={{ label: words.search, value: typed, onChange: (value) => setQuery({ q: value }) }}
+      search={{ label: words.search, value: list.typed, onChange: list.setTyped }}
       filters={{
         label: text.filters,
         on: kind ? 1 : 0,
         clear: { label: text.clear, onClear: () => setQuery({ kind: null }) },
         content: (
-          <Field label={words.columns.item} group>
+          <Field label={text.forms.kind} group>
             <Select
               value={kind ?? ""}
               onChange={(value) => setQuery({ kind: value })}
@@ -128,27 +151,36 @@ export function StockPage() {
       }}
       counts={{
         label: words.title,
-        chosen: state,
-        onChoose: (key) => setQuery({ state: key }),
+        chosen: list.state,
+        onChoose: list.choose,
         counts: states.map((key) => ({
           key,
           label: words.states[key],
           tone: stockTones[key],
-          value: found.filter((one) => stockStateOf(one) === key).length,
+          value: list.found.filter((one) => stockStateOf(one) === key).length,
         })),
       }}
     >
-      {rows.length > 0 ? (
+      {list.rows.length > 0 ? (
         <Table
           label={words.title}
-          rows={rows}
+          rows={list.rows}
           rowId={(one) => one.id}
           columns={columns}
-          actions={() => (
+          {...list.order}
+          open={(one) => `/stock/${one.id}`}
+          chosen={{
+            ids: chosen,
+            onChange: setTicked,
+            allLabel: text.all,
+            label: (one) => one.name,
+          }}
+          actions={(one) => (
             <IconButton
-              label={words.order}
+              label={one.ordered ? `${words.onOrder}, ${one.ordered}` : words.order}
               icon={ShoppingCart}
-              onClick={() => toast(words.ordered)}
+              disabled={Boolean(one.ordered)}
+              onClick={() => orderMore([one.id])}
             />
           )}
         />
@@ -162,33 +194,101 @@ export function StockPage() {
           }}
         />
       )}
+      <BulkBar
+        count={chosen.length}
+        words={text.experiments.selected}
+        clearLabel={text.clear}
+        onClear={() => setTicked([])}
+      >
+        <Button
+          kind="quiet"
+          icon={ShoppingCart}
+          onClick={() => {
+            orderMore(chosen);
+            setTicked([]);
+          }}
+        >
+          {words.order}
+        </Button>
+      </BulkBar>
     </ListPage>
   );
 }
 
-const orderTones: Record<OrderState, Tone> = {
-  open: "neutral",
-  packed: "neutral",
-  arriving: "info",
-  received: "neutral",
-};
-const orderIcons = {
-  open: ShoppingCart,
-  packed: PackageOpen,
-  arriving: Truck,
-  received: PackageCheck,
-};
+export function StockItemPage({ id }: { id: string }) {
+  const item = useStock().find((one) => one.id === id);
+  const order = useOrders().find((one) => one.id === item?.ordered);
+  const { beside } = useStockRows();
+  if (!item) return <NoRecord page="/stock" />;
+  return (
+    <ObjectPage
+      back={{ to: lastAddress("/stock"), label: words.title }}
+      beside={beside(id)}
+      mark={<Mark {...stockKinds[item.kind]} size="large" />}
+      name={item.name}
+      state={<StockWord item={item} />}
+      actions={
+        <>
+          <Button
+            kind="main"
+            icon={ShoppingCart}
+            disabled={Boolean(item.ordered)}
+            onClick={() => orderMore([id])}
+          >
+            {words.order}
+          </Button>
+          <ButtonLink icon={Pencil} to={`/stock/${id}/edit`}>
+            {words.edit}
+          </ButtonLink>
+        </>
+      }
+      facts={[
+        { label: text.forms.kind, value: words.kinds[item.kind] },
+        { label: words.columns.place, value: item.place },
+        ...(item.expires
+          ? [{ label: words.states.expiring, value: format.longDate(item.expires) }]
+          : []),
+        ...(order
+          ? [{ label: words.onOrder, value: <Link to={`/orders/${order.id}`}>{order.id}</Link> }]
+          : []),
+      ]}
+    >
+      <Panel flush>
+        <PanelRow title={words.columns.level}>
+          <Level item={item} />
+        </PanelRow>
+        <Figures
+          figures={[
+            { label: words.columns.amount, value: format.number(item.amount), unit: item.unit },
+            { label: words.columns.lasts, value: lasts(item) },
+            {
+              label: words.use,
+              value: format.number(item.use, item.use < 10 ? 2 : 0),
+              unit: item.unit,
+            },
+            { label: words.minimum, value: format.number(item.minimum), unit: item.unit },
+          ]}
+        />
+      </Panel>
+    </ObjectPage>
+  );
+}
+
+const OrderWord = ({ order }: { order: Order }) => (
+  <State tone={orderTones[order.state]} label={text.orders.states[order.state]} />
+);
 
 const orderColumns: Column<Order>[] = [
   {
     key: "order",
     label: text.orders.columns.order,
-    sort: (one) => one.id,
+    sort: (one) => one.what,
     cell: (one) => (
       <Name
+        to={`/orders/${one.id}`}
         name={one.what}
         mark={<Mark icon={orderIcons[one.state]} />}
-        state={<State tone={orderTones[one.state]} label={text.orders.states[one.state]} />}
+        state={<OrderWord order={one} />}
         note={one.id}
       />
     ),
@@ -232,45 +332,61 @@ const orderColumns: Column<Order>[] = [
   },
 ];
 
+const useOrderRows = () =>
+  useRows("/orders", useOrders(), orderColumns, {
+    words: (one) => `${one.id} ${one.what}`,
+    stateOf: (one) => one.state,
+  });
+
+function moveOn(ids: string[]) {
+  const undo = actions.moveOrders(ids);
+  toast(text.orders.moved, { undo: { label: text.undo, onUndo: undo } });
+}
+
 export function Orders() {
-  const query = useQueryOf("/orders");
-  const typed = query.get("q") ?? "";
-  const state = query.get("state") as OrderState | null;
-  const found = orders.filter((one) =>
-    `${one.id} ${one.what}`.toLowerCase().includes(typed.trim().toLowerCase()),
-  );
-  const rows = state ? found.filter((one) => one.state === state) : found;
+  const list = useOrderRows();
+  const [ticked, setTicked] = useState<string[]>([]);
+  const chosen = ticked.filter((id) => list.rows.some((one) => one.id === id));
   return (
     <ListPage
       title={text.orders.title}
       action={
-        <Button kind="main" icon={Plus}>
+        <ButtonLink kind="main" icon={Plus} to="/orders/new">
           {text.orders.add}
-        </Button>
+        </ButtonLink>
       }
-      search={{
-        label: text.orders.search,
-        value: typed,
-        onChange: (value) => setQuery({ q: value }),
-      }}
+      search={{ label: text.orders.search, value: list.typed, onChange: list.setTyped }}
       counts={{
         label: text.orders.title,
-        chosen: state,
-        onChoose: (key) => setQuery({ state: key }),
-        counts: (Object.keys(orderTones) as OrderState[]).map((key) => ({
-          key,
-          label: text.orders.states[key],
-          tone: orderTones[key],
-          value: found.filter((one) => one.state === key).length,
-        })),
+        chosen: list.state,
+        onChoose: list.choose,
+        counts: orderCourse.map((key: OrderState) => {
+          const inIt = list.found.filter((one) => one.state === key);
+          const weight = inIt.reduce((sum, one) => sum + one.weight, 0);
+          return {
+            key,
+            label: text.orders.states[key],
+            tone: orderTones[key],
+            value: inIt.length,
+            sum: `${format.number(weight)} kg`,
+          };
+        }),
       }}
     >
-      {rows.length > 0 ? (
+      {list.rows.length > 0 ? (
         <Table
           label={text.orders.title}
-          rows={rows}
+          rows={list.rows}
           rowId={(one) => one.id}
           columns={orderColumns}
+          {...list.order}
+          open={(one) => `/orders/${one.id}`}
+          chosen={{
+            ids: chosen,
+            onChange: setTicked,
+            allLabel: text.all,
+            label: (one) => one.what,
+          }}
         />
       ) : (
         <NoMatch
@@ -279,6 +395,91 @@ export function Orders() {
           clear={{ label: text.clear, onClear: () => setQuery({ q: null, state: null }) }}
         />
       )}
+      <BulkBar
+        count={chosen.length}
+        words={text.experiments.selected}
+        clearLabel={text.clear}
+        onClear={() => setTicked([])}
+      >
+        <Button
+          kind="quiet"
+          icon={ArrowRight}
+          onClick={() => {
+            moveOn(chosen);
+            setTicked([]);
+          }}
+        >
+          {text.orders.moveOn}
+        </Button>
+      </BulkBar>
     </ListPage>
+  );
+}
+
+export function OrderPage({ id }: { id: string }) {
+  const order = useOrders().find((one) => one.id === id);
+  const { beside } = useOrderRows();
+  if (!order) return <NoRecord page="/orders" />;
+  const next = text.orders.next[order.state];
+  return (
+    <ObjectPage
+      back={{ to: lastAddress("/orders"), label: text.orders.title }}
+      beside={beside(id)}
+      mark={<Mark icon={orderIcons[order.state]} size="large" />}
+      name={order.what}
+      state={<OrderWord order={order} />}
+      code={<Copy value={order.id} label={text.frame.copy} copied={text.frame.copied} />}
+      actions={
+        <>
+          {next && (
+            <Button kind="main" icon={ArrowRight} onClick={() => moveOn([id])}>
+              {next}
+            </Button>
+          )}
+          <ButtonLink icon={Pencil} to={`/orders/${id}/edit`}>
+            {text.orders.edit}
+          </ButtonLink>
+        </>
+      }
+      facts={[
+        {
+          label: text.orders.columns.by,
+          value: <Person name={personOf(order.by).name} />,
+        },
+        ...(order.flight
+          ? [
+              {
+                label: text.flights.columns.flight,
+                value: <Link to={`/flights/${order.flight}`}>{order.flight}</Link>,
+              },
+            ]
+          : []),
+      ]}
+    >
+      <Panel title={text.orders.course}>
+        <Steps
+          label={text.orders.course}
+          current={order.state}
+          steps={orderCourse.map((key) => ({
+            key,
+            label: text.orders.states[key],
+            time: order.reached[key] && format.date(order.reached[key]),
+          }))}
+        />
+      </Panel>
+      <Panel flush>
+        <Figures
+          figures={[
+            { label: text.orders.columns.items, value: order.items },
+            { label: text.orders.columns.weight, value: format.number(order.weight), unit: "kg" },
+            {
+              label: text.orders.columns.arrives,
+              value: format.date(order.arrives),
+              note: format.relative(order.arrives),
+            },
+          ]}
+        />
+      </Panel>
+    </ObjectPage>
   );
 }

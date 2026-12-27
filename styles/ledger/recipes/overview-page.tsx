@@ -73,7 +73,7 @@ export function Courses({ courses, chosen, onChoose, label, children }: CoursesP
           <button
             key={course.key}
             type="button"
-            aria-pressed={course.key === chosen}
+            aria-current={course.key === chosen ? "true" : undefined}
             onClick={() => onChoose(course.key)}
           >
             <span>{course.label}</span>
@@ -105,6 +105,8 @@ export interface ShortListProps {
     what: ReactNode;
     tone?: "danger" | "warning";
     end?: ReactNode;
+    /** What can be done about it from here, as one icon button. */
+    action?: ReactNode;
   }[];
 }
 
@@ -133,6 +135,7 @@ export function ShortList({ title, count, none, items }: ShortListProps) {
               </span>
               {item.end && <time>{item.end}</time>}
             </Link>
+            {item.action}
           </li>
         ))}
       </ul>

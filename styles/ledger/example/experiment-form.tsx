@@ -1,14 +1,17 @@
 import {
   actions,
+  type Experiment,
   type Field as ExperimentField,
-  experiments,
   fields,
   format,
+  lastAddress,
   now,
-  people,
   text,
+  useAddress,
+  useExperiments,
+  usePeople,
 } from "@openlinkos/livery-example";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Switch } from "../components/choice";
 import { DateField } from "../components/date-field";
 import { Field, NumberField, TextArea, TextField } from "../components/field";
@@ -36,10 +39,40 @@ const empty = {
   files: [] as File[],
 };
 
+const valuesOf = (one: Experiment): typeof empty => ({
+  ...empty,
+  field: one.field,
+  name: one.name,
+  code: one.code,
+  place: one.place,
+  lead: one.lead,
+  every: one.every,
+  starts: new Date(one.started),
+  report: one.report ?? 30,
+  call: one.call ?? true,
+});
+
 type Wrong = Partial<Record<"name" | "code" | "lead", string>>;
 
-export function ExperimentForm({ open }: { open: boolean }) {
-  const [values, setValues] = useState(empty);
+/** Adds an experiment at /experiments/new, and changes one at /experiments/firn-temperature/edit. */
+export function ExperimentForm() {
+  const { path } = useAddress();
+  const [, page, id = "", edit] = path.split("/");
+  const experiments = useExperiments();
+  const edited = edit === "edit" ? experiments.find((one) => one.id === id) : undefined;
+  const open = page === "experiments" && (path.endsWith("/new") || Boolean(edited));
+  // While the dialog closes it still shows what it held.
+  const last = useRef(edited);
+  if (open) last.current = edited;
+  return <Filled key={last.current?.id ?? "new"} open={open} one={last.current} />;
+}
+
+function Filled({ open, one }: { open: boolean; one?: Experiment }) {
+  const experiments = useExperiments();
+  const people = usePeople();
+  const first = one ? valuesOf(one) : empty;
+  const [given, setValues] = useState<Partial<typeof empty>>({});
+  const values = { ...first, ...given };
   const [checked, setChecked] = useState(false);
   const set =
     <Key extends keyof typeof empty>(key: Key) =>
@@ -48,40 +81,45 @@ export function ExperimentForm({ open }: { open: boolean }) {
   const wrong: Wrong = {};
   if (!values.name.trim()) wrong.name = words.needName;
   if (!/^[A-Z]{3}-\d{2}$/.test(values.code)) wrong.code = words.needCode;
-  else if (experiments.some((one) => one.code === values.code)) wrong.code = words.usedCode;
+  else if (experiments.some((other) => other.code === values.code && other.id !== one?.id))
+    wrong.code = words.usedCode;
   if (!values.lead) wrong.lead = words.needLead;
   const shown = checked ? wrong : {};
-  const close = () => {
-    setValues(empty);
+  const leave = (to: string) => {
+    setValues({});
     setChecked(false);
-    navigate("/experiments");
+    navigate(to);
   };
 
   return (
     <FormDialog
       open={open}
-      title={words.title}
-      changed={JSON.stringify(values) !== JSON.stringify(empty)}
-      onClose={close}
+      title={one ? text.experiments.editTitle : words.title}
+      changed={JSON.stringify(values) !== JSON.stringify(first)}
+      onClose={() => leave(one ? `/experiments/${one.id}` : lastAddress("/experiments"))}
       onSubmit={() => {
         setChecked(true);
         if (Object.keys(wrong).length > 0) return false;
-        const made = actions.addExperiment({
-          name: values.name,
+        const input = {
+          name: values.name.trim(),
           code: values.code,
           field: values.field,
           place: values.place,
           lead: values.lead ?? "",
           every: values.every ?? 10,
-          notes: values.notes,
-        });
-        setValues(empty);
-        setChecked(false);
-        navigate(`/experiments/${made.id}`);
-        toast(words.added);
+          started: values.starts?.getTime() ?? now,
+          report: values.report ?? 30,
+          call: values.call,
+          notes: values.notes.trim(),
+          files: values.files.map(({ name, size }) => ({ name, size })),
+        };
+        if (one) actions.editExperiment(one.id, input);
+        const id = one?.id ?? actions.addExperiment(input).id;
+        leave(`/experiments/${id}`);
+        toast(one ? text.saved : words.added);
         return true;
       }}
-      submit={words.submit}
+      submit={one ? text.save : words.submit}
       cancel={text.cancel}
       discard={{
         title: words.leaveTitle,
@@ -96,7 +134,6 @@ export function ExperimentForm({ open }: { open: boolean }) {
             value={values.name}
             onChange={set("name")}
             placeholder={words.namePlaceholder}
-            autoFocus
           />
         </Field>
         <FormRow>
@@ -125,7 +162,10 @@ export function ExperimentForm({ open }: { open: boolean }) {
             <Select
               value={values.place}
               onChange={set("place")}
-              options={words.places.map((value) => ({ value, label: value }))}
+              options={[...new Set([values.place, ...words.places])].map((value) => ({
+                value,
+                label: value,
+              }))}
             />
           </Field>
           <Field label={words.lead} error={shown.lead}>
@@ -135,11 +175,11 @@ export function ExperimentForm({ open }: { open: boolean }) {
               placeholder={words.leadPlaceholder}
               empty={text.palette.empty}
               openLabel={text.frame.open}
-              options={people.map((one) => ({
-                value: one.id,
-                label: one.name,
-                note: one.team,
-                lead: <Person name={one.name} short />,
+              options={people.map((person) => ({
+                value: person.id,
+                label: person.name,
+                note: person.team,
+                lead: <Person name={person.name} short />,
               }))}
             />
           </Field>
@@ -154,7 +194,7 @@ export function ExperimentForm({ open }: { open: boolean }) {
               write={(day) => format.dayAndYear(day.getTime())}
               placeholder={words.startsPlaceholder}
               today={new Date(now)}
-              from={new Date(now)}
+              from={one ? undefined : new Date(now)}
             />
           </Field>
           <Field label={words.interval}>

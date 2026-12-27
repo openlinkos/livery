@@ -2,15 +2,17 @@ import {
   conditions,
   day,
   daylight,
-  experiments,
-  flights,
   format,
   hoursOf,
   now,
-  people,
   text,
+  useExperiments,
+  useFlights,
+  usePeople,
 } from "@openlinkos/livery-example";
+import { useState } from "react";
 import { Button } from "../components/button";
+import { Dialog } from "../components/dialog";
 import { Facts } from "../components/facts";
 import { Lines } from "../components/lines";
 import { Mark } from "../components/mark";
@@ -25,6 +27,8 @@ const hours = (value: number) => (value === 24 ? words.allDay : format.number(va
 const months = Array.from({ length: 12 }, (_, month) => Date.UTC(2026, month, 1));
 
 export function Public() {
+  const [experiments, flights, people] = [useExperiments(), useFlights(), usePeople()];
+  const [reading, setReading] = useState(false);
   const next = flights
     .filter((one) => one.departs > now && one.state !== "cancelled")
     .sort((one, other) => one.departs - other.departs)[0];
@@ -128,8 +132,18 @@ export function Public() {
       <PublicPart id="apply" ground="waiting" title={words.apply} note={words.applyWhat}>
         <div className="station-apply">
           <p>{words.applyBy}</p>
-          <Button kind="main">{words.applyAction}</Button>
+          <Button kind="main" onClick={() => setReading(true)}>
+            {words.applyAction}
+          </Button>
         </div>
+        <Dialog
+          open={reading}
+          onClose={() => setReading(false)}
+          title={words.notice.title}
+          closeLabel={text.close}
+        >
+          <Facts stacked facts={words.notice.facts.map(([name, value]) => ({ name, value }))} />
+        </Dialog>
       </PublicPart>
       <PublicPart id="contact" ground="evidence" title={words.contact}>
         <Facts

@@ -17,7 +17,7 @@ export interface PublicBarProps {
   words: { parts: string; skip?: string };
 }
 
-/** The bar of every public page. On a phone parts of the page are left out, and pages get a row of their own. */
+/** The bar of every public page. On a phone what it leads to gets a row of its own, which scrolls sideways. */
 export function PublicBar({ brand, parts, action, words }: PublicBarProps) {
   const name = (
     <>
@@ -26,10 +26,7 @@ export function PublicBar({ brand, parts, action, words }: PublicBarProps) {
     </>
   );
   return (
-    <header
-      className="ledger-public-bar"
-      data-pages={parts.some((one) => "to" in one) || undefined}
-    >
+    <header className="ledger-public-bar">
       {words.skip && (
         <a className="ledger-skip" href="#content">
           {words.skip}

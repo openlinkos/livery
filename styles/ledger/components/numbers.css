@@ -70,6 +70,10 @@
   line-height: 30px;
   letter-spacing: var(--track-number);
 }
+.ledger-count > small {
+  color: var(--text-3);
+  line-height: 16px;
+}
 .ledger-count[data-none] > strong {
   color: var(--text-4);
   font-weight: var(--weight-text);
@@ -173,5 +177,43 @@
   }
   .ledger-figures > div {
     padding: 11px 14px 12px;
+  }
+}
+/* More than six states are drawn closer together, so that on a phone the list still begins in the first window. */
+@container sheet (max-width: 640px) {
+  .ledger-counts[data-many] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ledger-counts[data-many] > :last-child:nth-child(4n + 1) {
+    grid-column: 1 / -1;
+  }
+  .ledger-counts[data-many] > :last-child:nth-child(4n + 2) {
+    grid-column: span 3;
+  }
+  .ledger-counts[data-many] > :last-child:nth-child(4n + 3) {
+    grid-column: span 2;
+  }
+  .ledger-counts[data-many] > .ledger-count {
+    align-content: space-between;
+    gap: 1px;
+    min-width: 0;
+    padding: 9px 10px 10px;
+  }
+  .ledger-counts[data-many] > .ledger-count > :first-child {
+    font-size: var(--size-note);
+    line-height: 15px;
+    white-space: normal;
+  }
+  .ledger-counts[data-many] > .ledger-count > :first-child::after {
+    position: absolute;
+    top: 32px;
+    right: 10px;
+  }
+  .ledger-counts[data-many] > .ledger-count > strong {
+    font-size: var(--size-title);
+    line-height: 22px;
+  }
+  .ledger-counts[data-many] > .ledger-count > small {
+    font-size: var(--size-note);
   }
 }

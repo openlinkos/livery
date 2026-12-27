@@ -53,6 +53,7 @@ import { Popover } from "../components/popover";
 import { Prose, ProseHeading, ProseTable } from "../components/prose";
 import {
   BackLink,
+  Beside,
   Callout,
   Copy,
   Disclosure,
@@ -65,6 +66,7 @@ import {
 import { Combobox, Select } from "../components/select";
 import { Stage } from "../components/stage";
 import { State, type Tone } from "../components/state";
+import { Steps } from "../components/steps";
 import { Swatch } from "../components/swatch";
 import { BulkBar, Name, Pagination, Table } from "../components/table";
 import { Tabs } from "../components/tabs";
@@ -96,7 +98,8 @@ const materials = ["Wool", "Down", "Fleece", "Silk"].map((label) => ({
 }));
 const start = now - 48 * hour;
 const time = (at: number) => format.time(at);
-const nothing = () => undefined;
+/** What a button of an example does: it says that it was pressed. */
+const say = (words: string) => () => toast(words);
 
 const Row = ({ children }: { children: ReactNode }) => (
   <div className="ledger-parts">{children}</div>
@@ -119,12 +122,14 @@ function ButtonSample() {
   return (
     <Row>
       {kinds.map(({ kind, words }) => (
-        <Button key={kind} kind={kind}>
+        <Button key={kind} kind={kind} onClick={say(words)}>
           {words}
         </Button>
       ))}
-      <Button icon={Plus}>With an icon</Button>
-      <Button small icon={Pencil}>
+      <Button icon={Plus} onClick={say("With an icon")}>
+        With an icon
+      </Button>
+      <Button small icon={Pencil} onClick={say("Small")}>
         Small
       </Button>
       <Button disabled>Disabled</Button>
@@ -136,8 +141,8 @@ function ButtonSample() {
 function IconButtonSample() {
   return (
     <Row>
-      <IconButton label="Star" icon={Star} />
-      <IconButton edged label="Archive" icon={Archive} />
+      <IconButton label="Star" icon={Star} onClick={say("Star")} />
+      <IconButton edged label="Archive" icon={Archive} onClick={say("Archive")} />
       <IconButton edged disabled label="Not now" icon={Archive} />
     </Row>
   );
@@ -150,7 +155,7 @@ function MenuSample() {
         trigger={<IconButton edged label="More actions" icon={Ellipsis} />}
         entries={[
           { label: "Duplicate", icon: CopyIcon, onChoose: () => toast("Duplicated") },
-          { label: "Pause", icon: Pause, disabled: true, onChoose: nothing },
+          { label: "Pause", icon: Pause, disabled: true, onChoose: say("Paused") },
           "line",
           { label: "Remove", icon: Trash2, danger: true, onChoose: () => toast("Removed") },
         ]}
@@ -231,19 +236,21 @@ function FieldSample() {
 }
 function TextFieldSample() {
   const [name, setName] = useState("Firn temperature");
+  const [place, setPlace] = useState("");
+  const [code, setCode] = useState("GLA-01");
   return (
     <Fields>
       <Field label="Name">
         <TextField value={name} onChange={setName} />
       </Field>
       <Field label="Place">
-        <TextField value="" onChange={nothing} placeholder="Borehole camp" />
+        <TextField value={place} onChange={setPlace} placeholder="Borehole camp" />
       </Field>
       <Field label="Code">
-        <TextField code value="GLA-01" onChange={nothing} />
+        <TextField code value={code} onChange={setCode} />
       </Field>
       <Field label="Station">
-        <TextField value="Fulmar" onChange={nothing} disabled />
+        <TextField value="Fulmar" onChange={setName} disabled />
       </Field>
     </Fields>
   );
@@ -369,10 +376,16 @@ function ComboboxSample() {
 }
 function CheckboxSample() {
   const [on, setOn] = useState(true);
+  const [rows, setRows] = useState<boolean | null>(null);
   return (
     <Row>
       <Checkbox checked={on} onChange={setOn} label="Wake the leader" />
-      <Checkbox checked={false} partly onChange={nothing} label="Some of the rows" />
+      <Checkbox
+        checked={rows === true}
+        partly={rows === null}
+        onChange={setRows}
+        label="Some of the rows"
+      />
       <Checkbox
         checked={!on}
         onChange={(value) => setOn(!value)}
@@ -466,7 +479,9 @@ function TableSample() {
           label: (one) => one.name,
           content: (one) => <Facts facts={[{ label: "Place", value: one.place }]} />,
         }}
-        actions={() => <IconButton label="Edit" icon={Pencil} />}
+        actions={(one) => (
+          <IconButton label={`Edit ${one.name}`} icon={Pencil} onClick={say(`Edit ${one.name}`)} />
+        )}
       />
     </Panel>
   );
@@ -477,7 +492,14 @@ function BulkBarSample() {
     <div className="ledger-parts-under">
       {count === 0 && <Button onClick={() => setCount(3)}>Tick three rows</Button>}
       <BulkBar count={count} words="ticked" clearLabel="Clear" onClear={() => setCount(0)}>
-        <Button small icon={Pause}>
+        <Button
+          small
+          icon={Pause}
+          onClick={() => {
+            setCount(0);
+            toast("Paused");
+          }}
+        >
           Pause
         </Button>
       </BulkBar>
@@ -489,8 +511,8 @@ function PaginationSample() {
   return (
     <Pagination
       words={`${page * 50 + 1}–${Math.min(284, page * 50 + 50)} of 284`}
-      previousLabel="Previous page"
-      nextLabel="Next page"
+      previousLabel={text.frame.previous}
+      nextLabel={text.frame.next}
       onPrevious={page > 0 ? () => setPage(page - 1) : undefined}
       onNext={page < 5 ? () => setPage(page + 1) : undefined}
     />
@@ -653,12 +675,47 @@ function TimelineSample() {
     />
   );
 }
+function StepsSample() {
+  const steps = Object.entries(text.orders.states).slice(0, 6);
+  const [at, setAt] = useState(3);
+  return (
+    <div className="ledger-parts-stack">
+      <Steps
+        label={text.orders.course}
+        current={steps[at]?.[0] ?? ""}
+        steps={steps.map(([key, label], index) => ({
+          key,
+          label,
+          time: index <= at ? format.date(now - (at - index) * 72 * hour) : undefined,
+        }))}
+      />
+      <Row>
+        <Button onClick={() => setAt(at < steps.length - 1 ? at + 1 : 0)}>
+          {at < steps.length - 1 ? text.orders.moveOn : "Begin again"}
+        </Button>
+      </Row>
+    </div>
+  );
+}
+function TurnSample() {
+  const order = experiments.slice(0, 5).map((one) => `/experiments/${one.id}`);
+  return (
+    <Row>
+      <Beside
+        order={order}
+        current={order[1] ?? ""}
+        previousLabel={text.frame.previous}
+        nextLabel={text.frame.next}
+      />
+    </Row>
+  );
+}
 function PanelSample() {
   return (
     <Panel
       title="Instrument"
       note="Read at 10:23"
-      actions={<IconButton label="Edit" icon={Pencil} />}
+      actions={<IconButton label="Edit" icon={Pencil} onClick={say("Edit")} />}
     >
       <Facts
         facts={[
@@ -691,10 +748,11 @@ function PopoverSample() {
   );
 }
 function TooltipSample() {
+  const [here, setHere] = useState(true);
   return (
     <Row>
-      <Tooltip words="Station time, which is UTC">
-        <Button>10:24</Button>
+      <Tooltip words={here ? "Station time, which is UTC" : "The time in Port Ansell"}>
+        <Button onClick={() => setHere(!here)}>{here ? "10:24" : "22:24"}</Button>
       </Tooltip>
     </Row>
   );
@@ -748,7 +806,9 @@ function ToastSample() {
   return (
     <Row>
       <span data-press>
-        <Button onClick={() => toast("Paused", { undo: { label: text.undo, onUndo: nothing } })}>
+        <Button
+          onClick={() => toast("Paused", { undo: { label: text.undo, onUndo: say("Recording") } })}
+        >
           Pause
         </Button>
       </span>
@@ -759,13 +819,21 @@ function ToastSample() {
   );
 }
 function CalloutSample() {
+  const [failed, setFailed] = useState(true);
   return (
     <div className="ledger-parts-stack">
       <Callout>Readings are published after 18 months.</Callout>
       <Callout tone="warning">Six of 40 stakes were not read.</Callout>
-      <Callout tone="danger" action={<Button>{text.retry}</Button>}>
-        The list could not be loaded. The last state is of 10:14.
-      </Callout>
+      {failed ? (
+        <Callout
+          tone="danger"
+          action={<Button onClick={() => setFailed(false)}>{text.retry}</Button>}
+        >
+          The list could not be loaded. The last state is of 10:14.
+        </Callout>
+      ) : (
+        <Callout>The list was loaded at 10:24.</Callout>
+      )}
     </div>
   );
 }
@@ -775,7 +843,11 @@ function EmptyStateSample() {
       icon={Bird}
       title={text.samples.empty}
       what={text.samples.emptyWhat}
-      action={<Button icon={Plus}>{text.samples.add}</Button>}
+      action={
+        <ButtonLink icon={Plus} to="/samples/new">
+          {text.samples.add}
+        </ButtonLink>
+      }
     />
   );
 }
@@ -833,7 +905,7 @@ function GlideSample() {
             type="button"
             className="ledger-segment"
             data-checked={here === label || undefined}
-            aria-pressed={here === label}
+            aria-current={here === label ? "true" : undefined}
             onClick={() => setHere(label)}
           >
             {label}
@@ -988,6 +1060,7 @@ const samples: Record<string, Sample> = {
   menu: MenuSample,
   "segmented-control": SegmentedControlSample,
   tabs: TabsSample,
+  turn: TurnSample,
   "back-link": () => <BackLink to="/experiments">{text.experiments.title}</BackLink>,
   copy: () => <Copy value="GLA-01" label={text.frame.copy} copied={text.frame.copied} />,
   "command-palette": CommandPaletteSample,
@@ -1022,6 +1095,7 @@ const samples: Record<string, Sample> = {
   "bar-chart": BarChartSample,
   facts: FactsSample,
   timeline: TimelineSample,
+  steps: StepsSample,
   panel: PanelSample,
   disclosure: DisclosureSample,
   popover: PopoverSample,

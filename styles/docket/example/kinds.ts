@@ -6,6 +6,7 @@ import type {
   OrderState,
   Party,
   Reading,
+  SampleKind,
   Stock,
   StockKind,
   StockState,
@@ -19,15 +20,18 @@ import {
   AirplaneTakeoffIcon,
   BirdIcon,
   CloudSunIcon,
+  DropHalfIcon,
   DropIcon,
   FirstAidIcon,
   FlaskIcon,
   ForkKnifeIcon,
   GasPumpIcon,
   HouseIcon,
+  IntersectThreeIcon,
   MagnetIcon,
   MountainsIcon,
   PlanetIcon,
+  SnowflakeIcon,
   VibrateIcon,
   WindIcon,
   WrenchIcon,
@@ -60,6 +64,19 @@ export const stockSigns: Record<StockKind, Icon> = {
   science: FlaskIcon,
   house: HouseIcon,
 };
+export const sampleSigns: Record<SampleKind, Icon> = {
+  ice: IntersectThreeIcon,
+  snow: SnowflakeIcon,
+  air: WindIcon,
+  water: DropHalfIcon,
+  rock: MountainsIcon,
+};
+/** The signs of the choices in a form, by what they are kinds of. */
+export const signs: Record<"craft" | "stock" | "sample", Record<string, Icon>> = {
+  craft: craftSigns,
+  stock: stockSigns,
+  sample: sampleSigns,
+};
 
 const groupsOf = <Key extends string>(words: Record<Key, string>, tones: [Key, Tone][]): Group[] =>
   tones.map(([key, tone]) => ({ key, tone, label: words[key] }));
@@ -86,10 +103,22 @@ export const stockGroups = groupsOf<StockState>(text.stock.states, [
   ["enough", "success"],
 ]);
 export const orderGroups = groupsOf<OrderState>(text.orders.states, [
-  ["open", "neutral"],
-  ["packed", "warning"],
+  ["asked", "warning"],
+  ["customs", "warning"],
+  ["approved", "neutral"],
+  ["bought", "neutral"],
+  ["packed", "neutral"],
   ["arriving", "info"],
   ["received", "success"],
+  ["returned", "neutral"],
+]);
+/** A sample has a kind and no state, so all groups have the plane of no state. */
+export const sampleGroups = groupsOf<SampleKind>(text.samples.kinds, [
+  ["ice", "neutral"],
+  ["snow", "neutral"],
+  ["air", "neutral"],
+  ["water", "neutral"],
+  ["rock", "neutral"],
 ]);
 export const placeGroups = groupsOf<Whereabouts>(text.team.states, [
   ["field", "info"],

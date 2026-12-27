@@ -58,6 +58,8 @@ export function DateField({
           >
             <DayPicker
               mode="single"
+              // Without this a press on the chosen day would take it away, and the calendar would stay open.
+              required
               selected={value ?? undefined}
               defaultMonth={value ?? begin}
               locale={locale}
@@ -68,7 +70,6 @@ export function DateField({
               autoFocus
               showOutsideDays
               onSelect={(day) => {
-                if (!day) return;
                 onChange(day);
                 setOpen(false);
               }}

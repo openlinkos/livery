@@ -56,6 +56,8 @@ export function DateField({
           <Popover.Popup aria-label={placeholder} className="ledger-popover ledger-calendar">
             <DayPicker
               mode="single"
+              // A press on the chosen day chooses it again, and the calendar closes.
+              required
               selected={value ?? undefined}
               defaultMonth={value ?? begin}
               locale={locale}
@@ -66,7 +68,6 @@ export function DateField({
               autoFocus
               showOutsideDays
               onSelect={(day) => {
-                if (!day) return;
                 onChange(day);
                 setOpen(false);
               }}

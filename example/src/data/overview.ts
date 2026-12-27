@@ -1,7 +1,7 @@
 import { day, hour, minute, now, seeded } from "../now.ts";
-import { experiments, type Range } from "./experiments.ts";
-import { flights } from "./flights.ts";
-import { parties, stock, stockStateOf } from "./supplies.ts";
+import type { Experiment, Range } from "./experiments.ts";
+import type { Flight } from "./flights.ts";
+import { type Party, type Stock, stockStateOf } from "./supplies.ts";
 
 export interface Course {
   key: "readings" | "power" | "water" | "data";
@@ -77,60 +77,68 @@ const stockWords = {
   enough: "",
 } as const;
 
-const everything: ToHandle[] = [
-  ...parties
-    .filter((one) => one.state === "late")
-    .map(
-      (one): ToHandle => ({
-        id: one.id,
-        kind: "party",
-        name: one.name,
-        what: "Missed the 10:00 radio check",
-        urgent: true,
-        since: now - 24 * minute,
-        to: "/field-parties",
-      }),
-    ),
-  ...experiments
-    .filter((one) => one.state === "stopped" || one.state === "gaps")
-    .map(
-      (one): ToHandle => ({
-        id: one.id,
-        kind: "experiment",
-        name: one.name,
-        what: one.reason ?? "",
-        urgent: one.state === "stopped",
-        since: one.since,
-        to: `/experiments/${one.id}`,
-      }),
-    ),
-  ...flights
-    .filter((one) => one.state === "holding")
-    .map(
-      (one): ToHandle => ({
-        id: one.id,
-        kind: "flight",
-        name: `${one.id} to ${one.to}`,
-        what: one.reason ?? "",
-        urgent: false,
-        since: null,
-        to: `/flights/${one.id}`,
-      }),
-    ),
-  ...stock
-    .filter((one) => stockStateOf(one) !== "enough")
-    .map(
-      (one): ToHandle => ({
-        id: one.id,
-        kind: "stock",
-        name: one.name,
-        what: stockWords[stockStateOf(one)],
-        urgent: stockStateOf(one) === "out",
-        since: null,
-        to: `/stock?state=${stockStateOf(one)}`,
-      }),
-    ),
-];
+export interface Handled {
+  experiments: Experiment[];
+  flights: Flight[];
+  stock: Stock[];
+  parties: Party[];
+}
 
 /** What somebody has to see to, the most urgent first. */
-export const toHandle = everything.toSorted((a, b) => Number(b.urgent) - Number(a.urgent));
+export function toHandleOf({ experiments, flights, stock, parties }: Handled): ToHandle[] {
+  const everything: ToHandle[] = [
+    ...parties
+      .filter((one) => one.state === "late")
+      .map(
+        (one): ToHandle => ({
+          id: one.id,
+          kind: "party",
+          name: one.name,
+          what: "Missed the 10:00 radio check",
+          urgent: true,
+          since: now - 24 * minute,
+          to: `/field-parties/${one.id}`,
+        }),
+      ),
+    ...experiments
+      .filter((one) => one.state === "stopped" || one.state === "gaps")
+      .map(
+        (one): ToHandle => ({
+          id: one.id,
+          kind: "experiment",
+          name: one.name,
+          what: one.reason ?? "",
+          urgent: one.state === "stopped",
+          since: one.since,
+          to: `/experiments/${one.id}`,
+        }),
+      ),
+    ...flights
+      .filter((one) => one.state === "holding")
+      .map(
+        (one): ToHandle => ({
+          id: one.id,
+          kind: "flight",
+          name: `${one.id} to ${one.to}`,
+          what: one.reason ?? "",
+          urgent: false,
+          since: null,
+          to: `/flights/${one.id}`,
+        }),
+      ),
+    ...stock
+      .filter((one) => stockStateOf(one) !== "enough" && !one.ordered)
+      .map(
+        (one): ToHandle => ({
+          id: one.id,
+          kind: "stock",
+          name: one.name,
+          what: stockWords[stockStateOf(one)],
+          urgent: stockStateOf(one) === "out",
+          since: null,
+          to: `/stock/${one.id}`,
+        }),
+      ),
+  ];
+  return everything.toSorted((a, b) => Number(b.urgent) - Number(a.urgent));
+}

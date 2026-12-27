@@ -1,18 +1,11 @@
-import {
-  type ColumnDef,
-  createSortedRowModel,
-  rowSortingFeature,
-  type SortingState,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronRight, X } from "lucide-react";
 import {
   Fragment,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
-  useMemo,
+  useEffect,
+  useRef,
   useState,
 } from "react";
 import { join } from "../lib/join";
@@ -20,8 +13,6 @@ import { navigate } from "../lib/navigation";
 import { IconButton } from "./button";
 import { Checkbox } from "./choice";
 import { Link } from "./link";
-
-const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() });
 
 export interface Column<Row> {
   key: string;
@@ -39,6 +30,28 @@ export interface Column<Row> {
   phone?: "beside" | "under" | "hide";
 }
 
+export interface Sorted {
+  key: string;
+  down?: boolean;
+}
+
+/**
+ * The rows in the order in which the table shows them. A page that goes from one object to the next takes
+ * its order from here, so that both agree.
+ */
+export function inOrder<Row>(rows: Row[], columns: Column<Row>[], sorted?: Sorted | null): Row[] {
+  const sort = columns.find((column) => column.key === sorted?.key)?.sort;
+  if (!sort) return rows;
+  const way = sorted?.down ? -1 : 1;
+  return [...rows].sort((one, other) => {
+    const [left, right] = [sort(one), sort(other)];
+    if (left === null || right === null) return Number(left === null) - Number(right === null);
+    return typeof left === "string"
+      ? way * left.localeCompare(String(right))
+      : way * (left - Number(right));
+  });
+}
+
 export interface TableProps<Row> {
   /** What the rows are, for a screen reader. */
   label: string;
@@ -47,7 +60,7 @@ export interface TableProps<Row> {
   /** The first column holds the name of the row. */
   columns: Column<Row>[];
   /** What the rows are sorted by. Without `onSort` it is the first order, and the list goes on by itself. */
-  sorted?: { key: string; down?: boolean } | null;
+  sorted?: Sorted | null;
   /**
    * With this the page keeps the order, for example in the address. It is called with the next one when the
    * head of a column is pressed. Null is the order in which the rows were given.
@@ -56,7 +69,13 @@ export interface TableProps<Row> {
   /** The place of the object that a row stands for. A press anywhere in the row goes there. */
   open?: (row: Row) => string;
   /** The rest of a record that has no page of its own. It unfolds under the row. */
-  unfold?: { label: (row: Row) => string; content: (row: Row) => ReactNode };
+  unfold?: {
+    label: (row: Row) => string;
+    content: (row: Row) => ReactNode;
+    /** With `onOpen` the page keeps which row is unfolded, for example in the address. */
+    open?: string | null;
+    onOpen?: (id: string | null) => void;
+  };
   /** What can be done with one row, as icon buttons. They are faint until the row is pointed at. */
   actions?: (row: Row) => ReactNode;
   chosen?: {
@@ -79,47 +98,42 @@ export function Table<Row>({
   actions,
   chosen,
 }: TableProps<Row>) {
-  const given: SortingState = sorted ? [{ id: sorted.key, desc: sorted.down ?? false }] : [];
-  const [own, setOwn] = useState(given);
-  const sorting = onSort ? given : own;
-  const [unfolded, setUnfolded] = useState<string | null>(null);
-  const definitions = useMemo<ColumnDef<typeof features, Row & object>[]>(
-    () =>
-      columns.map((column) => ({
-        id: column.key,
-        accessorFn: (row) => column.sort?.(row) ?? undefined,
-        enableSorting: Boolean(column.sort),
-        sortUndefined: "last",
-        sortFn: (one, other, id) => {
-          const [left, right] = [one.getValue(id), other.getValue(id)] as (string | number)[];
-          return typeof left === "string"
-            ? left.localeCompare(String(right))
-            : (left as number) - (right as number);
-        },
-      })),
-    [columns],
-  );
-  const table = useTable({
-    features,
-    columns: definitions,
-    data: rows as (Row & object)[],
-    getRowId: (row) => rowId(row),
-    state: { sorting },
-  });
-  const ordered = table.getSortedRowModel().rows.map((row) => row.original as Row);
-  const order = sorting[0];
+  const [own, setOwn] = useState<Sorted | null>(sorted ?? null);
+  const order = onSort ? sorted : own;
+  const [ownUnfolded, setOwnUnfolded] = useState<string | null>(null);
+  const unfolded = unfold?.onOpen ? (unfold.open ?? null) : ownUnfolded;
+  const table = useRef<HTMLTableElement>(null);
+  // A row that an address unfolds can stand further down than the window reaches.
+  useEffect(() => {
+    if (unfolded)
+      table.current?.querySelector("[data-unfolded]")?.scrollIntoView({ block: "nearest" });
+  }, [unfolded]);
+  const ordered = inOrder(rows, columns, order);
   const span = columns.length + (chosen ? 1 : 0) + (unfold ? 1 : 0) + (actions ? 1 : 0);
 
   const sortBy = (key: string) => {
-    const next = order?.id !== key ? { key, down: false } : order.desc ? null : { key, down: true };
-    setOwn(next ? [{ id: next.key, desc: next.down }] : []);
+    const next =
+      order?.key !== key ? { key, down: false } : order.down ? null : { key, down: true };
+    setOwn(next);
     onSort?.(next);
+  };
+  const tick = (id: string) =>
+    chosen?.onChange(
+      chosen.ids.includes(id) ? chosen.ids.filter((one) => one !== id) : [...chosen.ids, id],
+    );
+
+  const turn = (id: string) => {
+    const next = unfolded === id ? null : id;
+    setOwnUnfolded(next);
+    unfold?.onOpen?.(next);
   };
 
   const press = (event: MouseEvent, row: Row) => {
     if ((event.target as Element).closest("a, button, input, label, [role='checkbox']")) return;
     if (window.getSelection()?.toString()) return;
-    if (unfold) setUnfolded((now) => (now === rowId(row) ? null : rowId(row)));
+    // A finger that comes down beside the tick means the tick.
+    if ((event.target as Element).closest(".ledger-cell-tick")) return tick(rowId(row));
+    if (unfold) turn(rowId(row));
     else if (open) navigate(open(row));
   };
 
@@ -139,7 +153,8 @@ export function Table<Row>({
     <div className="ledger-table">
       {/* The arrow keys go from the name of a row to the next. */}
       {/* biome-ignore lint/a11y/noRedundantRoles: a phone draws the rows as blocks, and the browser then forgets that they are a table. */}
-      <table role="table" aria-label={label} onKeyDown={step}>
+      <table ref={table} role="table" aria-label={label} onKeyDown={step}>
+        {/* A phone keeps the head as one line that is pushed sideways: the tick for all, and what sorts. */}
         {/* biome-ignore lint/a11y/noRedundantRoles: see above. */}
         <thead role="rowgroup">
           {/* biome-ignore lint/a11y/noRedundantRoles: see above. */}
@@ -163,8 +178,9 @@ export function Table<Row>({
                 data-align={column.align}
                 data-from={index ? column.from : undefined}
                 style={{ width: column.width }}
+                data-sorts={column.sort ? "" : undefined}
                 aria-sort={
-                  order?.id === column.key ? (order.desc ? "descending" : "ascending") : undefined
+                  order?.key === column.key ? (order.down ? "descending" : "ascending") : undefined
                 }
               >
                 {column.sort ? (
@@ -172,10 +188,10 @@ export function Table<Row>({
                     type="button"
                     className="ledger-sort"
                     onClick={() => sortBy(column.key)}
-                    data-on={order?.id === column.key || undefined}
+                    data-on={order?.key === column.key || undefined}
                   >
                     {column.label}
-                    {order?.id === column.key && order.desc ? (
+                    {order?.key === column.key && order.down ? (
                       <ArrowDown aria-hidden />
                     ) : (
                       <ArrowUp aria-hidden />
@@ -213,11 +229,7 @@ export function Table<Row>({
                         hideLabel
                         label={chosen.label(row)}
                         checked={chosen.ids.includes(id)}
-                        onChange={(on) =>
-                          chosen.onChange(
-                            on ? [...chosen.ids, id] : chosen.ids.filter((one) => one !== id),
-                          )
-                        }
+                        onChange={() => tick(id)}
                       />
                     </td>
                   )}
@@ -230,7 +242,7 @@ export function Table<Row>({
                         data-ledger-step
                         aria-label={unfold.label(row)}
                         aria-expanded={isOpen}
-                        onClick={() => setUnfolded(isOpen ? null : id)}
+                        onClick={() => turn(id)}
                       >
                         <ChevronRight className="ledger-icon" aria-hidden />
                       </button>

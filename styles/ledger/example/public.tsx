@@ -3,17 +3,19 @@ import {
   day,
   daylight,
   type Experiment,
-  experiments,
-  flights,
   format,
   hoursOf,
   now,
-  people,
   text,
+  useExperiments,
+  useFlights,
+  usePeople,
 } from "@openlinkos/livery-example";
 import { ArrowRight } from "lucide-react";
+import { useState } from "react";
 import { Band } from "../components/band";
 import { Button, ButtonLink } from "../components/button";
+import { Dialog } from "../components/dialog";
 import { Heartbeat } from "../components/heartbeat";
 import { Mark } from "../components/mark";
 import { Figures } from "../components/numbers";
@@ -73,7 +75,9 @@ const columns: Column<Experiment>[] = [
 ];
 
 export function Public() {
-  const next = flights
+  const [experiments, people] = [useExperiments(), usePeople()];
+  const [reading, setReading] = useState(false);
+  const next = useFlights()
     .filter((one) => one.departs > now && one.state !== "cancelled")
     .sort((one, other) => one.departs - other.departs)[0];
   return (
@@ -165,9 +169,18 @@ export function Public() {
         <div className="ledger-public-text">
           <p>{words.applyWhat}</p>
           <p>{words.applyBy}</p>
-          <Button kind="main" icon={ArrowRight}>
+          <Button kind="main" icon={ArrowRight} onClick={() => setReading(true)}>
             {words.applyAction}
           </Button>
+          <Dialog
+            wide
+            open={reading}
+            onClose={() => setReading(false)}
+            title={words.notice.title}
+            closeLabel={text.close}
+          >
+            <Facts wide facts={words.notice.facts.map(([label, value]) => ({ label, value }))} />
+          </Dialog>
         </div>
       </PublicPart>
       <PublicPart id="contact" title={words.contact}>

@@ -13,10 +13,13 @@ export interface EmptyProps {
   tone?: Tone;
   /** What can be done about it here. The way to add the first thing is in the foot. */
   action?: ReactNode;
+  /** There is nothing else on the page, and the title is that of the page. */
+  whole?: boolean;
 }
 
 /** A plane that says that nothing is here, and why. */
-export function Empty({ icon: Sign, title, children, tone, action }: EmptyProps) {
+export function Empty({ icon: Sign, title, children, tone, action, whole }: EmptyProps) {
+  const Title = whole ? "h1" : "h2";
   return (
     <section
       className="docket-empty"
@@ -25,7 +28,7 @@ export function Empty({ icon: Sign, title, children, tone, action }: EmptyProps)
       role={tone ? "alert" : undefined}
     >
       <Sign weight="fill" className="docket-empty-sign" aria-hidden />
-      <h2>{title}</h2>
+      <Title>{title}</Title>
       {children && <p>{children}</p>}
       {action}
     </section>
