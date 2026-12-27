@@ -11,7 +11,7 @@ afterAll(() => site.close());
 
 declare global {
   interface Window {
-    slow: { tasks: number[]; presses: number[]; shift: number };
+    slow: { tasks: number[]; presses: number[]; shift: number; change?: number | undefined };
   }
 }
 
@@ -73,7 +73,35 @@ const worst = (page: Page) =>
   }));
 
 /** In milliseconds. A task of 200 is felt as a halt, and an answer after 200 as a delay. */
-const budget = { task: 200, press: 200, change: 400 };
+const budget = { task: 200, press: 200 };
+
+/**
+ * From a press on an act to the picture in which its style is drawn, as the page itself sees it. The time around
+ * Playwright's click is another one: it waits until the button stands still, and on a slow machine that takes longer
+ * than the change.
+ */
+async function changeTo(page: Page, index: number) {
+  const act = page.locator(".site-player-acts button").nth(index);
+  await act.evaluate((button, style) => {
+    window.slow.change = undefined;
+    const pressed = (event: Event) => {
+      const look = () => {
+        const app = document.querySelector<HTMLIFrameElement>(".site-app[data-shown]");
+        if (app?.contentWindow?.location.pathname.startsWith(`/view/${style}/`))
+          // After the work of this picture.
+          setTimeout(() => {
+            window.slow.change = performance.now() - event.timeStamp;
+          });
+        else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    };
+    button.addEventListener("click", pressed, { capture: true, once: true });
+  }, ids[index]);
+  await act.click();
+  const took = await page.waitForFunction(() => window.slow.change);
+  return (await took.jsonValue()) as number;
+}
 
 // Other tests run on this machine at the same time. What holds in one of three runs is what the page does by itself.
 describe.each([1440, 390] as Width[])("at %i, on a slow machine", { retry: 2 }, (width) => {
@@ -95,22 +123,12 @@ describe.each([1440, 390] as Width[])("at %i, on a slow machine", { retry: 2 }, 
     const { context, page } = await slowly(width);
     await page.goto("/");
     await page.locator(".site-stage").scrollIntoViewIfNeeded();
-    const acts = page.locator(".site-player-acts button");
     await page.waitForTimeout(9000);
     await running(page);
     const box = await page.locator(".site-stage").boundingBox();
     await page.mouse.click((box?.x ?? 0) + 200, (box?.y ?? 0) + 330);
     for (let index = ids.length - 1; index >= 0; index--) {
-      const from = Date.now();
-      await acts.nth(index).click();
-      await page.waitForFunction(
-        (style) =>
-          document
-            .querySelector<HTMLIFrameElement>(".site-app[data-shown]")
-            ?.contentWindow?.location.pathname.startsWith(`/view/${style}/`),
-        ids[index],
-      );
-      expect(Date.now() - from).toBeLessThan(budget.change);
+      expect(await changeTo(page, index)).toBeLessThan(budget.press);
       await page.waitForTimeout(1300);
     }
     await page.goto(`/styles/${ids[0]}`);
