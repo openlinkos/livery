@@ -12,7 +12,7 @@ A program finds what can be measured: contrast, words that are cut off or lie on
 ## Rules
 
 1. **Look at the pictures.** Do not judge from the source.
-2. **Open one picture at a time**, first the whole page, then its parts.
+2. **Open one picture at a time.**
 3. **Answer each question with yes, no or cannot tell.** A "no" names the picture and the place in it. Without a place it does not count.
 4. **Do not look for cut-off words or low contrast in the pictures.** That is measured, and an eye is often wrong about it.
 5. **Try to disprove each "no"** before you pass it on: open the page, measure it, or look at the source. Only what remains is a finding.
@@ -20,13 +20,13 @@ A program finds what can be measured: contrast, words that are cut off or lie on
 
 ## Steps
 
-1. Run `livery look`. It takes a picture of each kind of page of the project and one of the same kind of page in the example of the style, at the same width and in the same mode, and writes them beside each other into `.livery/out/look/`. It prints which picture belongs to which question. `livery look /address` does it for one page, and `--dark` in dark.
-2. Go through the pictures in the printed order. The left one is the project, the right one is the style.
-3. Answer the questions of that kind of page.
-4. Then look at the pictures of the whole project one after another and answer three questions: Is the main action in the same place on every list? Does the same thing have the same name everywhere? Which page is the weakest, and what makes it so?
+1. Run `livery look`. It takes one page of each kind and puts it beside the page of the same kind in the example of the style, at the same width. The pictures are in `.livery/out/look/`. Under the name of each picture it prints the questions for it. `livery look /address /another` takes these pages, and `--dark` shows them in dark.
+2. See whether it took each page for the right recipe. The last line says how to correct it.
+3. Go through the pictures in the printed order and answer the questions. The words over each picture say which is the project and which is the style.
+4. Run `livery look` with the addresses of the pages that are left, and answer three questions about all of them: Is the main action in the same place on every list? Does the same thing have the same name everywhere? Which page is the weakest, and what makes it so?
 5. Check the findings as rule 5 says.
 
-The content is another one on the right side, so its words, its numbers and the amount of its rows say nothing. Compare the composition: what stands where, what is loud and what is quiet, how close things stand, what a state looks like.
+The two pages have other contents, so the words, the numbers and the amount of rows say nothing. Compare the composition: what stands where, what is loud and what is quiet, how close things stand, what a state looks like.
 
 ## Things that are often wrong
 

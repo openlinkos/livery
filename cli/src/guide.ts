@@ -209,7 +209,7 @@ export async function guide(
   const { manifest } = styleAt(join(root, lock.path));
   const parts = partsOf(manifest);
   const rules = read(root, `${lock.path}/RULES.md`);
-  const topics = ["start", "rules", "values", "checks", "states", "flows"];
+  const topics = ["start", "rules", "values", "checks", "states"];
   switch (topic) {
     case undefined:
       return [

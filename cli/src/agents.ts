@@ -12,7 +12,7 @@ const note = (lock: Lock, manifest: Manifest) =>
     marks.begin,
     `The interface is built in the Livery style ${manifest.name} ${lock.version}, in ${lock.path}.`,
     "- Before you change anything that is seen, use the skill `livery-build-ui`.",
-    "- To change the style of the project or to update it, use the skill `livery-switch-style`.",
+    "- To give the project another style, use the skill `livery-switch-style`.",
     "- To judge how a page looks, use the skill `livery-review-ui`.",
     `- Find a component: \`${self} find "<what you need>"\``,
     `- When you are done: \`${self} check\`. It has to end with 0.`,

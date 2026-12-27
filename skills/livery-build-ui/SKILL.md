@@ -5,11 +5,11 @@ description: Add or change anything that is seen in a project with a Livery styl
 
 # Build interface with the Livery style of this project
 
-`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. It is in the project already and needs Node 22. When `.livery/lock.json` is missing, the project has no style yet: open <https://livery.openlinkos.com/llms.txt>, choose a style with the person, and run the two lines that the page of the style gives.
+`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When `.livery/lock.json` is missing, the project has no style yet: open <https://livery.openlinkos.com/llms.txt>, choose a style with the person, and run the two lines on the page of that style.
 
 ## Rules
 
-1. **Begin a page with a recipe.** A recipe is the whole page as a component. Run `livery guide <recipe>` for its properties, its rules and a page that uses it. The table below names the recipes.
+1. **Begin a page with a recipe.** A recipe is the whole page as a component. `livery guide <recipe>` prints its properties, its rules and a page that uses it.
 2. **Look for a component before you write one.** `livery find "success message"` finds it by what you need, in English or Chinese. `livery guide <name>` prints how it is used.
 3. **Take colours, sizes of text, weights, corners, shadows and times from the values of the style**, as `var(--name)`. Write no hex colour, no size in pixels for text and no duration. `livery guide values` lists them.
 4. **Change the style in its folder and not from a page.** Do not write rules for its classes in a file of the project. When every page needs something else, change the value or the component and write a comment that says what the project needed.
@@ -26,23 +26,16 @@ The rules of the style itself: `livery guide rules`.
 ## Steps
 
 1. Decide which recipe each page is. A page that fits none is composed from components.
-2. Run `livery guide <recipe>` once for each recipe that you need, and open the page of the example that it names. Reading more of the style than this is rarely necessary.
+2. Run `livery guide <recipe>` once for each recipe that you need. More reading is rarely necessary.
 3. Build one page with the data of the project and check it: `livery check --page /its/address`. Then build the others.
 4. Try the data that breaks pages: no entry, one entry, very many, a name of 60 characters.
-5. Run `livery check` for the whole project. It starts the application, opens every page it can reach, opens menus, dialogs and tabs, and measures at widths from 360 to 1440 pixels, in light and in dark.
+5. Run `livery check` for the whole project. It starts the application, opens every page it can reach with the menus, dialogs and tabs on it, and measures them from 360 to 1440 pixels, in light and in dark. That takes some minutes.
 6. Correct each finding at the place that it names, then run it again. The work is done when it ends with 0.
-7. Look at each new page yourself, in the pictures that `livery look` makes. It puts your page beside the same kind of page of the style and asks questions about them. The skill `livery-review-ui` says how to answer.
+7. Run `livery look` and answer its questions about each new page, as the skill `livery-review-ui` says.
 
-## What `livery check` says
+`livery check` ends with 1 when it found something. It ends with 2 when it could not look at something. That is not passed either: the report says what it was.
 
-| It ends with | Meaning |
-| --- | --- |
-| 0 | Nothing was found, and everything it knows of was looked at |
-| 1 | There are findings. Each names the element, what was measured, what is required and how to correct it |
-| 2 | Something could not be looked at. It is not passed. The report says what, and what to do |
-
-- It cannot reach some states by itself, for example a page after three steps of a form. Add them: `livery guide states`.
-- A finding that is right for this project gets an exception with its reason: `livery guide states`. Do not leave out a finding because it is laborious.
+- Some states it cannot reach by itself, such as the second step of a form. `livery guide states` says how to name them, and how a finding that is right for this project gets an exception with its reason.
 - Do not change a check, a threshold or a file in `.livery/` to make a finding go away.
 
 ## In your answer

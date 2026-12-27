@@ -330,6 +330,32 @@ describe("livery guide and find", () => {
   });
 });
 
+describe("what an agent reads", () => {
+  const skills = readdirSync("skills").map((name) => ({
+    name,
+    text: readFileSync(`skills/${name}/SKILL.md`, "utf8"),
+  }));
+  const guides = readdirSync("cli/content/guides").map((name) => ({
+    name,
+    text: readFileSync(`cli/content/guides/${name}`, "utf8"),
+  }));
+
+  it("names no command and no option that does not exist", () => {
+    const help = livery("--help").said;
+    for (const { name, text } of [...skills, ...guides])
+      for (const [, words = ""] of text.matchAll(/`livery ([^`]+)`/g)) {
+        expect(help, name).toContain(`livery ${words.split(" ")[0]}`);
+        for (const [option] of words.matchAll(/--[a-z]+/g)) expect(help, name).toContain(option);
+        const [, topic] = /^guide ([a-z]+)$/.exec(words) ?? [];
+        if (topic) expect(["start", "rules", "values", "checks", "states"], name).toContain(topic);
+      }
+  });
+
+  it("is short", () => {
+    for (const { name, text } of skills) expect(text.length, name).toBeLessThan(6000);
+  });
+});
+
 describe("livery check of the source", () => {
   beforeEach(() => livery("use", "ledger"));
 

@@ -1,6 +1,6 @@
 # States that the command does not reach by itself
 
-`livery check`, `livery look` and `livery record` open every page that they find through links and through the addresses in the source, and press what opens a menu, a dialog, a tab or a fold. What they cannot reach is written into `.livery/project.json`. Each part of it can be left out. The file belongs to the project and to Git.
+`livery check` opens every page that it finds through links and through the addresses in the source, and presses what opens a menu, a dialog, a tab or a fold. What it cannot reach is written into `.livery/project.json`. Each part of it can be left out. The file belongs to the project and to Git.
 
 ```json
 {
@@ -25,6 +25,7 @@
 - **start** is the command that starts the application. Without it the script `dev`, `start`, `serve` or `preview` is run. **url** is the address of an application that runs already.
 - **signIn** is done once before everything else. Use an account for tests, never one of a person.
 - A **step** is the name of something to press, as a screen reader says it. `{ "press": "Edit", "number": 2 }` is the second one with that name. `{ "fill": "Name", "with": "Rope" }` fills a field, and `{ "key": "Escape" }` presses a key.
+- `livery look "second step of the order"` takes a state by its name.
 - **only** is `phone` or `desktop`, for a state that exists at one of them.
 - **skip** leaves out addresses. One that ends with `*` leaves out everything that begins with it.
 - **kinds** says which recipe a page is, when `livery look` takes it for another.
