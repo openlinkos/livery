@@ -65,11 +65,12 @@ export async function checkProject(
         ...(only && { only }),
         ...(most && { most }),
         firstVisit: true,
+        read: (opened, device) => inspector.read(opened, device),
         look: (stop) => inspector.look(stop),
         note: (words) => unsure.push(words),
         tell: telling(),
       });
-      const pages = [...inspector.found.values()];
+      const pages = inspector.found;
       const entries = entriesOf(inFiles, pages, places, project.exceptions);
       const notLooked = [
         ...explored.notLooked,

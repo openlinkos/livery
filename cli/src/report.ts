@@ -94,7 +94,7 @@ export function entriesOf(
     const { cause } = one;
     const excepted = why(
       one.rule,
-      `${[...one.places].join(" ")} ${one.element} ${one.measured} ${cause.at?.file ?? ""} ${cause.selector ?? ""}`,
+      `${[...one.places.keys()].join(" ")} ${one.element} ${one.measured} ${cause.at?.file ?? ""} ${cause.selector ?? ""}`,
     );
     return {
       rule: one.rule,
@@ -109,7 +109,9 @@ export function entriesOf(
       ...(cause.selector && { selector: short(cause.selector, 80) }),
       ...(cause.usedIn && { usedIn: at(cause.usedIn) }),
       fix: one.hint ? `${one.hint}. ${fix}` : fix,
-      also: [...one.places].filter((name) => name !== one.on),
+      also: [...one.places]
+        .sort((a, b) => a[1] - b[1])
+        .flatMap(([name]) => (name === one.on ? [] : name)),
       ...(cause.at && places?.isOfStyle(cause.at.file, sha256) && { ofStyle: true }),
       ...(excepted && { excepted }),
     };

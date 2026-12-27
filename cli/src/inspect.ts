@@ -3,7 +3,7 @@ import type { Stop } from "./explore.ts";
 import type { Measured, Room } from "./measure.ts";
 import { type Box, Pictures } from "./picture.ts";
 import type { Cause, Places } from "./places.ts";
-import { ask, desktop, drawn, type Mode, phone } from "./visit.ts";
+import { ask, type Device, desktop, drawn, type Mode, type Opened, phone } from "./visit.ts";
 
 export interface Finding extends Measured {
   /** Where it was seen first. */
@@ -11,8 +11,10 @@ export interface Finding extends Measured {
   address: string;
   widths: Set<number>;
   modes: Set<Mode>;
-  /** Every place at which the same cause was seen. */
-  places: Set<string>;
+  /** Every place at which the same cause was seen, with the order in which it was visited. */
+  places: Map<string, number>;
+  /** That of the first place. */
+  order: number;
   cause: Cause;
   picture?: Buffer;
 }
@@ -30,6 +32,9 @@ export interface InspectOptions {
   /** How many findings get a picture. */
   pictures?: number;
 }
+
+/** Rules that names of sixty letters can break. */
+const atRest = ["truncated", "overlap", "overflow"];
 
 /** The small window of the sweep that a large one is compared with. */
 const small = 400;
@@ -57,12 +62,21 @@ function narrower(width: number, wide: Room, narrow: Room) {
 const isMenu = ({ kind, seen }: Stop) =>
   kind === "layer" && seen.layers.some((one) => /menu|listbox/.test(one));
 
-/** Measures what it is shown, and reports the same cause once. */
+const modes = ["light", "dark"] as const;
+const tried = ["hover", "focus"] as const;
+/** The controls of one page that are tried there, for each way of trying them and each mode. */
+type Tries = Map<string, { ref: number; key: string }[]>;
+
+/**
+ * Measures what it is shown, and reports the same cause once. Many pages are looked at side by side, and the first
+ * one in their order speaks for the others, not the one that was ready first.
+ */
 export class Inspector {
-  readonly found = new Map<string, Finding>();
+  private readonly all = new Map<string, Finding>();
   private readonly pictures: Pictures;
-  private readonly hovered = new Set<string>();
-  private readonly focused = new Set<string>();
+  /** Kinds of controls that a page before this one tries. */
+  private readonly taken = new Set<string>();
+  private readonly tries = new Map<number, Tries>();
   private readonly options: InspectOptions;
 
   constructor(options: InspectOptions) {
@@ -70,33 +84,88 @@ export class Inspector {
     this.pictures = new Pictures(options.browser);
   }
 
+  /** Everything that was found, in the order of the pages. */
+  get found(): Finding[] {
+    const most = this.options.pictures ?? 40;
+    return [...this.all.values()]
+      .filter((one) => !this.isKnownAtRest(one))
+      .sort((one, other) => one.order - other.order || (one.key < other.key ? -1 : 1))
+      .map((one, at) => {
+        const { picture, ...rest } = one;
+        return at < most && picture ? { ...rest, picture } : rest;
+      });
+  }
+
+  /** What breaks with the names as they are is no matter of long names. */
+  private isKnownAtRest({ rule, key }: { rule: string; key: string }) {
+    const base = key.replace(/^long-name /, "");
+    return rule === "long-name" && atRest.some((one) => this.all.has(`${one} ${base}`));
+  }
+
+  /**
+   * Reads which controls a page has, while others are read too. When the page has its turn, it takes those that no
+   * page before it has.
+   */
+  async read({ page }: Opened, { phone: isPhone }: Device): Promise<(stop: Stop) => void> {
+    const here: Tries = new Map();
+    for (const mode of modes) {
+      if (mode === "dark") {
+        await page.emulateMedia({ colorScheme: mode });
+        await drawn(page);
+      }
+      if (!isPhone) here.set(`hover ${mode}`, await ask(page, "hoverable"));
+      here.set(`focus ${mode}`, await ask(page, "focusable"));
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    await drawn(page);
+    return (stop) => {
+      const own: Tries = new Map();
+      for (const [way, controls] of here) {
+        if (way.startsWith("focus") && isMenu(stop)) continue;
+        const left = controls.filter(({ key }) => {
+          const name = `${way} ${key}`;
+          if (this.taken.has(name)) return false;
+          this.taken.add(name);
+          return true;
+        });
+        own.set(way, left);
+      }
+      this.tries.set(stop.order, own);
+    };
+  }
+
+  private triesOf(stop: Stop, way: (typeof tried)[number], mode: Mode) {
+    return this.tries.get(stop.order)?.get(`${way} ${mode}`) ?? [];
+  }
+
   private async add(stop: Stop, measured: Measured[], width: number, mode: Mode) {
     const { page } = stop.opened;
     for (const one of measured) {
-      const known = this.found.get(one.key);
+      const known = this.all.get(one.key);
       if (known) {
         known.widths.add(width);
         known.modes.add(mode);
-        known.places.add(stop.name);
-        continue;
+        known.places.set(stop.name, stop.order);
+        if (known.order <= stop.order) continue;
       }
       const entry: Finding = {
         ...one,
         on: stop.name,
         address: stop.address,
-        widths: new Set([width]),
-        modes: new Set([mode]),
-        places: new Set([stop.name]),
+        widths: known?.widths ?? new Set([width]),
+        modes: known?.modes ?? new Set([mode]),
+        places: known?.places ?? new Map([[stop.name, stop.order]]),
+        order: stop.order,
         cause: {},
       };
-      this.found.set(one.key, entry);
+      this.all.set(one.key, entry);
       const properties = one.properties ?? [];
       const where = await ask(page, "where", one.ref, properties);
       // What goes behind a bar has done nothing wrong. The bar is named in the measurement.
       if (one.rule !== "focus-covered")
         entry.cause = await this.options.places.causeOf(where, properties);
-      const taken = [...this.found.values()].filter((it) => it.picture).length;
-      if (taken < (this.options.pictures ?? 40)) {
+      const before = [...this.all.values()].filter((it) => it.order < stop.order).length;
+      if (before < (this.options.pictures ?? 40)) {
         // Only while it has the focus does the bar lie over it.
         if (one.rule === "focus-covered") {
           await ask(page, "top");
@@ -185,18 +254,17 @@ export class Inspector {
   }
 
   /** Every kind of control and row once on each ground, with the real pointer over it. */
-  private async hover(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
+  private async hover(stop: Stop, width: number, mode: Mode, before: Set<string>) {
     const { page } = stop.opened;
-    for (const one of await ask(page, "hoverable")) {
-      const key = `${mode} ${one.key}`;
-      if (this.hovered.has(key)) continue;
+    const all = this.triesOf(stop, "hover", mode);
+    if (all.length === 0) return;
+    for (const one of all) {
       const at = await ask(page, "aim", one.ref);
       if (!at) continue;
-      this.hovered.add(key);
       await page.mouse.move(at.x, at.y);
       await drawn(page);
       const found = await this.contrastOf(page, "hover", one.ref);
-      const own = found.filter((it) => !atRest.has(it.key.replace(/^contrast-hover /, "")));
+      const own = found.filter((it) => !before.has(it.key.replace(/^contrast-hover /, "")));
       await this.add(stop, own, width, mode);
     }
     await page.mouse.move(0, 0);
@@ -204,16 +272,14 @@ export class Inspector {
   }
 
   /** Every kind of control once on each ground: whether one can see that it has the focus, and read it then. */
-  private async focus(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
+  private async focus(stop: Stop, width: number, mode: Mode, before: Set<string>) {
     const { page } = stop.opened;
-    if (isMenu(stop)) return;
+    const all = this.triesOf(stop, "focus", mode);
+    if (all.length === 0) return;
     // A browser shows the focus when the keyboard was used last.
     await page.keyboard.press("F9");
     const size = page.viewportSize() ?? desktop;
-    for (const one of await ask(page, "focusable")) {
-      const key = `${mode} ${one.key}`;
-      if (this.focused.has(key)) continue;
-      this.focused.add(key);
+    for (const one of all) {
       const at = await ask(page, "focus", one.ref);
       if (!at?.visible) continue;
       const [left, top] = [Math.max(0, at.box.x - 8), Math.max(0, at.box.y - 8)];
@@ -229,8 +295,8 @@ export class Inspector {
       const after = await page.screenshot({ clip });
       await ask(page, "blur");
       await drawn(page);
-      const before = await page.screenshot({ clip });
-      const { strong, any, most } = await this.pictures.apart(before, after);
+      const without = await page.screenshot({ clip });
+      const { strong, any, most } = await this.pictures.apart(without, after);
       // A line of one pixel along half of the edge is the least that one finds without looking for it.
       const needed = Math.min(at.box.width, 400) + Math.min(at.box.height, 400);
       if (strong < needed) {
@@ -254,7 +320,7 @@ export class Inspector {
           mode,
         );
       }
-      const own = found.filter((it) => !atRest.has(it.key.replace(/^contrast-focus /, "")));
+      const own = found.filter((it) => !before.has(it.key.replace(/^contrast-focus /, "")));
       await this.add(stop, own, width, mode);
     }
   }
@@ -271,14 +337,14 @@ export class Inspector {
     const { page } = stop.opened;
     const { device, kind } = stop;
     await this.add(stop, await ask(page, "shifts"), device.width, "light");
-    for (const mode of ["light", "dark"] as const) {
+    for (const mode of modes) {
       if (mode === "dark") {
         await page.emulateMedia({ colorScheme: "dark" });
         await drawn(page);
       }
-      const atRest = await this.contrast(stop, device.width, mode);
-      if (!device.phone) await this.hover(stop, device.width, mode, atRest);
-      await this.focus(stop, device.width, mode, atRest);
+      const before = await this.contrast(stop, device.width, mode);
+      if (!device.phone) await this.hover(stop, device.width, mode, before);
+      await this.focus(stop, device.width, mode, before);
     }
     await page.emulateMedia({ colorScheme: "light" });
     await drawn(page);
@@ -331,9 +397,7 @@ export class Inspector {
       if ((await ask(page, "lengthen")) === 0) return;
       await drawn(page);
       const after = (await ask(page, "geometry", { phone: false }))
-        .filter(
-          (one) => /^(truncated|overlap|overflow)$/.test(one.rule) && !this.found.has(one.key),
-        )
+        .filter((one) => atRest.includes(one.rule) && !this.all.has(one.key))
         .map((one) => ({
           ...one,
           rule: "long-name",

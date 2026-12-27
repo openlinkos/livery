@@ -1,6 +1,4 @@
 import { existsSync, readFileSync } from "node:fs";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openBrowser } from "../cli/src/browser.ts";
 import { checkProject } from "../cli/src/check-project.ts";
@@ -9,6 +7,7 @@ import type { Lock } from "../cli/src/project.ts";
 import { type Entry, type Report, textOf } from "../cli/src/report.ts";
 import { rules } from "../cli/src/rules.ts";
 import { bad, documentOf, fileOf, good } from "./check/pages.ts";
+import { served } from "./check/served.ts";
 
 /** This repository as a project with the style Ledger and without source, so that only the pages are looked at. */
 const lock: Lock = {
@@ -25,28 +24,6 @@ const lock: Lock = {
 };
 const pages = [...bad, ...good];
 let report: Report;
-
-/** Answers with these pages as long as the work goes on. */
-async function served<Result>(
-  answer: (path: string) => string | Buffer | undefined,
-  work: (url: string) => Promise<Result>,
-): Promise<Result> {
-  const server = createServer((request, response) => {
-    const page = answer(request.url ?? "/");
-    response
-      .writeHead(page ? 200 : 404, {
-        "Content-Type": typeof page === "string" ? "text/html; charset=utf-8" : "font/woff2",
-      })
-      .end(page ?? "");
-  });
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  try {
-    return await work(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
-  } finally {
-    server.closeAllConnections();
-    server.close();
-  }
-}
 
 beforeAll(async () => {
   report = await served(
