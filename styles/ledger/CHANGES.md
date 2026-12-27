@@ -2,7 +2,9 @@
 
 ## 1.3.0, 27 December 2026
 
-A project that uses 1.2.0 changes nothing in its pages. Corrected, after `livery check` had opened every page and every state of the example:
+A project that uses 1.2.0 changes nothing in its pages.
+
+Corrected, after `livery check` had opened every page and every state of the example:
 
 - A `Heartbeat` left out its oldest bars as soon as they had no room at their full distance, also beside a head that says "Last 48 hours". Its bars come closer first. Bars are left out only when each of them would be thinner than 2 pixels.
 - Whatever gets the focus from the keyboard stops over the bar with the button in the settings, over the bar of a selection and under the heads of a table. Before, only fields and buttons did, so that a segment or a tick could lie behind the bar.
