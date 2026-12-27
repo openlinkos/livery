@@ -729,6 +729,7 @@ export function install() {
     return found;
   };
 
+  /** A box can end within the last pixel of the window, and the browser counts whole pixels. More than one is seen. */
   const overflow = (): Measured[] => {
     const wide = document.documentElement.scrollWidth - innerWidth;
     const clips = (one: Element | null) => {

@@ -28,13 +28,19 @@ async function chromiumOf(root: string): Promise<BrowserType> {
   );
 }
 
+/**
+ * Without this a browser on Linux fits every letter to whole pixels, and a line of text there is some pixels longer
+ * or shorter than on another system. What goes past an edge would then depend on the machine.
+ */
+const args = ["--font-render-hinting=none"];
+
 /** The browser of Playwright, or the Chrome or Edge of this machine when that one was not downloaded. */
 export async function openBrowser(root: string): Promise<Browser> {
   const chromium = await chromiumOf(root);
   let first: Error | undefined;
   for (const channel of [undefined, "chrome", "msedge"])
     try {
-      return await chromium.launch(channel ? { channel } : {});
+      return await chromium.launch({ args, ...(channel && { channel }) });
     } catch (error) {
       first ??= error as Error;
     }

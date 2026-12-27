@@ -1,7 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { openBrowser } from "../cli/src/browser.ts";
 import { checkProject } from "../cli/src/check-project.ts";
 import { look, lookText, picturedOf } from "../cli/src/look.ts";
 import type { Lock } from "../cli/src/project.ts";
@@ -95,6 +96,26 @@ describe("a page that is as it should be", () => {
 it("looks at every page", () => {
   expect(report.verdict).toContain(`Looked at ${pages.length} pages`);
   expect(report.notLooked).toEqual([]);
+});
+
+it("measures the same length of a text on every system", async () => {
+  const font = readFileSync("styles/docket/fonts/archivo-latin.woff2").toString("base64");
+  const browser = await openBrowser(process.cwd());
+  try {
+    const page = await browser.newPage();
+    await page.setContent(
+      `<style>@font-face { font-family: Own; src: url(data:font/woff2;base64,${font}); } span { font: 13px Own; white-space: nowrap; }</style>
+      <span>per second, Seismometer array</span><br><span style="font-size: 16px">Three crates of rope and a box of tape for the boat</span>`,
+    );
+    const lengths = await page.evaluate(async () => {
+      await document.fonts.load("13px Own");
+      return [...document.querySelectorAll("span")].map((one) => one.getBoundingClientRect().width);
+    });
+    expect(lengths[0]).toBeCloseTo(179.4, 0);
+    expect(lengths[1]).toBeCloseTo(346.8, 0);
+  } finally {
+    await browser.close();
+  }
 });
 
 describe("livery look", () => {

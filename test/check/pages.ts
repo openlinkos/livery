@@ -187,6 +187,13 @@ export const bad: Page[] = [
     body: '<div class="plan"></div>',
   },
   {
+    name: "wide-by-a-little",
+    finds: "overflow",
+    says: /goes 2px past the window/,
+    css: ".plan { width: calc(100% + 25.6px); height: 40px; background: light-dark(#ddd, #444); }",
+    body: '<div class="plan"></div>',
+  },
+  {
     name: "wide-in-the-middle",
     finds: "overflow",
     says: /8\d\dpx/,
@@ -294,6 +301,11 @@ export const good: Page[] = [
     name: "cut-with-a-sign",
     css: ".who { width: 90px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .lines { display: -webkit-box; width: 160px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .fades { width: 90px; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, #000 70%, transparent); }",
     body: '<div class="who">Hughes and Son, Skerrow</div><div class="lines">Three crates of rope and a box of tape for the boat in the yard</div><div class="fades">Hughes and Son, Skerrow</div>',
+  },
+  {
+    name: "wide-by-less-than-a-pixel",
+    css: ".plan { width: calc(100% + 24.4px); height: 40px; background: light-dark(#ddd, #444); }",
+    body: '<div class="plan"></div>',
   },
   {
     name: "scrolls-in-its-box",
