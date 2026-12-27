@@ -19,17 +19,17 @@ export interface CheckOptions {
 }
 
 /** Values in which text is written, for a finding to name one that would do. */
-const inks = [
-  "text",
-  "text-with",
-  "text-naming",
-  "text-waiting",
-  "link",
-  "success",
-  "warning",
-  "danger",
-  "info",
-];
+const inks = ["text", "text-with", "text-naming", "text-waiting"];
+
+/** Says every now and then how far it is, beside the report, so that nobody takes a long check for a stuck one. */
+function telling() {
+  let last = Date.now();
+  return (done: number, waiting: number) => {
+    if (Date.now() - last < 15_000 || waiting === 0) return;
+    last = Date.now();
+    console.error(`${done} pages and states looked at, ${waiting} more are known.`);
+  };
+}
 
 /** Holds the source and the running pages of a project to every rule. */
 export async function checkProject(
@@ -66,6 +66,7 @@ export async function checkProject(
         ...(most && { most }),
         look: (stop) => inspector.look(stop),
         note: (words) => unsure.push(words),
+        tell: telling(),
       });
       const pages = [...inspector.found.values()];
       const entries = entriesOf(inFiles, pages, places, project.exceptions);

@@ -319,6 +319,8 @@ describe("livery guide and find", () => {
     ["dashboard", "overview"],
     ["列表页", "list"],
     ["date picker", "date-field"],
+    ["状态标签", "state"],
+    ["primary color", "action"],
   ])("finds %s", (wanted, name) => {
     expect(livery("find", wanted).said.split("\n")[0]).toMatch(new RegExp(`^${name}: `));
   });

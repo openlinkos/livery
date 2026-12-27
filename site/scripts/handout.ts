@@ -53,7 +53,7 @@ curl -fsSo livery.mjs ${origin}${tool.address}
 node livery.mjs use ${style.id}
 \`\`\`
 
-The first line downloads one file, version ${tool.version}, without dependencies, for Node 22 or newer. SHA-256: ${tool.sha256}. The second line copies the style into the project, moves the file to .livery/, adds three skills in .claude/skills and .agents/skills and one section in AGENTS.md. It changes no other file and installs nothing.
+The first line downloads one file, version ${tool.version}, without dependencies, for Node 22 or newer. SHA-256: ${tool.sha256}. The second line copies the style into the project, moves the file to .livery/, adds three skills in .claude/skills and .agents/skills, and adds one section to AGENTS.md, or also to CLAUDE.md when that does not name AGENTS.md. It changes no other file and installs nothing.
 
 Pictures, rules and components: ${origin}/styles/${style.id}.md
 Other styles: ${origin}/llms.txt

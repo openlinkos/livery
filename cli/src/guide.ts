@@ -10,6 +10,7 @@ import { type Manifest, type Part, partsOf, sectionOf, sectionsOf, styleAt } fro
 /** The words of a comment, as one line. */
 const plain = (comment: string) =>
   comment
+    .trim()
     .replace(/^\/\*\*?|\*\/$/g, "")
     .replace(/^\s*\* ?/gm, "")
     .replace(/\s+/g, " ")
@@ -61,15 +62,12 @@ export function describe(source: string, name: string): Described {
   };
   const typed = /\}?\s*:\s*([\w.<>&|\s]+)$/.exec(parameters)?.[1] ?? parameters;
   for (const [type] of typed.matchAll(/\b[A-Z]\w+\b/g)) add(type);
-  const inline = parameters.trim().startsWith("{") && types.length === 0;
+  // Properties with a type of their own say everything. Otherwise the parameters are shown as they are written.
+  const isNamed = /^\{[\s\S]*\}\s*:\s*\w+(<[^>]*>)?$/.test(parameters.trim());
+  const call = parameters.trim() && `${name}(${parameters.replace(/\s+/g, " ").trim()})`;
   return {
     remark: plain(before),
-    takes:
-      types.length > 0
-        ? types.join("\n\n")
-        : parameters.trim()
-          ? `${name}(${inline ? parameters.replace(/\s+/g, " ").trim() : parameters.trim()})`
-          : "",
+    takes: [...(isNamed && types.length > 0 ? [] : [call]), ...types].filter(Boolean).join("\n\n"),
   };
 }
 
@@ -259,7 +257,12 @@ const empty = new Set(
 const stem = (word: string) => word.replace(/(ies)$/, "y").replace(/(?<=\w{3})(ing|ed|es|s)$/, "");
 /** English words, and pairs of Chinese letters, because Chinese is written without spaces. */
 function wordsOf(text: string): string[] {
-  const latin = (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((one) => !empty.has(one));
+  const latin = (
+    text
+      .toLowerCase()
+      .replaceAll("color", "colour")
+      .match(/[a-z0-9]+/g) ?? []
+  ).filter((one) => !empty.has(one));
   const chinese = (text.match(/\p{Script=Han}+/gu) ?? []).flatMap((one) =>
     one.length < 3
       ? [one]
@@ -298,19 +301,33 @@ export function find(parts: Part[], wanted: string): Part[] {
 export function findText(root: string, lock: Lock, wanted: string): string {
   const { manifest } = styleAt(join(root, lock.path));
   const found = find(partsOf(manifest), wanted).slice(0, 5);
-  const values = content.entries.filter(
-    (one) =>
-      one.kind === "value" &&
-      manifest.values[one.name] &&
-      [one.name, ...one.aliases].some((word) => word.toLowerCase() === wanted.toLowerCase().trim()),
-  );
-  if (found.length + values.length === 0)
+  const asked = wordsOf(wanted);
+  /** 2 when it is asked for by one of its names, 1 when a name of it is among the words. */
+  const fits = ({ name, aliases }: { name: string; aliases: string[] }) =>
+    Math.max(
+      ...[name.replaceAll("-", " "), ...aliases].map((one) => {
+        const words = wordsOf(one);
+        const isIn = words.length > 0 && words.every((word) => asked.includes(word));
+        return isIn ? (words.length === new Set(asked).size ? 2 : 1) : 0;
+      }),
+    );
+  const values = content.entries
+    .filter((one) => one.kind === "value" && manifest.values[one.name])
+    .map((one) => ({
+      fit: fits(one),
+      text: `${one.name}: ${one.what}\n  var(${manifest.values[one.name]})`,
+    }));
+  const valuesOf = (fit: number) => values.filter((one) => one.fit === fit).map((one) => one.text);
+  const isNamed = found[0] && fits({ name: found[0].name, aliases: found[0].aliases }) === 2;
+  if (found.length === 0 && values.every((one) => one.fit === 0))
     return `${manifest.name} has nothing for "${wanted}". Compose it from other components and the values of the style, in a file of the project. All parts: ${self} guide`;
   return [
+    ...(isNamed ? [] : valuesOf(2)),
     ...found.map(
       (one) =>
         `${one.name}: ${one.what}\n  ${one.export} from ${lock.path}/${one.file}   ${self} guide ${one.name}`,
     ),
-    ...values.map((one) => `${one.name}: ${one.what}\n  var(${manifest.values[one.name]})`),
+    ...(isNamed ? valuesOf(2) : []),
+    ...valuesOf(1),
   ].join("\n");
 }

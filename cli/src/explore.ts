@@ -51,6 +51,8 @@ export interface Wishes {
   /** How many states are opened at most. */
   most?: number;
   look: (stop: Stop) => Promise<void>;
+  /** Called again and again while it works, with what is done and what waits. */
+  tell?: (done: number, waiting: number) => void;
   /** Whether something is wrong with the way, such as a step with a name that two things have. */
   note?: (words: string) => void;
 }
@@ -93,6 +95,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   const queue: Job[] = [];
   const shownWords = new Set<string>();
   const pressed = new Set<string>();
+  /** Addresses to which a page leads. Others are only named in the source. */
+  const linked = new Set<string>();
   const groups = new Map<string, number>();
   let left = 0;
   let storage: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
@@ -171,8 +175,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       const at = below(base.url) ?? address;
       if (chain.length === 0 && !said) {
         if (!base.words.trim()) throw new Error("the page is empty");
-        // An address that the source names and that no page belongs to.
-        if (address !== missing && lost && base.words === lost && !wishes.only) return;
+        // An address that only the source names, and that no page belongs to.
+        if (address !== missing && lost && base.words === lost && !wishes.only)
+          if (!linked.has(address)) return;
         const key = `${device.width} ${at} ${base.words}`;
         if (at !== address && at !== "/" && shownWords.has(key)) return;
         shownWords.add(key);
@@ -181,6 +186,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         const links = (await ask(page, "links")).flatMap((one) => below(one) ?? []);
         if (!device.phone && address !== missing) found.pages.push(address);
         await look({ name: place, address, device, opened, kind: "page", steps: [], seen: base });
+        for (const one of links) linked.add(one);
         addPages(links);
         if (address === missing) return;
         addControls(job, controls);
@@ -274,7 +280,16 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         queue.push({ name: said.name, address: said.at, device, chain: [], said });
   }
 
-  let active = 0;
+  let [active, done] = [0, 0];
+  /** A page that never answers does not hold up the others. */
+  const within = async (all: Promise<void>, job: Job) => {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<void>((_, refuse) => {
+      timer = setTimeout(() => refuse(new Error("it took longer than two minutes")), 120_000);
+    });
+    await Promise.race([all, late]).catch((error) => fail(job.name, error));
+    clearTimeout(timer);
+  };
   const worker = async () => {
     while (queue.length > 0 || active > 0) {
       const job = queue.shift();
@@ -284,9 +299,11 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       }
       active++;
       try {
-        await work(job);
+        await within(work(job), job);
       } finally {
         active--;
+        done++;
+        wishes.tell?.(done, queue.length + active);
       }
     }
   };

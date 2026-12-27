@@ -16,7 +16,7 @@ import {
   lostText,
   type PageToCount,
 } from "./inventory.ts";
-import { lockOf, paths, readLock, sourceOf } from "./project.ts";
+import { lockOf, paths, readLock, self, sourceOf } from "./project.ts";
 import { textOf } from "./report.ts";
 import { rulesText } from "./rules.ts";
 import { UserError } from "./say.ts";
@@ -74,6 +74,8 @@ const [command, ...rest] = positionals;
 const root = process.cwd();
 const say = (words: string, data?: unknown) =>
   console.log(values.json && data !== undefined ? JSON.stringify(data, null, 2) : words);
+/** The texts say `livery`. In a project the command is called in another way, and an agent copies what it reads. */
+const asCalled = (words: string) => words.replaceAll("`livery ", `\`${self} `);
 /** Where the style of this project came from. What was fetched is kept in the project, and outside of one nowhere. */
 function storeHere() {
   const origin = readLock(root)?.origin;
@@ -148,8 +150,8 @@ async function run() {
       return console.log(await use(root, rest[0], storeHere(), { to: values.to, as }));
     }
     case "guide": {
-      if (rest[0] === "checks") return console.log(rulesText());
-      return console.log(await guide(root, lockOf(root), storeHere(), rest[0], rest[1]));
+      if (rest[0] === "checks") return console.log(asCalled(rulesText()));
+      return console.log(asCalled(await guide(root, lockOf(root), storeHere(), rest[0], rest[1])));
     }
     case "find": {
       if (!rest[0]) throw new UserError('Say what you need: livery find "success message".');
@@ -164,7 +166,7 @@ async function run() {
         files: values.files,
         most: values.most ? Number(values.most) : undefined,
       });
-      say(textOf(report), report);
+      say(asCalled(textOf(report)), report);
       process.exitCode = report.code;
       return;
     }

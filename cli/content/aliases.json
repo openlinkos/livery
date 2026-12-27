@@ -368,11 +368,13 @@
     "badge",
     "pill",
     "status dot",
+    "status label",
     "health",
     "late",
     "状态",
     "徽标",
     "状态点",
+    "状态标签",
     "逾期"
   ],
   "tag": ["label", "chip", "keyword", "category", "标签", "关键词"],
