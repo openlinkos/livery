@@ -2,6 +2,7 @@ import { execFile, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -9,6 +10,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
@@ -120,6 +122,40 @@ describe("livery use", () => {
     // The commands that it names are there.
     for (const [, name = ""] of said.matchAll(/livery\.mjs ([a-z]+)/g))
       expect(livery("--help").said).toContain(`livery ${name}`);
+  });
+
+  it("leaves out a skill that is for work on this repository", () => {
+    // A clone with one more folder in skills/. What the build does not write is only linked.
+    const clone = join(project, "clone");
+    mkdirSync(clone);
+    for (const name of ["node_modules", "styles", "spec", "example", "site", "tsconfig.base.json"])
+      symlinkSync(resolve(name), join(clone, name));
+    cpSync("skills", join(clone, "skills"), { recursive: true });
+    cpSync("cli", join(clone, "cli"), {
+      recursive: true,
+      filter: (path) => !/[\\/](node_modules|dist)$/.test(path),
+    });
+    symlinkSync(resolve("cli/node_modules"), join(clone, "cli/node_modules"));
+    write(
+      "clone/skills/livery-mend-boats/SKILL.md",
+      "---\nname: livery-mend-boats\n---\n\nOnly for whoever mends boats.\n",
+    );
+    const run = (...words: string[]) =>
+      spawnSync("node", words, { cwd: project, encoding: "utf8" });
+    expect(run(join(clone, "cli/scripts/build.ts")).stderr).toBe("");
+    const said = run(join(clone, "cli/bin/livery.js"), "use", "ledger");
+    expect(said.status, said.stderr).toBe(0);
+    const built = read(".livery/livery.mjs");
+    expect(built).toBe(read("clone/cli/dist/livery.mjs"));
+    expect(built).not.toContain("mend");
+    for (const name of ["livery-build-ui", "livery-switch-style", "livery-review-ui"])
+      expect(built).toContain(`"${name}"`);
+    for (const folder of [".claude/skills", ".agents/skills"])
+      expect(readdirSync(join(project, folder)).sort()).toEqual([
+        "livery-build-ui",
+        "livery-review-ui",
+        "livery-switch-style",
+      ]);
   });
 
   it("writes at most ten lines into AGENTS.md and leaves the rest as it is", () => {
