@@ -1,5 +1,24 @@
 # Changes of Docket
 
+## 1.2.0, 27 December 2026
+
+New parts. A project that uses 1.1.0 changes nothing in its pages:
+
+- A line of `Lines` that leads somewhere is opened by a press anywhere in it. With `more` a button before the name unfolds the rest of a line under it.
+- A column of a `Silhouette` takes `words`, such as its hour and its amount. They are shown when it is pointed at. `Tooltip` takes `follow` for this.
+- `Queue` can do without `to` and `current`, and `to` can give nothing for a single row. Such a row is only read.
+- `account` of the `Frame` takes a `label`, the name of its button for a screen reader.
+
+Corrected, after `livery check` had opened every page and every state of the example:
+
+- In dark, text had 3.0:1 to 4.4:1 on the plane of a state and on what lies over a page, when it stood on something that is pressed, filled in or pointed at. What is pressed there is now darker than its plane, and it was lighter before. Red is a little darker in dark and a little lighter in light. `--state-press` and `--state-press-2` are new, and `--on-state-2` and `--text-3` are stronger.
+- The count beside the name of another page had 3.1:1. It has the ink of what is read second now.
+- The head of a form is the plane of a state, so that its field and its placeholder have the contrast that such a plane gives.
+- What gets the focus from the keyboard stops over the bar at the foot, over the row of functions on a phone, under the bar at the top of a phone and under the head of a group in the queue. It could lie behind them.
+- Until Archivo has come, a font of the system stands in for it, scaled to the same width. A name that broke into two lines in the other font moved the whole page before.
+- A chart could keep its place as wide as it had been drawn, so that a page scrolled sideways after the window had become narrower.
+
+
 ## 1.1.0, 27 December 2026
 
 New parts. A project that uses 1.0.0 changes nothing in its pages, but its lists look different where a state has no thing:

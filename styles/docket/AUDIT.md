@@ -1,6 +1,6 @@
 # Docket: what the checks found
 
-Version 1.1.0, 27 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test` or `pnpm audit-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0. What is new in 1.1.0 was looked at in pictures, and these checks were not repeated.
+Version 1.2.0, 27 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test`, `pnpm audit-styles` or `pnpm check-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0, and those of check 4 of version 1.1.0. What is new since then was looked at in pictures, and these checks were not repeated.
 
 ## Reasons
 
@@ -48,12 +48,12 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 
 | No. | Result | By |
 | --- | --- | --- |
-| 14 | Lowest 4.90:1 in light and 4.86:1 in dark for the pairs that the script knows. Computed for every pair of values that can meet, the lowest is 4.6:1. By APCA, text that is read has at least Lc 57 in light and Lc 71 in dark | Script |
+| 14 | Failed before 1.2.0. `livery check` with every state opened found 13 places with 3.1:1 to 4.4:1, and the pairs that the script knew had passed. 12 of the 13 were in dark, on the plane of a state or on what lies over a page. Now passed: the lowest is 5.05:1 in light and 4.98:1 in dark for those pairs. A test computes every ink on every plane, under everything that can lie there, and the lowest is 4.6:1. By APCA, text that is read has at least Lc 57 in light and Lc 71 in dark | Script |
 | 15 | Lowest 3.5:1 in light and 4.5:1 in dark. The planes of "soon" and "well" have 1.6:1 to 1.7:1 against the page in light, with their word on them. The rationale gives the reason | Script |
 | 16 | Nothing found on 80 pictures of 20 screens | Script |
-| 17 | Passed | Script |
-| 18 | Failed at first between the two widths. At 768 pixels a list fell apart when its groups were folded, and at 1280 the names of the two parts of a chart were cut. On a phone the way to the next flight lay under the button of the menu, which no check saw until buttons were looked at too. Now passed at 390, 768, 1280 and 1440 pixels and at 200 per cent. A name of 61 characters breaks into two lines at 1440 and into three at 390 on its page, and into three lines in a list at both widths. It was cut off there before 1.1.0 | Script, agent |
-| 19 | Nothing moves | Script |
+| 17 | Passed. Before 1.2.0 what had the focus could lie behind the bar at the foot or the row of functions on a phone, in 27 pages and states | Script |
+| 18 | Failed at first between the two widths. At 768 pixels a list fell apart when its groups were folded, and at 1280 the names of the two parts of a chart were cut. On a phone the way to the next flight lay under the button of the menu, which no check saw until buttons were looked at too. Now passed at 390, 768, 1280 and 1440 pixels and at 200 per cent. A name of 61 characters breaks into two lines at 1440 and into three at 390 on its page, and into three lines in a list at both widths. It was cut off there before 1.1.0. Before 1.2.0 a chart kept its page 8 pixels wider than a window that had become narrower | Script, agent |
+| 19 | Nothing moves when the data comes. Before 1.2.0 the pages of three matters moved by up to 59 pixels on a phone when the font came. Measured again by an agent with a font that comes 600 ms late, on these three pages and a list, nothing moves by a whole pixel. No script of this repository repeats that | Script, agent |
 | 20 | 1.2:1 in light and 1.4:1 in dark, with the reason in section 12 of the rationale. When the system asks for more contrast, a line of ink goes around each field | Agent |
 
 ## Movement
@@ -69,6 +69,7 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | No. | Result | By |
 | --- | --- | --- |
 | 24 | Nothing found | Script |
+| 25 | On the example itself, with every state opened: 23 errors in 59 pages and 717 states with version 1.1.0. Now nothing is found and nothing is left out, in 59 pages and 722 states, at 28 widths from 360 to 1440, as a phone, in light and dark. CI repeats it. An application that was built in Docket 1.0.0 by another agent was not checked again with this version | Script |
 | 26 | Read through once | Agent |
 | 27 | Passed without an exception | Script |
 | 28 | A small application of bridge inspections was built with two lists and one matter. It looks as it should at both widths and in both modes, and `livery check` finds nothing. The agent that built it corrected two things in the style: the height of a short list, and the edge of names on a phone. Both corrections are in the style now. An application of eight pages was then given Docket in place of Ledger, and [its report](https://github.com/openlinkos/livery/blob/main/trials/loans.md) names what was lost and what had to be corrected | Another agent |

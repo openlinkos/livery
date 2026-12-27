@@ -85,6 +85,8 @@ One family, Archivo, because it exists in every width between 62 and 125 per cen
 
 Each step is at least a third larger than the one before, so that two of them are never mistaken for each other. There are three weights: 470 for reading, 650 for names and buttons, 780 for what is large. 470 in place of 400 keeps the strokes of small text as dark as those of the names beside it (taste). Numbers have figures of equal width wherever they stand above each other or change.
 
+Until Archivo has come, Arial or a font with its measures stands in, scaled for each of these widths and weights to the length that the words have in Archivo. A name then breaks at the same place before and after. In a font without that scaling the names were longer, one more of them had two lines, and the page under it moved by up to 59 pixels on a phone.
+
 Archivo has no Chinese, Japanese or Korean. These come from the system and cannot become narrower, so a page in Chinese keeps the sizes and loses the change of width.
 
 ## 6. Colour
@@ -102,6 +104,8 @@ A hue says a state, or one course of a chart, and nothing else. Kinds have a sig
 | none of these | the grey of the surfaces | the same |
 
 In dark the planes are darker and carry white ink. A plane as bright as in light would be the brightest thing in a dark room, for a state that may be "well".
+
+What is pressed or filled in has a ground of its own on every plane. On the light planes, and on the dark surfaces of a page, that ground moves towards the ink a little, as a shade in light and as a light in dark, and enough contrast is left. The planes of the states in dark and what lies over a dark page are of middle lightness. A lighter ground there took the white ink from 4.8:1 down to 3.7:1, and to 3.0:1 under the pointer. So the ground is darker than the plane there, and the ink on it gains contrast. What lies over a page in light is as dark as the frame, and there a lighter ground leaves enough.
 
 "Well" is a plane like the others, although it needs nobody. It is close to the hue of the surfaces, so that it steps back behind orange and amber, and its area shows how much of the whole is well.
 
@@ -166,9 +170,10 @@ The large sentence of an empty page is a statement: "No samples". The sentence u
 
 Kept, and checked by a script on every screen in both modes:
 
-- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.6:1, of a placeholder and of what is read second on the red of dark mode. The placeholder of the name in a form is as large as the name itself and has 3.2:1 to 4.2:1, for which WCAG asks 3:1 at that size. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
+- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.6:1, of what is read second on red in light, under the pointer. A test computes it for every ink on every plane, with everything that can lie between them. Two kinds of large words have less, for which WCAG asks 3:1 at that size: the names of the other pages beside a title have 3.1:1 in light and 4.5:1 in dark, and the placeholder of the name in a form has 4.9:1 and 7.2:1. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
 - A state has its word on its plane, on every page and at every size. Where only the plane is left, in the column of the desk, the sentence beside it has to let the state be understood: "Due back 10 days ago" on the plane of what is late.
 - Everything that can be done with a pointer can be done with the keyboard. The focus is a ring of 3 pixels in the ink of the frame on light planes (12:1), in yellow on dark ones (12.6:1), and in the ink of the state on the plane of a state.
+- What gets the focus is never behind a bar that stays in the window. The window scrolls until it stands beside the bar.
 - What is pressed has at least 34 pixels, in the foot 44.
 - At 200 per cent and at 390 pixels nothing is cut off and nothing scrolls sideways.
 - Someone who asks the system for more contrast gets a line of ink around every field. It is the only line in the style.
@@ -228,3 +233,4 @@ Exceptions, with their reasons:
 | 20 | Archivo, the hue 197, weight 470 for reading | taste, within what sections 5 and 6 ask | `values/fonts.css`, `values/values.css` |
 | 21 | The steps of a matter are planes, the present one the widest | 3 | `components/steps.tsx` |
 | 22 | A name is never cut in a list | 2 | `components/list.css` |
+| 23 | In dark, what is pressed on the plane of a state or over a page is darker than it | 3 | `values/values.css`, `values/planes.css` |

@@ -59,7 +59,7 @@ export const useAddress = () =>
 
 Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of a matter leads to the list as it was, with its search and its order.
 
-Load the font before the first page is drawn, so that no word moves when it comes. With Vite this line in `index.html` is enough:
+Load the font before the first page is drawn. Without this the words are seen in a font of the system first, which has the same width, and change once. With Vite this line in `index.html` is enough:
 
 ```html
 <link rel="preload" href="/src/docket/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -105,7 +105,7 @@ Docket works under the content security policy `style-src 'self'`.
 13. The label of a group MUST be one or two short words. It stands on a slab of 176 pixels in condensed type, and about 18 letters fit.
 14. A row MUST have at most one shape (`Silhouette` or `Meter`) and one large number (`Large`), which stands in the last column. *A second large number takes the size away from the first.*
 15. Each column after the second MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`). At most one has `phone: "end"`.
-16. A `Silhouette` MUST be used for time that went well or not. For amounts use `BarChart`.
+16. A `Silhouette` MUST be used for time that went well or not. For amounts use `BarChart`. Give each column its `words`, such as "13 Nov, 10:30: No readings". They are shown when it is pointed at, so what matters in them also stands in the `label`.
 
 ### Colour and values
 
