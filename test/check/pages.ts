@@ -128,6 +128,34 @@ export const bad: Page[] = [
     body: '<div class="who">Hughes and Son, Skerrow</div>',
   },
   {
+    name: "cut-at-the-edge-of-its-plane",
+    finds: "truncated",
+    says: /of its width are seen/,
+    css: ".steps { display: grid; grid-template-columns: 70px 90px; } .steps div { clip-path: inset(0px 0% 0px 0px); padding: 12px; background: light-dark(#dce8e6, #243331); }",
+    body: '<div class="steps"><div>Approved</div><div>Sent</div></div>',
+  },
+  {
+    name: "under-the-next-plane",
+    finds: "truncated",
+    says: /of its width lie under div/,
+    css: ".figures { display: grid; grid-template-columns: repeat(3, 90px); white-space: nowrap; } .figures div { padding: 12px; background: light-dark(#dce8e6, #243331); } .figures div:nth-child(2) { background: light-dark(#c4d8d5, #2f4340); }",
+    body: '<div class="figures"><div>2,892 kilowatts</div><div>2,323 l</div><div>20 GB</div></div>',
+  },
+  {
+    name: "under-the-next-plane-far-down",
+    finds: "truncated",
+    says: /of its width lie under div/,
+    css: ".figures { display: grid; grid-template-columns: repeat(3, 90px); margin-top: 1500px; white-space: nowrap; } .figures div { padding: 12px; background: light-dark(#dce8e6, #243331); } .figures div:nth-child(2) { background: light-dark(#c4d8d5, #2f4340); }",
+    body: '<div class="figures"><div>2,892 kilowatts</div><div>2,323 l</div><div>20 GB</div></div>',
+  },
+  {
+    name: "under-the-plane-below",
+    finds: "truncated",
+    says: /of its height lie under div/,
+    css: ".steps { display: grid; grid-template-rows: 34px 34px; width: 180px; } .steps div { padding: 5px 12px; background: light-dark(#dce8e6, #243331); } .steps div + div { background: light-dark(#c4d8d5, #2f4340); }",
+    body: '<div class="steps"><div>Three crates of rope for the boat</div><div>Sent</div></div>',
+  },
+  {
     name: "long",
     finds: "long-name",
     css: "table { width: 100%; table-layout: fixed; } td { overflow: hidden; white-space: nowrap; }",
@@ -278,6 +306,16 @@ export const good: Page[] = [
     body: `<button aria-haspopup="menu" aria-expanded="false" ${toggles("over")}>More</button>
       <div id="over" class="menu" role="menu" hidden><button role="menuitem">Export the list</button><button role="menuitem">Print the list</button></div>
       <p>Rope, tape and nails</p><p><button>Open the rope</button></p>`,
+  },
+  {
+    name: "signs-on-each-other",
+    css: ".people { display: flex; } .people i { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--plane); border-radius: 50%; background: light-dark(#dce8e6, #243331); font-style: normal; } .people i + i { margin-left: -8px; }",
+    body: '<div class="people"><i>AO</i><i>BF</i><i>TK</i></div>',
+  },
+  {
+    name: "bar-over-words",
+    css: ".foot { position: fixed; inset: auto 0 0; padding: 14px 24px; background: var(--plane); border-top: 1px solid var(--soft); } .line { margin: 0 0 13px; }",
+    body: `${Array.from({ length: 40 }, (_, at) => `<p class="line">${at + 1} metres of rope</p>`).join("")}<div class="foot">Forty lines</div>`,
   },
   {
     name: "sheet-over-list",

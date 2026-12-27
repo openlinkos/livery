@@ -44,7 +44,7 @@ export const rules = {
   },
   truncated: {
     level: "error",
-    what: "Words are cut off, and no ellipsis, no fading and no scrolling says so. At widths from 360 to 1440",
+    what: "Words are cut off or go on under the part beside them, and no ellipsis, no fading and no scrolling says so. At widths from 360 to 1440",
     fix: "Let the words break into a second line, give them room, or cut them with `text-overflow: ellipsis` and show the whole text on the page of the object",
   },
   "long-name": {

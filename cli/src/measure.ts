@@ -417,6 +417,73 @@ export function install() {
     return null;
   };
 
+  /**
+   * What lies at a point, from the front to the back. Below the window nothing can be asked, so the page is
+   * scrolled there and back again before anything is drawn.
+   */
+  const stackAt = (x: number, y: number): Element[] => {
+    if (x < 0 || x >= innerWidth) return [];
+    if (y >= 0 && y < innerHeight) return document.elementsFromPoint(x, y);
+    const from = scrollY;
+    scrollTo({ left: scrollX, top: from + y - innerHeight / 2, behavior: "instant" });
+    const at = y - (scrollY - from);
+    const stack = at >= 0 && at < innerHeight ? document.elementsFromPoint(x, at) : [];
+    scrollTo({ left: scrollX, top: from, behavior: "instant" });
+    return stack;
+  };
+
+  /**
+   * The painted part beside a text under which the text goes on, because it is longer than its own place. A menu,
+   * a bar or a sheet lies over a text that is still inside of its place, and that is meant.
+   */
+  const planeOver = (
+    one: Element,
+    lines: DOMRect[],
+    own: { left: number; top: number; right: number; bottom: number },
+  ) => {
+    for (const line of lines) {
+      const [x, y] = [line.left + line.width / 2, line.top + line.height / 2];
+      const ends = [
+        { x: line.right - 1.5, y },
+        { x: line.left + 1.5, y },
+        { x, y: line.bottom - 1.5 },
+        { x, y: line.top + 1.5 },
+      ];
+      for (const end of ends) {
+        const isBeside = end.x > own.right + 0.5 || end.x < own.left - 0.5;
+        if (!isBeside && end.y <= own.bottom + 0.5 && end.y >= own.top - 0.5) continue;
+        const stack = stackAt(end.x, end.y);
+        const mine = stack.findIndex((layer) => layer.contains(one));
+        const by = stack
+          .slice(0, Math.max(mine, 0))
+          .find(
+            (layer) =>
+              !one.contains(layer) &&
+              isShown(layer) &&
+              (isPainted(layer) || layer.matches("img, video, canvas")),
+          );
+        if (!by || layerOf(by) !== layerOf(one) || staysOf(by) !== staysOf(one)) continue;
+        // The part of the page that holds the words and not what covers them. The words have to have left it.
+        let place = one;
+        while (place.parentElement && !place.parentElement.contains(by))
+          place = place.parentElement;
+        const [held, box] = [place.getBoundingClientRect(), by.getBoundingClientRect()];
+        const isInside =
+          end.x <= held.right && end.x >= held.left && end.y <= held.bottom && end.y >= held.top;
+        if (isInside) continue;
+        const covered = isBeside
+          ? Math.min(line.right, box.right) - Math.max(line.left, box.left)
+          : Math.min(line.bottom, box.bottom) - Math.max(line.top, box.top);
+        // Two pixels are the room that a font leaves beside a letter, and no letter is lost in them.
+        if (covered > 2)
+          return isBeside
+            ? { by, side: "width", covered, of: line.width }
+            : { by, side: "height", covered, of: line.height };
+      }
+    }
+    return undefined;
+  };
+
   /** The words that are seen, with the boxes of their letters, and those that are cut off without a sign. */
   const wordsOnPage = () => {
     const seen: Words[] = [];
@@ -441,15 +508,25 @@ export function install() {
       top += room;
       bottom -= room;
       let hidden: { by: HTMLElement; side: "width" | "height"; shown: number } | undefined;
+      // The room that all the boxes around the words have in common. What is outside of it has left its place.
+      const own = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
       for (let up: HTMLElement | null = one; up; up = up.parentElement) {
         const style = getComputedStyle(up);
         if (up === document.body || up === document.documentElement) continue;
-        if (style.overflow === "visible" && style.clipPath === "none") continue;
         const box = up.getBoundingClientRect();
+        if (style.display !== "contents") {
+          [own.left, own.top] = [Math.max(own.left, box.left), Math.max(own.top, box.top)];
+          own.right = Math.min(own.right, box.right);
+          own.bottom = Math.min(own.bottom, box.bottom);
+        }
+        if (style.overflow === "visible" && style.clipPath === "none") continue;
         const isTold =
           style.textOverflow === "ellipsis" || !["none", ""].includes(style.webkitLineClamp ?? "");
-        const hides = (way: string) => way === "hidden" || way === "clip";
-        const isUnseen = box.width <= 2 || box.height <= 2 || style.clipPath !== "none";
+        // An inset of nothing cuts at the edge of the box, as an opening that has come to its end leaves it.
+        const isInset = /^inset\((0(px|%)?\s*)+\)$/.test(style.clipPath);
+        const hides = (way: string) => way === "hidden" || way === "clip" || isInset;
+        const isUnseen =
+          box.width <= 2 || box.height <= 2 || (style.clipPath !== "none" && !isInset);
         // What fades out at its edge says that it goes on.
         const isFaded = style.maskImage !== "none" && style.maskImage !== "";
         if (!isUnseen && !isTold && !isFaded && right - left > 0 && !hidden) {
@@ -487,6 +564,19 @@ export function install() {
         const height = Math.min(bottom, line.bottom - room) - y;
         return width > 0 && height > 0 ? [new DOMRect(x, y, width, height)] : [];
       });
+      const under = hidden ? undefined : planeOver(one, lines, own);
+      if (under)
+        cut.push(
+          note(
+            "truncated",
+            one,
+            `${Math.round(under.covered)} of ${Math.round(under.of)}px of its ${under.side} lie under ${short(under.by)}, which stands beside it`,
+            "All of it, or a sign such as an ellipsis",
+            {
+              properties: ["white-space", "width", "min-width", "height", "grid-template-columns"],
+            },
+          ),
+        );
       if (!staysOf(one)) seen.push({ one, lines, words });
     }
     return { seen, cut };
@@ -511,8 +601,8 @@ export function install() {
    * thing in front has to lie on such a surface itself, because a button has a ground of its own.
    */
   const isCovered = (one: Element, other: Element, x: number, y: number, own = true) => {
-    const stack = document.elementsFromPoint(x, y);
-    // Below the window nothing can be asked. The surfaces around the two tell it.
+    const stack = stackAt(x, y);
+    // Beside the window nothing can be asked. The surfaces around the two tell it.
     if (stack.length === 0)
       return own
         ? surfaceOver(one, other) || surfaceOver(other, one)
