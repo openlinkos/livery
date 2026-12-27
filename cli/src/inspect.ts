@@ -66,7 +66,9 @@ export class Inspector {
       this.found.set(one.key, entry);
       const properties = one.properties ?? [];
       const where = await ask(page, "where", one.ref, properties);
-      entry.cause = await this.options.places.causeOf(where, properties);
+      // What goes behind a bar has done nothing wrong. The bar is named in the measurement.
+      if (one.rule !== "focus-covered")
+        entry.cause = await this.options.places.causeOf(where, properties);
       const taken = [...this.found.values()].filter((it) => it.picture).length;
       if (taken < (this.options.pictures ?? 40)) {
         // Only while it has the focus does the bar lie over it.

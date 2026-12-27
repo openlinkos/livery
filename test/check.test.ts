@@ -53,7 +53,8 @@ beforeAll(async () => {
     },
     (url) => checkProject(process.cwd(), lock, { url, only: pages.map((one) => `/${one.name}`) }),
   );
-}, 280_000);
+  // A runner with two cores needs several times as long as a desk.
+}, 900_000);
 
 /** The findings of one page, in any of its states. */
 const on = (name: string) =>
