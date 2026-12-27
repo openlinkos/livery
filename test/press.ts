@@ -20,10 +20,15 @@ export interface Pressed {
 
 interface Thing {
   key: string;
-  /** How it is pressed: a pointer, an arrow key on a scale, or words for a field. */
-  how: "pointer" | "scale" | "words" | "keyboard" | "look";
+  /**
+   * How it is pressed: a pointer, a pointer and an arrow key on a scale, a pointer on a strip of values, or
+   * words for a field.
+   */
+  how: "pointer" | "scale" | "strip" | "words" | "keyboard" | "look";
   x: number;
   y: number;
+  /** Two places along a scale or a strip. At one of them at least there is another value than the present one. */
+  along: { x: number; y: number }[];
   what: string;
 }
 
@@ -103,13 +108,34 @@ function inThePage() {
     return undefined;
   };
 
+  /** Two places along a scale. The one of a slider is its track, and what has the role is only the knob on it. */
+  const alongOf = (one: Element) => {
+    let track = one;
+    while (track.getBoundingClientRect().width < 60 && track.parentElement)
+      track = track.parentElement;
+    const box = track.getBoundingClientRect();
+    return [0.3, 0.7]
+      .map((share) => ({ x: box.left + box.width * share, y: box.top + box.height / 2 }))
+      .filter(({ x, y }) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit !== null && (track.contains(hit) || hit.contains(track));
+      });
+  };
+  /** Values side by side that are drawn as one image. One that belongs to a row is pressed with the row. */
+  const isStrip = (one: Element) => {
+    if (!one.matches("[role=img]") || one.childElementCount < 8 || one.closest(pressable))
+      return false;
+    return !one.parentElement || getComputedStyle(one.parentElement).cursor !== "pointer";
+  };
+
   const things = () => {
     // While something lies over the page, only what can be hit is there.
     const layer = document.querySelector(
       "[role=dialog], [role=alertdialog], [role=menu], [role=listbox]",
     );
     const reached = (one: Element) => !layer || layer.contains(one) || pointOf(one) !== undefined;
-    const known = [...document.querySelectorAll(pressable)];
+    const strips = [...document.querySelectorAll("[role=img]")].filter(isStrip);
+    const known = [...document.querySelectorAll(pressable), ...strips];
     const pointed = [...document.body.querySelectorAll("*")].filter(
       (one) =>
         !known.includes(one) &&
@@ -140,22 +166,22 @@ function inThePage() {
       const outside = link !== null && /^[a-z]+:/.test(link) && !link.startsWith(location.origin);
       const how = outside
         ? "look"
-        : type === "range" || one.matches("[role=slider]")
-          ? "scale"
-          : field && !["checkbox", "radio", "button", "submit"].includes(type)
-            ? "words"
-            : "pointer";
+        : strips.includes(one)
+          ? "strip"
+          : type === "range" || one.matches("[role=slider]")
+            ? "scale"
+            : field && !["checkbox", "radio", "button", "submit"].includes(type)
+              ? "words"
+              : "pointer";
       return [{ one, how, key: link ? at : `${at}${place ? ` ${place}` : ""}`, name }];
     });
   };
 
   /** Everything that is shown, as text. What changes by pointing or by having the focus is left out. */
-  const print = () => {
+  const print = (withHints = false) => {
     const copy = document.documentElement.cloneNode(true) as HTMLElement;
-    for (const one of copy.querySelectorAll(
-      "script, link, style, [role=tooltip], [class*=tooltip], [class*=hint]",
-    ))
-      one.remove();
+    const hints = withHints ? "" : ", [role=tooltip], [class*=tooltip], [class*=hint]";
+    for (const one of copy.querySelectorAll(`script, link, style${hints}`)) one.remove();
     const pointing =
       /^(data-(focused|pressed|highlighted|popup-open|touched|hover.*|starting-style|ending-style|press-.*)|tabindex|aria-describedby)$/;
     for (const one of [copy, ...copy.querySelectorAll("*")])
@@ -192,19 +218,24 @@ function inThePage() {
       const found = things().find((one) => one.key === key);
       if (!found) return undefined;
       pressed = found.one;
+      const isRead = found.how === "scale" || found.how === "strip";
       const near = pointOf(found.one);
-      if (!near) found.one.scrollIntoView({ block: "center", inline: "center" });
-      const point = near ?? pointOf(found.one);
+      if (!near || (isRead && alongOf(found.one).length < 2))
+        found.one.scrollIntoView({ block: "center", inline: "center" });
+      const point = pointOf(found.one);
       return {
         key,
         how: point || found.how !== "pointer" ? found.how : "keyboard",
         what: found.name,
         x: point?.x ?? 0,
         y: point?.y ?? 0,
+        along: isRead ? alongOf(found.one) : [],
       };
     },
     focusOn: () => (pressed as HTMLElement | undefined)?.focus(),
     look: () => `${print()}\n${copies}`,
+    /** What is read from a scale is often in a hint. */
+    read: () => print(true),
     /** The focus counts when it went somewhere else than to the thing that was pressed. */
     focus() {
       const one = document.activeElement;
@@ -226,6 +257,7 @@ declare global {
       find: (key: string) => Thing | undefined;
       focusOn: () => void;
       look: () => string;
+      read: () => string;
       focus: () => string;
       layer: () => boolean;
     };
@@ -271,6 +303,24 @@ export async function pressEverything(
       if (thing.how === "pointer" && width === 1440) {
         await page.mouse.move(thing.x, thing.y);
         await frames(page);
+      }
+      // The pointer comes first. With the focus on it a scale shows a value already, and may have moved.
+      if (thing.how === "scale" || thing.how === "strip") {
+        const url = page.url();
+        const read = () => page.evaluate(() => window.presses.read());
+        let isShown = false;
+        for (const { x, y } of thing.along) {
+          const first = await read();
+          if (width === 390) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+          // The value has to be there when the finger is gone again, and as long as somebody reads it.
+          await page.waitForTimeout(450);
+          if (page.url() !== url) return { thing, effect: "address" };
+          isShown = (await read()) !== first;
+          if (isShown) break;
+        }
+        if (!isShown) return { thing, effect: "" };
+        if (thing.how === "strip") return { thing, effect: "shown" };
       }
       if (thing.how === "scale" || thing.how === "words" || thing.how === "keyboard")
         await page.evaluate(() => window.presses.focusOn());
@@ -351,7 +401,9 @@ export async function pressEverything(
         if (!done) continue;
         presses += 1;
         if (process.env.PRESSES) console.log(`${way} | ${key} | ${done.effect}`);
-        if (!done.effect) wrong.push(`${way}: "${done.thing.what}" does nothing (${key})`);
+        const isRead = done.thing.along.length > 0 || /scale|strip/.test(done.thing.how);
+        const lacks = isRead ? "shows no value where it is pressed" : "does nothing";
+        if (!done.effect) wrong.push(`${way}: "${done.thing.what}" ${lacks} (${key})`);
         if (note.error) wrong.push(`${way} > ${key}: ${note.error}`);
         note.error = "";
         if (done.effect === "outside") {

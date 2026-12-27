@@ -376,6 +376,21 @@ describe("Docket: its parts", () => {
     await title(page, "Tomás Arrieta");
   });
 
+  it("puts the values of a line under its name where the columns have no room", async () => {
+    const page = await part("lines");
+    const long = page.locator(".docket-lines").nth(1);
+    const isTight = () => long.evaluate((table) => "tight" in (table as HTMLElement).dataset);
+    expect(await isTight()).toBe(false);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(isTight).toBe(true);
+    const past = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(past).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(isTight).toBe(false);
+  });
+
   it("says what a column of a silhouette stands for, when it is pointed at", async () => {
     const page = await show("/experiments/seismometer-array");
     const hours = page.getByRole("img", { name: /Last 48 hours/ }).first();
