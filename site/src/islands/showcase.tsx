@@ -37,13 +37,6 @@ const windows = { desktop: { width: 1440, height: 900 }, phone: { width: 390, he
 const inBrowser = typeof window !== "undefined";
 const matches = (query: string) => inBrowser && window.matchMedia(query).matches;
 
-/** Waits until the page is there and the browser has nothing else to do. */
-function whenIdle(work: () => void) {
-  const idle = window.requestIdleCallback ?? ((then: () => void) => window.setTimeout(then, 200));
-  if (document.readyState === "complete") idle(work);
-  else window.addEventListener("load", () => idle(work), { once: true });
-}
-
 /**
  * The example application in one style, or one of its components. The screen, the width and the mode are chosen around
  * it. It is one application that goes from screen to screen, so what is chosen is there at once.
@@ -57,6 +50,8 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
   const [address, setAddress] = useState(
     () => (shown.find((one) => one.id === asked.get("screen")) ?? shown[0])?.address ?? "/",
   );
+  /** The application has come, and the pictures that are not in sight can come too. */
+  const [there, setThere] = useState(false);
   const [pressed, setPressed] = useState({ name: "", count: 0 });
   const [device, setDevice] = useState<Device>(() =>
     matches("(max-width: 760px)") ? "phone" : "desktop",
@@ -80,7 +75,7 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
     apps.current = mine;
     mine.setMode(mode);
     mine.go(address);
-    // The page is read first. The application is loaded when it comes near the window, and rests out of sight.
+    // The application is loaded when it comes near the window, and rests out of sight.
     let asked = false;
     const watch = new IntersectionObserver(
       ([entry]) => {
@@ -89,7 +84,7 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
         if (!near) mine.hold(true);
         if (!near || asked) return;
         asked = true;
-        whenIdle(() => void mine.show(style.id));
+        void mine.show(style.id).then(() => setThere(true));
       },
       { rootMargin: "240px" },
     );
@@ -149,7 +144,7 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
               className="site-screen"
               data-screen={one.id}
             >
-              <i>{one.small && <SmallPicture still={one.small} mode={mode} />}</i>
+              <i>{one.small && <SmallPicture still={one.small} mode={mode} wanted={there} />}</i>
               <span>{one.title}</span>
             </Radio.Root>
           ))}
@@ -182,7 +177,14 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
         )}
       </div>
       <div ref={place} className="site-stage" data-size={size} data-window={device}>
-        <div className="site-stage-still">{stills && <StillPicture {...stills} />}</div>
+        <div className="site-stage-still">
+          {/* Until the application is there, a press is answered with the small picture of what was chosen. */}
+          {screen?.small && screen !== shown[0] && device === "desktop" ? (
+            <img src={screen.small[mode]} alt="" />
+          ) : (
+            stills && <StillPicture {...stills} first />
+          )}
+        </div>
       </div>
       <p className="site-showcase-hint">
         {words.use}{" "}
@@ -201,15 +203,31 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
   );
 }
 
-/** The small pictures are in the mode in which the application is shown. */
-function SmallPicture({ still, mode }: { still: Still; mode: Mode }) {
+/**
+ * The small pictures are in the mode in which the application is shown. Those outside the row are loaded once the
+ * application is there, so that none is empty when the row is moved, and one takes the place of the other when it can be
+ * drawn.
+ */
+function SmallPicture({ still, mode, wanted }: { still: Still; mode: Mode; wanted: boolean }) {
+  const [src, setSrc] = useState(still[mode]);
+  useEffect(() => {
+    if (src === still[mode]) return;
+    let left = false;
+    const next = new Image();
+    next.src = still[mode];
+    const take = () => !left && setSrc(still[mode]);
+    next.decode().then(take, take);
+    return () => {
+      left = true;
+    };
+  }, [src, still, mode]);
   return (
     <img
-      src={still[mode]}
+      src={src}
       width={still.width}
       height={still.height}
       alt=""
-      loading="lazy"
+      loading={wanted ? "eager" : "lazy"}
       decoding="async"
     />
   );

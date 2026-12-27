@@ -61,23 +61,41 @@ const { images } = (await vite.ssrLoadModule(
 for (const { to, file } of images.values()) cpSync(file, join(dist, to));
 const client = manifest["src/client.tsx"];
 if (!client) throw new Error("The build has no client.");
-/** The styles of the client and of the chunks that it shares with the view. */
-const stylesOf = (key: string, seen = new Set<string>()): string[] => {
-  if (seen.has(key)) return [];
-  seen.add(key);
+/** A chunk and all that it imports, in the order in which their styles apply. */
+const chunksOf = (key: string, seen = new Set<string>()): Manifest[string][] => {
   const chunk = manifest[key];
-  return [...(chunk?.imports ?? []).flatMap((one) => stylesOf(one, seen)), ...(chunk?.css ?? [])];
+  if (!chunk || seen.has(key)) return [];
+  seen.add(key);
+  return [...(chunk.imports ?? []).flatMap((one) => chunksOf(one, seen)), chunk];
 };
-const font = Object.values(manifest).find((one) =>
-  /geist-latin-(?!ext)[^.]+\.woff2$/.test(one.file),
+/** The letters of most languages of Europe. A browser asks for the others when it meets one. */
+const isFirstFont = (file: string) => /-latin-(?!ext)[^.]+\.woff2$/.test(file);
+const addressesOf = (files: string[]) => [...new Set(files)].map((one) => `/${one}`);
+const clients = chunksOf("src/client.tsx");
+/** What the example application loads in a style, one file after the other. A page that runs it names all of them. */
+const runs = Object.fromEntries(
+  ids.map((id) => {
+    const chunks = [
+      ...chunksOf("view.html"),
+      ...Object.keys(manifest)
+        .filter((key) => key.includes(`styles/${id}/`) && manifest[key]?.isDynamicEntry)
+        .flatMap((key) => chunksOf(key)),
+    ];
+    if (chunks.length < 2) throw new Error(`The build has no application in the style ${id}.`);
+    const fonts = chunks.flatMap((one) => one.assets ?? []).filter(isFirstFont);
+    return [id, addressesOf(chunks.flatMap((one) => [one.file, ...(one.css ?? [])]).concat(fonts))];
+  }),
 );
+const font = (clients.at(-1)?.assets ?? []).find(isFirstFont);
 const site = siteOf();
 for (const [address, page] of site.pages) {
   const file = fileOf(address);
   const html = render(page, site, {
     script: `/${client.file}`,
-    styles: [...new Set(stylesOf("src/client.tsx"))].map((one) => `/${one}`),
-    ...(font && { font: `/${font.file}` }),
+    imports: addressesOf(clients.map((one) => one.file).filter((one) => one !== client.file)),
+    styles: addressesOf(clients.flatMap((one) => one.css ?? [])),
+    runs,
+    ...(font && { font: `/${font}` }),
     pictures: pictures.addresses,
   });
   write(`${file}.html`, html);

@@ -67,6 +67,8 @@ These hold for every look, and `site/test` checks them:
 
 `/view/<style>/<address>` is the example application alone in one style. A stage shows it in a frame, and `src/islands/apps.ts` holds the frames: one for each style, all in the same place and at the same address. Another style is therefore there when it is chosen, and another screen is a step inside the application.
 
+The application asks for its files in four steps, each of which takes a journey to the server. `scripts/build.ts` therefore writes them into every page that runs it, as files that the browser may bring ahead when it has nothing else to do.
+
 `preview/src/view.tsx` hears three messages from the page around it:
 
 | Message | What the application does |

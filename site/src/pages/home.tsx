@@ -155,7 +155,7 @@ export function GalleryView({ title, lead, styles, screens, make }: GalleryPage)
   return (
     <PublicPage {...useShell()} title={title} lead={lead}>
       <PublicPart id="official" title={words.gallery.all} wide>
-        <StyleCards styles={styles} screens={screens} />
+        <StyleCards styles={styles} screens={screens} first />
       </PublicPart>
       <PublicPart id="make" title={words.gallery.make}>
         <p>

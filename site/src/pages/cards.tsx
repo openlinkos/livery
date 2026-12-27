@@ -11,14 +11,29 @@ const Paints = ({ of }: { of: StyleSummary }) => (
 );
 
 /** Every style beside the others: a finished screen of it, what it is like, and whom it is for. */
-export function StyleCards({ styles, screens }: { styles: StyleSummary[]; screens: Shown[] }) {
+export function StyleCards({
+  styles,
+  screens,
+  first = false,
+}: {
+  styles: StyleSummary[];
+  screens: Shown[];
+  /** They stand on the first screen of the page. */
+  first?: boolean;
+}) {
   const { words, language, picture, to } = useAround();
   const [large, ...small] = screens;
-  const image = (still: Still | undefined, half?: Still) =>
-    still && <StillPicture desktop={still} {...(half && { half })} />;
+  const image = (still: Still | undefined, more?: { half?: Still | undefined; first?: boolean }) =>
+    still && (
+      <StillPicture
+        desktop={still}
+        {...(more?.half && { half: more.half })}
+        first={more?.first ?? false}
+      />
+    );
   return (
     <div className="site-cards">
-      {styles.map((style) => {
+      {styles.map((style, index) => {
         const address = to(`/styles/${style.id}`);
         const lang = style.language === language ? undefined : style.language;
         return (
@@ -30,10 +45,10 @@ export function StyleCards({ styles, screens }: { styles: StyleSummary[]; screen
             >
               <span>
                 {large &&
-                  image(
-                    picture(style.id, large.id, "desktop"),
-                    picture(style.id, large.id, "half"),
-                  )}
+                  image(picture(style.id, large.id, "desktop"), {
+                    half: picture(style.id, large.id, "half"),
+                    first: first && index < 2,
+                  })}
               </span>
               <span>{large && image(picture(style.id, large.id, "hand"))}</span>
             </a>
