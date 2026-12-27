@@ -201,6 +201,8 @@
   top: 0;
   overflow-y: auto;
   height: calc(100dvh - var(--foot));
+  /* The head of a group stays at the top of the column. */
+  scroll-padding: 48px 0 12px;
 }
 .docket-page[data-open] .docket-foot {
   grid-column: 1 / -1;
@@ -230,6 +232,10 @@
   }
   .docket-frame {
     display: block;
+  }
+  /* The bar at the top and the row of functions stay in the window. What gets the focus stops between them. */
+  :root:has(.docket-frame) {
+    scroll-padding: 68px 0 calc(var(--tabs, 0px) + 16px);
   }
   .docket-rail {
     flex-direction: row;
@@ -303,4 +309,8 @@
     width: 100%;
     margin: 0;
   }
+}
+/* The bar at the foot stays as well. What gets the focus, or is gone to by a link, stops over it. */
+:root:has(.docket-foot) {
+  scroll-padding-bottom: calc(var(--foot) + var(--tabs, 0px) + 16px);
 }
