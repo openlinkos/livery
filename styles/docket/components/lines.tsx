@@ -1,6 +1,7 @@
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { Fragment, type MouseEvent, type ReactNode, useId, useState } from "react";
 import { navigate } from "../lib/route";
+import { useTight } from "../lib/tight";
 import { IconButton } from "./button";
 import { Link } from "./link";
 
@@ -38,10 +39,15 @@ export interface LinesProps {
   };
 }
 
-/** A few things inside a matter, such as its instruments. They are read, and not taken one after another. */
+/**
+ * A few things inside a matter, such as its instruments. They are read, and not taken one after another. Where
+ * the columns have no room beside each other, the values of a line stand under its name, each with the name of
+ * its column.
+ */
 export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesProps) {
   const [unfolded, setUnfolded] = useState<string[]>([]);
   const id = useId();
+  const table = useTight();
   const press = (event: MouseEvent, to: string) => {
     if ((event.target as Element).closest("a, button, input, label")) return;
     if (!window.getSelection()?.toString()) navigate(to);
@@ -52,8 +58,12 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
     else sort.onOrder(sort.order.down ? null : { column, down: true });
   };
   return (
-    <table className="docket-lines" aria-label={label}>
-      <thead className={hideColumns ? "docket-unseen" : undefined}>
+    // biome-ignore lint/a11y/noRedundantRoles: as blocks the lines would no longer be read as a table everywhere
+    <table ref={table} role="table" className="docket-lines" aria-label={label}>
+      <thead
+        className={hideColumns ? "docket-unseen" : undefined}
+        data-sorts={sort ? true : undefined}
+      >
         <tr>
           {columns.map((column) => {
             const way = sort?.order?.column === column ? sort.order.down : null;
@@ -122,7 +132,12 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
                 </th>
                 {row.cells.map((cell, index) => (
                   // A cell is known by its column.
-                  <td key={columns[index + 1]}>{cell}</td>
+                  <td
+                    key={columns[index + 1]}
+                    data-column={hideColumns ? undefined : columns[index + 1]}
+                  >
+                    {cell}
+                  </td>
                 ))}
               </tr>
               {isOpen && (
@@ -145,7 +160,9 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
                   {value}
                 </th>
               ) : (
-                <td key={columns[index]}>{value}</td>
+                <td key={columns[index]} data-column={hideColumns ? undefined : columns[index]}>
+                  {value}
+                </td>
               ),
             )}
           </tr>

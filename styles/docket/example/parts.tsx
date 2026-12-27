@@ -970,23 +970,36 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
     </Held>
   ),
   lines: () => (
-    <Lines
-      label={text.team.title}
-      columns={[text.team.columns.name, text.team.columns.team, text.team.facts.call]}
-      rows={people.slice(0, 4).map((one) => ({
-        key: one.id,
-        name: one.name,
-        to: `/team/${one.id}`,
-        note: one.role,
-        lead: <Person short name={one.name} />,
-        cells: [one.team, one.callSign],
-        more: {
-          label: `${text.team.facts.training}, ${one.name}`,
-          content: one.training.join(", "),
-        },
-      }))}
-      total={[words.selected, "", "4"]}
-    />
+    <div className="docket-parts-stack">
+      <Lines
+        label={text.team.title}
+        columns={[text.team.columns.name, text.team.columns.team, text.team.facts.call]}
+        rows={people.slice(0, 4).map((one) => ({
+          key: one.id,
+          name: one.name,
+          to: `/team/${one.id}`,
+          note: one.role,
+          lead: <Person short name={one.name} />,
+          cells: [one.team, one.callSign],
+          more: {
+            label: `${text.team.facts.training}, ${one.name}`,
+            content: one.training.join(", "),
+          },
+        }))}
+        total={[words.selected, "", "4"]}
+      />
+      {/* Long values in four columns, which a phone has no room for. */}
+      <Lines
+        label={words.columns.name}
+        columns={[words.columns.name, words.place, words.lead, words.started]}
+        rows={few.map((one) => ({
+          key: one.id,
+          name: one.name,
+          to: `/experiments/${one.id}`,
+          cells: [one.place, personOf(one.lead).name, format.longDate(one.started)],
+        }))}
+      />
+    </div>
   ),
   steps: () => {
     const course = Object.entries(text.orders.states).slice(0, 7);

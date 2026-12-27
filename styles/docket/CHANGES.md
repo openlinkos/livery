@@ -5,9 +5,12 @@
 New parts. A project that uses 1.1.0 changes nothing in its pages:
 
 - A line of `Lines` that leads somewhere is opened by a press anywhere in it. With `more` a button before the name unfolds the rest of a line under it.
-- A column of a `Silhouette` takes `words`, such as its hour and its amount. They are shown when it is pointed at. `Tooltip` takes `follow` for this.
+- A column of a `Silhouette` takes `words`, such as its hour and its amount. They are shown when it is pointed at or tapped, by the new `TooltipOver`.
 - `Queue` can do without `to` and `current`, and `to` can give nothing for a single row. Such a row is only read.
+- `Lines` measures whether its columns have room beside each other. Where they have none, the values stand under the name, each after the name of its column. Four columns of long words went past a phone before.
 - `account` of the `Frame` takes a `label`, the name of its button for a screen reader.
+
+- Rule 38 says what a list without states is grouped by, and rule 16 how a history of weeks is drawn.
 
 Corrected, after `livery check` had opened every page and every state of the example:
 
@@ -17,6 +20,10 @@ Corrected, after `livery check` had opened every page and every state of the exa
 - What gets the focus from the keyboard stops over the bar at the foot, over the row of functions on a phone, under the bar at the top of a phone and under the head of a group in the queue. It could lie behind them.
 - Until Archivo has come, a font of the system stands in for it, scaled to the same width. A name that broke into two lines in the other font moved the whole page before.
 - A chart could keep its place as wide as it had been drawn, so that a page scrolled sideways after the window had become narrower.
+
+Corrected, found by hand on a touch screen:
+
+- A tap on a chart or a `Silhouette` shows the value there, until something else is pressed. A finger leaves the drawing with every tap, and the value was gone at once.
 
 Corrected, found in pictures and with a search for words that leave their plane:
 

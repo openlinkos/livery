@@ -76,7 +76,7 @@
 .station-year > .docket-silhouette {
   background: var(--night);
 }
-.station-year > .docket-silhouette rect {
+.station-year > .docket-silhouette rect:not(.docket-silhouette-at) {
   fill: var(--day);
 }
 .station-year > p {
@@ -143,6 +143,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.docket-parts-stack {
+  display: grid;
+  gap: 28px;
 }
 .docket-parts-grid {
   display: grid;

@@ -1,0 +1,41 @@
+import { type RefObject, useLayoutEffect, useRef } from "react";
+
+/** The names in the first column need this many pixels, or they break after every word. */
+const nameRoom = 112;
+
+/**
+ * Marks a table with `data-tight` where its columns have no room beside each other. What fits depends on the
+ * words in it, so it is measured and not taken from the width of the window.
+ */
+export function useTight(): RefObject<HTMLTableElement | null> {
+  const ref = useRef<HTMLTableElement>(null);
+  const fit = useRef(() => {
+    const table = ref.current;
+    if (!table) return;
+    delete table.dataset.tight;
+    const needed = table.offsetWidth;
+    const name = table.querySelector<HTMLElement>("tbody th")?.offsetWidth ?? nameRoom;
+    const isMany = (table.tHead?.rows[0]?.cells.length ?? 0) > 2;
+    // With a fixed layout a table is as wide as it was told to be, whatever is in it.
+    table.style.tableLayout = "fixed";
+    const given = table.offsetWidth;
+    table.style.tableLayout = "";
+    if (needed > given + 1 || (isMany && name < nameRoom)) table.dataset.tight = "";
+  });
+  // Other lines may need another width.
+  useLayoutEffect(() => fit.current());
+  useLayoutEffect(() => {
+    const place = ref.current?.parentElement;
+    if (!place) return;
+    let last = place.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (place.clientWidth === last) return;
+      last = place.clientWidth;
+      fit.current();
+    });
+    observer.observe(place);
+    void document.fonts?.ready.then(() => fit.current());
+    return () => observer.disconnect();
+  }, []);
+  return ref;
+}

@@ -659,3 +659,48 @@
 .docket-lines tfoot :is(th, td):last-child {
   padding-right: 12px;
 }
+/* Without room for the columns, the values stand under the name, each after the name of its column. */
+.docket-lines[data-tight],
+.docket-lines[data-tight] :is(thead, tbody, tfoot) {
+  display: block;
+}
+.docket-lines[data-tight] tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  height: auto;
+  padding-block: 8px;
+}
+.docket-lines[data-tight] tbody th {
+  flex: 1 0 100%;
+  padding-block: 0;
+}
+.docket-lines[data-tight] :is(tbody, tfoot) td {
+  padding-inline: 0;
+  text-align: left;
+  white-space: normal;
+}
+.docket-lines[data-tight] td[data-column]::before {
+  margin-right: 6px;
+  color: var(--text-2);
+  font-size: var(--size-note);
+  font-weight: var(--weight-read);
+  /* A screen reader has the name of the column already. */
+  content: attr(data-column) / "";
+}
+.docket-lines[data-tight] :is(tr[data-opens], tfoot tr) {
+  padding-inline: 12px;
+}
+.docket-lines[data-tight] tr[data-opens] > th:first-child,
+.docket-lines[data-tight] tfoot :is(th, td):first-child {
+  padding-left: 0;
+}
+/* The names of the columns are only there to put the lines in another order. */
+.docket-lines[data-tight] thead:not([data-sorts]),
+.docket-lines[data-tight] thead th:not(:has(button)) {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
