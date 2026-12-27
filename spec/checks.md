@@ -20,6 +20,8 @@ The scripts of this repository are `pnpm audit-styles` for the measurements, `li
 | 5 | Go through the first three tasks of the rationale step by step (P) | At each step the right thing is in sight, is recognised, can be reached, and shows its result | Agent |
 | 6 | The same with the keyboard alone (P) | All are done and the focus is never lost | Script |
 | 7 | Find what is wrong in a full list | An agent names it first from a picture 1000 pixels wide | Agent |
+| 29 | Do each line of [What people can do](capabilities.md) in the example, at its widths | Each has the result that the line names, or `style.json` says that the style has not got it. Nothing required is missing | Script |
+| 30 | Press everything in the example that looks as if it could be pressed, at 1440 and 390 pixels | Each press changes what is shown, the address or the focus, or gives a file | Script |
 
 ## What is seen
 

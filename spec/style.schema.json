@@ -150,6 +150,42 @@
       "description": "Names of the vocabulary that the style does not have, and what to use instead.",
       "additionalProperties": { "type": "string" }
     },
+    "capabilities": {
+      "type": "object",
+      "description": "A line of capabilities.json, and whether people can do it in this style. An official style has an entry for every line.",
+      "patternProperties": {
+        "^[a-z-]+\\.[a-z-]+$": {
+          "anyOf": [
+            { "const": "has" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["stands-in"],
+              "properties": {
+                "stands-in": {
+                  "type": "string",
+                  "minLength": 10,
+                  "description": "The way in which people get the same result."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["has-not"],
+              "properties": {
+                "has-not": {
+                  "type": "string",
+                  "minLength": 10,
+                  "description": "The reason. Only for what is optional."
+                }
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "fonts": {
       "type": "array",
       "items": {

@@ -1,0 +1,369 @@
+{
+  "capabilities": [
+    {
+      "id": "frame.reach",
+      "what": "Go from any page to any other page.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "frame.find",
+      "what": "Open a record or a page from anywhere by typing a part of its name.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "frame.commands",
+      "what": "Begin a task from anywhere by typing its name.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "frame.waiting",
+      "what": "See on which page something needs somebody now, and how many things that are.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "frame.mode",
+      "what": "Choose light, dark or the mode of the system. The choice is still there after a reload.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "frame.account",
+      "what": "See who is signed in, and sign out.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "frame.focus",
+      "what": "See at every step where the focus is.",
+      "widths": [1440],
+      "keyboard": true,
+      "required": true
+    },
+    {
+      "id": "frame.skip",
+      "what": "Go past the navigation to the content of the page.",
+      "widths": [1440],
+      "keyboard": true,
+      "required": true
+    },
+    {
+      "id": "frame.lost",
+      "what": "Be told that an address leads to no page, and go on from there.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "overview.waiting",
+      "what": "See what needs somebody, the most urgent first, and open it.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "overview.act",
+      "what": "Act on what needs somebody without leaving the overview, and take it back.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "overview.figures",
+      "what": "Read the main amounts over a range of time, and choose the range.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.open",
+      "what": "Open a record by pressing its row.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.search",
+      "what": "Find records in the list by typing. When there is none, the page says so and brings all of them back.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.states",
+      "what": "Read how many records are in each state, also when a state has none.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.state",
+      "what": "See the records of one state alone, and all records again.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.many-states",
+      "what": "Do the same when there are eight states.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.sums",
+      "what": "Read what the records of each state come to, such as their weight, also while the list is in another order.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.filter",
+      "what": "Narrow the list by another fact than the state, and see that it is narrowed.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.sort",
+      "what": "Put the records in the order of a column, in both directions.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.sort-all",
+      "what": "Put the records of all states in one order, such as by date.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "list.tick",
+      "what": "Tick one record, several, and all that are in view.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.act",
+      "what": "Do one thing to all ticked records, and take it back.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.row-act",
+      "what": "Act on one record without opening it.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.kind",
+      "what": "Tell of which kind a record is, by a sign and by a word.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.long-name",
+      "what": "Read a name of 60 characters to its end.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.keys",
+      "what": "Go from record to record with the arrow keys, and open one.",
+      "widths": [1440],
+      "keyboard": true,
+      "required": true
+    },
+    {
+      "id": "list.address",
+      "what": "Send the list to somebody as it is: its address keeps the search, the state, the filters and the order.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.back",
+      "what": "Come back from a record to the list as it was.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.pages",
+      "what": "Go through a list that the server sends in parts.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.loading",
+      "what": "See that the list is on its way.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.failed",
+      "what": "Be told that the list could not be loaded, and try again.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.empty",
+      "what": "Be told that nothing is there yet, and add the first record.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "list.group",
+      "what": "See the records of each state together, under the name of the state.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "list.beside",
+      "what": "See the list while a record is open.",
+      "widths": [1440],
+      "required": false
+    },
+    {
+      "id": "list.unfold",
+      "what": "Read more about a record without leaving the list.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "object.state",
+      "what": "Read how the record stands, and why.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.next",
+      "what": "Go to the next record of the list, and to the one before.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.act",
+      "what": "Change the state of the record, and take it back.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.edit",
+      "what": "Change the facts of the record.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.remove",
+      "what": "Remove the record after a question, and take it back.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.parts",
+      "what": "Read what belongs to the record, such as the people of a flight, and go there.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.parts-sort",
+      "what": "Put a small table of the record in the order of a column.",
+      "widths": [1440, 390],
+      "required": false
+    },
+    {
+      "id": "object.chart",
+      "what": "Read the value of a chart at every moment.",
+      "widths": [1440],
+      "keyboard": true,
+      "required": true
+    },
+    {
+      "id": "object.course",
+      "what": "See which steps the record has behind it, at which one it stands, and which are to come.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.history",
+      "what": "Read what happened to the record, when, and who did it.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.copy",
+      "what": "Copy the code of the record.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "object.missing",
+      "what": "Be told that a record is not there, and go back to the list.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "form.add",
+      "what": "Add a record, and see it.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "form.keys",
+      "what": "Fill in a form and send it.",
+      "widths": [1440],
+      "keyboard": true,
+      "required": true
+    },
+    {
+      "id": "form.wrong",
+      "what": "Be told at the field what is wrong with it. The focus is in the first such field.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "form.leave",
+      "what": "Leave a form with a question first, when something was typed.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "form.find",
+      "what": "Choose one of many, such as a person, by typing a part of the name.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "form.day",
+      "what": "Choose a day in a calendar.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "form.files",
+      "what": "Add a file, and take it away again.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "settings.save",
+      "what": "Save changed settings, and see before that they are not saved yet.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "settings.undo",
+      "what": "Take back changed settings that are not saved.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "sign-in.wrong",
+      "what": "Be told that the address or the password is wrong, and try again.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "sign-in.enter",
+      "what": "Sign in, and arrive at the first page.",
+      "widths": [1440, 390],
+      "required": true
+    },
+    {
+      "id": "public.read",
+      "what": "Read the page without an account, go to a part of it, and go to the sign-in.",
+      "widths": [1440, 390],
+      "required": true
+    }
+  ]
+}

@@ -12,7 +12,8 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | `pnpm build` | Builds the command, the preview and the site |
 | `pnpm typecheck` | Checks the types of everything |
 | `pnpm lint` | Checks lint rules and formatting. `pnpm format` corrects them |
-| `pnpm test` | Builds, then runs all tests. `pnpm exec vitest run cli` runs those of one file |
+| `pnpm test` | Builds, then runs all tests but the next one. `pnpm exec vitest run cli` runs those of one file |
+| `pnpm press` | Builds, then presses everything in the example of each style and names what does nothing. It takes some minutes |
 | `pnpm audit-styles` | Measures the styles and prints every result with its number |
 | `pnpm pictures --out <folder>` | Takes pictures of every screen at 1440 and 390 pixels, in light and dark. `--style` and `--screen` narrow it |
 | `pnpm pair <new> <other> --out <folder>` | Takes the pictures of the tests that compare two styles: values exchanged, and grey without text |
@@ -37,6 +38,8 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 
 - `example/` holds content, data and addresses, and no style. Every style shows the same.
 - It is about the station Fulmar and nothing else. A screen that a recipe needs is added there first.
+- Everything in the example of a style that looks as if it could be pressed does something with the data in memory. Leave out what cannot work there.
+- What people can do in every style is listed in [spec/capabilities.md](spec/capabilities.md). A new line goes into the document, into `capabilities.json` and into the declarations of all styles, and gets a check in `test/capabilities.ts`.
 
 **Specification**
 
