@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import type { Browser, BrowserContext } from "playwright";
 import type { Control, Seen } from "./measure.ts";
 import type { State, Step } from "./project.ts";
@@ -73,6 +74,8 @@ interface Job {
 
 /** How many controls that look the same are pressed: every tab, and of the heads of a table two. */
 const most: Record<Control["kind"], number> = { tab: 8, sort: 2, fold: 3, layer: 6, button: 5 };
+/** How many pages are open at once. */
+const workers = Math.min(8, Math.max(3, Math.floor(availableParallelism() / 2)));
 const missing = "/no-such-address-0";
 /** Leaving is no state of the application, and neither is printing. */
 const leaves = /^(sign|log) ?out|^退出|^登出|^注销|^print|^打印/i;
@@ -307,7 +310,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       }
     }
   };
-  await Promise.all(Array.from({ length: 4 }, worker));
+  await Promise.all(Array.from({ length: workers }, worker));
   if (left > 0)
     found.notLooked.push({
       what: `${left} more things that can be pressed`,

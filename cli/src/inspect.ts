@@ -69,6 +69,11 @@ export class Inspector {
       entry.cause = await this.options.places.causeOf(where, properties);
       const taken = [...this.found.values()].filter((it) => it.picture).length;
       if (taken < (this.options.pictures ?? 40)) {
+        // Only while it has the focus does the bar lie over it.
+        if (one.rule === "focus-covered") {
+          await ask(page, "top");
+          await ask(page, "focus", one.ref);
+        }
         const picture = await this.pictureOf(page, one.ref).catch(() => undefined);
         if (picture) entry.picture = picture;
       }
@@ -120,37 +125,33 @@ export class Inspector {
     await this.add(stop, await ask(page, "marks"), width, "light");
   }
 
-  /** Contrast at rest. Text on a picture is compared with the picture. */
-  private async contrast(stop: Stop, width: number, mode: Mode) {
-    const { page } = stop.opened;
+  /** Contrast in one state. Text on a picture is compared with the picture. */
+  private async contrastOf(page: Page, state: "rest" | "hover" | "focus", within?: number) {
     const { found, unknown } = await ask(page, "contrast", {
-      state: "rest",
+      ...(within !== undefined && { within }),
+      state,
       values: this.options.values,
     });
-    const size = page.viewportSize() ?? desktop;
-    for (const { ref, least, ink, box } of unknown.slice(0, 16)) {
-      const isIn =
-        box.x >= 0 &&
-        box.y >= 0 &&
-        box.x + box.width <= size.width &&
-        box.y + box.height <= size.height;
-      if (!isIn || box.width < 2) continue;
+    const rule = state === "rest" ? "contrast" : `contrast-${state}`;
+    for (const { ref, least, ink } of unknown.slice(0, state === "rest" ? 60 : 6)) {
+      const clip = await ask(page, "spot", ref);
+      if (!clip) continue;
       await ask(page, "hide", ref, true);
-      const ground = await page.screenshot({ clip: box });
+      await drawn(page);
+      const ground = await page.screenshot({ clip });
       await ask(page, "hide", ref, false);
       const ratio = await this.pictures.contrastOn(ground, ink);
-      if (ratio < least - 0.05)
-        found.push(
-          await ask(
-            page,
-            "describe",
-            ref,
-            "contrast",
-            `${ratio.toFixed(2)}:1 where its ground is worst`,
-            `${least}:1`,
-          ),
-        );
+      if (ratio >= least - 0.05) continue;
+      const measured = `${ratio.toFixed(2)}:1 where its ground is worst`;
+      found.push(await ask(page, "describe", ref, rule, measured, `${least}:1`));
     }
+    return found;
+  }
+
+  private async contrast(stop: Stop, width: number, mode: Mode) {
+    const { page } = stop.opened;
+    const found = await this.contrastOf(page, "rest");
+    if (stop.kind === "page") await ask(page, "top");
     await this.add(stop, found, width, mode);
     return new Set(found.map((one) => one.key.replace(/^contrast /, "")));
   }
@@ -164,11 +165,7 @@ export class Inspector {
       this.hovered.add(key);
       await page.mouse.move(one.x, one.y);
       await drawn(page);
-      const { found } = await ask(page, "contrast", {
-        within: one.ref,
-        state: "hover",
-        values: this.options.values,
-      });
+      const found = await this.contrastOf(page, "hover", one.ref);
       const own = found.filter((it) => !atRest.has(it.key.replace(/^contrast-hover /, "")));
       await this.add(stop, own, width, mode);
     }
@@ -200,11 +197,7 @@ export class Inspector {
       };
       if (clip.width < 4 || clip.height < 4) continue;
       await drawn(page);
-      const { found } = await ask(page, "contrast", {
-        within: one.ref,
-        state: "focus",
-        values: this.options.values,
-      });
+      const found = await this.contrastOf(page, "focus", one.ref);
       const after = await page.screenshot({ clip });
       await ask(page, "blur");
       await drawn(page);

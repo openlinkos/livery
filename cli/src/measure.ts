@@ -55,7 +55,6 @@ export interface Unknown {
   least: number;
   /** Red, green, blue and how much covers what is below. */
   ink: number[];
-  box: { x: number; y: number; width: number; height: number };
 }
 
 export interface Tools {
@@ -77,6 +76,8 @@ export interface Tools {
     visible: boolean;
   } | null;
   blur: () => void;
+  /** Scrolls the page and everything in it to its beginning. */
+  top: () => void;
   covered: () => Measured[];
   seen: () => Seen;
   find: (path: string) => number;
@@ -98,6 +99,8 @@ export interface Tools {
   still: () => void;
   links: () => string[];
   describe: (ref: number, rule: string, measured: string, required: string) => Measured;
+  /** Where its first line stands when nothing lies over it. Scrolls to it when it is outside of the window. */
+  spot: (ref: number) => { x: number; y: number; width: number; height: number } | null;
   hide: (ref: number, hidden: boolean) => void;
   lengthen: () => number;
   kind: (recipes: Record<string, string>) => string;
@@ -208,7 +211,7 @@ export function install() {
     one: Element,
     measured: string,
     required: string,
-    more: Pick<Measured, "hint" | "properties"> = {},
+    more: Partial<Pick<Measured, "key" | "hint" | "properties">> = {},
   ): Measured => ({
     rule,
     key: `${rule} ${keyOf(one)}`,
@@ -284,7 +287,19 @@ export function install() {
     const found: number[][] = [];
     for (const layer of layers) {
       const style = getComputedStyle(layer);
-      if (style.backgroundImage !== "none" && layer.getBoundingClientRect().width > 1) return null;
+      // A picture without a size waits for the pointer, and is not there yet.
+      const isThere = style.backgroundSize
+        .split(",")
+        .some((size) => !/(^|\s)0(px|%)?(\s|$)/.test(size));
+      if (style.backgroundImage !== "none" && isThere && layer.getBoundingClientRect().width > 1) {
+        // A gradient from a colour to the same one is written so that it can grow. It is that colour.
+        const [, from, to] =
+          /^linear-gradient\((\w+\([^()]*\)), (\w+\([^()]*\))\)$/.exec(style.backgroundImage) ?? [];
+        if (!from || from !== to || style.backgroundSize !== "100% 100%") return null;
+        const colour = colourOf(from);
+        found.push([...colour.slice(0, 3), (colour[3] ?? 1) * Number(style.opacity)]);
+        if ((found.at(-1)?.[3] ?? 0) > 0.995) break;
+      }
       const colour = colourOf(style.backgroundColor);
       if ((colour[3] ?? 0) === 0) continue;
       found.push([...colour.slice(0, 3), (colour[3] ?? 1) * Number(style.opacity)]);
@@ -344,13 +359,7 @@ export function install() {
       if (tried.has(same)) continue;
       tried.add(same);
       if (!back) {
-        const { width, height } = box;
-        unknown.push({
-          ref: refOf(one),
-          least,
-          ink: [...ink.slice(0, 3), share],
-          box: { x: box.x, y: box.y, width, height },
-        });
+        unknown.push({ ref: refOf(one), least, ink: [...ink.slice(0, 3), share] });
         continue;
       }
       const front = over([...ink.slice(0, 3), share], back);
@@ -413,7 +422,7 @@ export function install() {
     const seen: Words[] = [];
     const cut: Measured[] = [];
     for (const one of document.querySelectorAll<HTMLElement>("body *")) {
-      if (one.closest("svg, script, style, noscript, [aria-hidden=true]")) continue;
+      if (one.closest("svg, script, style, noscript, [aria-hidden=true], [inert]")) continue;
       const drawn = linesOf(one);
       if (drawn.length === 0 || !isShown(one)) continue;
       const words = cutTo(trim(one.textContent), 32);
@@ -483,19 +492,68 @@ export function install() {
     return { seen, cut };
   };
 
-  /** A menu lies over the page on purpose: its own ground is between its words and those under it. */
-  const isCovered = (one: Element, other: Element, x: number, y: number) => {
+  const isPainted = (one: Element) => {
+    const { backgroundColor, backgroundImage } = getComputedStyle(one);
+    return backgroundImage !== "none" || (colourOf(backgroundColor)[3] ?? 0) > 0.8;
+  };
+  /** A surface of its own that lies over the page and does not hold the other one. */
+  const surfaceOver = (one: Element, other: Element) => {
+    let painted = false;
+    for (let up: Element | null = one; up && !up.contains(other); up = up.parentElement) {
+      painted ||= isPainted(up);
+      if (painted && getComputedStyle(up).position !== "static") return true;
+    }
+    return false;
+  };
+
+  /**
+   * A menu lies over the page on purpose: a surface is between its words and those under it. With `own` the
+   * thing in front has to lie on such a surface itself, because a button has a ground of its own.
+   */
+  const isCovered = (one: Element, other: Element, x: number, y: number, own = true) => {
     const stack = document.elementsFromPoint(x, y);
+    // Below the window nothing can be asked. The surfaces around the two tell it.
+    if (stack.length === 0)
+      return own
+        ? surfaceOver(one, other) || surfaceOver(other, one)
+        : surfaceOver(one.parentElement ?? one, other) ||
+            surfaceOver(other.parentElement ?? other, one);
     const [a, b] = [stack.indexOf(one), stack.indexOf(other)];
-    if (a < 0 && b < 0) return stack.length > 0;
+    if (a < 0 && b < 0) return true;
     // Only the one in front is hit when the other one does not take the pointer.
     const front = b < 0 || (a >= 0 && a < b) ? one : other;
     const back = front === one ? other : one;
-    return stack.slice(stack.indexOf(front)).some((layer) => {
-      if (layer.contains(back)) return false;
-      const { backgroundColor, backgroundImage } = getComputedStyle(layer);
-      return backgroundImage !== "none" || (colourOf(backgroundColor)[3] ?? 0) > 0.8;
-    });
+    return stack
+      .slice(stack.indexOf(front))
+      .some(
+        (layer) => !layer.contains(back) && (own || !front.contains(layer)) && isPainted(layer),
+      );
+  };
+
+  /** The part of a box that is seen inside of everything that scrolls or cuts. */
+  const seenOf = (one: Element, own = one.getBoundingClientRect()): DOMRect | undefined => {
+    let { left, top, right, bottom } = own;
+    for (let up = one.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (up === document.documentElement) break;
+      const { overflowX, overflowY } = getComputedStyle(up);
+      if (overflowX === "visible" && overflowY === "visible") continue;
+      const box = up.getBoundingClientRect();
+      [left, top] = [Math.max(left, box.left), Math.max(top, box.top)];
+      [right, bottom] = [Math.min(right, box.right), Math.min(bottom, box.bottom)];
+    }
+    return right > left && bottom > top
+      ? new DOMRect(left, top, right - left, bottom - top)
+      : undefined;
+  };
+  /** What it scrolls in. Two things that scroll in different boxes do not keep their distance. */
+  const scrollerOf = (one: Element) => {
+    for (let up = one.parentElement; up && up !== document.body; up = up.parentElement)
+      if (
+        /auto|scroll/.test(getComputedStyle(up).overflowY) &&
+        up.scrollHeight > up.clientHeight + 1
+      )
+        return up;
+    return null;
   };
 
   const pressable =
@@ -524,7 +582,7 @@ export function install() {
             const [x, y] = [Math.max(line.left, under.left), Math.max(line.top, under.top)];
             const wide = Math.min(line.right, under.right) - x;
             const high = Math.min(line.bottom, under.bottom) - y;
-            return wide > 4 && high > 6 ? [{ x, y, wide, high }] : [];
+            return wide > 4 && high > 2 ? [{ x, y, wide, high }] : [];
           }),
         )[0];
         if (!area) continue;
@@ -543,13 +601,15 @@ export function install() {
     });
     // Two things to press can lie on each other where no words do, such as two signs.
     const pressed = [...document.querySelectorAll<HTMLElement>("a[href], button, [role=button]")]
-      .filter(isShown)
-      .map((one) => ({
-        one,
-        layer: layerOf(one),
-        stays: staysOf(one),
-        box: one.getBoundingClientRect(),
-      }))
+      .filter((one) => isShown(one) && !one.closest("[inert]"))
+      .flatMap((one) => {
+        const [layer, stays] = [layerOf(one), staysOf(one)];
+        // A link that runs on in the next line has a box in each of the two.
+        return [...one.getClientRects()].flatMap((own) => {
+          const box = seenOf(one, own);
+          return box ? [{ one, layer, stays, box }] : [];
+        });
+      })
       .filter(({ box }) => box.width > 4 && box.height > 4)
       .sort((one, other) => one.box.top - other.box.top);
     pressed.forEach((first, index) => {
@@ -562,7 +622,9 @@ export function install() {
         const high = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         // The place to press may be larger than the thing, so the edges of two may meet.
         if (wide <= 4 || high <= 4) continue;
-        if (wide * high > 0.2 * Math.min(a.width * a.height, b.width * b.height))
+        if (wide * high <= 0.2 * Math.min(a.width * a.height, b.width * b.height)) continue;
+        const [x, y] = [Math.max(a.left, b.left) + wide / 2, Math.max(a.top, b.top) + high / 2];
+        if (!isCovered(first.one, other.one, x, y, false))
           found.push(
             note(
               "overlap",
@@ -659,6 +721,8 @@ export function install() {
         box.width > 1 &&
         box.height > 1 &&
         style.pointerEvents !== "none" &&
+        // The line of a slider is pressed as well as its knob.
+        !one.matches("input[type=range], [role=slider]") &&
         !isOff(one) &&
         !one.closest("[aria-hidden=true]") &&
         !one.matches("[tabindex='-1']:not([role=option], [role=menuitem], [role=tab])")
@@ -666,12 +730,17 @@ export function install() {
     });
     /** What is pressed for it: a label counts for its field, and so does the frame around an input. */
     const areaOf = (one: HTMLElement) => {
-      const label = one.closest("label") ?? (one as HTMLInputElement).labels?.[0];
-      const own = one.getBoundingClientRect();
-      const other = (
-        label ?? (one.matches("input") ? one.parentElement : null)
-      )?.getBoundingClientRect();
-      const box = other && other.height > own.height ? other : own;
+      // A frame around a field gives it the focus, and a label presses its box.
+      const [box] = [
+        one,
+        one.closest("label"),
+        (one as HTMLInputElement).labels?.[0],
+        one.matches("input:not([type=checkbox], [type=radio]), textarea")
+          ? one.parentElement
+          : null,
+      ]
+        .flatMap((it) => (it ? [it.getBoundingClientRect()] : []))
+        .sort((it, other) => other.width * other.height - it.width * it.height) as [DOMRect];
       // A layer that is laid over it makes the place larger than the thing that is seen.
       const more = ["::before", "::after"].map((part) => {
         const style = getComputedStyle(one, part);
@@ -687,8 +756,8 @@ export function install() {
         height: box.height + Math.max(...more.map(([, high = 0]) => high)),
       };
     };
-    const areas = all.map((one) => ({ one, ...areaOf(one) }));
-    return areas.flatMap(({ one, x, y, width, height }) => {
+    const areas = all.map((one) => ({ one, scroller: scrollerOf(one), ...areaOf(one) }));
+    return areas.flatMap(({ one, scroller, x, y, width, height }) => {
       const isInText =
         one.matches("a, [role=link], button") &&
         getComputedStyle(one).display.startsWith("inline") &&
@@ -706,6 +775,8 @@ export function install() {
             !other.one.contains(one) &&
             !one.contains(other.one) &&
             layerOf(other.one) === layerOf(one) &&
+            other.scroller === scroller &&
+            staysOf(other.one) === staysOf(one) &&
             Math.hypot(
               Math.max(0, Math.abs(other.x - x) - other.width / 2),
               Math.max(0, Math.abs(other.y - y) - other.height / 2),
@@ -766,6 +837,8 @@ export function install() {
           handlers(one) &&
           isShown(one) &&
           getComputedStyle(one).cursor === "pointer" &&
+          // Inside of a row that is pressed the hand belongs to the row.
+          getComputedStyle(one.parentElement ?? document.body).cursor !== "pointer" &&
           !one.closest(reached) &&
           !one.querySelector(reached) &&
           !one.closest("[aria-hidden=true]"),
@@ -866,8 +939,12 @@ export function install() {
   const marks: Tools["marks"] = () => {
     const found: Measured[] = [];
     for (const { one, marks: all, boxes, isRow } of rowsOfMarks()) {
+      // Three and more of the same kind beside it: then it is one mark of a chart, made of parts.
+      const isMark =
+        [...(one.parentElement?.children ?? [])].filter((it) => it.tagName === one.tagName).length >
+          3 && one instanceof SVGElement;
       // How many there should be stands in words that are seen: at the head of the column, over it or under it.
-      if (all.length >= 3) {
+      if (all.length >= 3 && !isMark) {
         const cell = one.closest("td, th");
         const head =
           cell &&
@@ -1049,8 +1126,12 @@ export function install() {
   };
 
   /** Goes through everything that can have the focus, and looks whether a bar that stays in the window lies over it. */
+  const toTop = () => {
+    for (const one of document.querySelectorAll("body *")) if (one.scrollTop > 0) one.scrollTop = 0;
+    scrollTo(0, 0);
+  };
   const covered: Tools["covered"] = () => {
-    const start = [scrollX, scrollY] as const;
+    toTop();
     const found = focusable().flatMap(({ ref }) => {
       const one = elementAt(ref);
       if (!one || staysOf(one)) return [];
@@ -1080,12 +1161,13 @@ export function install() {
           one,
           `It has the focus and lies behind ${short(bar)}, which stays in the window`,
           "It is seen when it has the focus",
-          { properties: ["scroll-margin", "scroll-padding"] },
+          // However many things go behind it, the bar is the cause.
+          { key: `focus-covered ${keyOf(bar)}`, properties: ["scroll-margin", "scroll-padding"] },
         ),
       ];
     });
     (document.activeElement as HTMLElement | null)?.blur();
-    scrollTo(...start);
+    toTop();
     return found;
   };
 
@@ -1198,6 +1280,7 @@ export function install() {
     };
   };
 
+  const written = new WeakMap<Element, string[][]>();
   window.__livery = {
     geometry,
     contrast,
@@ -1207,6 +1290,7 @@ export function install() {
     focusable,
     focus,
     blur: () => (document.activeElement as HTMLElement | null)?.blur(),
+    top: toTop,
     covered,
     seen,
     find: (path) => {
@@ -1220,18 +1304,48 @@ export function install() {
       const { x, y, width, height } = one.getBoundingClientRect();
       return width > 0 && height > 0 ? { x, y, width, height } : null;
     },
+    spot: (ref) => {
+      const one = elementAt(ref);
+      if (!one?.isConnected) return null;
+      const lineOf = () => {
+        const [box] = one.matches("input, textarea") ? [one.getBoundingClientRect()] : linesOf(one);
+        return box && box.width >= 2 ? box : undefined;
+      };
+      const isIn = (box: DOMRect) =>
+        box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      let box = lineOf();
+      if (box && !isIn(box)) {
+        one.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        box = lineOf();
+      }
+      if (!box || !isIn(box)) return null;
+      const { x, width } = box;
+      let { y, height } = box;
+      // A line under the words is not the ground of them.
+      if (!one.matches("input, textarea")) {
+        const letters = Math.min(height, Number.parseFloat(getComputedStyle(one).fontSize) * 0.8);
+        [y, height] = [y + (height - letters) / 2, letters];
+      }
+      const isFree = [0.1, 0.5, 0.9].every((part) => {
+        const hit = document.elementFromPoint(x + width * part, y + height / 2);
+        return !hit || one.contains(hit) || hit.contains(one);
+      });
+      return isFree ? { x, y, width, height } : null;
+    },
     where,
     shifts: () => {
       const all = window.__liveryShifts ?? [];
       const sum = all.reduce((most, one) => most + one.value, 0);
       const [worst] = [...all].sort((one, other) => other.value - one.value);
       window.__liveryShifts = [];
-      if (sum < 0.02 || !worst || worst.by < 3 || !worst.node?.isConnected) return [];
+      if (!worst || worst.by < 3 || !worst.node?.isConnected) return [];
+      // A little of the page by a little is not seen. One line that jumps is.
+      if (sum < 0.02 && worst.by < 40) return [];
       return [
         note(
           "shift",
           worst.node,
-          `It moved by ${worst.by}px while the page was loading (${sum.toFixed(2)} in all)`,
+          `It moved by ${worst.by}px while the page was loading`,
           "Nothing that is in sight moves when the content comes",
           { properties: ["height", "min-height", "margin"] },
         ),
@@ -1256,27 +1370,50 @@ export function install() {
     hide: (ref, hidden) => {
       const one = elementAt(ref);
       if (!one) return;
-      if (hidden) {
-        one.style.setProperty("color", "transparent", "important");
-        one.style.setProperty("text-shadow", "none", "important");
-      } else {
-        one.style.removeProperty("color");
-        one.style.removeProperty("text-shadow");
-      }
+      const off = {
+        // The words would fade, and still be in the picture.
+        transition: "none",
+        color: "transparent",
+        "-webkit-text-fill-color": "transparent",
+        "text-decoration-color": "transparent",
+        "text-shadow": "none",
+      };
+      const { style } = one;
+      if (hidden)
+        written.set(
+          one,
+          Object.keys(off).map((name) => [
+            name,
+            style.getPropertyValue(name),
+            style.getPropertyPriority(name),
+          ]),
+        );
+      for (const [name, value] of Object.entries(off))
+        if (hidden) style.setProperty(name, value, "important");
+        else style.removeProperty(name);
+      if (hidden) return;
+      // What the application had written there itself comes back.
+      for (const [name = "", value = "", priority] of written.get(one) ?? [])
+        if (value) style.setProperty(name, value, priority);
     },
     /** Gives the names on the page sixty letters, as a real name can have. */
     lengthen: () => {
       const long = "Archive of the Northern Institute for Applied Oceanography, II";
-      let changed = 0;
-      for (const one of document.querySelectorAll<HTMLElement>(
-        "main tbody tr :is(td, th):first-of-type a, main li a, main h1, main [role=row] a",
-      )) {
-        const node = [...one.childNodes].find((it) => it.nodeType === 3 && it.nodeValue?.trim());
-        if (!node || !isShown(one) || trim(node.nodeValue).length < 3) continue;
-        node.nodeValue = long;
-        changed++;
-      }
-      return changed;
+      const change = (names: string) => {
+        let changed = 0;
+        for (const one of document.querySelectorAll<HTMLElement>(names)) {
+          const node = [...one.childNodes].find((it) => it.nodeType === 3 && it.nodeValue?.trim());
+          if (!node || !isShown(one) || trim(node.nodeValue).length < 3) continue;
+          node.nodeValue = long;
+          changed++;
+        }
+        return changed;
+      };
+      const rows = change(
+        "main tbody tr :is(td, th):first-of-type a, main li a, main [role=row] a",
+      );
+      // The title of a list is the project's own and stays short. That of an object is its name.
+      return rows >= 4 ? rows : rows + change("main h1");
     },
     kind: (recipes) => {
       interface Fiber {

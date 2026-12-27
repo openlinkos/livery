@@ -37,7 +37,11 @@ const isCss = (one: Source) => /\.(css|scss|less)$/.test(one.path);
 
 /** Colours, sizes of text, corners and times that are written where they are used and not taken from the style. */
 const rawValues = (files: Source[]): Finding[] => [
-  ...find(files, new RegExp(colour, "gi"), (match) => match[0].replace(/\($/, "()")),
+  ...find(
+    files,
+    new RegExp(colour, "gi"),
+    (match) => /^[a-z]+\([^)]*\)/i.exec(match.input.slice(match.index))?.[0] ?? match[0],
+  ),
   ...find(files.filter(isCss), measured, (match) =>
     plain(match[2] ?? "") ? null : `${match[1]}: ${match[2]?.trim().replace(/\s+/g, " ")}`,
   ),
