@@ -96,8 +96,8 @@
 
   /* ---- type: one family, whose letters are narrower the larger they are */
   --font-text:
-    "Archivo", system-ui, -apple-system, "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC",
-    "Microsoft YaHei", sans-serif;
+    "Archivo", "Archivo stand-in", system-ui, -apple-system, "PingFang SC", "Hiragino Sans",
+    "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   /* Names of fields, times, notes. */
   --size-note: 13px;
   /* What is read in lines, and the words of a button. */
