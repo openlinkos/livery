@@ -26,11 +26,15 @@ Open <http://127.0.0.1:4750>. It shows one example application, the operations d
 
 Tell your agent, in your project:
 
-> Build this project's interface in the Livery style Ledger. Open https://livery.openlinkos.com/ledger.md and do what it says.
+> Use https://livery.openlinkos.com/ledger.md to build this project's interface.
 
-The page has two lines to run. They download one file, which needs Node 22 and no packages, and copy the style, the command and three skills for agents into the project.
+The page has two lines for the agent to run. They download one file, which needs Node 22 and no packages, and copy the style, the command and three skills for agents into the project.
 
-For a project that has an interface already, the sentence is "Replace the interface of this project with the Livery style Docket", with the page of that style. [Replace the style of a project](spec/replace.md) has the agent count links, fields and handlers before and after the change, and write down where each one that has moved is now. [A style replaced in a small application, and back](trials/loans.md) shows what that came to with 3,700 lines: 82 minutes of an agent for one way, 63 for the way back, and all 97 tests passed both times.
+When the project has an interface already, say this:
+
+> Use https://livery.openlinkos.com/docket.md to redo this project's interface.
+
+The agent composes every page anew. Before that it records what the interface does, and afterwards it compares the result with the record. [Replace the style of a project](spec/replace.md) says what you are asked and when the work is complete. [Trials](trials/loans.md) lists what agents made of this sentence in one application.
 
 ## What is where
 
@@ -42,7 +46,7 @@ For a project that has an interface already, the sentence is "Replace the interf
 | [`preview`](preview) | The page that shows the example, and the scripts that take its pictures and measure it |
 | [`site`](site) | The site, [livery.openlinkos.com](https://livery.openlinkos.com) |
 | [`cli`](cli) | The `livery` command |
-| [`trials`](trials) | What happened when a style was replaced in an application |
+| [`trials`](trials) | An application, tasks for agents, a script that measures what they made of it, and every result |
 | [`test`](test) | The tests |
 
 To change something here, read [CONTRIBUTING.md](CONTRIBUTING.md). To make a style, read [Contribute a style](spec/contribute.md).

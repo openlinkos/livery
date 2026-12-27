@@ -79,11 +79,8 @@ export interface DemoAct {
   name: string;
   /** What happens in it, in a few words. */
   label: string;
-  /** The first sentence of the text, which is what a person has to say. */
   says: string;
-  /** The whole text for the agent, to copy. */
-  text: string;
-  /** What the agent does, in the order of the specification. */
+  /** What the agent does, in this order. */
   steps: string[];
   /** How much of the style is copied into the project. */
   holds: string;

@@ -19,7 +19,7 @@ Every page is in English and, below `/zh`, in Chinese. Every page is also there 
 | `/styles/<style>/changes`, `/changes` | `changes` | `CHANGES.md` of the style, and of all styles and the specification |
 | `/spec`, `/spec/<document>` | `document` | The documents in `spec/` |
 | `/spec/vocabulary` | `vocabulary` | `spec/vocabulary.md`, with a link from each name to the part in every style |
-| `/replace/loans` | `document` | `trials/loans.md`. `/replace` takes its numbers from its tables |
+| `/replace/loans` | `document` | `trials/loans.md`. `/replace` takes its numbers from `trials/runs` |
 | `/agents`, `/replace`, `/contribute` | `guide` | What an agent reads and runs, how a style is replaced, how one is made |
 
 A new style needs no work here: its line in `preview/src/styles.ts` adds its pages.

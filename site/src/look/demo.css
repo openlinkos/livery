@@ -466,9 +466,9 @@
     margin-top: 14px;
     padding: 6px 14px 8px;
   }
-  /* Two lines have room for every sentence. */
+  /* An address does not break, so a sentence of two lines can need three. */
   .site-talk-says {
-    min-height: calc(2 * 1.45em);
+    min-height: calc(3 * 1.45em);
     margin-top: 0;
     line-height: 1.45;
   }
@@ -534,9 +534,6 @@
   }
 }
 @media (max-width: 345px) {
-  .site-talk-says {
-    min-height: calc(3 * 1.45em);
-  }
   .site-talk li {
     font-size: var(--size-note);
   }

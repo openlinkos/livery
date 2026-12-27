@@ -1,23 +1,45 @@
 # Use a style in a new project
 
-This is written for the agent that does the work. <https://livery.openlinkos.com/llms.txt> lists the styles, and the short page of each has two lines to run in the root of the project. They bring the command, which is `node .livery/livery.mjs` from then on. `livery` stands for that here. `livery --help` lists what it can do.
+You start a project, or have one with data and logic and no interface, and want its pages built in a style. An agent does the work. This page says what you tell it, what then stands in your project, and what you decide.
 
-1. **Copy the style into the project.** `livery use <style>` copies the folder to `src/<style>`, writes `.livery/lock.json`, puts three skills for agents into `.claude/skills` and `.agents/skills`, and lists the packages to install. Install them in the versions that it names. The example application of the style does not become a part of the interface. It is in `.livery/cache`, for reading. Commit the copy as it is, before you change anything in it. Later this commit tells your changes from those of the style.
-2. **Read.** `RULES.md` in full, `style.json` for what there is, "Page composition" and "Interaction" in `RATIONALE.md`. `livery guide <recipe>` prints the properties of a recipe, its rules and a page of the example that uses it. `livery find "<what you need>"` finds a component. In the example application, read the start of the application and then one page for each recipe that you need, from the data to the frame.
-3. **Import `style.css` once**, where the application starts, and connect the router if the style asks for it. `RULES.md` says how, and what to write when the project has no router.
-4. **Choose a recipe for each page.** Write down for every page of the application which recipe it is. A page that fits none is composed from components, and the reason is written into the note of step 8. An address that does not exist, or an object that does not exist, is the recipe `empty` inside the frame, with a link to a page that does.
-5. **Build the frame first**, then one list with its object and its form, with real data. Look at them at 1440 and 390 pixels, in light and in dark, before you build the rest.
-6. **Say what the style leaves to you.** Texts, data, addresses and permissions are the project's. Write the texts in the voice that the rationale describes.
-7. **Check.** Run `livery check` until it ends with 0. It opens the pages of the application and measures them, and reads the source. Then go through [Checks](checks.md).
-8. **See what the next agent will read.** `livery use` has written these lines into `AGENTS.md`, between two marks. Write what else the project needs above or below them:
+## What you tell your agent
 
-   ```markdown
-   The interface is built in the Livery style <Style> <version>, in src/<style>.
-   - Before you change anything that is seen, use the skill `livery-build-ui`.
-   - To give the project another style, use the skill `livery-switch-style`.
-   - To judge how a page looks, use the skill `livery-review-ui`.
-   - Find a component: `node .livery/livery.mjs find "<what you need>"`
-   - When you are done: `node .livery/livery.mjs check`. It has to end with 0.
-   ```
+Open the agent in the project and name the page of the style:
 
-The copy belongs to the project. Change it where the project needs something else, and change the value or the component, so that every page follows. Write a comment beside each change that says what the project needed: whoever updates or replaces the style has to know it.
+> Use https://livery.openlinkos.com/ledger.md to build this project's interface.
+
+A style decides how pages look and behave. It does not know what your pages are for. When the project does not say it yet, write it into `AGENTS.md` first: who works with the application, and what they come for, most frequent first.
+
+The page has two lines that the agent runs, and they need Node 22. The official styles are written for React. In another framework the agent writes the parts anew from the source and the rules, which is more work.
+
+## What then stands in your project
+
+| Path | What it holds |
+| --- | --- |
+| `src/<style>` | The copy of the style: its rules, values, components and pages. It belongs to the project |
+| `.livery` | The `livery` command, and a file that names the style and its version |
+| `.claude/skills`, `.agents/skills` | Three skills: to build, to change the style, and to judge how a page looks |
+| `AGENTS.md` | The lines below. Every later agent reads them, also one that you ask for a small change |
+
+```markdown
+The interface is built in the Livery style <Style> <version>, in src/<style>.
+- Before you change anything that is seen, use the skill `livery-build-ui`.
+- To give the project another style, use the skill `livery-switch-style`.
+- To judge how a page looks, use the skill `livery-review-ui`.
+- Find a component: `node .livery/livery.mjs find "<what you need>"`
+- When you are done: `node .livery/livery.mjs check`. It has to end with 0.
+```
+
+The steps of the work are in [`livery-build-ui`](../skills/livery-build-ui/SKILL.md). [The command](../cli/README.md) says what each part of it does.
+
+## What you decide
+
+- **The texts, the data, the addresses and the permissions.** The style brings none of them. Its rationale describes the voice in which its texts are written.
+- **What the project needs and the style does not do.** The agent changes the value or the component in the copy, so that every page follows, and writes beside it what the project needed. `livery changes` lists these places.
+- **When a newer version comes in.** `livery update` takes it over and keeps what the project has changed.
+
+## When it is complete
+
+`livery check` ends with 0. It opens every page that it can reach and measures it, from the width of a phone to that of a desk, in light and in dark. For this the project has Playwright installed. [Checks](checks.md) says what it measures.
+
+`livery look` then puts the pages beside those of the style, and the agent answers the questions about them. Look at these pictures yourself: they are in `.livery/out`.

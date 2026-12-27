@@ -56,9 +56,9 @@ export const en = {
   demo: {
     title: "Demonstration",
     you: "You",
-    copy: "Copy the whole text",
+    copy: "Copy the text",
     agent: "Your coding agent",
-    /** What the agent does, from spec/use.md and spec/replace.md. */
+    /** What the agent does, from the skills. */
     steps: {
       build: [
         "Copies the style into the project",
@@ -67,10 +67,10 @@ export const en = {
         "Runs livery check",
       ],
       replace: [
-        "Counts links, buttons and fields",
-        "Copies the new style",
+        "Plans the change and asks once",
+        "Records what the interface does",
         "Composes every page anew",
-        "Counts again and compares",
+        "Compares it with the record",
       ],
     },
     labels: {
@@ -94,10 +94,8 @@ export const en = {
     before: "before the change",
     after: "after the change",
     names: { build: "For a new project", replace: "For a project that has an interface" },
-    build: (style: string, page: string) =>
-      `Build this project's interface in the Livery style ${style}. Open ${page} and do what it says.`,
-    replace: (style: string, page: string) =>
-      `Replace the interface of this project with the Livery style ${style}. Open ${page} and do what it says. Begin with the count of what is there, and show me the counts from before and after when you are done.`,
+    build: (page: string) => `Use ${page} to build this project's interface.`,
+    replace: (page: string) => `Use ${page} to redo this project's interface.`,
   },
   home: {
     title: "Agent-native UI infrastructure",
@@ -113,14 +111,14 @@ export const en = {
     stylesText:
       "A style decides everything about an interface, from the place of the main button to the way a list behaves. Choose the one that was made for work like yours, and open it to use the example application in it.",
     start: "Text for your agent",
-    note: "Give this text to a coding agent that can run commands in your project. The page that it names has two lines to run. They need Node 22.",
+    note: "Give this text to a coding agent that can run commands in your project. The page that it names has two lines for the agent to run. They need Node 22.",
     contains: "What a style contains",
     containsText:
       "Your agent has to decide how each page and each detail of your project looks and behaves. A style has the answers in one folder, as text and source code that you can read as well.",
     containsMore: "What a style is",
     replace: "Replacing a style",
     replaceText:
-      "A project that has an interface can get another style. The agent composes every page anew and leaves your data and addresses as they are. The livery command counts links, fields, buttons and handlers before and after, and lists everything that is not where it was.",
+      "A project that has an interface can get another style. The agent composes every page anew and leaves your data and addresses as they are. Before a page changes, the livery command records where links lead, what forms send and what people can do. Afterwards it compares the new interface with the record and lists what is not there.",
     replaceMore: "Replace a style",
   },
   gallery: {
@@ -271,9 +269,9 @@ export const en = {
     descriptions: {
       README:
         "What a Livery style is, what the specification is made for, and which document to read for which task.",
-      use: "The steps in which an agent builds a new project in a style.",
+      use: "What to tell an agent that builds a new project in a style, what then stands in the project, and what you decide.",
       replace:
-        "The steps in which an agent gives an existing project another style, and the counts that show it is complete.",
+        "What to tell an agent that gives your project another style, what it asks you, and when the work is complete.",
       style: "The folder of a style: its files, values, components, recipes, reasons and rules.",
       vocabulary: "The names of recipes, components, states and values, the same in every style.",
       recipes: "The questions that the pages of every style have to answer.",
@@ -281,7 +279,7 @@ export const en = {
         "What a person can do on each kind of page in every official style, and what a style may leave out.",
       difference: "Eighteen decisions by which styles differ, and three tests of the difference.",
       checks:
-        "What is checked in a style and in a project, when each check is passed, and who can judge it.",
+        "What livery check measures, what livery look shows, and what else is checked when somebody makes a style.",
       contribute: "The steps from the first idea of a style to its pull request.",
       CHANGES: "What changed in each version of the specification.",
     },
@@ -295,14 +293,16 @@ export const en = {
     lead: "A coding agent works with Livery through files and one command. This page has the text to give it, and what it then reads and runs.",
     text: "Text for your agent",
     textMore:
-      "Put the name of another style in its place when you have chosen one. The page that it names has two lines to run. They copy the style and the livery command into your project, and they need Node 22. To open the pages of your application and measure them, the command also needs Playwright in your project.",
+      "The address is the short page of a style. Each style has one, and its own page here gives you the sentence with it. The page has two lines for the agent to run. They copy the style and the livery command into your project, and they need Node 22. To open the pages of your application and measure them, the command also needs Playwright in your project.",
     reads: "What the agent reads",
-    readsText: "In this order. The paths are those of the repository.",
+    readsText:
+      "The two lines copy these files into your project. The paths are those of the repository.",
     document: "Document",
     why: "What it is for",
     reading: {
-      use: "The steps for a new project",
-      replace: "The steps for a project that has an interface, with the counts",
+      build: "The steps for building and changing pages in a style",
+      switch: "The steps for giving a project another style",
+      review: "How to judge what a page looks like",
       rules: "What it does and does not do in the style",
       manifest: "Which file holds which component, recipe and value",
       rationale: "The reasons, for cases that no rule covers",
@@ -323,48 +323,52 @@ export const en = {
   replace: {
     title: "Replace a style",
     description:
-      "Give a project that has an interface another style. The agent composes every page anew, and two counts show where each link, field and function is now.",
-    lead: "Your application works and should look and behave like one of the styles. An agent composes every page anew in that style. It counts the links, fields and functions before and after, and says where each one that has moved is now.",
+      "Give a project that has an interface another style. The agent composes every page anew, and a record from before the change shows what is where now.",
+    lead: "Your application works and should look and behave like one of the styles. An agent composes every page anew in that style. Before the first page changes it records what your application does, and at the end it compares the result with this record.",
     start: "Text for your agent",
     startText:
-      "The agent works on a branch of its own. It needs to be able to open your application, because it counts on running pages. The count uses Playwright, which your project has to have installed.",
+      "Let the agent work on a branch of its own. The livery command opens the pages of your application, so the project has to start on the agent's machine and have Playwright installed.",
     stays: "What stays and what changes",
     kept: "Stays",
     changed: "Changes",
-    keptWhat: "Data and where it comes from, addresses, permissions, behaviour, texts",
+    keptWhat: "Data and where it comes from, addresses, permissions, what every form sends, texts",
     changedWhat: "Values, components, the composition of every page, movement",
     staysText:
       "The composition of a page is part of a style: where the main action stands, how an object opens, what a number does. Colours and corners alone would leave the old style in place, so expect the code of every page to change.",
-    counts: "What counts as complete",
-    countsText:
-      "The agent counts before it changes anything and again when it is done. The comparison lists everything that is not where it was, for example a filter that has become a count, and the agent writes the new place beside each entry. When the new style has no place for something, the agent names it, and you decide what becomes of it.",
+    asked: "What you are asked",
+    askedText:
+      "Styles differ in what they let people do. Before a page changes, the agent compares what your application does with what the new style has. When something would be gone, it asks you one question that names all of it. You agree, have the project build one of these things itself, or choose another style.",
+    complete: "When the work is complete",
+    completeText:
+      "The record has three layers. Links, fields and what forms send are kept in full. What people come for every day can still be done to its end. For a fact or a function that is not where it was, the agent writes down where it is now or why it was left out, for example a filter that has become a count.",
     commands: "Commands",
     commandsText:
-      'The agent runs these, and you can run them too. `livery changes` shows what your project has changed in its copy of a Livery style. pages.json lists the pages to count, with the steps that lead to each state: something to press, a field with its text, or a key. A state that exists at one width gets `"only": 390`.',
+      "The agent runs these, and you can run them too. In your project `livery` is `node .livery/livery.mjs`. The first one changes nothing, so it also answers whether a style suits an application that you have. Each command says at its end what comes next.",
     receive: "The result",
     receiveText:
-      "The agent gives you the counts from before and after, a table with the recipe of every page, a table with the new part for every old one, the tests that it had to change, the differences that you decide on, and pictures of every page at two widths, in light and in dark. Use the application yourself before you merge the branch, at some widths between phone and desktop too.",
-    trial: "The result of a trial",
+      "The agent tells you what is gone and why, what it could not compare, and which tests expect something else now. Pictures of your pages beside those of the style are in `.livery/out`. Do a day's tasks in the application yourself before you merge the branch, on a phone as well.",
+    trial: "Results of trials",
     trialText:
-      "On 26 December 2026 an agent replaced Ledger with Docket in an application for the loans of a museum. Another agent then replaced Docket with Ledger. The application was written for the trial and has 3,700 lines and 97 tests. Each agent worked alone, with the steps of the specification, the livery command and the files that the command named.",
+      "In a trial an agent gets a fresh copy of one application and one sentence, and a script measures the result. The application is the loan desk of a museum, with 33 files of source and 97 tests. The table shows the newest result for each change of style.",
     measure: "Measured",
-    ways: ["Ledger to Docket", "Docket to Ledger"],
+    minutes: (one: number) => `${one} minutes`,
+    of: (some: number, all: number) => `${some} of ${all}`,
+    facts: (there: number, differ: number) => `In ${there} places as before, ${differ} differences`,
     measured: {
+      model: "Model of the agent",
       time: "Time",
-      tokens: "Tokens, as the tool of the agent reported them",
-      files: "Files and lines changed",
-      data: "Changes in the data",
-      tests: "Files of tests changed",
-      passed: "Tests passed at the end",
+      calls: "Calls of tools",
+      tests: "Tests that pass at the end",
+      wiring: "Links, fields and what forms send, still there",
+      flows: "Daily tasks that can still be done, at a desk and on a phone",
+      facts: "Facts and functions",
       left: "Values, components and packages of the old style left",
     },
-    trialResult:
-      "At the end of both changes all 97 tests passed, and no value, component or package of the old style was left. The data and the addresses that the application had were unchanged.",
     trialDecisions:
-      "The two styles decide some things differently. Docket shows reports in full, so the buttons that unfolded them are gone. In Ledger the overview changes nothing, so the next step of a loan is taken on its own page. The agent names such differences, and you accept them or have your copy of the style changed.",
-    record: "The record of the trial",
+      "The styles decide some things differently, and that is why some facts and functions are not where they were. Docket keeps the loans of each state together, so its list has no single order for all of them. Its menu does not fold away, and a loan shows its reports in full. The agent names such differences, and you accept them or have your copy of the style changed.",
+    record: "All trials",
     recordDescription:
-      "One application changes its style and changes it back: the time, the changes, the tests, and what the two styles decide differently.",
+      "The application of the trials, the tasks that agents get, the result of every run, and what the styles decide differently.",
   },
   contribute: {
     title: "Make a style",

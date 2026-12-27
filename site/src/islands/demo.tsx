@@ -143,7 +143,7 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
           <CopyText
             key={act.style}
             kind="quiet"
-            text={act.text}
+            text={act.says}
             label={words.copy}
             copied={words.copied}
           />
