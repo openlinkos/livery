@@ -77,7 +77,7 @@
   border-top: 1px solid var(--line);
   background: var(--page);
 }
-/* Whatever the focus comes to stops over the bar, with room for its message. */
+/* Whatever the focus comes to stops over the bar, with room for the message under a field. */
 .ledger-sheet:has(.ledger-settings-save) {
   scroll-padding-block: 24px 108px;
 }
