@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "../components/button";
+import { Button, ButtonLink } from "../components/button";
 import { Callout, Empty, Skeleton } from "../components/record";
 
 /** While a list is on its way: the page is there, and its rows are drawn as high as they will be. */
@@ -30,6 +30,29 @@ export function Failed({
 /** When nothing is there yet. The action that adds the first one stays where it always is, beside the title. */
 export function Nothing({ icon, title, what }: { icon: LucideIcon; title: string; what?: string }) {
   return <Empty icon={icon} title={title} what={what} />;
+}
+
+/** When an address leads to nothing, because the object was removed or the address is wrong. */
+export function Missing({
+  icon,
+  title,
+  what,
+  back,
+}: {
+  icon: LucideIcon;
+  title: string;
+  what: string;
+  back: { label: string; to: string };
+}) {
+  return (
+    <Empty
+      whole
+      icon={icon}
+      title={title}
+      what={what}
+      action={<ButtonLink to={back.to}>{back.label}</ButtonLink>}
+    />
+  );
 }
 
 /** When a search or a filter leaves nothing. The button brings everything back. */

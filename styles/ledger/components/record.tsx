@@ -1,16 +1,20 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CircleAlert,
   Copy as CopyIcon,
   Info,
   type LucideIcon,
   TriangleAlert,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { copyText } from "../lib/copy";
 import { join } from "../lib/join";
+import { navigate } from "../lib/navigation";
 import { IconButton } from "./button";
 import { Link } from "./link";
 import { Person } from "./person";
@@ -173,15 +177,18 @@ export interface EmptyProps {
   what?: string;
   /** What adds the first one, or what brings the others back. */
   action?: ReactNode;
+  /** There is nothing else on the page, and the title is that of the page. */
+  whole?: boolean;
 }
 
-export function Empty({ icon: Icon, title, what, action }: EmptyProps) {
+export function Empty({ icon: Icon, title, what, action, whole }: EmptyProps) {
+  const Title = whole ? "h1" : "strong";
   return (
     <div className="ledger-empty">
       <span>
         <Icon className="ledger-icon" aria-hidden />
       </span>
-      <strong>{title}</strong>
+      <Title>{title}</Title>
       {what && <p>{what}</p>}
       {action}
     </div>
@@ -218,9 +225,70 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
   );
 }
 
+export interface BesideProps {
+  /** The addresses of the objects in the order of their list. */
+  order: string[];
+  /** The address of the open one. */
+  current: string;
+  previousLabel: string;
+  nextLabel: string;
+}
+
+/**
+ * Goes to the object above or below the open one in its list: by the buttons, or with the keys K and J. A
+ * change can take the open object out of the list or give it another place. The next one is still the one
+ * that stood under it when it was opened.
+ */
+export function Beside({ order, current, previousLabel, nextLabel }: BesideProps) {
+  const opened = useRef({ current, order });
+  if (opened.current.current !== current) opened.current = { current, order };
+  const taken = opened.current.order.filter((one) => one === current || order.includes(one));
+  const at = taken.indexOf(current);
+  const step = (way: 1 | -1) => {
+    const to = taken[at + way];
+    if (to !== undefined) navigate(to);
+  };
+  const latest = useRef(step);
+  latest.current = step;
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const typing = "input, textarea, select, [role='dialog'], [role='menu'], [role='listbox']";
+      if ((event.target as Element).closest?.(typing)) return;
+      if (event.key === "j") latest.current(1);
+      else if (event.key === "k") latest.current(-1);
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, []);
+  if (at < 0 || taken.length < 2) return null;
+  return (
+    <span className="ledger-beside">
+      <span className="ledger-digits">
+        {at + 1} / {taken.length}
+      </span>
+      <IconButton
+        label={previousLabel}
+        icon={ChevronUp}
+        disabled={at === 0}
+        aria-keyshortcuts="K"
+        onClick={() => step(-1)}
+      />
+      <IconButton
+        label={nextLabel}
+        icon={ChevronDown}
+        disabled={at === taken.length - 1}
+        aria-keyshortcuts="J"
+        onClick={() => step(1)}
+      />
+    </span>
+  );
+}
+
 /** A code that people take elsewhere, with the button that copies it. */
 export function Copy({ value, label, copied }: { value: string; label: string; copied: string }) {
   const [done, setDone] = useState(false);
+  const code = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!done) return;
     const timer = window.setTimeout(() => setDone(false), 1600);
@@ -228,11 +296,11 @@ export function Copy({ value, label, copied }: { value: string; label: string; c
   }, [done]);
   return (
     <span className="ledger-copy" data-done={done || undefined}>
-      <code>{value}</code>
+      <code ref={code}>{value}</code>
       <IconButton
         label={done ? copied : label}
         icon={done ? Check : CopyIcon}
-        onClick={() => navigator.clipboard.writeText(value).then(() => setDone(true))}
+        onClick={() => copyText(value, code.current, () => setDone(true))}
       />
     </span>
   );

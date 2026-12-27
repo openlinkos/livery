@@ -39,6 +39,8 @@ export interface Count {
   label: string;
   /** Null while it is on its way. */
   value: number | null;
+  /** What the things in this state come to together, such as "1,480 kg". It stays while the list is sorted. */
+  sum?: string;
   tone?: Tone;
 }
 
@@ -58,7 +60,12 @@ export interface CountsProps {
 export function Counts({ counts, chosen, onChoose, label }: CountsProps) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would need a visible legend, and these are filters of the list below.
-    <div className="ledger-counts" role="group" aria-label={label}>
+    <div
+      className="ledger-counts"
+      data-many={counts.length > 6 || undefined}
+      role="group"
+      aria-label={label}
+    >
       {counts.map((count) => (
         <button
           key={count.key}
@@ -80,6 +87,7 @@ export function Counts({ counts, chosen, onChoose, label }: CountsProps) {
               </strong>
               {/* The rolling digits are read one by one, so the number is there once more to be read. */}
               <span className="ledger-unseen"> {count.value}</span>
+              {count.sum && <small className="ledger-digits"> {count.sum}</small>}
             </>
           )}
         </button>

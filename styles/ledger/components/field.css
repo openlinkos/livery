@@ -98,7 +98,8 @@
 .ledger-number-steps {
   display: grid;
   gap: 1px;
-  margin-left: 6px;
+  margin-left: auto;
+  padding-left: 6px;
 }
 .ledger-number-step {
   display: grid;

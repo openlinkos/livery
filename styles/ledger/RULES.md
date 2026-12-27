@@ -78,12 +78,12 @@ Ledger works under the content security policy `style-src 'self'`. The rolling d
    // right
    <ListPage title="Experiments" action={…} counts={…}>
    ```
-5. A list of objects with states MUST have counts when it usually has more than ten rows, and each count MUST filter the list. A count that filters nothing is a figure and belongs on another page. Six counts fit. With more states, count the six that need somebody most, and let the filter have all of them. Only when fewer than six need somebody, put the rest into one count, such as "Closed".
+5. A list of objects with states MUST have counts when it usually has more than ten rows, and each count MUST filter the list. A count that filters nothing is a figure and belongs on another page. Give every state that the objects can have, also one that none has now, whose count is zero. Eight counts fit. With more states, count the eight that need somebody most, and let the filter have all of them. Only when fewer than eight need somebody, put the rest into one count, such as "Closed". What the objects of a state come to, such as their weight, is the `sum` of its count.
 6. A list MUST begin with what is wrong, then what needs care, then the rest.
-7. An object MUST open with its own address through the `object` property of `Frame`. The list stays mounted underneath. Pass the list's last address to `back`, so that its search and filters are still there.
+7. An object MUST open with its own address through the `object` property of `Frame`. The list stays mounted underneath. Pass the list's last address to `back`, so that its search and filters are still there. Pass `beside` as well, with the addresses in the order of the list, which `inOrder` gives.
 8. The page of an object MUST begin with one panel that says how it stands: its heartbeats, then up to six figures. Panels about other questions follow.
 9. A form with up to about twelve fields MUST be a `FormDialog` over its list or object. A longer one is composed like settings. A `Field` holds one control. Several ticks stand in a `FormGroup` and not in a `Field`.
-10. The overview MUST NOT repeat a list that has its own page, and nothing is changed on it.
+10. The overview MUST NOT repeat a list that has its own page. An entry MAY have one `action`, an icon button, when one step answers it and can be taken back. *Everything else is decided where the object can be read.*
 
 ### Lists
 
@@ -97,10 +97,13 @@ Ledger works under the content security policy `style-src 'self'`. The rolling d
     ```
 12. `dot` MUST be set only for the state in which all is well. Every other state shows its word.
 13. Every bar of a heartbeat MUST stand for the same length of time, and the last bar for the present. A bar MUST NOT say an amount by its height. For amounts use `BarChart`. A list of things that have no such time, such as people or addresses, has no heartbeat. In a narrow column the oldest bars are left out. When the head of the column says how many there are, such as "Last 26 weeks", give it `whole`.
-14. A name MUST be a link when the object has a page. Give `open` to the table as well, so that the row can be pressed. On a phone a row has no tick, because there people act on one object.
+14. A name MUST be a link when the object has a page. Give `open` to the table as well, so that the row can be pressed. A name MUST NOT be cut off or shortened by the page: it goes on in the next line.
 15. Numbers MUST be aligned at the end (`align: "end"`) and have their unit, unless the head of the column says it.
 16. Each column beyond the first two MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`).
 17. Actions of a row MUST be icon buttons, at most two. More go into a `Menu` whose trigger is `<IconButton edged label="More actions" icon={Ellipsis} />`.
+
+35. A list whose objects are acted on MUST have `chosen` and a `BulkBar` inside `ListPage`, also on a phone.
+36. An object that always goes through the same steps, such as an order or a claim, MUST show them with `Steps` on its page, also the ones to come. The steps that are done have their day (`time`).
 
 ### Colour and values
 

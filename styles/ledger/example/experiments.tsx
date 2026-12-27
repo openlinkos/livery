@@ -4,8 +4,8 @@ import {
   daysOf,
   type Experiment,
   type Field as ExperimentField,
-  type ExperimentState,
   experimentOf,
+  exportReadings,
   fields,
   format,
   go,
@@ -26,21 +26,19 @@ import {
   setQuery,
   text,
   useExperiments,
-  useQueryOf,
 } from "@openlinkos/livery-example";
 import {
   Download,
   Ellipsis,
-  FlaskConicalOff,
+  MapPinOff,
   Pause,
   Pencil,
   Play,
   Plus,
   SearchX,
   Trash2,
-  Upload,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button, ButtonLink, IconButton } from "../components/button";
 import { LineChart } from "../components/charts";
 import { SegmentedControl } from "../components/choice";
@@ -59,11 +57,12 @@ import { toast } from "../components/toast";
 import { navigate } from "../lib/navigation";
 import { ListPage } from "../recipes/list-page";
 import { ObjectPage } from "../recipes/object-page";
-import { Failed, Loading, NoMatch } from "../recipes/states";
+import { Failed, Loading, Missing, NoMatch } from "../recipes/states";
 import { experimentTones, fieldKinds, readingBeats } from "./kinds";
+import { useRows } from "./rows";
 
 const words = text.experiments;
-const states = Object.keys(words.states) as ExperimentState[];
+const states = Object.keys(words.states) as Experiment["state"][];
 const percent = (share: number | null, digits = 1) =>
   share === null ? "–" : `${format.number(share * 100, share === 1 ? 0 : digits)}%`;
 
@@ -154,30 +153,24 @@ const leadOptions = leads.map((one) => ({
   lead: <Person name={one.name} short />,
 }));
 
+const useExperimentRows = () =>
+  useRows("/experiments", useExperiments(), columns, {
+    words: (one) => `${one.name} ${one.code} ${one.place} ${personOf(one.lead).name}`,
+    stateOf: (one) => one.state,
+    keeps: (one, query) =>
+      (!query.get("field") || one.field === query.get("field")) &&
+      (!query.get("lead") || one.lead === query.get("lead")),
+  });
+
 export function Experiments() {
-  const experiments = useExperiments();
-  const query = useQueryOf("/experiments");
-  const [chosen, setChosen] = useState<string[]>([]);
+  const list = useExperimentRows();
+  const { rows, query } = list;
+  const [ticked, setChosen] = useState<string[]>([]);
+  const chosen = ticked.filter((id) => rows.some((one) => one.id === id));
   const [removing, setRemoving] = useState(false);
-  const typed = query.get("q") ?? "";
   const field = query.get("field") as ExperimentField | null;
   const lead = query.get("lead");
-  const state = query.get("state") as ExperimentState | null;
   const show = query.get("show");
-
-  const found = useMemo(() => {
-    const wanted = typed.trim().toLowerCase();
-    return experiments.filter(
-      (one) =>
-        (!field || one.field === field) &&
-        (!lead || one.lead === lead) &&
-        [one.name, one.code, one.place, personOf(one.lead).name]
-          .join(" ")
-          .toLowerCase()
-          .includes(wanted),
-    );
-  }, [experiments, typed, field, lead]);
-  const rows = state ? found.filter((one) => one.state === state) : found;
   const clear = () => setQuery({ q: null, field: null, lead: null, state: null });
 
   return (
@@ -195,19 +188,14 @@ export function Experiments() {
             trigger={<IconButton edged label={text.more} icon={Ellipsis} />}
             entries={[
               {
-                label: words.import,
-                icon: Upload,
-                onChoose: () => toast(words.import, { tone: "info" }),
-              },
-              {
                 label: words.export,
                 icon: Download,
-                onChoose: () => toast(words.export, { tone: "info" }),
+                onChoose: () => exportReadings(rows, "readings"),
               },
             ]}
           />
         }
-        search={{ label: words.search, value: typed, onChange: (value) => setQuery({ q: value }) }}
+        search={{ label: words.search, value: list.typed, onChange: list.setTyped }}
         filters={{
           label: text.filters,
           on: (field ? 1 : 0) + (lead ? 1 : 0),
@@ -246,13 +234,13 @@ export function Experiments() {
             ? undefined
             : {
                 label: words.title,
-                chosen: state,
-                onChoose: (key) => setQuery({ state: key }),
+                chosen: list.state,
+                onChoose: list.choose,
                 counts: states.map((key) => ({
                   key,
                   label: words.states[key],
                   tone: experimentTones[key],
-                  value: show ? null : found.filter((one) => one.state === key).length,
+                  value: show ? null : list.found.filter((one) => one.state === key).length,
                 })),
               }
         }
@@ -279,6 +267,7 @@ export function Experiments() {
             rows={rows}
             rowId={(one) => one.id}
             columns={columns}
+            {...list.order}
             open={(one) => `/experiments/${one.id}`}
             chosen={{
               ids: chosen,
@@ -298,9 +287,9 @@ export function Experiments() {
             kind="quiet"
             icon={Pause}
             onClick={() => {
-              for (const id of chosen) actions.setExperiment(id, "paused");
+              const undo = actions.setExperiments(chosen, "paused");
               setChosen([]);
-              toast(words.paused);
+              toast(words.paused, { undo: { label: text.undo, onUndo: undo } });
             }}
           >
             {words.pause}
@@ -329,9 +318,10 @@ export function Experiments() {
 
 export function ExperimentPage({ id }: { id: string }) {
   const experiment = experimentOf(id, useExperiments());
+  const { beside } = useExperimentRows();
   const [range, setRange] = useState<Range>("24h");
   const [removing, setRemoving] = useState(false);
-  if (!experiment) return null;
+  if (!experiment) return <NoRecord page="/experiments" />;
   const kind = fieldKinds[experiment.field];
   const hours = hoursOf(experiment, 96, 30 * minute);
   const days = daysOf(experiment);
@@ -354,6 +344,7 @@ export function ExperimentPage({ id }: { id: string }) {
     <>
       <ObjectPage
         back={{ to: lastAddress("/experiments"), label: words.title }}
+        beside={beside(id)}
         mark={<Mark {...kind} size="large" />}
         name={experiment.name}
         state={<ExperimentState_ experiment={experiment} />}
@@ -363,20 +354,24 @@ export function ExperimentPage({ id }: { id: string }) {
             <Button
               icon={isPaused ? Play : Pause}
               onClick={() => {
-                actions.setExperiment(id, isPaused ? "recording" : "paused");
-                toast(isPaused ? words.resumed : words.paused);
+                const undo = actions.setExperiments([id], isPaused ? "recording" : "paused");
+                toast(isPaused ? words.resumed : words.paused, {
+                  undo: { label: text.undo, onUndo: undo },
+                });
               }}
             >
               {isPaused ? words.resume : words.pause}
             </Button>
-            <Button icon={Pencil}>{words.edit}</Button>
+            <ButtonLink icon={Pencil} to={`/experiments/${id}/edit`}>
+              {words.edit}
+            </ButtonLink>
             <Menu
               trigger={<IconButton edged label={text.more} icon={Ellipsis} />}
               entries={[
                 {
                   label: words.export,
                   icon: Download,
-                  onChoose: () => toast(words.export, { tone: "info" }),
+                  onChoose: () => exportReadings([experiment], experiment.code),
                 },
                 "line",
                 {
@@ -547,8 +542,8 @@ export function ExperimentPage({ id }: { id: string }) {
           </Panel>
           <Panel title={words.history}>
             <Timeline
-              entries={notesOf(experiment).map((note) => ({
-                id: note.at,
+              entries={notesOf(experiment).map((note, index) => ({
+                id: index,
                 time: format.moment(note.at),
                 what: note.what,
                 detail: note.detail,
@@ -568,7 +563,7 @@ export function ExperimentPage({ id }: { id: string }) {
         cancel={text.cancel}
         onConfirm={() => {
           const undo = actions.removeExperiments([id]);
-          navigate("/experiments");
+          navigate(lastAddress("/experiments"));
           toast(words.removed, {
             undo: {
               label: text.undo,
@@ -584,5 +579,14 @@ export function ExperimentPage({ id }: { id: string }) {
   );
 }
 
-/** The mark for a page whose object is gone. */
-export const GoneIcon = FlaskConicalOff;
+/** An address that leads to no record. */
+export function NoRecord({ page }: { page: string }) {
+  return (
+    <Missing
+      icon={MapPinOff}
+      title={text.missing.record}
+      what={text.missing.recordWhat}
+      back={{ to: lastAddress(page), label: text.missing.back }}
+    />
+  );
+}

@@ -1,5 +1,6 @@
 import { Check, Copy as CopyIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { copyText } from "../lib/copy";
 import { Button } from "./button";
 
 export interface CodeBlockProps {
@@ -56,8 +57,8 @@ export function CopyCode({ label, copied }: { label: string; copied: string }) {
     return () => window.clearTimeout(timer);
   }, [done]);
   const copy = () => {
-    const text = place.current?.closest(".ledger-code")?.querySelector("pre")?.textContent ?? "";
-    navigator.clipboard.writeText(text.trimEnd()).then(() => setDone(true));
+    const lines = place.current?.closest(".ledger-code")?.querySelector("pre");
+    copyText((lines?.textContent ?? "").trimEnd(), lines, () => setDone(true));
   };
   return (
     <span ref={place} className="ledger-code-copy" data-done={done || undefined}>

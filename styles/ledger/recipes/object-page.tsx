@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { BackLink, type Fact, Facts } from "../components/record";
+import { BackLink, Beside, type BesideProps, type Fact, Facts } from "../components/record";
 
 export interface ObjectPageProps {
   /** The list it belongs to. */
   back: { to: string; label: string };
+  /** The objects of the list in its order, for the way to the one above and the one below. */
+  beside?: BesideProps;
   mark?: ReactNode;
   name: string;
   state?: ReactNode;
@@ -20,6 +22,7 @@ export interface ObjectPageProps {
 /** One object: what it is and how it stands at the head, and under it one panel for each question about it. */
 export function ObjectPage({
   back,
+  beside,
   mark,
   name,
   state,
@@ -30,7 +33,10 @@ export function ObjectPage({
 }: ObjectPageProps) {
   return (
     <article className="ledger-object">
-      <BackLink to={back.to}>{back.label}</BackLink>
+      <div className="ledger-object-way">
+        <BackLink to={back.to}>{back.label}</BackLink>
+        {beside && <Beside {...beside} />}
+      </div>
       <header className="ledger-object-head">
         {mark}
         <div className="ledger-object-copy">

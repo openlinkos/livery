@@ -71,9 +71,9 @@ export function RadioGroup({ options, value, onChange, label }: RadioGroupProps)
       className="ledger-choices"
     >
       {options.map((option) => (
-        <label key={option.value} className="ledger-choice" htmlFor={`${id}-${option.value}`}>
+        // biome-ignore lint/a11y/noLabelWithoutControl: the button is in the label. It needs no id, because a Field gives all buttons of a group its own.
+        <label key={option.value} className="ledger-choice">
           <Radio.Root
-            id={`${id}-${option.value}`}
             value={option.value}
             aria-labelledby={`${id}-${option.value}-name`}
             className="ledger-tick"

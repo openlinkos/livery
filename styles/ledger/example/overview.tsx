@@ -1,34 +1,81 @@
 import {
+  actions,
   completeOf,
   conditions,
   coursesOf,
-  experiments,
-  flights,
   format,
   hoursOf,
   lastsOf,
   now,
-  parties,
-  people,
   personOf,
   type Range,
   ranges,
-  stock,
   stockStateOf,
+  type ToHandle,
   text,
-  toHandle,
+  useExperiments,
+  useFlights,
+  useParties,
+  usePeople,
+  useStock,
+  useToHandle,
 } from "@openlinkos/livery-example";
+import { PlaneTakeoff, Radio, ShoppingCart } from "lucide-react";
 import { useMemo, useState } from "react";
+import { IconButton } from "../components/button";
 import { BarChart } from "../components/charts";
 import { SegmentedControl } from "../components/choice";
 import { Person } from "../components/person";
+import { toast } from "../components/toast";
 import { Courses, OverviewPage, Ranking, ShortList } from "../recipes/overview-page";
 import { handleIcons } from "./kinds";
+import { callParty } from "./people";
+import { orderMore } from "./supplies";
 
 const words = text.overview;
 type Key = keyof typeof words.figures;
 
+/** What can be done at once, without the page of the object. An experiment has to be looked at first. */
+function AtOnce({ one }: { one: ToHandle }) {
+  if (one.kind === "party")
+    return (
+      <IconButton
+        label={`${text.parties.call} ${one.name}`}
+        icon={Radio}
+        onClick={() => callParty(one.id)}
+      />
+    );
+  if (one.kind === "stock")
+    return (
+      <IconButton
+        label={`${text.stock.order}, ${one.name}`}
+        icon={ShoppingCart}
+        onClick={() => orderMore([one.id])}
+      />
+    );
+  if (one.kind === "flight")
+    return (
+      <IconButton
+        label={`${text.flights.depart}, ${one.id}`}
+        icon={PlaneTakeoff}
+        onClick={() => {
+          const undo = actions.setFlight(one.id, "ready");
+          toast(text.flights.cleared, { undo: { label: text.undo, onUndo: undo } });
+        }}
+      />
+    );
+  return null;
+}
+
 export function Overview() {
+  const [experiments, flights, stock, parties, people, toHandle] = [
+    useExperiments(),
+    useFlights(),
+    useStock(),
+    useParties(),
+    usePeople(),
+    useToHandle(),
+  ];
   const [range, setRange] = useState<Range>("24h");
   const [chosen, setChosen] = useState<Key>("readings");
   const courses = useMemo(() => coursesOf(range, words.parts), [range]);
@@ -103,7 +150,7 @@ export function Overview() {
               unit={words.days}
               items={short.map((item) => ({
                 id: item.id,
-                to: "/stock",
+                to: `/stock/${item.id}`,
                 name: item.name,
                 amount: lastsOf(item),
                 value: format.number(lastsOf(item)),
@@ -127,6 +174,7 @@ export function Overview() {
               what: one.what,
               tone: one.urgent ? ("danger" as const) : ("warning" as const),
               end: one.since && format.duration(now - one.since),
+              action: one.kind !== "experiment" && <AtOnce one={one} />,
             }))}
           />
           <ShortList
@@ -134,7 +182,7 @@ export function Overview() {
             count={parties.reduce((sum, one) => sum + one.members.length, 0)}
             items={parties.map((one) => ({
               id: one.id,
-              to: "/field-parties",
+              to: `/field-parties/${one.id}`,
               lead: <Person name={personOf(one.leader).name} short />,
               name: one.name,
               what: one.purpose,

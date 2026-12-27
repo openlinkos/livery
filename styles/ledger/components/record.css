@@ -291,8 +291,9 @@
   width: 20px;
   height: 20px;
 }
-.ledger-empty > strong {
+.ledger-empty > :is(strong, h1) {
   font-size: var(--size-lead);
+  font-weight: var(--weight-strong);
 }
 .ledger-empty > p {
   max-width: 46ch;
@@ -384,5 +385,77 @@
   }
   .ledger-copy:hover > .ledger-icon-button {
     opacity: 1;
+  }
+}
+
+/* ---- the way of one thing, step by step */
+.ledger-steps {
+  container: steps / inline-size;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.ledger-steps > li {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  color: var(--text-3);
+}
+.ledger-steps i {
+  position: relative;
+  height: 22px;
+  margin-bottom: 7px;
+  border-radius: var(--radius-bar);
+  background: var(--well);
+  overflow: clip;
+}
+.ledger-steps i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--neutral-mark);
+  transform-origin: 0 50%;
+  animation: ledger-fill var(--time-move) var(--ease-out) calc(var(--turn) * 45ms) backwards;
+}
+.ledger-steps > [data-step="now"] > i::after {
+  background: var(--info-mark);
+}
+.ledger-steps > [data-step="next"] > i::after {
+  content: none;
+}
+.ledger-steps strong {
+  font-weight: var(--weight-text);
+  overflow-wrap: anywhere;
+}
+.ledger-steps > [data-step="now"] > strong {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+.ledger-steps > [data-step="done"] > strong {
+  color: var(--text-2);
+}
+.ledger-steps time {
+  font-size: var(--size-note);
+}
+/* On a phone the steps stand under one another, and the bars make one line at their left. */
+@media (max-width: 760px) {
+  .ledger-steps {
+    grid-auto-flow: row;
+    gap: 3px;
+  }
+  .ledger-steps > li {
+    grid-template-columns: 6px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 12px;
+  }
+  .ledger-steps i {
+    height: 28px;
+    margin: 0;
+  }
+  .ledger-steps i::after {
+    transform-origin: 50% 0;
   }
 }

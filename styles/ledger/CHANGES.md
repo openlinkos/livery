@@ -1,5 +1,29 @@
 # Changes of Ledger
 
+## 1.2.0, 27 December 2026
+
+New parts. A project that uses 1.1.0 changes nothing in its pages, but on a phone its lists look different:
+
+- On a phone a row has its tick, and the head of the table stays as one line that is pushed sideways: the tick for all rows, and the names of the columns, which sort it.
+- `Counts` takes a `sum` for each state, such as the weight of its objects. Eight counts fit, where six did before.
+- `ObjectPage` takes `beside`, the way to the object above and below in the list, by its buttons or with the keys K and J. `inOrder` gives the objects in the order in which `Table` shows them.
+- `Steps` shows the way of an object from its first step to its last.
+- An entry of a `ShortList` on the overview takes an `action`. Rule 10 says when.
+- `Table` leaves it to the page which row is unfolded when `unfold` gets `open` and `onOpen`, so that the address can keep it.
+- `Missing` is the page for an address that leads to no object. `Empty` takes `whole`, when its title is that of the page.
+- Rules 35 and 36. Rules 5, 7, 10 and 14 have changed with these parts.
+
+Corrected:
+
+- A long name goes on in the next line of a list. It was cut off.
+- On a phone the parts of a public page could not be reached from its bar. They stand in a row under it now.
+- On a phone the button of the filters was read as "1 Filters 1" when one was on.
+- The word of a radio button and what stands in it can be pressed.
+- In a row of fields the two steps of a `NumberField` stand at its end, also when it has no unit.
+- A press on the chosen day in the calendar of a `DateField` closes it. It took the day away and left the calendar open.
+- Where the browser does not let the page write to the clipboard, `Copy` and `CopyCode` select what is to be copied.
+- `@tanstack/react-table` is no longer needed. Take it out of the packages when the project does not use it itself.
+
 ## 1.1.0, 26 December 2026
 
 New parts, for which a project that uses 1.0.0 changes nothing:
