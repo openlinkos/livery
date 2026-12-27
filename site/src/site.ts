@@ -23,6 +23,7 @@ import type {
 import {
   answerOf,
   auditOf,
+  capabilitiesOf,
   changesOf,
   checksOf,
   completeOf,
@@ -148,7 +149,7 @@ function home(language: Language): HomePage {
   const words = wordsOf(language);
   const text = words.home;
   const folder = folderOf(language, first);
-  const { measured } = trialOf(language);
+  const { kept, keptWhat, changed, changedWhat, record } = words.replace;
   return {
     type: "home",
     path: "/",
@@ -158,12 +159,13 @@ function home(language: Language): HomePage {
     description: text.description,
     kind: text.kind,
     lead: text.lead,
+    more: text.more,
     demo: {
       title: words.demo.title,
       acts: actsOf(words),
       screens: screensToShow(language).slice(0, 3),
-      note: words.demo.note(measured.time[0] ?? ""),
-      record: { to: place(trialPath, language), label: words.replace.record },
+      note: words.demo.note,
+      record: { to: place(trialPath, language), label: words.demo.record },
     },
     styles: {
       title: text.styles,
@@ -185,10 +187,11 @@ function home(language: Language): HomePage {
     replace: {
       title: text.replace,
       text: text.replaceText,
-      trial: {
-        ...trialTable(language, ["time", "files", "passed", "left"]),
-        record: { to: place(trialPath, language), label: words.replace.record },
-      },
+      rows: [
+        { label: kept, what: keptWhat },
+        { label: changed, what: changedWhat },
+      ],
+      record: { to: place(trialPath, language), label: record },
       more: { to: place("/replace", language), label: text.replaceMore },
     },
   };
@@ -243,6 +246,7 @@ function overview(id: string, language: Language): StylePage {
       notForTitle: text.notFor,
       notFor: sentences.notFor,
     },
+    capabilities: canOf(id, language),
     signature: { title: text.signature, text: sentences.signature },
     decisions: {
       title: text.decisions,
@@ -281,6 +285,29 @@ function overview(id: string, language: Language): StylePage {
         },
       ],
     },
+  };
+}
+
+/** What people can do in a style, as its style.json declares it. */
+function canOf(id: string, language: Language): StylePage["capabilities"] {
+  const words = wordsOf(language);
+  const { capabilities = {} } = manifestOf(id);
+  const { capabilities: reasons } = sentencesOf(id, language);
+  const groups = capabilitiesOf(language);
+  const all = groups.flatMap((one) => one.lines);
+  return {
+    title: words.style.can,
+    text: words.style.canText(all.length, all.filter((one) => one.required).length),
+    more: { to: place("/spec/capabilities", language), label: words.spec.pages.capabilities },
+    groups: groups.map(({ title, recipe, lines }) => ({
+      title: recipe === "frame" ? words.style.everyPage : title,
+      lines: lines.map(({ name, what }) => {
+        const said = capabilities[name];
+        const how = said === "has" ? "has" : said && "stands-in" in said ? "stands-in" : "has-not";
+        const why = reasons[name];
+        return { name, what, how, ...(why && { why }) };
+      }),
+    })),
   };
 }
 
@@ -480,7 +507,8 @@ function checks(id: string, language: Language): ChecksPage {
     language: all.language,
     checks: group.checks.map(({ number, what, passed }) => ({
       number,
-      what,
+      // The letter marks what a project has to pass as well, and says nothing about a style.
+      what: what.replace(/\s*[（(]P[）)]$/, ""),
       passed,
       ...audit.results.get(number),
     })),

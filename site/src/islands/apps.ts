@@ -83,9 +83,14 @@ export class Apps {
     this.fit();
   }
 
+  /** The one that is seen answers in the next picture, and the others when that has been drawn. */
   setMode(mode: Mode) {
     this.mode = mode;
-    for (const app of this.apps.values()) this.paint(app);
+    const seen = this.apps.get(this.shown);
+    if (seen) this.paint(seen);
+    window.setTimeout(() => {
+      for (const app of this.apps.values()) this.paint(app);
+    }, 120);
   }
 
   /** While they are held, the wheel and the finger move the page around them. */
@@ -164,6 +169,7 @@ export class Apps {
     const app = this.apps.get(style);
     if (!app) return [];
     this.stop();
+    this.paint(app);
     const before = this.shown;
     if (app.address !== this.address) {
       app.address = this.address;
@@ -228,7 +234,7 @@ export class Apps {
 
   private paint({ frame }: App) {
     const root = frame.contentDocument?.documentElement;
-    if (root) root.dataset.mode = this.mode;
+    if (root && root.dataset.mode !== this.mode) root.dataset.mode = this.mode;
   }
 
   /** The size of the page in it does not depend on the room, and its scale does. It is set here because a strict policy refuses styles in the markup. */

@@ -72,8 +72,8 @@ export const zh: Words = {
     empty: "你的项目，还没有界面",
     use: "演示里的应用真实运行在本页，点一下就可以自己操作。",
     used: "现在由你操作。按播放键可以重新观看演示。",
-    note: (time) =>
-      `演示缩短了 Agent 的工作过程。在一次试验中，为一个 3,700 行代码的应用换一套风格，用了 ${time}。`,
+    note: "演示缩短了 Agent 的工作过程。",
+    record: "在一个完整的应用里替换风格的试验记录",
     pause: "暂停",
     play: "播放",
     back: "上一步",
@@ -96,7 +96,8 @@ export const zh: Words = {
     kind: "开源 · Agent UI Infra",
     description:
       "Livery 为编码 Agent 提供成套的界面风格。说出想用哪一套，Agent 就用它搭建界面，也能把现有的应用整体换过去。",
-    lead: "Livery 为编码 Agent 提供成套的界面风格。告诉 Agent 想用哪一套，它就用这套风格的页面模板、组件和规则搭建界面。以后想换，再说一句，整个应用就会换成另一套。",
+    lead: "Livery 为编码 Agent 提供成套的界面风格。",
+    more: "告诉 Agent 想用哪一套，它就用这套风格的页面模板、组件和规则搭建界面。以后想换，再说一句，整个应用就会换成另一套。",
     choose: "挑选风格",
     copy: "复制发给 Agent 的文字",
     styles: "官方风格",
@@ -110,7 +111,7 @@ export const zh: Words = {
     containsMore: "风格的构成",
     replace: "替换现有风格",
     replaceText:
-      "已经有界面的项目也可以换成另一套风格。Agent 会重新编排每个页面，数据和地址保持原样。livery 命令在替换前后各统计一次链接、字段、按钮和事件处理函数，列出所有不在原来位置的内容。表中是一次试验的结果：一个 3,700 行的应用从 Ledger 换成 Docket，再换回 Ledger。",
+      "已经有界面的项目也可以换成另一套风格。Agent 会重新编排每个页面，数据和地址保持原样。livery 命令在替换前后各统计一次链接、字段、按钮和事件处理函数，列出所有不在原来位置的内容。",
     replaceMore: "替换风格的过程",
   },
   gallery: {
@@ -125,6 +126,7 @@ export const zh: Words = {
       "如果现有的风格都不适合你的工作场景，欢迎为这个仓库制作一套新的。规范写明了需要包含的内容，命令可以检查是否齐全。",
   },
   style: {
+    menu: (name) => `${name} 的全部页面`,
     pages: {
       overview: "概览",
       rationale: "设计依据",
@@ -141,6 +143,12 @@ export const zh: Words = {
     startText: "按项目的情况复制一段，在项目里发给你的 Agent。",
     suits: "适用场景",
     notFor: "这些场景请选其他风格",
+    can: "支持的操作",
+    canText: (all, required) =>
+      `规范列出了这类应用里常用的 ${all} 项操作，例如搜索列表、撤销修改。其中 ${required} 项在每套官方风格里都能完成，其余的取决于各套风格怎样编排页面。`,
+    how: { has: "支持", "stands-in": "用其他方式完成", "has-not": "不支持" },
+    everyPage: "所有页面",
+    canCounted: (has, all) => (has === all ? `${all} 项全部支持` : `支持 ${has} 项，共 ${all} 项`),
     signature: "识别特征",
     decisions: "设计决定",
     decisionsText:
@@ -204,6 +212,8 @@ export const zh: Words = {
     optional: "可选",
     none: "没有属性。",
     rules: "使用规则",
+    rulesText: "编号与这套风格的规则页一致。",
+    allRules: "查看全部规则",
     usedBy: "使用它的文件",
     source: "源码",
     show: "展开源码",
@@ -219,7 +229,7 @@ export const zh: Words = {
     noResult: "没有记录",
   },
   spec: {
-    menu: "风格规范",
+    menu: "规范的全部文档",
     groups: {
       work: "使用风格",
       contents: "风格的构成",
@@ -232,6 +242,7 @@ export const zh: Words = {
       style: "风格的内容",
       vocabulary: "词汇表",
       recipes: "页面模板",
+      capabilities: "用户能做什么",
       difference: "风格之间的差异",
       checks: "检查项",
       contribute: "提交一套风格",
@@ -244,8 +255,9 @@ export const zh: Words = {
       style: "风格文件夹的构成：文件、变量、组件、页面模板、设计依据和规则。",
       vocabulary: "页面模板、组件、状态和变量的统一名称，每套风格都相同。",
       recipes: "每套风格的页面都需要回答的问题。",
+      capabilities: "按页面列出用户在每套官方风格里都能完成的操作，以及风格可以不支持的操作。",
       difference: "区分两套风格的十八个设计决定和三项测试。",
-      checks: "风格和项目的二十八项检查、各自的通过条件和判断者。",
+      checks: "风格和项目需要通过的检查、各自的通过条件和判断者。",
       contribute: "从最初的想法到提交合并请求，制作一套风格的步骤。",
       CHANGES: "规范每个版本的变化。",
     },
@@ -343,7 +355,7 @@ export const zh: Words = {
     verify: "检查方法",
     verifyText:
       "第一条命令找出文件夹里缺少的内容，第二条在两种宽度、浅色和深色下测量每个界面，第三条生成截图，供你逐张查看并随合并请求提交。",
-    all: "全部二十八项检查",
+    all: "全部检查项",
     licences: "许可证和来源",
     licencesText:
       "你的作品会以 MIT 许可证发布。字体等他人的作品需要有允许再分发的许可证，并逐项写进 LICENSES.md。可以参考其他产品覆盖了哪些场景，但代码、素材和数值都要自己完成。",

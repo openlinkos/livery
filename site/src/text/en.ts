@@ -80,8 +80,8 @@ export const en = {
     empty: "Your project, before it has an interface",
     use: "The application is real and runs on this page. Press anything in it to use it yourself.",
     used: "You are using the application now. Press play to see the demonstration again.",
-    note: (time: string) =>
-      `The agent's work is shortened here. In a trial with an application of 3,700 lines, the change of style took ${time}.`,
+    note: "The agent's work is shortened here.",
+    record: "What a change of style took in a whole application",
     pause: "Pause",
     play: "Play",
     back: "One step back",
@@ -104,7 +104,9 @@ export const en = {
     kind: "Open source · Agent UI Infra",
     description:
       "Complete interface styles for coding agents. Your agent builds an interface in the one that you name, or gives your application another one.",
-    lead: "Livery gives coding agents complete interface styles to build with. Tell your agent which one you want, and it builds your interface with the pages, components and rules of that style. One more sentence gives the whole application another style.",
+    lead: "Livery gives coding agents complete interface styles to build with.",
+    /** Goes on from the lead. On a phone it stands under the demonstration. */
+    more: "Tell your agent which one you want, and it builds your interface with the pages, components and rules of that style. One more sentence gives the whole application another style.",
     choose: "Choose a style",
     copy: "Copy the text for your agent",
     styles: "Official styles",
@@ -118,7 +120,7 @@ export const en = {
     containsMore: "What a style is",
     replace: "Replacing a style",
     replaceText:
-      "A project that has an interface can get another style. The agent composes every page anew and leaves your data and addresses as they are. The livery command counts links, fields, buttons and handlers before and after, and lists everything that is not where it was. The table shows a trial with an application of 3,700 lines, which changed from Ledger to Docket and back.",
+      "A project that has an interface can get another style. The agent composes every page anew and leaves your data and addresses as they are. The livery command counts links, fields, buttons and handlers before and after, and lists everything that is not where it was.",
     replaceMore: "Replace a style",
   },
   gallery: {
@@ -133,6 +135,8 @@ export const en = {
       "A style that suits work which none of these suits is welcome in this repository. The specification says what it has to contain, and a command checks it.",
   },
   style: {
+    /** On a phone the menu is closed and says what it opens. */
+    menu: (name: string) => `Pages of ${name}`,
     pages: {
       overview: "Overview",
       rationale: "Reasons",
@@ -149,7 +153,15 @@ export const en = {
     startText: "Copy the text that fits your project, and give it to your agent there.",
     suits: "What it is made for",
     notFor: "Choose another style for",
-    signature: "Signature",
+    can: "What people can do in it",
+    canText: (all: number, required: number) =>
+      `The specification lists ${all} things that people do in applications of this kind, such as searching a list or taking back a change. ${required} of them are possible in every official style. The others follow from how a style arranges its pages.`,
+    /** Whether something can be done in a style. */
+    how: { has: "Yes", "stands-in": "In another way", "has-not": "Not in this style" },
+    /** The group of what is the same around every page. The specification calls it the frame. */
+    everyPage: "On every page",
+    canCounted: (has: number, all: number) => (has === all ? `All ${all}` : `${has} of ${all}`),
+    signature: "How you recognise it",
     decisions: "Decisions",
     decisionsText:
       "Every style answers the same eighteen questions of the specification. The answers show how two styles differ apart from their colours.",
@@ -163,7 +175,7 @@ export const en = {
     needs: "Needs",
     fonts: "Fonts",
     counted: (components: number, recipes: number) =>
-      `${components} components and ${recipes} recipes`,
+      `${components} components, ${recipes} recipes for pages`,
     holds: "Holds",
     descriptions: {
       rationale: (name: string) =>
@@ -219,6 +231,8 @@ export const en = {
     optional: "optional",
     none: "It takes none.",
     rules: "Rules",
+    rulesText: "The numbers are those of the style's rules.",
+    allRules: "All rules",
     usedBy: "Used by",
     source: "Source",
     show: "Show the source",
@@ -235,7 +249,7 @@ export const en = {
     noResult: "Not recorded",
   },
   spec: {
-    menu: "Specification",
+    menu: "Pages of the specification",
     groups: {
       work: "Work with a style",
       contents: "What a style is made of",
@@ -248,6 +262,7 @@ export const en = {
       style: "What a style is",
       vocabulary: "Vocabulary",
       recipes: "Recipes",
+      capabilities: "What people can do",
       difference: "How styles differ",
       checks: "Checks",
       contribute: "Contribute a style",
@@ -262,9 +277,11 @@ export const en = {
       style: "The folder of a style: its files, values, components, recipes, reasons and rules.",
       vocabulary: "The names of recipes, components, states and values, the same in every style.",
       recipes: "The questions that the pages of every style have to answer.",
+      capabilities:
+        "What a person can do on each kind of page in every official style, and what a style may leave out.",
       difference: "Eighteen decisions by which styles differ, and three tests of the difference.",
       checks:
-        "Twenty-eight checks for a style or a project, when each is passed, and who can judge it.",
+        "What is checked in a style and in a project, when each check is passed, and who can judge it.",
       contribute: "The steps from the first idea of a style to its pull request.",
       CHANGES: "What changed in each version of the specification.",
     },
@@ -365,7 +382,7 @@ export const en = {
     verify: "Checks",
     verifyText:
       "The first command finds what is missing in the folder. The second measures every screen at two widths, in light and in dark. The third takes the pictures that you look at and send along.",
-    all: "All twenty-eight checks",
+    all: "All checks",
     licences: "Licences and origin",
     licencesText:
       "Your work is published under the MIT licence. Fonts and everything else that others made need a licence that allows them to be passed on, and LICENSES.md names each of them. Look at other products to learn what they cover, and take no code, assets or values from them.",
