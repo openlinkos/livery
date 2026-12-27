@@ -1,12 +1,21 @@
 import type { DemoAct, Shown } from "../model.ts";
 import { type Apps, calm } from "./apps.ts";
 
+/**
+ * The clock of the demonstration on the first page: what is said, what the agent does, and when the application comes
+ * into being or changes. All of its times stand at the top.
+ */
+
 /** Where the demonstration is. */
 export interface State {
   act: number;
   /** The step that the agent is at. -1 is before the first, and as many as there are is after the last. */
   step: number;
 }
+/** With this step of an act its style is seen: when an interface is built, and when one gets another style. */
+const comes = (act: number) => (act === 0 ? 1 : 2);
+/** The act of which the style is seen, or -1 while the project has no interface. */
+export const actSeen = ({ act, step }: State) => (step >= comes(act) ? act : act - 1);
 
 /** When each part of an act begins, in milliseconds from the start of the demonstration. */
 interface Times {
@@ -19,9 +28,10 @@ interface Times {
 
 /** How long the agent is at each step: when it builds, and when it replaces. */
 const building = [900, 1000, 2000, 1100];
-const replacing = [1100, 900, 1200, 1100];
-/** So long the finished interface stands before the next sentence. */
+const replacing = [1000, 800, 1200, 1100];
+/** So long the finished interface stands before the next sentence, and so long when the page has just been opened. */
 const stands = 3600;
+const opening = 700;
 /** The sentence is typed between these two, counted from the beginning and from the moment in which it is sent. */
 const typing = { from: 250, to: 300 };
 
@@ -30,7 +40,7 @@ function timesOf(acts: DemoAct[]): Times[] {
   return acts.map((act, index) => {
     const start = at;
     // A Chinese sentence has fewer signs, and each takes longer to type.
-    const sent = start + Math.min(2300, act.says.length * 70) + 400;
+    const sent = start + Math.min(1900, act.says.length * 60) + 400;
     const steps = [sent];
     for (const one of index === 0 ? building : replacing) steps.push((steps.at(-1) ?? 0) + one);
     const rest = steps.pop() ?? sent;
@@ -52,7 +62,7 @@ interface PlayerOptions {
   onTaken: (taken: boolean) => void;
   /** The project has no interface yet. */
   onEmpty: (empty: boolean) => void;
-  /** The application is there, or it did not come and its picture stands for it. */
+  /** The application is there, or its picture stands for it. */
   onLive: (live: boolean) => void;
   onTyped: (says: string, count: number) => void;
 }
@@ -72,11 +82,12 @@ export class Player {
   private running = false;
 
   private wants = false;
-  private seen = false;
+  private near = false;
   private hidden = false;
   private taken = false;
   /** It waits for an application that is not loaded yet. */
   private waits = false;
+  private loads = false;
   private round = 0;
   private done = "";
   private typed = "";
@@ -95,28 +106,29 @@ export class Player {
         });
   }
 
-  /** The page is there. Who asked the system for less movement sees each act as it ends. */
+  /**
+   * The page was written as the first act ends, with a picture of the finished interface, and the demonstration goes on
+   * from there: a visitor sees an interface at once, and next how it gets another style. Who asked the system for less
+   * movement sees each act as it ends.
+   */
   begin() {
-    const { apps, acts, screens, onLive, onEmpty } = this.on;
-    const saves = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    this.settle(0);
     // Who pays for every byte sees the picture, until they press play.
-    if (saves) return onLive(false);
-    const load = async () => {
-      // The page itself is there before anything runs in it.
-      if (document.readyState !== "complete")
-        await new Promise((done) => window.addEventListener("load", done, { once: true }));
-      apps.go(screens[0]?.address ?? "/");
-      for (const act of acts) if (!(await apps.load(act.style))) return;
-    };
-    if (calm()) {
-      void load().then(() => this.still(0));
-      return;
-    }
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    void this.load();
+    if (calm()) return;
+    this.now = (this.times[0]?.end ?? 0) - opening;
     this.wants = true;
-    onLive(true);
-    onEmpty(true);
-    this.seek(0);
-    void load();
+    this.run();
+  }
+  /** Loads the application in every style. The first one takes the place of its picture, and nobody sees when. */
+  private load() {
+    const { apps, acts, screens } = this.on;
+    if (this.loads) return;
+    this.loads = true;
+    apps.go(screens[0]?.address ?? "/");
+    for (const { style } of acts)
+      void apps.load(style).then(() => this.seen() === style && this.see(style));
   }
   end() {
     window.clearTimeout(this.timer);
@@ -125,8 +137,9 @@ export class Player {
 
   // ---- what a person does
 
-  see(seen: boolean) {
-    this.seen = seen;
+  /** It is in sight, or it is not. */
+  come(near: boolean) {
+    this.near = near;
     this.run();
   }
   away(hidden: boolean) {
@@ -139,6 +152,7 @@ export class Player {
       return this.run();
     }
     if (this.taken || this.now === 0) this.start();
+    this.load();
     this.wants = true;
     this.run();
   }
@@ -152,7 +166,7 @@ export class Player {
     apps.stop();
     this.clean();
     onTaken(true);
-    this.settle(Math.max(0, this.standing(this.act())));
+    this.settle(Math.max(0, actSeen(this.state())));
     this.run();
   }
 
@@ -183,7 +197,6 @@ export class Player {
   private start() {
     const { apps, screens } = this.on;
     this.leave();
-    this.on.onLive(true);
     apps.clear();
     apps.go(screens[this.round % screens.length]?.address ?? "/");
     this.seek(0);
@@ -207,40 +220,36 @@ export class Player {
     if (this.now >= time.rest) return time.steps.length;
     return time.steps.findLastIndex((one) => this.now >= one);
   }
-  /** The act of which the style is seen, or -1 while there is none. */
-  private standing(act: number) {
-    const from = this.times[act]?.steps[act === 0 ? 1 : 2] ?? 0;
-    return this.now >= from ? act : act - 1;
-  }
+  private state = (): State => ({ act: this.act(), step: this.stepIn(this.act()) });
+  /** The style that is seen now, or none while the project has no interface. */
+  private seen = () => this.on.acts[actSeen(this.state())]?.style;
 
   /** Goes to a moment and shows what is there then, without the way to it. */
   private seek(now: number) {
-    const { apps, acts, onEmpty, onState } = this.on;
+    const { apps, onEmpty, onState } = this.on;
     this.now = now;
     this.since = performance.now();
     this.waits = false;
     this.clean();
     apps.stop();
-    const act = this.act();
-    const style = acts[this.standing(act)]?.style;
-    if (style) void apps.show(style).then(() => this.missing(style));
+    const state = this.state();
+    const style = this.seen();
+    if (style) this.see(style);
     else apps.clear();
     onEmpty(!style);
-    const step = this.stepIn(act);
-    this.done = `${act} ${step}`;
-    onState({ act, step });
-    this.type(act);
+    this.done = `${state.act} ${state.step}`;
+    onState(state);
+    this.type(state.act);
     this.grow();
   }
 
   /** The end of an act, without the way there. */
   private still(act: number) {
-    const { apps, acts, onEmpty, onLive } = this.on;
-    const style = acts[act]?.style;
+    const style = this.on.acts[act]?.style;
     if (!style) return;
-    void apps.show(style, "change").then(() => onLive(apps.isThere(style)));
-    onEmpty(false);
+    this.on.onEmpty(false);
     this.settle(act);
+    this.see(style, "change");
   }
   private settle(act: number) {
     const { acts, onState } = this.on;
@@ -252,13 +261,21 @@ export class Player {
     this.since = performance.now();
     this.grow();
   }
+  /** Shows the application in a style, and its picture until it is there or when it does not come. */
+  private see(style: string, how: "cut" | "change" = "cut") {
+    const { apps, onLive } = this.on;
+    onLive(apps.isThere(style));
+    void apps.show(style, how).then(() => {
+      if (this.seen() !== style) return;
+      onLive(apps.isThere(style));
+      if (!apps.isThere(style)) this.missing();
+    });
+  }
   /** The application did not come. Its picture stands in its place, and nothing plays. */
-  private missing(style: string) {
-    const { apps, onLive, onEmpty } = this.on;
-    if (apps.isThere(style)) return;
+  private missing() {
     this.wants = false;
-    onLive(false);
-    onEmpty(false);
+    this.on.onLive(false);
+    this.on.onEmpty(false);
     this.run();
   }
 
@@ -266,7 +283,7 @@ export class Player {
 
   private run() {
     const { apps, onPlaying } = this.on;
-    const away = !this.seen || this.hidden;
+    const away = !this.near || this.hidden;
     onPlaying(this.wants);
     apps.rest(away);
     this.pass();
@@ -360,23 +377,24 @@ export class Player {
 
   /** What begins with a step. */
   private async cue(act: number, step: number) {
-    const { apps, acts, onEmpty } = this.on;
+    const { apps, acts, onEmpty, onLive } = this.on;
     const style = acts[act]?.style;
     if (!style) return;
-    const comes = act === 0 ? 1 : 2;
-    if (step === comes) {
-      // The sentence was typed while the application was loaded. When it is late, the clock waits for it.
-      if (!apps.isThere(style)) {
+    if (step === comes(act)) {
+      // The sentence was typed while the application was loaded. When it is late, the clock waits for it, and for the
+      // one that it takes the place of.
+      const needed = [acts[act - 1]?.style, style].filter((one) => one !== undefined);
+      if (!needed.every(apps.isThere)) {
         this.waits = true;
         this.run();
-        await apps.load(style);
+        await Promise.all(needed.map((one) => apps.load(one)));
         if (!this.waits) return;
         this.waits = false;
-        this.missing(style);
+        if (!apps.isThere(style)) return this.missing();
         this.run();
       }
-      if (!apps.isThere(style)) return;
       onEmpty(false);
+      onLive(true);
       await apps.show(style, act === 0 ? "compose" : "change");
     } else if (step === 3) this.sweep(style);
     else if (step === 0 && act > 0) this.sweep(acts[act - 1]?.style ?? "");

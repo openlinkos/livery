@@ -52,7 +52,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
     case "home":
       return [
         page.kind,
-        page.lead,
+        `${page.lead}${language === "en" ? " " : ""}${page.more}`,
         `## ${page.styles.title}`,
         page.styles.text,
         ...stylesIn(page),
@@ -75,8 +75,8 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         link(page.contains.more),
         `## ${page.replace.title}`,
         page.replace.text,
-        table(page.replace.trial.head, page.replace.trial.rows),
-        link(page.replace.trial.record),
+        list(page.replace.rows.map((one) => `${one.label}${words.colon}${one.what}`)),
+        link(page.replace.record),
         link(page.replace.more),
       ];
     case "gallery":

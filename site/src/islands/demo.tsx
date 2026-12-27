@@ -2,17 +2,17 @@ import { SegmentedControl } from "@openlinkos/livery-style-ledger/components/cho
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { DemoAct, Paint, Place, Shown } from "../model.ts";
-import { Apps, calm, type Mode } from "./apps.ts";
+import { Apps, type Mode } from "./apps.ts";
 import { CopyText } from "./copy.tsx";
-import { Player, type State } from "./player.ts";
+import { actSeen, Player, type State } from "./player.ts";
 import { type Still, StillPicture } from "./still.tsx";
 
 export interface DemoProps {
   acts: DemoAct[];
   /** The screens on which it is shown, one after the other. */
   screens: Shown[];
-  /** The first of them in the first style, for whoever has no scripts or no movement. */
-  stills?: { desktop: Still; phone?: Still };
+  /** The first of them in the style of each act. It stands in the window until the application runs there. */
+  stills: ({ desktop: Still; phone?: Still } | undefined)[];
   note: string;
   record: Place;
   words: {
@@ -37,8 +37,11 @@ export interface DemoProps {
   };
 }
 
-/** The window that the application sees. It is narrower than on the pages of the styles, so that it can be read. */
-const windows = { desktop: { width: 1280, height: 832 }, phone: { width: 390 } };
+/**
+ * The windows that the application sees, and in which its pictures were taken. The wide one is narrower than on the pages
+ * of the styles, so that it can be read. The one on a phone shows a part of the page, which leaves room for the sentence.
+ */
+const windows = { desktop: { width: 1280, height: 832 }, phone: { width: 440 } };
 
 /**
  * What happens when a person gives a style to an agent, with the real application: a sentence is typed, the agent
@@ -60,8 +63,8 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
   const [playing, setPlaying] = useState(false);
   const [taken, setTaken] = useState(false);
   const [empty, setEmpty] = useState(false);
-  /** Unknown at first, and false when the application did not come. */
-  const [live, setLive] = useState<boolean>();
+  /** The application is there, and no picture has to stand for it. */
+  const [live, setLive] = useState(false);
   const [address, setAddress] = useState(screens[0]?.address ?? "/");
   const [mode, setMode] = useState<Mode>("light");
   const act = acts[state.act];
@@ -105,7 +108,7 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
     });
     player.current = play;
     const watch = new IntersectionObserver(
-      ([entry]) => play.see((entry?.intersectionRatio ?? 0) > 0.3),
+      ([entry]) => play.come((entry?.intersectionRatio ?? 0) > 0.3),
       { threshold: [0, 0.3, 0.31] },
     );
     watch.observe(place.current);
@@ -124,6 +127,7 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
 
   if (!act) return null;
   const count = Math.max(0, Math.min(last, state.step));
+  const still = stills[actSeen(state)];
   return (
     <div
       className="site-demo"
@@ -131,11 +135,11 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
       data-playing={playing || undefined}
       data-taken={taken || undefined}
       data-empty={empty || undefined}
-      data-live={live}
+      data-live={live || undefined}
     >
       <figure className="site-talk" aria-label={words.title}>
         <figcaption>
-          {words.you}
+          <span>{words.you}</span>
           <CopyText
             key={act.style}
             kind="quiet"
@@ -152,7 +156,7 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
           <span ref={waiting} className="site-talk-waits" />
         </p>
         <p className="site-talk-agent">
-          {words.agent}
+          <span>{words.agent}</span>
           <b>{`${Math.min(last, count + (count < last && state.step >= 0 ? 1 : 0))}/${last}`}</b>
         </p>
         <ol>
@@ -171,23 +175,6 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
           ))}
         </ol>
       </figure>
-
-      <div className="site-window">
-        {acts.map((one, index) => (
-          <Glow key={one.style} paints={one.paints} on={index === state.act && !empty} />
-        ))}
-        <div ref={place} className="site-stage" data-size="demo">
-          {stills && <Instead {...stills} live={live} />}
-          <p className="site-window-empty">{words.empty}</p>
-        </div>
-        <div ref={marks} className="site-window-marks" aria-hidden="true" />
-        <Copied
-          key={act.style}
-          act={act}
-          on={state.step === (state.act === 0 ? 0 : 1)}
-          middle={state.act === 0}
-        />
-      </div>
 
       <div className="site-player">
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would need a visible legend. */}
@@ -239,6 +226,28 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
           ]}
         />
       </div>
+
+      <div className="site-window">
+        {acts.map((one, index) => (
+          <Glow key={one.style} paints={one.paints} on={index === state.act && !empty} />
+        ))}
+        <div ref={place} className="site-stage" data-size="demo">
+          {still && !live && (
+            <div className="site-stage-still">
+              <StillPicture key={still.desktop.light} {...still} first />
+            </div>
+          )}
+          <p className="site-window-empty">{words.empty}</p>
+        </div>
+        <div ref={marks} className="site-window-marks" aria-hidden="true" />
+        <Copied
+          key={act.style}
+          act={act}
+          on={state.step === (state.act === 0 ? 0 : 1)}
+          middle={state.act === 0}
+        />
+      </div>
+
       <p className="site-player-note">
         <span>{taken ? words.used : words.use}</span>{" "}
         <a href={`/view/${act.style}${address}`} target="_blank" rel="noreferrer">
@@ -249,27 +258,6 @@ export function Demo({ acts, screens, stills, note, record, words }: DemoProps) 
       </p>
     </div>
   );
-}
-
-/**
- * The picture of the first screen, for whoever has no scripts, asked for less movement or has a slow line. Everybody
- * else sees the application come into being, and does not load it.
- */
-function Instead({
-  live,
-  ...stills
-}: {
-  desktop: Still;
-  phone?: Still;
-  live: boolean | undefined;
-}) {
-  const picture = (
-    <div className="site-stage-still">
-      <StillPicture {...stills} />
-    </div>
-  );
-  if (typeof window === "undefined") return <noscript>{picture}</noscript>;
-  return live === false || (live === undefined && calm()) ? picture : null;
 }
 
 /** The light of a style around its window. A policy refuses styles in the markup, so the colours are set here. */

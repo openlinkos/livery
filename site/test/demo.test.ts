@@ -60,6 +60,76 @@ describe("the demonstration", () => {
     await context.close();
   });
 
+  it("begins with a finished interface and never with an empty window", async () => {
+    const plain = await site.visit(1440, "light", { javaScriptEnabled: false });
+    const still = await plain.newPage();
+    await still.goto("/");
+    const written = await still.locator(".site-talk").innerText();
+    expect(written).toContain(acts[0]?.says);
+    expect(
+      await still
+        .locator(".site-stage img")
+        .evaluate((one: HTMLImageElement) => one.complete && one.naturalWidth),
+    ).toBe(1280);
+    await plain.close();
+
+    const context = await site.visit(1440, "light", moving);
+    const page = await context.newPage();
+    // The application takes longer than the page to come.
+    await page.route("**/view/**", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    expect(await page.locator(".site-talk").innerText()).toBe(written);
+    for (let time = 0; time < 40; time++) {
+      const seen = await page.evaluate(() => ({
+        empty: document.querySelector(".site-demo")?.hasAttribute("data-empty"),
+        shown: document.querySelectorAll(".site-app[data-shown], .site-stage-still img").length,
+      }));
+      expect(seen.empty).toBe(false);
+      expect(seen.shown).toBeGreaterThan(0);
+      if ((await now(page)).style === acts[1]?.style) break;
+      await page.waitForTimeout(200);
+    }
+    expect((await now(page)).style).toBe(acts[1]?.style);
+    await context.close();
+  });
+
+  it("shows its pictures, and does not play, when the application does not come", {
+    timeout: 60_000,
+  }, async () => {
+    const context = await site.visit(1440, "light", moving);
+    const page = await context.newPage();
+    await page.route("**/view/**", (route) => route.abort());
+    await page.goto("/");
+    await page.waitForFunction(() => !document.querySelector(".site-demo[data-playing]"), null, {
+      timeout: 30_000,
+    });
+    expect(await page.locator(".site-demo").getAttribute("data-empty")).toBeNull();
+    expect(await page.locator(".site-stage-still img").isVisible()).toBe(true);
+    await context.close();
+  });
+
+  it("is seen on the first screen of a phone, with what Livery is and the keys", async () => {
+    for (const address of ["/", "/zh"]) {
+      const context = await site.visit(390, "light");
+      const page = await context.newPage();
+      await page.goto(address);
+      await running(page);
+      const [title, keys, stage] = await Promise.all(
+        ["h1", ".site-player-keys", ".site-stage"].map((one) => page.locator(one).boundingBox()),
+      );
+      const under = (box: typeof title) => (box ? box.y + box.height : Number.NaN);
+      expect(under(title ?? null)).toBeLessThan(200);
+      // With the bars of a browser on it a phone shows about 660 pixels, and without them 844.
+      expect(under(keys ?? null)).toBeLessThan(480);
+      expect(660 - (stage?.y ?? Number.NaN)).toBeGreaterThan(220);
+      expect(under(stage ?? null)).toBeLessThan(844);
+      await context.close();
+    }
+  });
+
   it("can be stopped, stepped and sent to an act", async () => {
     const context = await site.visit(1440, "light", moving);
     const page = await context.newPage();
@@ -67,28 +137,27 @@ describe("the demonstration", () => {
     const [back, play, on] = [0, 1, 2].map((one) =>
       page.locator(".site-player-keys button").nth(one),
     );
+    await toEnd(page);
+    const first = { act: 0, playing: false, done: 4, style: acts[0]?.style };
+    expect(await now(page)).toMatchObject(first);
+    await play?.click();
+    await page.waitForFunction(() =>
+      document.querySelector(".site-demo")?.matches("[data-act='1']"),
+    );
     await play?.click();
     const stopped = await page.locator(".site-talk-says").innerHTML();
     await page.waitForTimeout(500);
     expect(await page.locator(".site-talk-says").innerHTML()).toBe(stopped);
     await on?.click();
     await on?.click();
-    await running(page);
-    expect(await now(page)).toMatchObject({
-      act: 0,
-      playing: false,
-      done: 4,
-      style: acts[0]?.style,
-    });
-    await on?.click();
-    await on?.click();
-    await page.waitForFunction(() =>
-      document.querySelector(".site-demo")?.matches("[data-act='1']"),
-    );
+    await expect.poll(async () => (await now(page)).style).toBe(acts[1]?.style);
     await running(page);
     expect(await now(page)).toMatchObject({ act: 1, done: 4, style: acts[1]?.style });
     await back?.click();
     expect(await now(page)).toMatchObject({ act: 1, done: 0 });
+    await back?.click();
+    await running(page);
+    expect(await now(page)).toMatchObject(first);
     await page.locator(".site-player-acts button").first().click();
     expect(await now(page)).toMatchObject({ act: 0, playing: true });
     await context.close();

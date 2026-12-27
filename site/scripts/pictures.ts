@@ -81,6 +81,9 @@ const phone = {
   isMobile: true,
   hasTouch: true,
 };
+/** The windows of the demonstration on the first page. In them the application is large enough to be read. */
+const demo = { viewport: { width: 1280, height: 832 } };
+const demoPhone = { ...phone, viewport: { width: 440, height: 500 } };
 const small = { viewport: { width: 520, height: 480 }, deviceScaleFactor: 2 };
 /** What a component has to have done to it before there is something to see. The names are the vocabulary's. */
 const pressed = ["menu", "popover", "select", "combobox", "date-field", "toast"];
@@ -100,8 +103,11 @@ function wantedOf(style: string): Wanted[] {
       ...screens.map((one) => ({ ...one, id: `${one.id}-desktop`, options: desktop })),
       ...screens.map((one) => ({ ...one, id: `${one.id}-small`, options: desktop, scale: 1 / 4 })),
       ...firsts.map((one) => ({ ...one, id: `${one.id}-phone`, options: phone })),
-      // On the card of a style its first screen stands at half the size, with a phone in front of it.
+      // The demonstration begins with the first screen. On the card of a style it stands at half the size, with a
+      // phone in front of it.
       ...screens.slice(0, 1).flatMap((one) => [
+        { ...one, id: `${one.id}-demo`, options: demo },
+        { ...one, id: `${one.id}-demo-phone`, options: demoPhone },
         { ...one, id: `${one.id}-half`, options: desktop, scale: 1 / 2 },
         { ...one, id: `${one.id}-hand`, options: phone, scale: 1 / 3 },
       ]),

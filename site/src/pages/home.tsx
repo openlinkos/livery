@@ -11,7 +11,6 @@ import { StyleCards } from "./cards.tsx";
 import { Lines } from "./code.tsx";
 import { useAround } from "./context.tsx";
 import { Island } from "./island.tsx";
-import { Line } from "./markdown.tsx";
 import { useShell } from "./shell.tsx";
 
 /** Says where a large title may break, which a browser does not know of Chinese words. */
@@ -25,16 +24,21 @@ function Title({ children }: { children: string }) {
   ));
 }
 
-export function HomeView({ kind, title, lead, demo, styles, start, contains, replace }: HomePage) {
+export function HomeView(page: HomePage) {
+  const { kind, title, lead, more, demo, styles, start, contains, replace } = page;
   const { language, words, picture } = useAround();
   const lang = (of: string) => (of === language ? undefined : of);
   const { foot, ...bar } = useShell();
-  const [style, screen] = [demo.acts[0]?.style ?? "", demo.screens[0]?.id ?? ""];
-  const [desktop, phone] = (["desktop", "phone"] as const).map((one) =>
-    picture(style, screen, one),
-  );
+  const screen = demo.screens[0]?.id ?? "";
+  /** The finished first screen in each style, which stands in the window until the application runs there. */
+  const stills = demo.acts.map(({ style }) => {
+    const [desktop, phone] = (["demo", "demo-phone"] as const).map((one) =>
+      picture(style, screen, one),
+    );
+    return desktop && { desktop, ...(phone && { phone }) };
+  });
   const { mode, light, dark, alone } = words.stage;
-  const { steps: _steps, note: _note, app, ...said } = words.demo;
+  const { steps: _steps, note: _note, record: _record, app, ...said } = words.demo;
   return (
     <div className="ledger-public">
       <PublicBar {...bar} />
@@ -44,6 +48,9 @@ export function HomeView({ kind, title, lead, demo, styles, start, contains, rep
             <p className="site-hero-kind">{kind}</p>
             <h1>{language === "zh" ? <Title>{title}</Title> : title}</h1>
             <p>{lead}</p>
+          </header>
+          <div className="site-hero-more">
+            <p>{more}</p>
             <div className="site-hero-actions">
               <ButtonLink kind="main" to="#styles">
                 {words.home.choose}
@@ -52,13 +59,13 @@ export function HomeView({ kind, title, lead, demo, styles, start, contains, rep
                 {words.home.start}
               </ButtonLink>
             </div>
-          </header>
+          </div>
           <Island
             name="demo"
             props={{
               acts: demo.acts,
               screens: demo.screens,
-              ...(desktop && { stills: { desktop, ...(phone && { phone }) } }),
+              stills,
               words: {
                 ...said,
                 copied: words.page.copied,
@@ -116,32 +123,18 @@ export function HomeView({ kind, title, lead, demo, styles, start, contains, rep
             </>
           }
         >
-          <div lang={lang(replace.trial.language)}>
-            <ProseTable label={replace.title}>
-              <thead>
-                <tr>
-                  {replace.trial.head.map((one) => (
-                    <th key={one} scope="col">
-                      {one}
-                    </th>
-                  ))}
+          <ProseTable label={replace.title}>
+            <tbody>
+              {replace.rows.map((one) => (
+                <tr key={one.label}>
+                  <th scope="row">{one.label}</th>
+                  <td>{one.what}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {replace.trial.rows.map((row) => (
-                  <tr key={row[0]}>
-                    {row.map((cell, index) => (
-                      <td key={`${index}-${cell}`}>
-                        <Line>{cell}</Line>
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </ProseTable>
-          </div>
+              ))}
+            </tbody>
+          </ProseTable>
           <p>
-            <a href={replace.trial.record.to}>{replace.trial.record.label}</a>
+            <a href={replace.record.to}>{replace.record.label}</a>
           </p>
         </PublicPart>
       </main>

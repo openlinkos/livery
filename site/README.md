@@ -19,7 +19,7 @@ Every page is in English and, below `/zh`, in Chinese. Every page is also there 
 | `/styles/<style>/changes`, `/changes` | `changes` | `CHANGES.md` of the style, and of all styles and the specification |
 | `/spec`, `/spec/<document>` | `document` | The documents in `spec/` |
 | `/spec/vocabulary` | `vocabulary` | `spec/vocabulary.md`, with a link from each name to the part in every style |
-| `/replace/loans` | `document` | `trials/loans.md`. The home page and `/replace` take their numbers from its tables |
+| `/replace/loans` | `document` | `trials/loans.md`. `/replace` takes its numbers from its tables |
 | `/agents`, `/replace`, `/contribute` | `guide` | What an agent reads and runs, how a style is replaced, how one is made |
 
 A new style needs no work here: its line in `preview/src/styles.ts` adds its pages.
@@ -47,11 +47,11 @@ What each kind of page has to say is written in `model.ts` beside its slots. For
 
 | Slot | What a visitor learns from it |
 | --- | --- |
-| `title`, `lead` | What Livery is and what one does with it |
+| `title`, `lead`, `more` | What Livery is and what one does with it |
 | `demo` | What happens when one says a sentence to an agent. The first act builds an interface, and each later act gives it another style. Every act has its sentence, the four steps of the agent, and the colours of its style |
 | `styles` | Which styles there are, seen beside each other: a finished screen, one line about the character, whom it is for |
 | `start` | The text to copy |
-| `contains`, `replace` | What is in a style, and what a change of style was measured to take |
+| `contains`, `replace` | What is in a style, and what stays and what changes with another one |
 
 These hold for every look, and `site/test` checks them:
 
@@ -85,6 +85,8 @@ It tells the page its own address with `{ at: "/science" }`.
 
 `src/islands/player.ts` is its clock and `src/islands/demo.tsx` what one sees of it. All of its times stand at the top of `player.ts`. Its sentence is the first sentence of the text for an agent in `src/text/`, so the two cannot differ.
 
+- The page is written as the first act ends, with a picture of the finished interface, and the demonstration goes on from there. The application takes the place of its picture when it has come, and an empty window is seen from the second round on.
+- On a phone the title, the sentence, the keys and the window stand together on the first screen, and all other text comes after them.
 - It wakes when a letter or a step is due, and nothing runs in between.
 - It stands while less than a third of the stage is seen, and while the window is hidden.
 - A press or a key inside the application ends it, and the application stays as it is. The buttons below then change the style of what is being used.

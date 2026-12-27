@@ -93,7 +93,9 @@ export interface DemoAct {
 export interface HomePage extends Base {
   type: "home";
   kind: string;
+  /** What Livery is, in one sentence, and what one does with it. */
   lead: string;
+  more: string;
   /** The first act builds an interface, and each later one gives it another style. */
   demo: { title: string; acts: DemoAct[]; screens: Shown[]; note: string; record: Place };
   /** Every style with a finished screen, so that all of them are seen together. */
@@ -104,8 +106,10 @@ export interface HomePage extends Base {
   replace: {
     title: string;
     text: string;
-    /** What was measured when an application got another style and the first one again. */
-    trial: { head: string[]; rows: string[][]; language: Language; record: Place };
+    /** What stays as it is, and what changes. */
+    rows: { label: string; what: string }[];
+    /** An application that got another style and then the first one again, with everything that was measured. */
+    record: Place;
     more: Place;
   };
 }
@@ -128,10 +132,6 @@ export interface GalleryPage extends Base {
   make: { text: string; more: Place };
 }
 
-export interface StylePage extends Base {
-  type: "style";
-  style: StyleSummary;
-  screens: Shown[];
 /** One thing that people do, and whether they can do it in a style. */
 export interface Capability {
   /** Its name in the specification. */
@@ -142,12 +142,12 @@ export interface Capability {
   why?: string;
 }
 
+export interface StylePage extends Base {
+  type: "style";
+  style: StyleSummary;
+  screens: Shown[];
   start: { title: string; text: string; code: Code[] };
   suits: { title: string; for: string[]; notForTitle: string; notFor: string[] };
-  signature: { title: string; text: string };
-  /** The eighteen questions of the specification with the answers of this style. */
-  decisions: {
-    title: string;
   /** What people can do in an application in this style, by the kinds of page of the specification. */
   capabilities: {
     title: string;
@@ -155,6 +155,10 @@ export interface Capability {
     more: Place;
     groups: { title: string; lines: Capability[] }[];
   };
+  signature: { title: string; text: string };
+  /** The eighteen questions of the specification with the answers of this style. */
+  decisions: {
+    title: string;
     text: string;
     rows: { name: string; question: string; answer: string }[];
   };
