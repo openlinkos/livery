@@ -1629,21 +1629,36 @@ export function install() {
     /** Gives the names on the page sixty letters, as a real name can have. */
     lengthen: () => {
       const long = "Archive of the Northern Institute for Applied Oceanography, II";
-      const change = (names: string) => {
-        let changed = 0;
-        for (const one of document.querySelectorAll<HTMLElement>(names)) {
-          const node = [...one.childNodes].find((it) => it.nodeType === 3 && it.nodeValue?.trim());
-          if (!node || !isShown(one) || trim(node.nodeValue).length < 3) continue;
-          node.nodeValue = long;
-          changed++;
+      /** The first word that is seen in it, however deep it stands. A sign or a number is no name. */
+      const wordIn = (one: Element) => {
+        const all = document.createTreeWalker(one, NodeFilter.SHOW_TEXT);
+        for (let node = all.nextNode(); node; node = all.nextNode()) {
+          const around = node.parentElement;
+          if (!around || !/\p{L}|\d{3}/u.test(node.nodeValue ?? "")) continue;
+          if (trim(node.nodeValue).length < 3 || !isShown(around)) continue;
+          if (around.closest("svg, [aria-hidden=true]")) continue;
+          const { width, height } = around.getBoundingClientRect();
+          if (width > 2 && height > 2) return node;
         }
-        return changed;
+        return undefined;
       };
+      const change = (all: Iterable<Element>) => {
+        const nodes = new Set([...all].flatMap((one) => wordIn(one) ?? []));
+        for (const node of nodes) node.nodeValue = long;
+        return nodes.size;
+      };
+      // The name of a row leads to it. Where the whole row is pressed, it is what stands out in it. A row that
+      // leads nowhere, such as a step, has a word of the project and no name.
       const rows = change(
-        "main tbody tr :is(td, th):first-of-type a, main li a, main [role=row] a",
+        [...document.querySelectorAll("main tbody tr, main li, main [role=row]")].flatMap(
+          (row) =>
+            row.querySelector("a[href]") ??
+            row.querySelector(":is(button, [role=button]) :is(b, strong)") ??
+            [],
+        ),
       );
       // The title of a list is the project's own and stays short. That of an object is its name.
-      return rows >= 4 ? rows : rows + change("main h1");
+      return rows >= 4 ? rows : rows + change(document.querySelectorAll("main h1"));
     },
     kind: (recipes) => {
       interface Fiber {

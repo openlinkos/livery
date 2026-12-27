@@ -186,6 +186,18 @@ export const bad: Page[] = [
     body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}">${one}</a></td><td>12</td></tr>`).join("")}</tbody></table>`,
   },
   {
+    name: "long-in-a-span",
+    finds: "long-name",
+    css: "table { width: 100%; table-layout: fixed; } td { overflow: hidden; white-space: nowrap; }",
+    body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}"><i aria-hidden="true">${one[0]}</i> <span>${one}</span></a></td><td>12</td></tr>`).join("")}</tbody></table>`,
+  },
+  {
+    name: "long-in-a-row-that-is-pressed",
+    finds: "long-name",
+    css: "ul { padding: 0; list-style: none; } li button { display: flex; gap: 12px; width: 100%; white-space: nowrap; } li b { flex: 1; overflow: hidden; text-align: left; }",
+    body: `<ul>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<li><button><i>12</i><b>${one}</b></button></li>`).join("")}</ul>`,
+  },
+  {
     name: "words-on-words",
     finds: "overlap",
     css: ".pair { position: relative; height: 40px; } .pair p { position: absolute; margin: 0; } .late { left: 30px; top: 4px; }",
@@ -513,6 +525,16 @@ export const good: Page[] = [
     name: "one-main",
     css: ".ledger-button { background: var(--plane); } .ledger-button[data-kind=main] { background: light-dark(#111, #eee); color: light-dark(#fff, #111); }",
     body: '<button class="ledger-button" data-kind="main">Add order</button> <button class="ledger-button">Export</button>',
+  },
+  {
+    name: "long-names-in-a-span-end-with-a-sign",
+    css: "table { width: 100%; table-layout: fixed; } td a { display: flex; } td span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+    body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}"><span>${one}</span></a></td><td>12</td></tr>`).join("")}</tbody></table>`,
+  },
+  {
+    name: "steps-with-their-own-words",
+    css: "ol { display: flex; padding: 0; list-style: none; } li { width: 90px; height: 40px; overflow: hidden; }",
+    body: "<ol><li><b>Asked for</b></li><li><b>Bought</b></li><li><b>Packed</b></li><li><b>Received</b></li></ol>",
   },
   {
     name: "long-names-break",
