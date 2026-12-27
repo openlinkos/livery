@@ -326,6 +326,7 @@ describe("livery guide and find", () => {
   it.each([
     ["success message", "toast"],
     ["成功提示", "toast"],
+    ["提示操作成功", "toast"],
     ["下拉选择", "select"],
     ["弹窗", "dialog"],
     ["dashboard", "overview"],
