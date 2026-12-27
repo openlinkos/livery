@@ -6,7 +6,7 @@
   /* The frame and what lies over a page are dark in both modes. */
   --text: var(--on-over);
   --text-2: oklch(0.86 0.028 192);
-  --text-3: oklch(0.82 0.032 192);
+  --text-3: oklch(0.83 0.032 192);
   --press: oklch(0.96 0.02 190 / 0.13);
   --press-2: oklch(0.96 0.02 190 / 0.13);
   --field: oklch(0.96 0.02 190 / 0.12);

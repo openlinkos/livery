@@ -57,7 +57,7 @@
   cy: var(--ice);
   r: min(17vw, 34%);
   fill: var(--day);
-  animation: station-rise calc(var(--time-move) * 2) var(--ease) both;
+  animation: station-rise calc(var(--time-move) * 1.875) var(--ease) both;
 }
 @keyframes station-rise {
   from {
