@@ -1,7 +1,8 @@
 import { scaleLinear } from "d3-scale";
 import { curveMonotoneX, line } from "d3-shape";
-import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { along } from "../lib/along";
+import { evenly, usePoint } from "../lib/point";
 
 function useWidth() {
   const box = useRef<HTMLDivElement>(null);
@@ -73,7 +74,6 @@ function LinePlot({
   writeTick,
 }: LineChartProps) {
   const [box, width] = useWidth();
-  const [at, setAt] = useState<number | null>(null);
   const clip = useId();
   const values = series.flatMap((one) => one.values).filter((one): one is number => one !== null);
   const first = times[0] ?? 0;
@@ -87,16 +87,10 @@ function LinePlot({
     .x((_, index) => x(times[index] ?? 0))
     .y((value) => y(value ?? 0))
     .curve(curveMonotoneX);
-  const nearest = (clientX: number, element: Element) => {
-    const time = x.invert(clientX - element.getBoundingClientRect().left);
-    return Math.max(
-      0,
-      Math.min(
-        times.length - 1,
-        Math.round(((time - first) / (last - first)) * (times.length - 1)),
-      ),
-    );
-  };
+  const [at, setAt, pointing] = usePoint((from) => {
+    const share = (x.invert(from) - first) / (last - first);
+    return Math.max(0, Math.min(times.length - 1, Math.round(share * (times.length - 1))));
+  });
   const time = at === null ? undefined : times[at];
   const inGap = time !== undefined && gaps.some((gap) => time > gap.from && time < gap.to);
   const wordsOf = (index: number) => {
@@ -123,9 +117,8 @@ function LinePlot({
         ref={box}
         className="ledger-plot"
         {...along({ label, count: times.length, at, words: wordsOf, onMove: setAt, far: 10 })}
+        {...pointing}
         style={{ height }}
-        onPointerMove={(event: PointerEvent) => setAt(nearest(event.clientX, event.currentTarget))}
-        onPointerLeave={() => setAt(null)}
       >
         {width > 0 && (
           <svg width={width} height={height} aria-hidden="true">
@@ -268,13 +261,13 @@ export function BarChart(props: BarChartProps) {
 
 function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick }: BarChartProps) {
   const [box, width] = useWidth();
-  const [at, setAt] = useState<number | null>(null);
   const wholes = bars.map((bar) => bar.values.reduce((sum, value) => sum + value, 0));
   const y = scaleLinear([0, Math.max(...wholes, 1)], [0, height - 32]).nice(4);
   const marks = y.ticks(4);
   const left = Math.max(...marks.map((mark) => write(mark).length)) * 6.9 + 12;
   const room = Math.max(1, (width - left) / bars.length);
   const every = Math.max(1, Math.ceil(64 / room));
+  const [at, setAt, pointing] = usePoint((x, all) => evenly(bars.length)(x - left, all - left));
   const current = at === null ? undefined : bars[at];
   const wordsOf = (index: number) => {
     const bar = bars[index];
@@ -299,8 +292,8 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
         ref={box}
         className="ledger-plot"
         {...along({ label, count: bars.length, at, words: wordsOf, onMove: setAt })}
+        {...pointing}
         style={{ height }}
-        onPointerLeave={() => setAt(null)}
       >
         {width > 0 && (
           <>
@@ -316,11 +309,7 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
             ))}
             <div className="ledger-bars" style={{ left }}>
               {bars.map((bar, index) => (
-                <span
-                  key={bar.from}
-                  data-at={at === index || undefined}
-                  onPointerEnter={() => setAt(index)}
-                >
+                <span key={bar.from} data-at={at === index || undefined}>
                   <i style={{ "--turn": index } as object}>
                     {bar.values.map(
                       (value, part) =>

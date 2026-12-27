@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { evenly, usePoint } from "../lib/point";
 
 export interface BandProps {
   /** One bar for each day or hour. `share` from 0 to 1 is how much of it there was. */
@@ -15,23 +15,17 @@ export interface BandProps {
  * heartbeat for an amount: a year of daylight, a month of use.
  */
 export function Band({ bars, label, ticks, now }: BandProps) {
-  const [at, setAt] = useState<number | null>(null);
+  const [at, , pointing] = usePoint(evenly(bars.length));
   const current = at === null ? undefined : bars[at];
   const place = (index: number) => `${((index + 0.5) / bars.length) * 100}%`;
   return (
     <div className="ledger-band">
-      <div
-        className="ledger-band-bars"
-        role="img"
-        aria-label={label}
-        onPointerLeave={() => setAt(null)}
-      >
+      <div className="ledger-band-bars" role="img" aria-label={label} {...pointing}>
         {bars.map((bar, index) => (
           <span
             key={bar.id}
             style={{ "--share": `${Math.round(bar.share * 100)}%` } as object}
             data-at={at === index || undefined}
-            onPointerEnter={() => setAt(index)}
           />
         ))}
       </div>

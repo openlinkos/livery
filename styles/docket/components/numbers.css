@@ -36,8 +36,12 @@
   color: var(--text-2);
   font-size: var(--size-note);
 }
+/* A unit that has no room beside its number stands under it. */
 .docket-figures b {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  align-items: baseline;
   margin: 4px 0 3px;
   font-size: var(--size-number);
   font-weight: var(--weight-large);
@@ -47,7 +51,6 @@
   white-space: nowrap;
 }
 .docket-figures b > small {
-  margin-left: 4px;
   font-weight: var(--weight-name);
   letter-spacing: 0;
 }
@@ -176,6 +179,8 @@
   display: block;
   width: 100%;
   shape-rendering: crispEdges;
+  /* A finger that is drawn along the columns reads them, and one that goes up or down scrolls the page. */
+  touch-action: pan-y;
   animation: docket-wipe-right var(--time-move) var(--ease-sweep) both;
 }
 .docket-silhouette rect {
@@ -188,12 +193,20 @@
   fill: var(--stop);
   opacity: 0.22;
 }
+.docket-silhouette rect.docket-silhouette-at {
+  fill: var(--text);
+  opacity: 0.32;
+}
 /* On the plane of a state there is one ink, and what is missing is the plane itself. */
 [data-plane="state"] .docket-silhouette rect {
   fill: var(--on-state);
 }
 [data-plane="state"] .docket-silhouette rect[data-tone] {
   opacity: 0.22;
+}
+[data-plane="state"] .docket-silhouette rect.docket-silhouette-at {
+  fill: var(--tone);
+  opacity: 0.5;
 }
 
 .docket-chart {
@@ -264,8 +277,10 @@
 .docket-chart [data-course="6"] {
   --course: var(--data-6);
 }
+/* The drawing has the width of its place. It does not keep the place as wide as it was once drawn. */
 .docket-chart-plot {
   position: relative;
+  contain: inline-size;
 }
 .docket-chart-plot > svg {
   display: block;

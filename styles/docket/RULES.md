@@ -59,7 +59,7 @@ export const useAddress = () =>
 
 Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of a matter leads to the list as it was, with its search and its order.
 
-Load the font before the first page is drawn, so that no word moves when it comes. With Vite this line in `index.html` is enough:
+Load the font before the first page is drawn. Without this the words are seen in a font of the system first, which has the same width, and change once. With Vite this line in `index.html` is enough:
 
 ```html
 <link rel="preload" href="/src/docket/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -93,7 +93,7 @@ Docket works under the content security policy `style-src 'self'`.
 
 ### Lists
 
-11. A list of things with states MUST be grouped by state, in the order in which they need somebody. A list without states is grouped by what the person looks for first, such as the day or the place, with the tone `neutral`. Give every state that the things can have, also one that nothing has now: `List` shows it as a strip with the count zero. Eight states fit. With more, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. Rule 38 is about things without states. Give every state that the things can have, also one that nothing has now: `List` shows it as a strip with the count zero. Eight states fit. With more, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
 12. There MUST NOT be a column for the state. The slab says it. An order by a column MUST stay inside the groups, as `List` does it. What the things of a group come to, such as their weight, is its `sum`. *Across the groups each row would need a slab of its own, and the counts and sums would be gone.*
 
     ```tsx
@@ -105,7 +105,9 @@ Docket works under the content security policy `style-src 'self'`.
 13. The label of a group MUST be one or two short words. It stands on a slab of 176 pixels in condensed type, and about 18 letters fit.
 14. A row MUST have at most one shape (`Silhouette` or `Meter`) and one large number (`Large`), which stands in the last column. *A second large number takes the size away from the first.*
 15. Each column after the second MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`). At most one has `phone: "end"`.
-16. A `Silhouette` MUST be used for time that went well or not. For amounts use `BarChart`.
+16. A `Silhouette` MUST be used for time that went well or not. For amounts use `BarChart`. Give each column its `words`, such as "13 Nov, 10:30: No readings". They are shown when it is pointed at or tapped, so what matters in them also stands in the `label`.
+
+    Every column stands for the same length of time, which may be an hour, a day or a week. For a history of weeks give one column for each week: `share: 1` for a week that went well, with the `tone` of its state when it did not, and `share: 0.12` with `neutral` for a week in which nothing was to happen. `BarChart` draws an amount for each week with one bar for each in `bars`, and `moment` writes which week it is.
 
 ### Colour and values
 
@@ -147,11 +149,12 @@ Docket works under the content security policy `style-src 'self'`.
 31. What is pressed or filled in MUST have round ends, and nothing else MUST be round. *That is how a person sees what can be pressed.*
 32. A button with a word MUST NOT have a sign. A sign in the frame or a menu MUST have its word.
 
-### Matters that go through steps, and rows that are acted on
+### Matters that go through steps, rows that are acted on, and things without a state
 
 35. A thing that always goes through the same steps, such as an order or a claim, MUST show them with `Steps` on its page, also the ones to come. The steps that are done have their day (`at`). A button that takes the thing to its next step names that step.
 36. What can be done to a thing from the list MUST be in the `BulkBar` that `ListPage` gets as `bulk`. A row MUST NOT have buttons of its own. *One tick and one press do it, for one row and for ten, on a desk and on a phone.*
-37. A name MUST NOT be cut off or shortened by the page. `List`, `Queue` and `Lines` let it go on in the next line.
+37. A name MUST NOT be cut off or shortened by the page. `List`, `Queue` and `Lines` let it go on in the next line. Where the columns of `Lines` have no room beside each other, it puts the values under the name by itself.
+38. A list of things without states MUST be grouped by the one question that a person looks for them by, with the tone `neutral`: people by the place where they are, samples by their kind, letters by the day. Take a question with two to eight answers. When there is none, one group with the name of all the things holds them.
 
 ### Changing Docket itself
 

@@ -10,7 +10,7 @@
   gap: 26px;
   min-height: 232px;
   padding: 18px var(--edge) 24px;
-  background: var(--still);
+  background: var(--tone);
 }
 .docket-form-head > div:first-child {
   display: flex;
@@ -309,7 +309,10 @@
   font-weight: var(--weight-name);
 }
 .docket-public-figures b {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  align-items: baseline;
   margin: 10px 0 6px;
   font-size: var(--size-matter);
   font-weight: var(--weight-large);
@@ -319,7 +322,6 @@
   white-space: nowrap;
 }
 .docket-public-figures b > small {
-  margin-left: 4px;
   font-size: var(--size-number);
   letter-spacing: 0;
 }

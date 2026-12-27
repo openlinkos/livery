@@ -64,6 +64,7 @@ A shop would choose the opposite of the first, because there people compare befo
 - `/` goes to the search of a list, `⌘K` finds every page and matter, `Escape` closes what lies on top.
 - When a matter opens, the focus goes to its name. When it closes, the focus returns to its row.
 - Ticked rows put a bar in the place of the bar at the foot, with what can be done to all of them. The answer is again at its end. This is also the way to act on one row without opening it, on a desk and on a phone, so a row needs no buttons.
+- With a mouse the value of a chart or a silhouette is seen while the pointer is over it. A tap shows the value there, and it stays until something else is pressed. A finger lies over what it touches, so the value can only be read when the finger is gone. A finger that is drawn along a chart reads one value after the other.
 - On a phone the search takes the place of the answers while somebody types. The button of the filters stands before it and stays where it is, so that both can be used together.
 - What can be taken back is done at once, and a message above the foot offers to undo it. What cannot be taken back is asked about once. The question rises from the foot. The button that keeps everything stands where the hand already is, and the one that goes on is beside it, so that a second press by mistake does no harm.
 - A form is checked when it is sent. The focus goes to the first field that is wrong, and a field that is wrong is a plane of that state.
@@ -85,6 +86,8 @@ One family, Archivo, because it exists in every width between 62 and 125 per cen
 
 Each step is at least a third larger than the one before, so that two of them are never mistaken for each other. There are three weights: 470 for reading, 650 for names and buttons, 780 for what is large. 470 in place of 400 keeps the strokes of small text as dark as those of the names beside it (taste). Numbers have figures of equal width wherever they stand above each other or change.
 
+Until Archivo has come, Arial or a font with its measures stands in, scaled for each of these widths and weights to the length that the words have in Archivo. A name then breaks at the same place before and after. In a font without that scaling the names were longer, one more of them had two lines, and the page under it moved by up to 59 pixels on a phone.
+
 Archivo has no Chinese, Japanese or Korean. These come from the system and cannot become narrower, so a page in Chinese keeps the sizes and loses the change of width.
 
 ## 6. Colour
@@ -103,6 +106,8 @@ A hue says a state, or one course of a chart, and nothing else. Kinds have a sig
 
 In dark the planes are darker and carry white ink. A plane as bright as in light would be the brightest thing in a dark room, for a state that may be "well".
 
+What is pressed or filled in has a ground of its own on every plane. On the light planes, and on the dark surfaces of a page, that ground moves towards the ink a little, as a shade in light and as a light in dark, and enough contrast is left. The planes of the states in dark and what lies over a dark page are of middle lightness. A lighter ground there took the white ink from 4.8:1 down to 3.7:1, and to 3.0:1 under the pointer. So the ground is darker than the plane there, and the ink on it gains contrast. What lies over a page in light is as dark as the frame, and there a lighter ground leaves enough.
+
 "Well" is a plane like the others, although it needs nobody. It is close to the hue of the surfaces, so that it steps back behind orange and amber, and its area shows how much of the whole is well.
 
 The main action is a yellow-green (111) that occurs nowhere else: no state, chart, picture or mark has it. It stands on the dark frame in both modes at 10:1 and more, so that it is the first thing found at the foot. The ring of the focus on dark planes has nearly the same yellow, because it too says where the next press goes.
@@ -114,6 +119,8 @@ Charts have six courses of their own. The first is a dark blue-green in light an
 A row is 56 pixels high with two lines of 20 and 13. At 1440 by 900 that shows 13 of 18 experiments, and all of a list with up to 13. Ledger shows 14 with rows of 46, under a strip of counts that Docket does not need. The bar at the foot is 72, the column of functions 88, a control 44 and inside a row or a head 34.
 
 From the edge of a plane to what stands on it are 32 pixels, 18 on a phone. All planes on one page share this edge, so that names, titles and charts begin on one line. The distances inside a part are written where they are used, and their exact numbers are taste.
+
+A small table inside a plane, `Lines`, has its columns beside each other as long as its words have room. How much they need depends on the words, so the table measures it. Without the room every line becomes its name with the values under it, each after the name of its column. A table that is pushed sideways was the alternative. It hides the last column, and that is often the amount or the date (assumed).
 
 ## 8. Shape, elevation and material
 
@@ -166,9 +173,10 @@ The large sentence of an empty page is a statement: "No samples". The sentence u
 
 Kept, and checked by a script on every screen in both modes:
 
-- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.6:1, of a placeholder and of what is read second on the red of dark mode. The placeholder of the name in a form is as large as the name itself and has 3.2:1 to 4.2:1, for which WCAG asks 3:1 at that size. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
+- Text has at least 4.5:1 on every ground on which it stands, also under the pointer and on the planes of states. The lowest is 4.6:1, of what is read second on red in light, under the pointer. A test computes it for every ink on every plane, with everything that can lie between them. The names of the other pages beside a title have less, 3.1:1 in light and 4.4:1 in dark. They are set in 56 pixels, and in 40 on a phone, and WCAG asks 3:1 at such a size. The placeholder of the name in a form has 4.9:1 and 7.2:1. Names of fields have 8.3:1 in light and 9.8:1 in dark on the plane of a matter.
 - A state has its word on its plane, on every page and at every size. Where only the plane is left, in the column of the desk, the sentence beside it has to let the state be understood: "Due back 10 days ago" on the plane of what is late.
 - Everything that can be done with a pointer can be done with the keyboard. The focus is a ring of 3 pixels in the ink of the frame on light planes (12:1), in yellow on dark ones (12.6:1), and in the ink of the state on the plane of a state.
+- What gets the focus is never behind a bar that stays in the window. The window scrolls until it stands beside the bar.
 - What is pressed has at least 34 pixels, in the foot 44.
 - At 200 per cent and at 390 pixels nothing is cut off and nothing scrolls sideways.
 - Someone who asks the system for more contrast gets a line of ink around every field. It is the only line in the style.
@@ -228,3 +236,4 @@ Exceptions, with their reasons:
 | 20 | Archivo, the hue 197, weight 470 for reading | taste, within what sections 5 and 6 ask | `values/fonts.css`, `values/values.css` |
 | 21 | The steps of a matter are planes, the present one the widest | 3 | `components/steps.tsx` |
 | 22 | A name is never cut in a list | 2 | `components/list.css` |
+| 23 | In dark, what is pressed on the plane of a state or over a page is darker than it | 3 | `values/values.css`, `values/planes.css` |

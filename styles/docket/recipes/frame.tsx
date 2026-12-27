@@ -28,8 +28,11 @@ export interface FrameProps {
   search?: { label: string; onOpen: () => void };
   /** One fact that is always worth knowing, such as the time at the place of work. */
   fact?: ReactNode;
-  /** The person who is signed in: the initials, and what opens at them. An application without persons has none. */
-  account?: { name: string; initials: string; content: ReactNode };
+  /**
+   * The person who is signed in: the initials, and what opens at them. `label` names the button, when it is
+   * more than the name and the initials. An application without persons has none.
+   */
+  account?: { name: string; initials: string; label?: string; content: ReactNode };
   words: { skip: string; functions: string };
   /** The page: one of the recipes. */
   children: ReactNode;
@@ -94,7 +97,7 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
                   <button
                     type="button"
                     className="docket-rail-person"
-                    aria-label={`${account.name}, ${account.initials}`}
+                    aria-label={account.label ?? `${account.name}, ${account.initials}`}
                   >
                     {account.initials}
                   </button>

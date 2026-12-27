@@ -164,24 +164,25 @@
 }
 .docket-head > nav > a {
   background: linear-gradient(var(--text), var(--text)) 0 100% / 0 5px no-repeat;
-  color: var(--text-3);
+  /* Fainter than an ink that small words need. Letters of this size are read all the same. */
+  color: color-mix(in oklab, var(--text-3) 62%, transparent);
   font-size: var(--size-title);
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
   letter-spacing: var(--track-large);
   line-height: var(--leading-large);
-  opacity: 0.62;
   transition:
     background-size var(--time-open) var(--ease),
-    opacity var(--time-answer);
+    color var(--time-answer);
 }
 .docket-head > nav > a:hover {
   background-size: 100% 5px;
-  opacity: 1;
+  color: var(--text-3);
 }
-/* How many wait on a page that is not open. */
+/* How many wait on a page that is not open. It is small, so it has a full ink. */
 .docket-head > nav > a > b {
   margin-left: 5px;
+  color: var(--text-2);
   font-size: var(--size-name);
   line-height: 0;
   vertical-align: 1.05em;
@@ -190,9 +191,11 @@
   margin-left: auto;
 }
 
-/* The list as a column, and the open matter beside it. */
+/* The list as a column, and the open matter beside it. A matter without a list has all of the page. */
 .docket-page[data-open] {
   grid-template-rows: minmax(0, 1fr) auto;
+}
+.docket-page[data-open]:has(> .docket-queue) {
   grid-template-columns: var(--queue) minmax(0, 1fr);
 }
 .docket-page[data-open] > .docket-queue {
@@ -200,6 +203,8 @@
   top: 0;
   overflow-y: auto;
   height: calc(100dvh - var(--foot));
+  /* The head of a group stays at the top of the column. */
+  scroll-padding: 48px 0 12px;
 }
 .docket-page[data-open] .docket-foot {
   grid-column: 1 / -1;
@@ -215,7 +220,7 @@
 }
 
 @media (max-width: 960px) {
-  .docket-page[data-open] {
+  .docket-page[data-open]:has(> .docket-queue) {
     grid-template-columns: minmax(0, 1fr);
   }
   .docket-page[data-open] > .docket-queue {
@@ -229,6 +234,10 @@
   }
   .docket-frame {
     display: block;
+  }
+  /* The bar at the top and the row of functions stay in the window. What gets the focus stops between them. */
+  :root:has(.docket-frame) {
+    scroll-padding: 68px 0 calc(var(--tabs, 0px) + 16px);
   }
   .docket-rail {
     flex-direction: row;
@@ -302,4 +311,8 @@
     width: 100%;
     margin: 0;
   }
+}
+/* The bar at the foot stays as well. What gets the focus, or is gone to by a link, stops over it. */
+:root:has(.docket-foot) {
+  scroll-padding-bottom: calc(var(--foot) + var(--tabs, 0px) + 16px);
 }

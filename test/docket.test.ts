@@ -350,3 +350,178 @@ describe("Docket: a strict content security policy", () => {
     expect(refused).toEqual([]);
   });
 });
+
+describe("Docket: its parts", () => {
+  /** One part alone, on a page that has no title. */
+  const part = async (name: string) => {
+    const context = await served.open(1440, "light");
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    pages.push(page);
+    await page.goto(`${served.origin}/view/docket/parts/${name}`);
+    await page.locator(`[data-part="${name}"]`).waitFor();
+    return page;
+  };
+
+  it("unfolds a line of a small table, and opens it for a press anywhere else in it", async () => {
+    const page = await part("lines");
+    const more = page.getByRole("button", { name: "Training, Ingrid Solheim" });
+    await more.click();
+    await expect.poll(() => more.getAttribute("aria-expanded")).toBe("true");
+    await page.getByText("Crevasse rescue, Fire team").waitFor();
+    expect(page.url()).toContain("/parts/lines");
+    await more.click();
+    await page.getByText("Crevasse rescue, Fire team").waitFor({ state: "detached" });
+    await page.getByRole("cell", { name: "Fulmar 6" }).click();
+    await title(page, "Tomás Arrieta");
+  });
+
+  it("puts the values of a line under its name where the columns have no room", async () => {
+    const page = await part("lines");
+    const long = page.locator(".docket-lines").nth(1);
+    const isTight = () => long.evaluate((table) => "tight" in (table as HTMLElement).dataset);
+    expect(await isTight()).toBe(false);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(isTight).toBe(true);
+    const past = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(past).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(isTight).toBe(false);
+  });
+
+  it("says what a column of a silhouette stands for, when it is pointed at", async () => {
+    const page = await show("/experiments/seismometer-array");
+    const hours = page.getByRole("img", { name: /Last 48 hours/ }).first();
+    const box = await hours.boundingBox();
+    if (!box) throw new Error("The silhouette is not drawn.");
+    await hours.hover({ position: { x: box.width - 4, y: 10 } });
+    await page.getByText(/^14 Nov, .*: No readings$/).waitFor();
+    await hours.hover({ position: { x: 4, y: 10 } });
+    await page.getByText(/^12 Nov, .*: All readings$/).waitFor();
+  });
+
+  it("reads a row of the queue that has no address, and opens the others", async () => {
+    const page = await part("queue");
+    const queue = page.locator(".docket-queue");
+    const paused = queue.getByRole("listitem").filter({ hasText: "Emperor colony count" });
+    expect(await paused.getByRole("link").count()).toBe(0);
+    expect(await queue.getByRole("link").count()).toBeGreaterThan(3);
+  });
+
+  // The next plane covers what goes past its own, so that a word is cut there without a sign of it.
+  it("keeps every word on its plane, also where the planes are narrow", async () => {
+    const past = (page: Page) =>
+      page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            ".docket-figures > div, .docket-course > button, .docket-steps > li",
+          ),
+        ].flatMap((plane) => {
+          const words = document.createRange();
+          words.selectNodeContents(plane);
+          const end = Math.max(...[...words.getClientRects()].map((one) => one.right));
+          return end > plane.getBoundingClientRect().right + 0.5 ? [plane.textContent] : [];
+        }),
+      );
+    for (const [path, width] of [
+      ["/experiments/cosmic-rays", 360],
+      ["/", 1160],
+      ["/orders/PO-1192", 1040],
+      ["/orders/PO-1192", 964],
+    ] as const) {
+      const page = await show(path);
+      await page.setViewportSize({ width, height: 900 });
+      expect(await past(page), `${path} at ${width}`).toEqual([]);
+    }
+  });
+
+  it("gives a form without a list beside it all of the page", async () => {
+    const page = await show("/samples/new");
+    const form = await page.locator(".docket-case").boundingBox();
+    expect(form?.width).toBeGreaterThan(1300);
+  });
+});
+
+describe("Docket: its planes", () => {
+  it("can be read on, whatever is pressed, filled in or pointed at there", async () => {
+    for (const mode of ["light", "dark"] as const) {
+      const page = await show("/team", { mode });
+      const weak = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const pen = canvas.getContext("2d", {
+          willReadFrequently: true,
+        }) as CanvasRenderingContext2D;
+        /** How light the colour is that these values make, painted one over the other in an element. */
+        const lightOf = (place: HTMLElement, values: string[]) => {
+          pen.clearRect(0, 0, 1, 1);
+          for (const value of values) {
+            const probe = document.createElement("i");
+            probe.style.color = `var(${value})`;
+            place.append(probe);
+            pen.fillStyle = getComputedStyle(probe).color;
+            pen.fillRect(0, 0, 1, 1);
+            probe.remove();
+          }
+          const [red = 0, green = 0, blue = 0] = [...pen.getImageData(0, 0, 1, 1).data].map(
+            (part) => {
+              const share = part / 255;
+              return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+            },
+          );
+          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        type Plane = { name: string; ground: string; marks: Record<string, string> };
+        const planes: Plane[] = [
+          ...["--case", "--evidence", "--evidence-2", "--waiting"].map((ground) => ({
+            name: ground,
+            ground,
+            marks: {},
+          })),
+          { name: "frame", ground: "--frame", marks: { "data-plane": "frame" } },
+          { name: "over", ground: "--over", marks: { "data-plane": "over" } },
+          ...["danger", "warning", "success", "info", "neutral"].map((tone) => ({
+            name: tone,
+            ground: "--tone",
+            marks: { "data-plane": "state", "data-tone": tone },
+          })),
+        ];
+        const inks = ["--text", "--text-2", "--text-3"];
+        /** What lies on the plane, and the inks that stand on it. */
+        const layers: [string[], string[]][] = [
+          [[], inks],
+          [["--hover"], ["--text", "--text-2"]],
+          // The second of two groups with one state is a tone darker, and can be pointed at.
+          [
+            ["--hover", "--hover"],
+            ["--text", "--text-2"],
+          ],
+          [["--press"], inks],
+          [["--press", "--press-2"], ["--text"]],
+          [["--field"], inks],
+          [["--chosen"], ["--on-chosen"]],
+        ];
+        const found: string[] = [];
+        for (const { name, ground, marks } of planes) {
+          const place = document.createElement("div");
+          for (const [key, value] of Object.entries(marks)) place.setAttribute(key, value);
+          document.body.append(place);
+          for (const [over, read] of layers) {
+            for (const ink of read) {
+              const below = lightOf(place, [ground, ...over]);
+              const above = lightOf(place, [ground, ...over, ink]);
+              const ratio = (Math.max(below, above) + 0.05) / (Math.min(below, above) + 0.05);
+              if (ratio < 4.5)
+                found.push(`${ink} on ${[name, ...over].join(" and ")}: ${ratio.toFixed(2)}`);
+            }
+          }
+          place.remove();
+        }
+        return found;
+      });
+      expect(weak, mode).toEqual([]);
+    }
+  });
+});

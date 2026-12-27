@@ -37,7 +37,9 @@
 .docket-button[data-kind="main"][data-small] {
   padding: 0 16px;
 }
+/* It has the plane of a state wherever it stands. */
 .docket-button[data-kind="danger"] {
+  --press-2: var(--state-press-2);
   background-color: var(--stop);
   color: var(--on-state);
 }

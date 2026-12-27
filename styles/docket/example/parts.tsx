@@ -89,6 +89,8 @@ const kinds: [ButtonProps["kind"], string][] = [
   ["quiet", text.clear],
   ["danger", words.remove],
 ];
+/** The main action stands once on a page. The page of all parts shows it with the buttons, a part alone has its own. */
+const main = (alone: boolean) => (alone ? "main" : "plain");
 /** What a button of an example does: it says that it was pressed. */
 const say = (said: string) => () => toast(said);
 const shown = experiments.filter((one) =>
@@ -195,7 +197,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       </Link>
     </Row>
   ),
-  button: () => (
+  button: (alone) => (
     <>
       <Row>
         {kinds.map(([kind, label]) => (
@@ -204,12 +206,12 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
           </Button>
         ))}
         <Button disabled>{words.edit}</Button>
-        <Button kind="main" busy>
+        <Button kind={main(alone)} busy>
           {text.save}
         </Button>
       </Row>
       <Row>
-        {kinds.map(([kind, label]) => (
+        {kinds.slice(alone ? 0 : 1).map(([kind, label]) => (
           <Button key={kind} kind={kind} small onClick={say(label)}>
             {label}
           </Button>
@@ -667,7 +669,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       )}
     </Held>
   ),
-  "bulk-bar": () => (
+  "bulk-bar": (alone) => (
     <Held first={3}>
       {(count, set) => {
         const answer = (said: string) => () => {
@@ -686,7 +688,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
                 <Button kind="danger" onClick={answer(words.removed)}>
                   {words.remove}
                 </Button>
-                <Button kind="main" onClick={answer(words.paused)}>
+                <Button kind={main(alone)} onClick={answer(words.paused)}>
                   {words.pause}
                 </Button>
               </BulkBar>
@@ -957,7 +959,8 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
             rowId={(one) => one.id}
             groups={experimentGroups}
             groupOf={(one) => one.state}
-            to={addressOf}
+            // What is paused has no address here, to show a row that is only read.
+            to={(one) => (one.state === "paused" ? undefined : addressOf(one))}
             current={current}
             name={(one) => one.name}
             brief={(one) => one.reason ?? one.place}
@@ -967,19 +970,36 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
     </Held>
   ),
   lines: () => (
-    <Lines
-      label={text.team.title}
-      columns={[text.team.columns.name, text.team.columns.team, text.team.facts.call]}
-      rows={people.slice(0, 4).map((one) => ({
-        key: one.id,
-        name: one.name,
-        to: `/team/${one.id}`,
-        note: one.role,
-        lead: <Person short name={one.name} />,
-        cells: [one.team, one.callSign],
-      }))}
-      total={[words.selected, "", "4"]}
-    />
+    <div className="docket-parts-stack">
+      <Lines
+        label={text.team.title}
+        columns={[text.team.columns.name, text.team.columns.team, text.team.facts.call]}
+        rows={people.slice(0, 4).map((one) => ({
+          key: one.id,
+          name: one.name,
+          to: `/team/${one.id}`,
+          note: one.role,
+          lead: <Person short name={one.name} />,
+          cells: [one.team, one.callSign],
+          more: {
+            label: `${text.team.facts.training}, ${one.name}`,
+            content: one.training.join(", "),
+          },
+        }))}
+        total={[words.selected, "", "4"]}
+      />
+      {/* Long values in four columns, which a phone has no room for. */}
+      <Lines
+        label={words.columns.name}
+        columns={[words.columns.name, words.place, words.lead, words.started]}
+        rows={few.map((one) => ({
+          key: one.id,
+          name: one.name,
+          to: `/experiments/${one.id}`,
+          cells: [one.place, personOf(one.lead).name, format.longDate(one.started)],
+        }))}
+      />
+    </div>
   ),
   steps: () => {
     const course = Object.entries(text.orders.states).slice(0, 7);
@@ -1016,12 +1036,12 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       </Held>
     </Band>
   ),
-  foot: () => (
+  foot: (alone) => (
     <Foot
       answers={
         <>
           <Button onClick={say(words.edit)}>{words.edit}</Button>
-          <Button kind="main" onClick={say(words.paused)}>
+          <Button kind={main(alone)} onClick={say(words.paused)}>
             {words.pause}
           </Button>
         </>

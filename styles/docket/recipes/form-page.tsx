@@ -92,7 +92,12 @@ export function FormPage({
       }}
     >
       <div className="docket-case" data-docket-case>
-        <header className="docket-form-head" data-named={name ? true : undefined}>
+        <header
+          className="docket-form-head"
+          data-plane="state"
+          data-tone="neutral"
+          data-named={name ? true : undefined}
+        >
           <div>
             <h1>{title}</h1>
             <BackLink to={back.to} onLeave={back.onLeave}>
