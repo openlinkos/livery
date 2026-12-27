@@ -180,14 +180,16 @@ export class Inspector {
     return new Set(found.map((one) => one.key.replace(/^contrast /, "")));
   }
 
-  /** Every kind of control and row once, with the real pointer over it. */
+  /** Every kind of control and row once on each ground, with the real pointer over it. */
   private async hover(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
     const { page } = stop.opened;
     for (const one of await ask(page, "hoverable")) {
       const key = `${mode} ${one.key}`;
       if (this.hovered.has(key)) continue;
+      const at = await ask(page, "aim", one.ref);
+      if (!at) continue;
       this.hovered.add(key);
-      await page.mouse.move(one.x, one.y);
+      await page.mouse.move(at.x, at.y);
       await drawn(page);
       const found = await this.contrastOf(page, "hover", one.ref);
       const own = found.filter((it) => !atRest.has(it.key.replace(/^contrast-hover /, "")));
@@ -197,7 +199,7 @@ export class Inspector {
     await drawn(page);
   }
 
-  /** Every kind of control once: whether one can see that it has the focus, and read it then. */
+  /** Every kind of control once on each ground: whether one can see that it has the focus, and read it then. */
   private async focus(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
     const { page } = stop.opened;
     const isMenu =

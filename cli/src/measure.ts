@@ -79,7 +79,11 @@ export interface Tools {
   /** The part of the page that holds these in a narrow place. */
   squeezed: (refs: number[], measured: string) => Measured[];
   controls: () => Control[];
-  hoverable: () => { ref: number; key: string; x: number; y: number }[];
+  /** One control or row of every kind, on every ground that it stands on, that a pointer can reach. */
+  hoverable: () => { ref: number; key: string }[];
+  /** Where the pointer has to go for it. It is brought into the window first. */
+  aim: (ref: number) => { x: number; y: number } | null;
+  /** Everything that can have the focus. What has the same key looks the same and stands on the same ground. */
   focusable: () => { ref: number; key: string }[];
   /** Puts the focus on it and says where it is. */
   focus: (ref: number) => {
@@ -1246,16 +1250,74 @@ export function install() {
     return Boolean(hit && (one.contains(hit) || hit.contains(one)));
   };
 
-  const hoverable: Tools["hoverable"] = () => {
-    const rows = "tbody tr, li, [role=row], [role=option], [role=menuitem]";
-    const from: ParentNode = topLayer() ?? document;
-    return [...from.querySelectorAll<HTMLElement>(`${pressable}, ${rows}`)].flatMap((one) => {
-      if (!isShown(one) || isOff(one)) return [];
+  /**
+   * How it looks and what it stands on. A half-clear ground that comes under the pointer, or a ring, can be seen on
+   * one plane and not on another, and one row can have a word in a colour that the others do not have.
+   */
+  const looksOf = (one: Element) => {
+    const parts = [keyOf(one)];
+    for (let up: Element | null = one; up; up = up.parentElement) {
+      const { backgroundColor, backgroundImage, color } = getComputedStyle(up);
+      if (up === one) parts.push(color);
+      const share = colourOf(backgroundColor)[3] ?? 0;
+      if (share > 0) parts.push(backgroundColor);
+      if (backgroundImage !== "none") parts.push(short(up));
+      // Its own ground may go under the pointer, and a ring stands on what is around it.
+      if (share > 0.995 && up !== one) break;
+    }
+    const inks = [...one.querySelectorAll("*")]
+      .filter((it) => [...it.childNodes].some((node) => node.nodeType === Node.TEXT_NODE))
+      .map((it) => getComputedStyle(it).color);
+    return [...parts, ...new Set(inks)].join(" ");
+  };
+
+  const aim: Tools["aim"] = (ref) => {
+    const one = elementAt(ref);
+    if (!one?.isConnected || !isShown(one)) return null;
+    const pointOf = () => {
       const line = one.matches("a") ? linesOf(one)[0] : undefined;
       const box = line ?? one.getBoundingClientRect();
       const [x, y] = [box.x + Math.min(box.width / 2, 60), box.y + box.height / 2];
-      if (box.width < 2 || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return [];
-      return isHit(one, x, y) ? [{ ref: refOf(one), key: keyOf(one), x, y }] : [];
+      const isIn = x >= 0 && y >= 0 && x < innerWidth && y < innerHeight;
+      return box.width >= 2 && isIn && isHit(one, x, y) ? { x, y } : null;
+    };
+    const point = pointOf();
+    if (point) return point;
+    one.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    return pointOf();
+  };
+
+  /** Does something that scrolls, and puts everything back to where it was before it is drawn. */
+  const inPlace = <Result>(work: () => Result): Result => {
+    const placesOf = () =>
+      [document.documentElement, ...document.querySelectorAll("body, body *")]
+        .filter((one) => one.scrollTop !== 0 || one.scrollLeft !== 0)
+        .map((one) => ({ one, top: one.scrollTop, left: one.scrollLeft }));
+    const before = placesOf();
+    const result = work();
+    for (const { one } of placesOf())
+      if (!before.some((it) => it.one === one))
+        one.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    for (const { one, top, left } of before) one.scrollTo({ top, left, behavior: "instant" });
+    return result;
+  };
+
+  const hoverable: Tools["hoverable"] = () => {
+    const rows = "tbody tr, li, [role=row], [role=option], [role=menuitem]";
+    const from: ParentNode = topLayer() ?? document;
+    return inPlace(() => {
+      const found = new Map<string, number>();
+      const tries = new Map<string, number>();
+      for (const one of from.querySelectorAll<HTMLElement>(`${pressable}, ${rows}`)) {
+        if (!isShown(one) || isOff(one)) continue;
+        const key = looksOf(one);
+        const tried = tries.get(key) ?? 0;
+        // When the first ones cannot be reached, something lies over all of them.
+        if (found.has(key) || tried >= 4) continue;
+        tries.set(key, tried + 1);
+        if (aim(refOf(one))) found.set(key, refOf(one));
+      }
+      return [...found].map(([key, ref]) => ({ key, ref }));
     });
   };
 
@@ -1267,7 +1329,7 @@ export function install() {
       ),
     ]
       .filter((one) => one.tabIndex >= 0 && isShown(one) && !isOff(one))
-      .map((one) => ({ ref: refOf(one), key: keyOf(one) }));
+      .map((one) => ({ ref: refOf(one), key: looksOf(one) }));
   };
 
   const focus: Tools["focus"] = (ref) => {
@@ -1444,6 +1506,7 @@ export function install() {
     squeezed,
     controls,
     hoverable,
+    aim,
     focusable,
     focus,
     blur: () => (document.activeElement as HTMLElement | null)?.blur(),

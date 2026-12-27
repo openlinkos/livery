@@ -103,6 +103,30 @@ export const bad: Page[] = [
     body: '<button class="go">Go on</button>',
   },
   {
+    name: "faint-under-the-pointer-on-one-plane",
+    finds: "contrast-hover",
+    says: /#222222 on #b25539/,
+    css: ".again { border: 0; background: none; color: #222; } .again:hover { background: rgb(0 0 0 / 0.3); } .again:focus-visible { outline-color: #111; } .calm { background: #fff; } .alarm { background: #ff7a52; } .row { padding: 12px; }",
+    body: ["calm", "alarm"]
+      .map(
+        (one) =>
+          `<section class="${one}"><div class="row"><button class="again">Try again</button></div></section>`,
+      )
+      .join(""),
+  },
+  {
+    name: "faint-under-the-pointer-far-down",
+    finds: "contrast-hover",
+    css: ".send { margin-top: 1600px; background: #eee; color: #222; } .send:hover { background: #555; }",
+    body: '<button class="send">Send</button>',
+  },
+  {
+    name: "faint-word-in-one-row-under-the-pointer",
+    finds: "contrast-hover",
+    css: "li { padding: 8px; } li:hover { background: light-dark(#aaa, #555); } .late { color: light-dark(#8f1d1d, #f08a7a); }",
+    body: '<ul><li>Rope <span>Tuesday</span></li><li>Tape <span class="late">Friday</span></li></ul>',
+  },
+  {
     name: "faint-with-the-focus",
     finds: "contrast-focus",
     css: ".next { background: #fff; color: #111; } .next:focus { color: #bbb; }",
@@ -203,7 +227,7 @@ export const bad: Page[] = [
   {
     name: "in-the-column-of-a-list",
     finds: "squeezed",
-    says: /1040 to 1440px[^]*in a window of 400 has 220px/,
+    says: /1040 to 1440px.*in a window of 400 has 220px/s,
     css: `main { display: grid; grid-template-columns: 220px 1fr; } main > * { grid-column: 1; } input { width: 100%; } @media (max-width: 1000px) { main { display: block; } }`,
     body: '<label>Item <input value="Rope"></label><label>Amount <input value="12"></label><label>Boat <input value="Skerry Light"></label>',
   },
@@ -246,6 +270,17 @@ export const bad: Page[] = [
     finds: "focus-style",
     css: ".plain:focus-visible { outline: 2px solid light-dark(#eee, #222); }",
     body: '<button class="plain">Save</button>',
+  },
+  {
+    name: "ring-lost-on-one-plane",
+    finds: "focus-style",
+    css: ".plain { border: 0; } .plain:focus-visible { outline: 3px solid #1a1a1a; } .light { background: #fff; } .night { background: #222; } .row { padding: 12px; }",
+    body: ["light", "night"]
+      .map(
+        (one) =>
+          `<section class="${one}"><div class="row"><button class="plain">Save</button></div></section>`,
+      )
+      .join(""),
   },
   {
     name: "ring-cut-off",
@@ -355,6 +390,12 @@ export const good: Page[] = [
     name: "scrolls-under-a-bar",
     css: ".top { position: sticky; top: 0; padding: 10px; background: var(--plane); } html { scroll-padding: 70px 0 90px; } .foot { position: sticky; bottom: 0; padding: 14px; background: var(--plane); } .line { margin: 0 0 60px; }",
     body: `<div class="top"><button>Filter</button></div>${Array.from({ length: 24 }, (_, at) => `<p class="line"><button>Order ${at + 1}</button></p>`).join("")}<div class="foot"><button>Save</button></div>`,
+  },
+  {
+    name: "menu-far-down",
+    css: ".menu { position: absolute; padding: 8px; background: var(--plane); border: 1px solid var(--soft); } .menu button { border: 0; } .more { margin-top: 1500px; }",
+    body: `<button class="more" aria-haspopup="menu" aria-expanded="false" ${toggles("down")}>More</button>
+      <div id="down" class="menu" role="menu" hidden><button role="menuitem">Export the list</button></div>`,
   },
   {
     name: "scrolls-inside",
