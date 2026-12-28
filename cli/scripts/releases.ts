@@ -35,11 +35,16 @@ export const tagOf = (id: string, version: string) =>
 export const keptAt = (version: string) =>
   fileURLToPath(new URL(`../releases/livery-${version}.mjs.gz`, import.meta.url));
 
-export const stylesHere = () =>
-  readdirSync(`${root}/styles`).filter((id) => existsSync(`${root}/styles/${id}/style.json`));
-
 const manifestOf = (files: Files) =>
   JSON.parse(files.get("style.json")?.toString("utf8") ?? "{}") as Manifest;
+
+/** The styles of this tree. One below version 1.0.0 is not finished and is handed to nobody. */
+export const stylesHere = () =>
+  readdirSync(`${root}/styles`).filter((id) => {
+    const path = `${root}/styles/${id}/style.json`;
+    if (!existsSync(path)) return false;
+    return !(JSON.parse(readFileSync(path, "utf8")) as Manifest).version.startsWith("0.");
+  });
 
 function fromTag(id: string, version: string): Buffer {
   const folder = `styles/${id}`;

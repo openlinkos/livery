@@ -58,7 +58,12 @@ ${parts
 
 | No. | Check | Result | By |
 | --- | --- | --- | --- |
-${rows.map(([number, check]) => `| ${number} | ${check} | Not done | |`).join("\n")}
+${rows
+  .map(
+    ([number, check = ""]) =>
+      `| ${number} | ${check.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")} | Not done | |`,
+  )
+  .join("\n")}
 `,
   )
   .join("\n")}`;

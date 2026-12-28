@@ -32,10 +32,15 @@ type Sentences = Pick<Manifest, "summary" | "for" | "notFor" | "signature" | "de
   capabilities: Record<string, string>;
 };
 
-/** The official styles in the order of the preview, where a new one adds its line. */
-export const ids = shown.map((one) => one.id);
-
 export const manifestOf = (id: string) => readJson<Manifest>(`styles/${id}/style.json`);
+
+/**
+ * The official styles in the order of the preview, where a new one adds its line. A style below version 1.0.0 is not
+ * finished: the preview shows it and the site does not.
+ */
+export const ids = shown
+  .map((one) => one.id)
+  .filter((id) => !manifestOf(id).version.startsWith("0."));
 
 export function sentencesOf(id: string, language: Language): Sentences & { language: Language } {
   const manifest = manifestOf(id);
