@@ -1,4 +1,4 @@
-<!-- English: 0ede1723ac -->
+<!-- English: 05e3655660 -->
 
 # 试验用的应用 Loans
 
@@ -36,6 +36,8 @@ Loans 是一家海事博物馆的借展管理应用，用来把藏品借给其�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [2026年12月27日 #1](runs/README.md#2026-12-27-redo-docket-1) | `redo`, Ledger → Docket | Claude Sonnet 5.6 | 20 分钟 | 能 | 97/97 | 57/57 | 10/10 | 12 | 13 |
 | [2026年12月27日 #2](runs/README.md#2026-12-27-redo-docket-2) | `redo`, Ledger → Docket | Claude Sonnet 5.6 | 36 分钟 | 能 | 97/97 | 57/57 | 10/10 | 9 | 0 |
+| [2026年12月28日 #1](runs/README.md#2026-12-28-build-docket-1) | `build`, Docket | Claude Sonnet 5.6 | 20 分钟 | 能 | 40/40 | — | — | — | 0 |
+| [2026年12月28日 #1](runs/README.md#2026-12-28-redo-docket-1) | `redo`, Ledger → Docket | Claude Sonnet 5.6 | 38 分钟 | 能 | 97/97 | 57/57 | 10/10 | 8 | 0 |
 
 <!-- runs:end -->
 

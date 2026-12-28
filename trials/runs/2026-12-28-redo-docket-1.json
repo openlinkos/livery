@@ -1,0 +1,199 @@
+{
+  "id": "2026-12-28-redo-docket-1",
+  "date": "2026-12-28",
+  "task": "redo",
+  "sentence": "Use https://livery.openlinkos.com/docket.md to redo this project's interface.",
+  "application": "trials/loans",
+  "from": "Ledger 1.3.1",
+  "to": "Docket 1.2.1",
+  "model": "Claude Sonnet 5.6",
+  "minutes": 38,
+  "calls": 80,
+  "scoredWith": "livery 2.0.0",
+  "usable": true,
+  "works": {
+    "types": true,
+    "build": true,
+    "logic": {
+      "all": 40,
+      "passed": 40
+    },
+    "browser": {
+      "all": 57,
+      "passed": 57
+    }
+  },
+  "tests": {
+    "files": [
+      "tests/e2e/couriers.spec.ts",
+      "tests/e2e/frame.spec.ts",
+      "tests/e2e/help.ts",
+      "tests/e2e/loan.spec.ts",
+      "tests/e2e/loans.spec.ts",
+      "tests/e2e/new-loan.spec.ts",
+      "tests/e2e/objects.spec.ts",
+      "tests/e2e/overview.spec.ts"
+    ],
+    "expected": 290,
+    "skipped": 0,
+    "other": [
+      {
+        "path": "tests/e2e/frame.spec.ts",
+        "gone": ["expect(page.getByRole(\"link\", { name: \"Objects\" })).toBeFocused()"],
+        "now": [
+          "expect(page.getByRole(\"heading\", { name: \"Harbour plan of Vlierhaven\" })).toBeFocused()",
+          "expect(page.getByRole(\"link\", { name: \"Objects\" }).last()).toBeFocused()"
+        ]
+      },
+      {
+        "path": "tests/e2e/loan.spec.ts",
+        "gone": [
+          "expect(page.getByRole(\"slider\", { name: \"Last 26 weeks: 24 away in order, 2 outside the limits\" })).toBeVisible()",
+          "expect(button).toHaveAttribute(\"aria-expanded\", \"false\")",
+          "expect(button).toHaveAttribute(\"aria-expanded\", \"true\")",
+          "expect(reports.getByRole(\"paragraph\")).toHaveText(/One oar broken at the blade/)",
+          "expect(page.getByRole(\"heading\", { name: \"Loan not found\" })).toBeVisible()"
+        ],
+        "now": [
+          "expect(page.getByRole(\"img\", { name: \"Last 26 weeks: 24 away in order, 2 outside the limits\" })).toBeVisible()",
+          "expect(row.getByRole(\"cell\", { name: /One oar broken at the blade.*kept with the model\\./ })).toBeVisible()",
+          "expect(page).toHaveURL(\"/loans/2026-033/report\")",
+          "expect(page.getByRole(\"heading\", { name: \"There is no loan 2026-999\" })).toBeVisible()"
+        ]
+      },
+      {
+        "path": "tests/e2e/loans.spec.ts",
+        "gone": [
+          "expect(page.getByRole(\"button\", { name: \"Late 0\" })).toBeVisible()",
+          "expect(page).toHaveURL(\"/loans?sort=insured\")",
+          "expect(page).toHaveURL(\"/loans?sort=-insured\")",
+          "expect(page).toHaveURL(\"/loans\")",
+          "expect(page.getByRole(\"button\", { name: \"Filters 1\" })).toBeVisible()"
+        ],
+        "now": [
+          "expect(page).toHaveURL(\"/loans?order=all\")",
+          "expect(page).toHaveURL(\"/loans?order=all&sort=insured\")",
+          "expect(page).toHaveURL(\"/loans?order=all&sort=-insured\")",
+          "expect(page).toHaveURL(\"/loans?order=all\")",
+          "expect(page.getByRole(\"combobox\", { name: \"Handled by\" })).toContainText(\"Tobias Renn\")"
+        ]
+      },
+      {
+        "path": "tests/e2e/new-loan.spec.ts",
+        "gone": [
+          "expect(form(page).getByRole(\"combobox\", { name: \"Borrower\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"combobox\", { name: \"Borrower\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"combobox\", { name: \"Borrower\" })).toBeFocused()"
+        ],
+        "now": [
+          "expect(form(page).getByRole(\"textbox\", { name: \"Exhibition\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"textbox\", { name: \"Exhibition\" })).toBeFocused()",
+          "expect(form(page).getByRole(\"textbox\", { name: \"Exhibition\" })).toBeFocused()"
+        ]
+      },
+      {
+        "path": "tests/e2e/overview.spec.ts",
+        "gone": [
+          "expect(numbers.getByRole(\"button\", { name: /Objects away/ })).toHaveAttribute(\"aria-current\", \"true\")"
+        ],
+        "now": [
+          "expect(late).toHaveAttribute(\"aria-current\", \"true\")",
+          "expect(page.getByRole(\"heading\", { name: \"Objects away\" })).toBeVisible()"
+        ]
+      }
+    ]
+  },
+  "check": {
+    "errors": 0,
+    "ofStyle": 0,
+    "look": 0,
+    "notLooked": 0,
+    "rules": {}
+  },
+  "compare": {
+    "wiring": {
+      "there": 57,
+      "open": 0,
+      "unseen": 0,
+      "all": 57
+    },
+    "flows": {
+      "done": 10,
+      "all": 10,
+      "undone": []
+    },
+    "facts": {
+      "there": 319,
+      "open": 8,
+      "unseen": 0
+    },
+    "open": [
+      {
+        "id": "f2c4h",
+        "what": "Fold the side menu away, so that the page has more room",
+        "where": ["/couriers", "/loans", "/loans/:one"],
+        "named": true
+      },
+      {
+        "id": "f2oc6",
+        "what": "Read more about a record without leaving the list",
+        "where": ["/loans/:one"],
+        "named": true
+      },
+      {
+        "id": "f2r0n",
+        "what": "Put a small table of the record in the order of a column",
+        "where": ["/objects/:one"],
+        "named": true
+      },
+      {
+        "id": "f1r4u",
+        "what": "Put the records of all states in one order, such as by date",
+        "where": ["/loans", "/objects"],
+        "named": true
+      },
+      {
+        "id": "f1287",
+        "what": "How many there are of \"Lending\"",
+        "where": ["/loans/:one", "/objects/:one"],
+        "named": true
+      },
+      {
+        "id": "f1p3q",
+        "what": "How many there are of \"Couriers\"",
+        "where": ["/"],
+        "named": true
+      },
+      {
+        "id": "f24jb",
+        "what": "How many there are of \"Loans\"",
+        "where": ["/loans", "/loans/:one"],
+        "named": true
+      },
+      {
+        "id": "fzx5o",
+        "what": "How many there are of \"Filters\"",
+        "where": ["/loans"],
+        "named": true
+      }
+    ],
+    "differences": [
+      "\"Add courier\" is a page of its own now and lay over one",
+      "the form \"Add report\" is on /loans/:one/report now",
+      "\"Add report\" is a page of its own now and lay over one",
+      "\"New loan\" is a page of its own now and lay over one",
+      "\"New loan\" opens with the focus in \"Exhibition\" and not in \"Borrower\""
+    ]
+  },
+  "style": {
+    "files": 0,
+    "added": 0,
+    "removed": 0
+  },
+  "source": {
+    "files": 34,
+    "added": 1673,
+    "removed": 1674
+  },
+  "left": 0
+}
