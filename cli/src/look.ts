@@ -39,6 +39,8 @@ export interface Compared {
   pictures: { at: Question["at"]; file: string; questions: string[] }[];
 }
 export interface Looked {
+  /** Which application was looked at, for the report. */
+  how: string;
   pages: Compared[];
   notLooked: { what: string; why: string }[];
   /** What was kept from the server meanwhile. */
@@ -182,7 +184,7 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
           key: keyOf(root, lock.source),
           kinds: pages.map((one) => one.kind),
         } satisfies Pictured);
-      return { pages, notLooked, held: held(), dark };
+      return { how: running.how, pages, notLooked, held: held(), dark };
     } finally {
       running.stop();
     }
@@ -252,10 +254,17 @@ async function compared(
 
 /** The pictures with the questions that belong to them. */
 export function lookText(
-  { pages, notLooked, held, dark }: Looked,
+  { how, pages, notLooked, held, dark }: Looked,
   style: string,
   which: string[] = [],
 ): string {
+  const missed = notLooked.map((one) => `- ${one.what}: ${one.why}`);
+  if (pages.length === 0)
+    return [
+      `No page of the application ${how} could be shown, so there is nothing to compare.${missed.length > 0 ? ` This is why:\n${missed.join("\n")}` : " Each address leads to a page that says nothing of its own."}`,
+      ...(heldText(held).length > 0 ? [heldText(held).join("\n")] : []),
+      `Open one of these addresses in a browser and see what is missing there. When somebody has to sign in, or data comes only after a request that is not a GET, \`livery guide states\` says how to write that into ${paths.project}. Then: \`livery look\`.`,
+    ].join("\n\n");
   let number = 0;
   const parts = pages.map((one) =>
     [
@@ -278,11 +287,7 @@ export function lookText(
           ].join("\n"),
         ]
       : []),
-    ...(notLooked.length > 0
-      ? [
-          `Not opened, and so not compared:\n${notLooked.map((one) => `- ${one.what}: ${one.why}`).join("\n")}`,
-        ]
-      : []),
+    ...(notLooked.length > 0 ? [`Not opened, and so not compared:\n${missed.join("\n")}`] : []),
     ...(heldText(held).length > 0 ? [heldText(held).join("\n")] : []),
     `When a page was taken for the wrong recipe, write the right one into ${paths.project}: { "kinds": { "/address": "list" } }\nA no is something to change, and nothing else tells you of it. Change it, then take the pictures again: \`livery look\`${which.length > 0 ? ". Without an address it takes one page of every kind, in light and in the dark" : ""}.`,
   ].join("\n\n");

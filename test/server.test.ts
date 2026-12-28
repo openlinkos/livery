@@ -10,6 +10,7 @@ import type { GuardWishes } from "../cli/src/held.ts";
 import type { ProjectFile } from "../cli/src/project.ts";
 import type { Recorded } from "../cli/src/summary.ts";
 import { open } from "../cli/src/visit.ts";
+import { served } from "./check/served.ts";
 import { type Serving, servePumps, writeProject, writes } from "./server/app.ts";
 
 const minutes = 60_000;
@@ -91,6 +92,26 @@ it(
     expect(words).toContain("Kept from the server");
   },
   5 * minutes,
+);
+
+it(
+  "says why livery look has nothing to show, and ends as a command does",
+  async () => {
+    // An application that shows nothing, as one whose data cannot be reached.
+    const empty = (path: string) => (path === "/order" ? '<a href="/">Pumps</a>' : "<main></main>");
+    const all = await served(empty, (url) => livery("look", "/", "/fleet", "--url", url));
+    expect(all.words).toMatch(/^No page of the application at \S+ could be shown/);
+    expect(all.words).toContain("- /: the page is empty");
+    expect(all.words).toContain("- /fleet: the page is empty");
+    expect(all.words).not.toMatch(/\n\s+at |closed|Error/);
+    expect(all.code).toBe(2);
+    // One of them is enough to go on.
+    const one = await served(empty, (url) => livery("look", "/", "/order", "--url", url));
+    expect(one.words).toContain("1 page to compare");
+    expect(one.words).toContain("- /: the page is empty");
+    expect(one.code).toBe(2);
+  },
+  minutes,
 );
 
 it(

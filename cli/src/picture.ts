@@ -18,10 +18,17 @@ export interface Side {
 
 /** Reads and draws pictures in an empty page of the browser, so that the command needs no library for them. */
 export class Pictures {
-  private readonly page: Promise<Page>;
+  private readonly browser: Browser;
+  private opened?: Promise<Page>;
 
   constructor(browser: Browser) {
-    this.page = browser.newPage();
+    this.browser = browser;
+  }
+
+  /** It is opened for the first picture. Without one the browser can be closed already before the page is there. */
+  private get page(): Promise<Page> {
+    this.opened ??= this.browser.newPage();
+    return this.opened;
   }
 
   /** How much two pictures of one place differ: the pixels that changed by 3:1 or more, and the strongest change. */
