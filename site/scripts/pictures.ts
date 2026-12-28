@@ -215,7 +215,6 @@ async function closeUp(page: Page) {
     y: Math.max(0, Math.min(height - high, y)),
     width: wide,
     height: high,
-    scale: 1,
   };
 }
 
@@ -243,23 +242,24 @@ export async function takePictures(origin: string, styles: string[]) {
             await still(page);
             if (one.part) await operate(page, one.part);
             const { viewport, deviceScaleFactor = 1 } = one.options;
-            const all = { x: 0, y: 0, width: 0, height: 0, ...viewport, scale: one.scale ?? 1 };
-            const clip = one.part ? await closeUp(page) : one.scale ? all : undefined;
+            const all = { x: 0, y: 0, width: 0, height: 0, ...viewport };
+            const clip = one.part ? await closeUp(page) : all;
+            // The browser leaves the density of the screen out of the picture, unless it is in its scale.
+            const scale = deviceScaleFactor * (one.scale ?? 1);
             const devtools = await context.newCDPSession(page);
             const { data } = await devtools.send("Page.captureScreenshot", {
               format: one.card ? "jpeg" : "webp",
               quality: 82,
-              ...(clip && { clip }),
+              clip: { ...clip, scale },
             });
             const image = Buffer.from(data, "base64");
             const name = createHash("sha256").update(image).digest("hex").slice(0, 8);
             const file = `${one.id}-${name}.${one.card ? "jpg" : "webp"}`;
             writeFileSync(join(folder, style, file), image);
-            const size = deviceScaleFactor * all.scale;
             pictures[one.id] = {
               file,
-              width: Math.round((clip?.width ?? all.width) * size),
-              height: Math.round((clip?.height ?? all.height) * size),
+              width: Math.round(clip.width * scale),
+              height: Math.round(clip.height * scale),
             };
             await context.close();
           }
