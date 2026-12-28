@@ -10,6 +10,8 @@ export default defineConfig({
         test: {
           ...shared,
           name: "repository",
+          // As long as the other waits of these tests. How fast something is belongs to the project "speed".
+          expect: { poll: { timeout: 5_000 } },
           include: ["test/**/*.test.ts", "trials/*.test.ts"],
           exclude: ["test/press.test.ts", "test/progress.test.ts"],
         },
