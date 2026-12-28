@@ -11,9 +11,12 @@
   left: 8px;
   padding: 10px 20px;
   border-radius: 999px;
-  background: var(--chosen);
-  color: var(--on-chosen);
+  background: var(--over);
   font-weight: var(--weight-name);
+}
+/* It lies over the frame and the page, so its ring is inside of it. */
+.docket-skip:focus-visible {
+  outline-offset: -5px;
 }
 .docket-skip:not(:focus) {
   clip-path: inset(50%);
@@ -63,13 +66,15 @@
     color: var(--text);
   }
 }
-.docket-rail-area:focus-visible {
+/* Both reach to the edges of the column. A ring around them would lie on the page or go past the window. */
+.docket-rail :is(.docket-rail-brand, .docket-rail-area):focus-visible {
   outline-offset: -4px;
 }
-/* The present function has the plane of the page, and runs into it. */
+/* The present function has the plane of the page, and runs into it. The ring on it is that of the page as well. */
 .docket-rail-area[aria-current] {
   background: var(--case);
   color: light-dark(var(--frame), var(--text));
+  outline-color: light-dark(var(--frame), var(--focus));
 }
 .docket-rail-area > b {
   position: absolute;

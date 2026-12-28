@@ -260,6 +260,10 @@
 .docket-public nav > a:hover {
   background-size: 100% 100%;
 }
+/* The row scrolls when it is long, and would cut off a ring around a name. */
+.docket-public nav > a:focus-visible {
+  outline-offset: -4px;
+}
 .docket-public h1 {
   overflow: clip;
   padding: 0 calc(var(--edge) - 0.04em);

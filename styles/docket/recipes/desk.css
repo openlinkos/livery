@@ -366,6 +366,10 @@
     line-height: 34px;
   }
 }
+/* The bars of the rows after it would cover its ring. */
+.docket-ranking th > a:focus-visible {
+  z-index: 1;
+}
 .docket-ranking th[data-tone] > :not(i) {
   color: var(--on-state);
 }
