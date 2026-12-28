@@ -19,7 +19,9 @@ restoreMode();
 connect({ href, go, current, order: [["/"], ["/claims", "/letters"], ["/people"]] });
 ```
 
-`go` changes the address of your router and draws the page anew before it returns (with `flushSync` when the router does not). `href` makes the address of a link, `current` returns the present one with its query. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. When the browser goes back or forward, call `travel(from, to, change)` from the same file. Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts closeLabel="Close">`. Use `Link` and `navigate` of Docket for every step inside the application.
+`href` makes the address of a link, and `current` returns the present one with its query. `go` changes the address in the router of your project. It draws the page anew before it returns, or it returns a promise, as `router.navigate` of React Router and of TanStack Router does. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. When the browser goes back or forward, call `travel(from, to, change)` from the same file. A router that moves between pages by itself gets `movesItself: true`, and Docket then moves only the focus.
+
+Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts label="Messages" closeLabel="Close">`. Use `Link` and `navigate` of Docket for every step inside the application. An address with its protocol, such as `https://…`, and a link with a `target` are left to the browser.
 
 A project without a router needs no more than this:
 

@@ -12,7 +12,7 @@ import {
 import { join } from "../lib/join";
 import { inRow, language, lettersOf } from "../lib/language";
 import { useNarrow } from "../lib/media";
-import { hrefOf, navigate } from "../lib/route";
+import { hrefOf, navigate, press as pressLink } from "../lib/route";
 import { CloseSign } from "../lib/sign";
 import type { Tone } from "../lib/tone";
 import { Button, IconButton } from "./button";
@@ -435,12 +435,9 @@ export function Queue<Row>({
                         href={hrefOf(address)}
                         aria-current={here ? "true" : undefined}
                         onClick={(event) => {
-                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                            return;
-                          event.preventDefault();
                           const all = inOrder(rows, groups, groupOf).map(rowId);
                           const back = all.indexOf(rowId(row)) < all.indexOf(current ?? "");
-                          navigate(address, back ? "previous" : "next");
+                          pressLink(event, address, back ? "previous" : "next");
                         }}
                       >
                         {inside}

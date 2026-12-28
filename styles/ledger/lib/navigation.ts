@@ -7,12 +7,14 @@ import { type Move, move } from "./move";
 interface Connection {
   /** The address that a link carries for a place in the application. */
   href: (to: string) => string;
-  /** Changes the address. The page has to be drawn anew before this returns, or soon after. */
-  go: (to: string) => void;
+  /** Changes the address. The page is drawn anew when this returns, or when the promise that it returns is settled. */
+  go: (to: string) => unknown;
   /** The place shown now, with its query. */
   current: () => string;
   /** The pages in the order of the frame, one list for each function. They say from which side a page comes. */
   order: string[][];
+  /** The router shows the way between pages itself, for example with view transitions. Ledger then adds nothing. */
+  movesItself?: boolean;
 }
 
 let connection: Connection = {
@@ -26,7 +28,10 @@ export function connect(next: Connection) {
   connection = next;
 }
 
-export const hrefOf = (to: string) => connection.href(to);
+/** An address with a protocol, or with a host alone, leads out of the application. The browser goes there. */
+export const isOutside = (to: string) => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(to);
+
+export const hrefOf = (to: string) => (isOutside(to) ? to : connection.href(to));
 
 const pathOf = (address: string) => address.split("?")[0] ?? "/";
 
@@ -69,7 +74,11 @@ export function stepBetween(from: string, to: string): Move {
 }
 
 export function navigate(to: string) {
+  if (isOutside(to)) return window.location.assign(to);
   const from = connection.current();
   if (from === to) return;
-  move(stepBetween(from, to), () => connection.go(to));
+  if (connection.movesItself) return void connection.go(to);
+  // A router can stay where it is, for example to ask about a form that is not saved.
+  const went = () => connection.current() !== from;
+  move(stepBetween(from, to), () => connection.go(to), went);
 }

@@ -1,7 +1,7 @@
 import type { Icon } from "@phosphor-icons/react";
-import type { ComponentProps, MouseEvent, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { join } from "../lib/join";
-import { hrefOf, navigate } from "../lib/route";
+import { hrefOf, press } from "../lib/route";
 import { Tooltip } from "./tooltip";
 
 type Native = Omit<ComponentProps<"button">, "className" | "children" | "style" | "color">;
@@ -36,15 +36,7 @@ export function Button({
   };
   if (to !== undefined)
     return (
-      <a
-        {...look}
-        href={hrefOf(to)}
-        onClick={(event: MouseEvent) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          navigate(to);
-        }}
-      >
+      <a {...look} href={hrefOf(to)} onClick={(event) => press(event, to)}>
         <span>{children}</span>
       </a>
     );
