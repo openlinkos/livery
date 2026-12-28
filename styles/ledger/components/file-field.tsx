@@ -1,5 +1,6 @@
 import { FileText, Upload, X } from "lucide-react";
 import { useDropzone } from "react-dropzone";
+import { language } from "../lib/language";
 import { IconButton } from "./button";
 
 export interface FileFieldProps {
@@ -14,7 +15,9 @@ export interface FileFieldProps {
 }
 
 const size = (bytes: number) =>
-  bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
+  bytes < 1e6
+    ? `${Math.max(1, Math.round(bytes / 1e3))} KB`
+    : `${(bytes / 1e6).toLocaleString(language(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 
 export function FileField({
   files,
@@ -39,7 +42,7 @@ export function FileField({
         "data-over": zone.isDragActive || undefined,
       } as object)}
     >
-      <input {...zone.getInputProps()} />
+      <input {...zone.getInputProps({ "aria-label": action })} />
       <p>
         <Upload className="ledger-icon" aria-hidden />
         <button type="button" className="ledger-text-button" onClick={zone.open}>

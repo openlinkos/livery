@@ -50,8 +50,8 @@ const columns: Column<PersonRecord>[] = [
     width: "15%",
     from: "medium",
     phone: "hide",
-    sort: (one) => one.team,
-    cell: (one) => one.team,
+    sort: (one) => text.team.teams[one.team],
+    cell: (one) => text.team.teams[one.team],
   },
   {
     key: "place",
@@ -84,7 +84,7 @@ const columns: Column<PersonRecord>[] = [
 export function Team() {
   const { path } = useAddress();
   const list = useRows("/team", usePeople(), columns, {
-    words: (one) => `${one.name} ${one.role} ${one.team} ${one.place}`,
+    words: (one) => `${one.name} ${one.role} ${words.teams[one.team]} ${one.place}`,
     stateOf: (one) => one.whereabouts,
   });
   return (
@@ -126,7 +126,7 @@ export function Team() {
                   facts={[
                     { label: words.facts.call, value: one.callSign },
                     { label: words.facts.room, value: one.room },
-                    { label: words.columns.team, value: one.team },
+                    { label: words.columns.team, value: words.teams[one.team] },
                     {
                       label: words.columns.leaves,
                       value: `${format.longDate(one.leaves)}, ${format.relative(one.leaves)}`,
@@ -334,7 +334,7 @@ export function PartyPage({ id }: { id: string }) {
       <Panel flush>
         <PanelRow
           title={text.parties.columns.checks}
-          note={`${text.forms.checkEvery.toLowerCase()} ${party.every} h`}
+          note={`${text.forms.checkEvery.toLowerCase()} ${format.hours(party.every)}`}
         >
           <Checks party={party} large />
         </PanelRow>

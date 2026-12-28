@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { Link } from "../components/link";
 import { Rolling } from "../components/numbers";
+import { lettersOf } from "../lib/language";
 
 export interface OverviewPageProps {
   title: string;
@@ -80,7 +81,7 @@ export function Courses({ courses, chosen, onChoose, label, children }: CoursesP
             <strong>
               <Rolling value={course.value} format={course.format} />
               {course.unit && (
-                <small data-long={course.unit.length > 8 || undefined}>{course.unit}</small>
+                <small data-long={lettersOf(course.unit) > 8 || undefined}>{course.unit}</small>
               )}
               {course.before && <em>{course.before}</em>}
             </strong>

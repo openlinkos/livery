@@ -58,17 +58,21 @@ function List({ closeLabel }: { closeLabel: string }) {
 
 /** The place of the messages. It stands once, around the application. */
 export function Toasts({
-  closeLabel = "Close",
+  label,
+  closeLabel,
   children,
 }: {
-  closeLabel?: string;
+  /** What the messages are called, for a screen reader. */
+  label: string;
+  /** The name of the button that sends one away. */
+  closeLabel: string;
   children: ReactNode;
 }) {
   return (
     <Base.Provider toastManager={manager} limit={3}>
       {children}
       <Base.Portal>
-        <Base.Viewport className="ledger-toasts">
+        <Base.Viewport className="ledger-toasts" aria-label={label}>
           <List closeLabel={closeLabel} />
         </Base.Viewport>
       </Base.Portal>

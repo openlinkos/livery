@@ -8,6 +8,7 @@ export * from "./data/weather.ts";
 export { exportReadings } from "./export.ts";
 export { format } from "./format.ts";
 export * from "./forms.ts";
+export { language, languageTag } from "./language.ts";
 export { day, hour, minute, now, zone } from "./now.ts";
 export {
   currentAddress,

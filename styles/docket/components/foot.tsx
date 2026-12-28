@@ -2,6 +2,7 @@ import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { navigate } from "../lib/route";
 import { IconButton } from "./button";
+import { Phrase } from "./phrase";
 
 export interface FootProps {
   /** At the beginning: the search and the filters of a list, or the place in it and the way to the next. */
@@ -31,8 +32,8 @@ export interface TurnProps {
   /** The names of the two buttons. */
   previousLabel: string;
   nextLabel: string;
-  /** The word between the place and the count, such as "of". */
-  of: string;
+  /** The place and the count in words, such as "3 of 18". */
+  words: (place: number, all: number) => string;
   /** What a press does, when the matters have no address of their own. */
   onTurn?: (to: string) => void;
 }
@@ -42,7 +43,7 @@ export interface TurnProps {
  * give the open matter another state, and with it another place in the list. The next one is still the one
  * that followed it when it was opened.
  */
-export function Turn({ order, current, previousLabel, nextLabel, of, onTurn }: TurnProps) {
+export function Turn({ order, current, previousLabel, nextLabel, words, onTurn }: TurnProps) {
   const opened = useRef({ current, order });
   if (opened.current.current !== current) opened.current = { current, order };
   const taken = opened.current.order.filter((one) => one === current || order.includes(one));
@@ -86,7 +87,7 @@ export function Turn({ order, current, previousLabel, nextLabel, of, onTurn }: T
         onClick={() => turn(1)}
       />
       <span className="docket-digits">
-        <b>{at + 1}</b> {of} {taken.length}
+        <Phrase>{words(at + 1, taken.length)}</Phrase>
       </span>
     </div>
   );

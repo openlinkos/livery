@@ -1,4 +1,5 @@
 import { hour, minute, now, seeded } from "../now.ts";
+import { told } from "./words.ts";
 
 export interface Conditions {
   at: number;
@@ -18,7 +19,7 @@ export const conditions: Conditions = {
   felt: -34,
   wind: 27,
   gusts: 38,
-  from: "south-east",
+  from: told("south-east"),
   visibility: 1.2,
   pressure: 981,
   change: 3.1,

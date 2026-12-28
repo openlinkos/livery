@@ -14,7 +14,8 @@ export interface DialogProps {
   /** The actions, the main one last. */
   foot?: ReactNode;
   wide?: boolean;
-  closeLabel?: string;
+  /** The name of the close button. */
+  closeLabel: string;
   /** With this the dialog is a form: it opens with the focus in its first field, and Enter sends it. */
   onSubmit?: () => void;
   children: ReactNode;
@@ -27,7 +28,7 @@ export function Dialog({
   note,
   foot,
   wide,
-  closeLabel = "Close",
+  closeLabel,
   onSubmit,
   children,
 }: DialogProps) {

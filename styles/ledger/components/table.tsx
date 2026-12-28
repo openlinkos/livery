@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { join } from "../lib/join";
+import { language } from "../lib/language";
 import { navigate } from "../lib/navigation";
 import { IconButton } from "./button";
 import { Checkbox } from "./choice";
@@ -37,17 +38,18 @@ export interface Sorted {
 
 /**
  * The rows in the order in which the table shows them. A page that goes from one object to the next takes
- * its order from here, so that both agree.
+ * its order from here, so that both agree. Words follow the alphabet of the language of the page.
  */
 export function inOrder<Row>(rows: Row[], columns: Column<Row>[], sorted?: Sorted | null): Row[] {
   const sort = columns.find((column) => column.key === sorted?.key)?.sort;
   if (!sort) return rows;
   const way = sorted?.down ? -1 : 1;
+  const { compare } = new Intl.Collator(language());
   return [...rows].sort((one, other) => {
     const [left, right] = [sort(one), sort(other)];
     if (left === null || right === null) return Number(left === null) - Number(right === null);
     return typeof left === "string"
-      ? way * left.localeCompare(String(right))
+      ? way * compare(left, String(right))
       : way * (left - Number(right));
   });
 }
@@ -328,8 +330,10 @@ export function Name({ name, to, mark, state, note, code }: NameProps) {
 }
 
 export interface BulkBarProps {
+  /** How many rows are ticked. Without one there is no bar. */
   count: number;
-  words: string;
+  /** The whole phrase, such as "3 selected". Where the number stands in it is a matter of the language. */
+  words: (count: number) => string;
   clearLabel: string;
   onClear: () => void;
   children: ReactNode;
@@ -339,10 +343,8 @@ export interface BulkBarProps {
 export function BulkBar({ count, words, clearLabel, onClear, children }: BulkBarProps) {
   if (count === 0) return null;
   return (
-    <div className="ledger-bulk" role="toolbar" aria-label={words}>
-      <span className="ledger-digits">
-        {count} {words}
-      </span>
+    <div className="ledger-bulk" role="toolbar" aria-label={words(count)}>
+      <span className="ledger-digits">{words(count)}</span>
       {children}
       <IconButton label={clearLabel} icon={X} onClick={onClear} />
     </div>

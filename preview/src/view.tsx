@@ -1,4 +1,4 @@
-import { go, startAt, useAddress } from "@openlinkos/livery-example";
+import { go, languageTag, startAt, useAddress } from "@openlinkos/livery-example";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { holdScrolling, passScrollingOn, rest, wake } from "./held";
@@ -10,6 +10,7 @@ const style = styles.find((one) => one.id === id);
 const root = document.getElementById("root");
 const framed = window.parent !== window;
 startAt(`/view/${id}`);
+document.documentElement.lang = languageTag;
 
 /** Tells the page around it where the application is. */
 function Told() {

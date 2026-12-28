@@ -1,5 +1,6 @@
 import { day, hour, minute, now, seeded } from "../now.ts";
 import { type Order, orders } from "./supplies.ts";
+import { told } from "./words.ts";
 
 export type FlightState = "holding" | "planned" | "ready" | "flying" | "landed" | "cancelled";
 export type Craft = "ski-plane" | "helicopter" | "cargo-plane";
@@ -24,7 +25,7 @@ export interface Flight {
 const at = (days: number, hours: number, minutes = 0) =>
   Math.floor(now / day) * day + days * day + hours * hour + minutes * minute;
 
-export const flights: Flight[] = [
+export const flights: Flight[] = told<Flight[]>([
   {
     id: "FS-214",
     from: "Fulmar Station",
@@ -167,7 +168,7 @@ export const flights: Flight[] = [
     limit: 2600,
     pilot: "castellan",
   },
-];
+]);
 
 export interface WindowSpan {
   from: number;
@@ -176,14 +177,22 @@ export interface WindowSpan {
   wind: number;
 }
 
+const station = told("Fulmar Station");
+/** The places whose weather decides about flights, the station first. */
+export const airstrips = told([
+  "Fulmar Station",
+  "Borehole camp",
+  "Cape Ansgar",
+  "Plateau weather station",
+]);
+
 /** Whether a flight can use a place in each of the next hours. */
 export function windowOf(place: string, count = 48): WindowSpan[] {
   const random = seeded(`${place}-window`);
   const first = Math.floor(now / hour) * hour;
   return Array.from({ length: count }, (_, index) => {
     const from = first + index * hour;
-    const base =
-      place === "Fulmar Station" ? 27 - index * 1.9 + (index > 26 ? (index - 26) * 1.5 : 0) : 9;
+    const base = place === station ? 27 - index * 1.9 + (index > 26 ? (index - 26) * 1.5 : 0) : 9;
     const wind = Math.max(4, Math.round(base + (random() - 0.5) * 5));
     return {
       from,
@@ -227,14 +236,14 @@ export function cargoOf(flight: Flight, among: Order[] = orders): Parcel[] {
     ...ordered,
     {
       id: flight.id.replace("FS-", "B-"),
-      what: "Baggage and tools",
+      what: told("Baggage and tools"),
       owner: flight.pilot,
       weight: rest,
       kind: "equipment",
     },
   ];
 }
-const loaded: Parcel[] = [
+const loaded: Parcel[] = told<Parcel[]>([
   {
     id: "C-881",
     what: "Ice cores, 42 m, frozen",
@@ -253,4 +262,4 @@ const loaded: Parcel[] = [
     weight: 68,
     kind: "equipment",
   },
-];
+]);

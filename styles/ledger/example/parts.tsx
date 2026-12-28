@@ -75,6 +75,7 @@ import { toast } from "../components/toast";
 import { Tooltip } from "../components/tooltip";
 import { DocumentPage } from "../recipes/document-page";
 import { StationMark } from "./brand";
+import { calendar } from "./calendar";
 import { experimentTones, fieldKinds } from "./kinds";
 
 const kinds: { kind: ButtonKind; words: string }[] = [
@@ -271,10 +272,17 @@ function NumberFieldSample() {
   return (
     <Fields>
       <Field label="Interval">
-        <NumberField value={value} onChange={setValue} min={0} max={100} unit="hours" />
+        <NumberField
+          value={value}
+          onChange={setValue}
+          min={0}
+          max={100}
+          unit="hours"
+          steps={text.steps}
+        />
       </Field>
       <Field label="Freight">
-        <NumberField value={sum} onChange={setSum} min={0} step={100} sign="€" />
+        <NumberField value={sum} onChange={setSum} min={0} step={100} sign="€" steps={text.steps} />
       </Field>
     </Fields>
   );
@@ -309,6 +317,7 @@ function DateFieldSample() {
             write={(value) => format.longDate(value.getTime())}
             placeholder="Choose a day"
             today={new Date(now)}
+            locale={calendar}
           />
         </Field>
       </div>
@@ -491,7 +500,12 @@ function BulkBarSample() {
   return (
     <div className="ledger-parts-under">
       {count === 0 && <Button onClick={() => setCount(3)}>Tick three rows</Button>}
-      <BulkBar count={count} words="ticked" clearLabel="Clear" onClear={() => setCount(0)}>
+      <BulkBar
+        count={count}
+        words={(ticked) => `${ticked} ticked`}
+        clearLabel="Clear"
+        onClear={() => setCount(0)}
+      >
         <Button
           small
           icon={Pause}
@@ -770,6 +784,7 @@ function DialogSample({ alone }: { alone: boolean }) {
         open={open}
         onClose={close}
         title="Radio check"
+        closeLabel={text.close}
         note="Every party in the field is called at 10:00 and 20:00."
         foot={
           <Button kind="main" onClick={close}>

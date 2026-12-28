@@ -2,6 +2,7 @@ import { scaleLinear } from "d3-scale";
 import { curveMonotoneX, line } from "d3-shape";
 import { useEffect, useId, useRef, useState } from "react";
 import { along } from "../lib/along";
+import { inRow, named } from "../lib/language";
 import { evenly, usePoint } from "../lib/point";
 
 function useWidth() {
@@ -98,7 +99,7 @@ function LinePlot({
       const value = one.values[index];
       return `${one.label} ${value === null || value === undefined ? "–" : write(value)}`;
     });
-    return `${writeTime(times[index] ?? 0)}: ${values.join(", ")}`;
+    return named(writeTime(times[index] ?? 0), inRow(values));
   };
   const split = expectedFrom === undefined ? undefined : x(expectedFrom);
   return (
@@ -272,7 +273,10 @@ function BarPlot({ bars, parts, label, height = 228, write, writeTime, writeTick
   const wordsOf = (index: number) => {
     const bar = bars[index];
     if (!bar) return "";
-    return `${writeTime(bar.from)}: ${parts.map((part, place) => `${part} ${write(bar.values[place] ?? 0)}`).join(", ")}`;
+    return named(
+      writeTime(bar.from),
+      inRow(parts.map((part, place) => `${part} ${write(bar.values[place] ?? 0)}`)),
+    );
   };
   return (
     <div className="ledger-chart">

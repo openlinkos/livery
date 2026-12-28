@@ -49,7 +49,12 @@ const stateOf = (one: Flight): string => one.state;
 
 /** How many of the hours can be used, in words. */
 export const windowWords = (place: string, spans: WindowSpan[]) =>
-  `${place}: ${spans.filter((span) => span.window === "closed").length} h ${words.windows.closed.toLowerCase()}, ${spans.filter((span) => span.window === "marginal").length} h ${words.windows.marginal.toLowerCase()}`;
+  `${place}: ${(["closed", "marginal"] as const)
+    .map(
+      (window) =>
+        `${format.hours(spans.filter((span) => span.window === window).length)} ${words.windows[window].toLowerCase()}`,
+    )
+    .join(", ")}`;
 
 const columns: Column<Flight>[] = [
   {
@@ -205,7 +210,7 @@ function FlightPage({
           ? format.relative(flight.departs)
           : `${words.columns.departs.toLowerCase()} ${format.relative(flight.departs)}`
       }
-      name={`${flight.id} to ${flight.to}`}
+      name={words.bound(flight.id, flight.to)}
       reason={flight.state === "holding" ? flight.reason : undefined}
       facts={[
         { name: words.columns.departs, value: format.moment(flight.departs) },
@@ -319,7 +324,7 @@ function FlightPage({
                   to: `/team/${one.id}`,
                   note: one.role,
                   lead: <Person short name={one.name} />,
-                  cells: [one.team, one.callSign],
+                  cells: [text.team.teams[one.team], one.callSign],
                 }))}
               />
             ),

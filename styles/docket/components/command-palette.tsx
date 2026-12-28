@@ -66,7 +66,7 @@ export function CommandPalette({
         <Base.Popup aria-label={label} className="docket-palette" data-plane="over">
           <Command label={label} loop filter={weigh}>
             <Command.Input value={typed} onValueChange={setTyped} placeholder={placeholder} />
-            <Command.List>
+            <Command.List label={label}>
               <Command.Empty>{empty}</Command.Empty>
               {groups
                 .filter((group) => !group.onlyFound || typed)

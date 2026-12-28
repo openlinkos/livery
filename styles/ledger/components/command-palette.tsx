@@ -68,7 +68,7 @@ export function CommandPalette({
                 <Search className="ledger-icon" aria-hidden />
                 <Command.Input value={typed} onValueChange={setTyped} placeholder={placeholder} />
               </div>
-              <Command.List>
+              <Command.List label={label}>
                 <Command.Empty>{empty}</Command.Empty>
                 {groups
                   .filter((group) => !group.onlyFound || typed)

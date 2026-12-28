@@ -1,4 +1,5 @@
 import { day, now } from "../now.ts";
+import { told } from "./words.ts";
 
 export type StockKind = "fuel" | "food" | "medical" | "spares" | "science" | "house";
 export type StockState = "enough" | "low" | "out" | "expiring";
@@ -22,7 +23,7 @@ export interface Stock {
 
 const inDays = (days: number) => now + days * day;
 
-export const stock: Stock[] = [
+export const stock: Stock[] = told<Stock[]>([
   {
     id: "oil-filters",
     name: "Generator oil filters",
@@ -178,7 +179,7 @@ export const stock: Stock[] = [
     unit: "bottles",
     use: 0.4,
   },
-];
+]);
 
 export const stockStateOf = (item: Stock): StockState => {
   if (item.amount === 0) return "out";
@@ -240,7 +241,7 @@ const order = (
   reached: Object.fromEntries(days.map((ago, index) => [orderCourse[index], inDays(-ago)])),
 });
 
-export const orders: Order[] = [
+export const orders: Order[] = told<Order[]>([
   order("PO-1192", "Snowmobile tracks", 4, 188, null, 37, "petrov", [1]),
   order("PO-1191", "Greenhouse lamps", 24, 62, null, 37, "quispe", [2]),
   order("PO-1190", "Timber and fixings", 31, 720, null, 23, "petrov", [9, 6]),
@@ -280,7 +281,7 @@ export const orders: Order[] = [
     "okonkwo",
     [70, 68, 60, 44, 30, 12, 11, 3],
   ),
-];
+]);
 
 export interface Party {
   id: string;
@@ -310,7 +311,7 @@ export interface Sample {
 }
 export type SampleKind = "ice" | "snow" | "air" | "water" | "rock";
 
-export const parties: Party[] = [
+export const parties: Party[] = told<Party[]>([
   {
     id: "line-a",
     name: "Line A traverse",
@@ -350,4 +351,4 @@ export const parties: Party[] = [
     state: "well",
     checks: Array(28).fill("made") as Party["checks"],
   },
-];
+]);

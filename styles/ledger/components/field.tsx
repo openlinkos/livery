@@ -99,7 +99,7 @@ export interface NumberFieldProps {
   /** Written after the number, inside the field. */
   unit?: string;
   /** What the buttons for more and for less are called. */
-  steps?: { more: string; less: string };
+  steps: { more: string; less: string };
 }
 
 export function NumberField({
@@ -110,7 +110,7 @@ export function NumberField({
   step = 1,
   sign,
   unit,
-  steps = { more: "More", less: "Less" },
+  steps,
 }: NumberFieldProps) {
   return (
     <BaseNumber.Root
@@ -123,7 +123,11 @@ export function NumberField({
     >
       <BaseNumber.Group className="ledger-input-group">
         {sign && <span className="ledger-input-sign">{sign}</span>}
-        <BaseNumber.Input className="ledger-input-bare ledger-digits" />
+        {/* The library would say "Number field" in English, whatever the language of the page is. */}
+        <BaseNumber.Input
+          aria-roledescription={undefined}
+          className="ledger-input-bare ledger-digits"
+        />
         {unit && <span className="ledger-input-unit">{unit}</span>}
         <span className="ledger-number-steps">
           <BaseNumber.Increment aria-label={steps.more} className="ledger-number-step">

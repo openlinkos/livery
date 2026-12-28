@@ -51,19 +51,21 @@ function Messages({ closeLabel }: { closeLabel: string }) {
 }
 
 export interface ToastsProps {
+  /** What the messages are called, for a screen reader. */
+  label: string;
   /** The name of the button that sends a message away. */
-  closeLabel?: string;
+  closeLabel: string;
   /** The application. */
   children: ReactNode;
 }
 
 /** The place of the messages. It stands once, around the application. */
-export function Toasts({ closeLabel = "Close", children }: ToastsProps) {
+export function Toasts({ label, closeLabel, children }: ToastsProps) {
   return (
     <Base.Provider toastManager={manager} limit={3}>
       {children}
       <Base.Portal>
-        <Base.Viewport className="docket-toasts">
+        <Base.Viewport className="docket-toasts" aria-label={label}>
           <Messages closeLabel={closeLabel} />
         </Base.Viewport>
       </Base.Portal>

@@ -1,5 +1,6 @@
 import { TrashIcon } from "@phosphor-icons/react";
 import { useDropzone } from "react-dropzone";
+import { language } from "../lib/language";
 import { Button, IconButton } from "./button";
 
 export interface FileFieldProps {
@@ -18,7 +19,9 @@ export interface FileFieldProps {
 }
 
 const size = (bytes: number) =>
-  bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
+  bytes < 1e6
+    ? `${Math.max(1, Math.round(bytes / 1e3))} KB`
+    : `${(bytes / 1e6).toLocaleString(language(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 
 /** Files, chosen or dropped. The plane fills up while a file is held over it. */
 export function FileField({
@@ -44,7 +47,7 @@ export function FileField({
         "data-over": zone.isDragActive || undefined,
       } as object)}
     >
-      <input {...zone.getInputProps()} />
+      <input {...zone.getInputProps({ "aria-label": action })} />
       <p>
         <Button small onClick={zone.open}>
           {action}

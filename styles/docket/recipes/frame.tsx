@@ -4,6 +4,7 @@ import { Button, IconButton } from "../components/button";
 import { Link } from "../components/link";
 import { Popover } from "../components/popover";
 import { keepFocus } from "../lib/focus";
+import { inRow } from "../lib/language";
 import { SearchSign } from "../lib/sign";
 
 /** One function of the application. It is one place in the column, whatever number of pages it has. */
@@ -97,7 +98,7 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
                   <button
                     type="button"
                     className="docket-rail-person"
-                    aria-label={account.label ?? `${account.name}, ${account.initials}`}
+                    aria-label={account.label ?? inRow([account.name, account.initials])}
                   >
                     {account.initials}
                   </button>

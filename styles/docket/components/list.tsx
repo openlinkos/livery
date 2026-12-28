@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { join } from "../lib/join";
+import { inRow, language, lettersOf } from "../lib/language";
 import { useNarrow } from "../lib/media";
 import { hrefOf, navigate } from "../lib/route";
 import { CloseSign } from "../lib/sign";
@@ -17,6 +18,7 @@ import type { Tone } from "../lib/tone";
 import { Button, IconButton } from "./button";
 import { Checkbox } from "./choice";
 import { Link } from "./link";
+import { Phrase } from "./phrase";
 
 /** What puts the rows of a list together, and in which order the groups stand. */
 export interface Group {
@@ -90,7 +92,7 @@ function step(event: KeyboardEvent<HTMLElement>) {
 
 /**
  * The rows in the order of a column, for the list and for what goes through it beside an open matter. What has
- * no value stands last.
+ * no value stands last. Words follow the alphabet of the language of the page.
  */
 export function sortedBy<Row>(
   rows: Row[],
@@ -99,10 +101,11 @@ export function sortedBy<Row>(
 ): Row[] {
   const by = columns.find((column) => column.key === order?.key)?.sort;
   if (!by || !order) return rows;
+  const { compare } = new Intl.Collator(language());
   return rows.toSorted((one, other) => {
     const [a, b] = [by(one), by(other)];
     if (a === null || b === null) return Number(a === null) - Number(b === null);
-    const way = typeof a === "string" ? a.localeCompare(String(b)) : a - Number(b);
+    const way = typeof a === "string" ? compare(a, String(b)) : a - Number(b);
     return order.down ? -way : way;
   });
 }
@@ -268,7 +271,7 @@ export function List<Row>({
                 <tr>
                   {head}
                   <td colSpan={columns.length} className="docket-list-folded">
-                    {own.map((row) => columns[0]?.sort?.(row) ?? rowId(row)).join(", ")}
+                    {inRow(own.map((row) => String(columns[0]?.sort?.(row) ?? rowId(row))))}
                   </td>
                 </tr>
               ) : (
@@ -457,8 +460,8 @@ export function Queue<Row>({
 export interface BulkBarProps {
   /** How many rows are ticked. */
   count: number;
-  /** The words after the number, such as "selected". */
-  words: string;
+  /** The whole phrase, such as "3 selected". Its number is written stronger, wherever the language puts it. */
+  words: (count: number) => string;
   /** The name of the button that takes all ticks away. */
   clear: string;
   onClear: () => void;
@@ -469,10 +472,10 @@ export interface BulkBarProps {
 /** What can be done with the ticked rows. It takes the place of what is in the foot otherwise. */
 export function BulkBar({ count, words, clear, onClear, children }: BulkBarProps) {
   return (
-    <div className="docket-bulk" role="toolbar" aria-label={`${count} ${words}`}>
+    <div className="docket-bulk" role="toolbar" aria-label={words(count)}>
       <IconButton label={clear} icon={CloseSign} onClick={onClear} />
       <p>
-        <b>{count}</b> <span>{words}</span>
+        <Phrase>{words(count)}</Phrase>
       </p>
       <div>{children}</div>
     </div>
@@ -509,12 +512,12 @@ export function Pagination({
   );
 }
 
-/** A number in a row that is read before the words around it. Up to eight letters stay in one line. */
+/** A number in a row that is read before the words around it. Up to eight letters stay in one line, or four signs of Chinese. */
 export function Large({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return (
     <b
       className={join("docket-large", "docket-digits")}
-      data-short={(typeof children === "string" && children.length <= 8) || undefined}
+      data-short={(typeof children === "string" && lettersOf(children) <= 8) || undefined}
       data-plane={tone && "state"}
       data-tone={tone}
     >

@@ -2,6 +2,7 @@ import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { partAt, useElsewhere } from "../lib/elsewhere";
+import { inRow, named } from "../lib/language";
 import { useWidth } from "../lib/width";
 import { Turning } from "./number";
 
@@ -133,12 +134,15 @@ export function LineChart({
   const shown = (values: (number | null)[]) =>
     at === null ? values.slice(0, present + 1).findLast((value) => value !== null) : values[at];
   const say = (index: number) =>
-    `${moment(times[index] ?? first)}: ${series
-      .map((one) => {
-        const value = one.values[index];
-        return `${one.label} ${value === null || value === undefined ? "–" : write(value)}`;
-      })
-      .join(", ")}`;
+    named(
+      moment(times[index] ?? first),
+      inRow(
+        series.map((one) => {
+          const value = one.values[index];
+          return `${one.label} ${value === null || value === undefined ? "–" : write(value)}`;
+        }),
+      ),
+    );
   return (
     <figure className="docket-chart">
       <figcaption>
@@ -377,9 +381,12 @@ export function BarChart({
             count={bars.length}
             at={at}
             words={(index) =>
-              `${moment(bars[index]?.from ?? 0)}: ${parts
-                .map((part, place) => `${part} ${write(bars[index]?.values[place] ?? 0)}`)
-                .join(", ")}`
+              named(
+                moment(bars[index]?.from ?? 0),
+                inRow(
+                  parts.map((part, place) => `${part} ${write(bars[index]?.values[place] ?? 0)}`),
+                ),
+              )
             }
             onMove={point}
           />

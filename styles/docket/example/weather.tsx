@@ -1,4 +1,13 @@
-import { conditions, format, hour, now, text, weather, windowOf } from "@openlinkos/livery-example";
+import {
+  airstrips,
+  conditions,
+  format,
+  hour,
+  now,
+  text,
+  weather,
+  windowOf,
+} from "@openlinkos/livery-example";
 import { Callout } from "../components/callout";
 import { LineChart } from "../components/charts";
 import { Figures } from "../components/number";
@@ -9,7 +18,6 @@ import { windowWords } from "./flights";
 import { windColumns } from "./kinds";
 
 const words = text.weather;
-const places = ["Fulmar Station", "Borehole camp", "Cape Ansgar", "Plateau weather station"];
 
 export function Weather() {
   const shared = {
@@ -76,7 +84,7 @@ export function Weather() {
         ]}
       />
       <Planes>
-        {places.map((place, index) => {
+        {airstrips.map((place, index) => {
           const spans = windowOf(place);
           return (
             <Plane
