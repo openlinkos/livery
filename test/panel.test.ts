@@ -18,7 +18,7 @@ interface Look {
   /** Around the fields stands a `<form>`, or only something with a button in it. */
   hasForm: boolean;
   /** What is not there any more. */
-  lost?: ("seal" | "book" | "send" | "all")[];
+  lost?: ("seal" | "book" | "send" | "sight" | "all")[];
 }
 
 /**
@@ -40,7 +40,7 @@ const entry = \`<\${tag} id="entry">
   \${field("Name")}<div id="own">\${kinds.Water}</div>
   <button type="button" aria-expanded="false">More</button>
   <div id="more" hidden>\${field("Note")}<a href="/help/notes">What goes into a note</a></div>
-  <button>Add</button></\${tag}>\`;
+  <button\${has("sight") ? "" : ' style="position: fixed; top: 120vh"'}>Add</button></\${tag}>\`;
 const send = () => {
   const names = [...document.querySelectorAll("#entry input")].map((one) => [one.name, one.value]);
   if (has("send")) fetch("/api/pumps", { method: "POST", body: JSON.stringify(Object.fromEntries(names)) }).catch(() => {});
@@ -173,6 +173,11 @@ for (const hasForm of [true, false])
           "gone: Nothing leads to /help/book any more",
           'gone: The field "Seal" is not in the form "Add a pump" any more',
           expect.stringMatching(/^gone: "Add" of "Add a pump" does not send POST \/api\/pumps /),
+        ]);
+        // The button is there, and nobody gets to it with a pointer.
+        const below = await gathered({ way: "panel", hasForm, lost: ["sight"] });
+        expect(compare(of("dialog"), below).lost).toEqual([
+          'gone: "Add" of "Add a pump" cannot be pressed any more: its button lies outside of the window, and nothing scrolls to it',
         ]);
         // It is still there, and nothing leads to it.
         const alone = await gathered({ way: "page", hasForm, lost: ["all"] });

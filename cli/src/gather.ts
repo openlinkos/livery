@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
@@ -96,6 +96,8 @@ export interface Submit {
   said: string[];
   /** Why it could not be sent. */
   why?: string;
+  /** Its button is there, and nobody gets to it with a pointer. */
+  outside?: boolean;
   /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
   unproven?: string;
 }
@@ -264,6 +266,17 @@ export interface SubmitWishes {
   isDead?: boolean;
 }
 
+/** Whether something is there and no part of it can be brought into the window. */
+const isOutside = async (place: Locator) => {
+  const timeout = 1000;
+  await place.scrollIntoViewIfNeeded({ timeout }).catch(() => undefined);
+  const isOut = (one: Element) => {
+    const { left, top, right, bottom } = one.getBoundingClientRect();
+    return right <= 0 || bottom <= 0 || left >= innerWidth || top >= innerHeight;
+  };
+  return place.evaluate(isOut, undefined, { timeout }).catch(() => false);
+};
+
 /** Fills a form in and sends it, and says what came of it. Nothing leaves for a server. */
 export async function trySubmit(
   enter: Explored["enter"],
@@ -282,13 +295,20 @@ export async function trySubmit(
       }
     );
   };
+  let outside = false;
   const press = async (page: Page) => {
     const now = await formOn(page);
     if (!now?.form.submit) return "its button was not there any more";
     const place = page.locator(now.form.submit.path);
     if (await place.isDisabled()) return `"${now.form.submit.name}" stays switched off`;
     if (isDead) await deaden(page, now.form.submit.path);
-    await pressAt(place, 4000);
+    try {
+      await pressAt(place, 4000);
+    } catch (error) {
+      outside = await isOutside(place);
+      if (outside) return "its button lies outside of the window, and nothing scrolls to it";
+      throw error;
+    }
     return undefined;
   };
 
@@ -359,6 +379,7 @@ export async function trySubmit(
       why = open.map(([label, words]) => `${label}: ${words || "it is not accepted"}`).join("; ");
     if (why) {
       submit.why = filled.failed.length > 0 ? `${why} (${filled.failed.join("; ")})` : why;
+      if (outside) submit.outside = true;
       return submit;
     }
     const text = await wordsOn(page);

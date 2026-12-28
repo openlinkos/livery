@@ -316,6 +316,15 @@ export function compareWiring(
       });
       continue;
     }
+    if (now?.outside) {
+      add(key, {
+        state: "gone",
+        what: `${name} cannot be pressed any more: ${now.why}`,
+        where,
+        now: [],
+      });
+      continue;
+    }
     if (!now?.effect) {
       add(key, {
         state: now ? "unseen" : "gone",
