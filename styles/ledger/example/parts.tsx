@@ -583,6 +583,7 @@ function FiguresSample() {
           { label: "Diesel", value: "61,400", unit: "litres", note: "of 240,000" },
           { label: "Coffee", value: "12%", tone: "warning" },
           { label: "Oil filters", value: "0", tone: "danger" },
+          { label: "Power", value: "87,300", unit: "kilowatt hours", note: "in 30 days" },
         ]}
       />
     </Panel>

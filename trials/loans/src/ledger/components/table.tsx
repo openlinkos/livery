@@ -177,7 +177,7 @@ export function Table<Row>({
                 scope="col"
                 data-align={column.align}
                 data-from={index ? column.from : undefined}
-                style={{ width: column.width }}
+                style={{ "--column": column.width } as object}
                 data-sorts={column.sort ? "" : undefined}
                 aria-sort={
                   order?.key === column.key ? (order.down ? "descending" : "ascending") : undefined

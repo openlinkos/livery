@@ -19,8 +19,10 @@
   color: var(--text-2);
   font-size: var(--size-note);
   font-weight: var(--weight-read);
+  line-height: 1.15;
   text-align: left;
-  white-space: nowrap;
+  /* A name that is wider than its column goes on in a second line, and does not run into the next name. */
+  overflow-wrap: break-word;
 }
 .docket-list thead th:first-of-type,
 .docket-row > td[data-phone="name"] {
@@ -37,7 +39,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
+  min-height: 26px;
+  max-width: calc(100% + 20px);
   margin: 0 -10px;
   padding: 0 10px;
   border: 0;
@@ -48,6 +51,10 @@
 .docket-list thead button:hover,
 .docket-lines thead button:hover {
   background-size: 100% 100%;
+}
+.docket-list thead button {
+  text-align: inherit;
+  text-wrap: balance;
 }
 .docket-list thead [aria-sort] button {
   color: var(--text);
@@ -271,9 +278,11 @@
   font-stretch: var(--width-large);
   letter-spacing: var(--track-large);
   line-height: 1;
-  white-space: nowrap;
 }
+/* A unit that has no room beside its number stands under it. */
 .docket-large > small {
+  display: inline-block;
+  max-width: 100%;
   margin-left: 3px;
   font-weight: var(--weight-name);
   letter-spacing: 0;
@@ -335,14 +344,13 @@
   .docket-list thead:not(:has(button)) {
     display: none;
   }
-  /* The heads of the columns are one line here, and its end is reached by pushing it aside. */
+  /* The heads of the columns are buttons here. All of them are seen, on two lines when one is too short. */
   .docket-list thead tr {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    overflow-x: auto;
     padding: 0 var(--edge) 12px;
-    scrollbar-width: none;
   }
   .docket-list thead :is(td, th:not(:first-of-type, :has(button))) {
     display: none;
@@ -354,6 +362,7 @@
   }
   .docket-list thead button:not([role="checkbox"]) {
     height: 34px;
+    white-space: nowrap;
     margin: 0;
     padding: 0 14px;
     background-color: var(--press);

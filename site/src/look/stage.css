@@ -53,7 +53,7 @@
   display: grid;
   place-items: center;
 }
-.site-stage-still img {
+.site-stage-still :is(img, svg) {
   display: block;
   width: 100%;
   height: 100%;
@@ -141,11 +141,10 @@
     box-shadow var(--time-touch) ease,
     transform var(--time-open) var(--ease-out);
 }
-.site-screen img {
+.site-screen :is(img, svg) {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 .site-screen:hover {
   color: var(--text);

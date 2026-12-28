@@ -111,15 +111,18 @@
 }
 
 .ledger-figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   background: var(--line);
 }
+/* A figure is at least as wide as its number, however long that is. */
 .ledger-figures > div {
+  flex: 1 1 136px;
   display: grid;
   align-content: start;
   gap: 3px;
+  min-width: min-content;
   padding: 13px 18px 14px;
   background: var(--page);
 }
@@ -136,9 +139,14 @@
   font-weight: var(--weight-number);
   line-height: 30px;
   letter-spacing: var(--track-number);
+}
+.ledger-figures dd > span > span {
   white-space: nowrap;
 }
+/* A unit that has no room beside its number stands under it. */
 .ledger-figures dd small {
+  display: inline-block;
+  max-width: 100%;
   color: var(--text-3);
   font-size: var(--size-body);
   line-height: 1;
@@ -157,25 +165,28 @@
 }
 /* Six figures are one row or two of three, and never five and one. */
 @container sheet (min-width: 641px) and (max-width: 900px) {
-  .ledger-figures:has(> :last-child:nth-child(6)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .ledger-figures:has(> :last-child:nth-child(6)) > div {
+    flex-basis: calc(100% / 3 - 1px);
   }
 }
 @container sheet (max-width: 640px) {
-  .ledger-counts,
-  .ledger-figures {
+  .ledger-counts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ledger-counts > :last-child:nth-child(odd),
-  .ledger-figures > :last-child:nth-child(odd) {
+  .ledger-counts > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
   .ledger-count {
+    align-content: space-between;
     min-width: 0;
     padding: 10px 14px 11px;
   }
+  .ledger-count > :first-child {
+    white-space: normal;
+  }
   .ledger-figures > div {
+    flex-basis: calc(50% - 1px);
     padding: 11px 14px 12px;
   }
 }

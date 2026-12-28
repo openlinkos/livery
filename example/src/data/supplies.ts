@@ -142,7 +142,7 @@ export const stock: Stock[] = [
     amount: 38,
     capacity: 60,
     minimum: 15,
-    unit: "bottles",
+    unit: "gas cylinders",
     use: 0.33,
   },
   {

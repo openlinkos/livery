@@ -94,6 +94,15 @@ const columns: Column<Stock>[] = [
     cell: (one) => `${format.number(one.amount)} ${one.unit}`,
   },
   {
+    key: "use",
+    label: words.use,
+    width: "92px",
+    end: true,
+    from: "wide",
+    sort: (one) => one.use,
+    cell: (one) => format.number(one.use, one.use < 10 ? 2 : 0),
+  },
+  {
     key: "lasts",
     label: words.columns.lasts,
     width: "168px",

@@ -5,8 +5,11 @@ import { type Site, wordsOf } from "../site.ts";
 import { place } from "../sources/links.ts";
 
 /** What a page needs beside its own content. */
-/** The window of a laptop, of the demonstration or of a phone, and smaller pictures for a list or a card. */
-export type PictureSize = "desktop" | "demo" | "demo-phone" | "half" | "small" | "phone" | "hand";
+/**
+ * The window of a laptop, of the demonstration or of a phone, and smaller pictures for a card. A sheet has several
+ * screens, and its name instead of theirs.
+ */
+export type PictureSize = "desktop" | "demo" | "demo-phone" | "half" | "phone" | "hand" | "sheet";
 
 export interface Around {
   site: Site;

@@ -21,6 +21,9 @@
   text-align: left;
   white-space: nowrap;
 }
+.ledger-table th {
+  width: var(--column, auto);
+}
 .ledger-table tbody td {
   height: var(--row);
   padding: 3px 12px;
@@ -239,7 +242,10 @@
   .ledger-table tbody {
     display: block;
   }
-  /* The head is one line. It is pushed sideways when there is more to sort by than the phone is wide. */
+  /*
+   * The head has what the rows can be sorted by, on as many lines as it takes. Each name is as wide as its words,
+   * because the declared widths are shares of a table.
+   */
   .ledger-table thead {
     display: block;
   }
@@ -248,13 +254,12 @@
   }
   .ledger-table thead > tr {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
-    padding: 0 var(--page-edge) 0 calc(var(--page-edge) - 10px);
+    gap: 0 4px;
+    padding: 0 calc(var(--page-edge) - 10px);
     border-bottom: 1px solid var(--line);
     background: var(--head);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .ledger-table thead > tr > * {
     position: static;

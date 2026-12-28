@@ -46,6 +46,7 @@ test("light and dark follow the system until somebody chooses", async ({ page })
 
 test("finds a loan by typing, from everywhere", async ({ page }) => {
   await page.goto("/settings");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   const search = page.getByRole("dialog", { name: "Search" });
   await search.getByRole("combobox").fill("skerrow");

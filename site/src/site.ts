@@ -38,6 +38,7 @@ import { leadFrom, place, type SpecDocument, specification, specPath } from "./s
 import { sections, titled, withLinks } from "./sources/markdown.ts";
 import { partAt, usersOf } from "./sources/parts.ts";
 import { chineseJson, origin, readJson, repository, root, textOf } from "./sources/repository.ts";
+import { screensToShow } from "./sources/screens.ts";
 import { ids, manifestOf, paintsOf, sentencesOf, summaryOf } from "./sources/styles.ts";
 import { valuesOf } from "./sources/values.ts";
 import { vocabularyOf } from "./sources/vocabulary.ts";
@@ -107,14 +108,6 @@ function holdsOf(id: string, words: Words) {
   );
 }
 
-/** One screen for each of these recipes: the kinds of page that differ most between two styles. */
-const showing: Recipe[] = ["overview", "list", "object", "form", "settings"];
-const screensToShow = (language: Language) =>
-  showing.flatMap((recipe) => {
-    const found = screens.find((one) => one.recipe === recipe);
-    return found ? [shownScreen(found, language)] : [];
-  });
-
 /** An interface is built in the first style and then gets every other one. */
 const actsOf = (words: Words): DemoAct[] =>
   ids.map((id, index) => {
@@ -149,7 +142,7 @@ function home(language: Language): HomePage {
     demo: {
       title: words.demo.title,
       acts: actsOf(words),
-      screens: screensToShow(language).slice(0, 3),
+      screens: screensToShow.slice(0, 3).map((one) => shownScreen(one, language)),
       note: words.demo.note,
       record: { to: place(trialPath, language), label: words.demo.record },
     },
@@ -157,7 +150,7 @@ function home(language: Language): HomePage {
       title: text.styles,
       text: text.stylesText,
       styles: ids.map((id) => summaryOf(id, language)),
-      screens: screensToShow(language),
+      screens: screensToShow.map((one) => shownScreen(one, language)),
     },
     start: {
       title: text.start,
@@ -194,7 +187,7 @@ function gallery(language: Language): GalleryPage {
     description: words.gallery.description,
     lead: words.gallery.lead,
     styles: ids.map((id) => summaryOf(id, language)),
-    screens: screensToShow(language),
+    screens: screensToShow.map((one) => shownScreen(one, language)),
     make: {
       text: words.gallery.makeText,
       more: { to: place("/contribute", language), label: words.gallery.make },

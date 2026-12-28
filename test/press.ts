@@ -220,7 +220,12 @@ function inThePage() {
       pressed = found.one;
       const isRead = found.how === "scale" || found.how === "strip";
       const near = pointOf(found.one);
-      if (!near || (isRead && alongOf(found.one).length < 2))
+      // Of a row at the edge of the window a few pixels can be seen. Chromium gives a tap on the last seven to the
+      // page itself, and a person moves the row into the window before pressing it.
+      const { top, bottom, height } = found.one.getBoundingClientRect();
+      const left = Math.min(bottom, window.innerHeight) - Math.max(top, 0);
+      const isCut = left < Math.min(height, 24) - 1;
+      if (!near || isCut || (isRead && alongOf(found.one).length < 2))
         found.one.scrollIntoView({ block: "center", inline: "center" });
       const point = pointOf(found.one);
       return {
