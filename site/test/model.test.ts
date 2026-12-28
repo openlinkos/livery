@@ -72,7 +72,7 @@ describe("the content of the site", () => {
   it("says what Livery is in the same sentence everywhere", () => {
     const sentence = en.definition.split(": ")[0] ?? "";
     expect(sentence).toBe("Livery is Agent UI Infra");
-    for (const file of ["README.md", "spec/README.md"])
+    for (const file of ["README.md", "GOALS.md", "spec/README.md"])
       expect(readFileSync(join(root, file), "utf8"), file).toContain(sentence);
   });
 });

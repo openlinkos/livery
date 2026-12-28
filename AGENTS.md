@@ -2,6 +2,8 @@
 
 For people and for agents. [README.md](README.md) says what Livery is, and [the specification](spec/README.md) says what a style is.
 
+[GOALS.md](GOALS.md) says what Livery is for, what it does not do and what goes first when goals conflict. [What is left, in order](#what-is-left-in-order) says what comes next. Read both before you plan a change.
+
 ## Commands
 
 | Command | What it does |
@@ -60,13 +62,23 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 
 - English, plain and direct. One point in a sentence. A heading is a name. Say what the reader can do and why. No slogans, no jokes, no words of our own for things that have a name, and no list that is there for its sound.
 - Chinese is written from the facts for its own reader, and not from the English sentences. Read it aloud before you commit it.
-- What Livery is stands in the same words in `README.md`, `spec/README.md` and on the site.
+- What Livery is stands in the same words in `README.md`, `GOALS.md`, `spec/README.md` and on the site.
+- `GOALS.md` and `GOALS.zh-CN.md` say the same and change together.
 - Say what is missing or was not checked.
 - No absolute paths of your machine, no names of users or machines, no e-mail addresses, no secrets, no names of projects that are not public. Look at pictures and commit messages as well.
 
 **Dependencies**
 
 - Versions are exact and stand in `pnpm-workspace.yaml`. A style repeats those of its components in its `package.json`, which an agent reads when it copies the style.
+
+## What is left, in order
+
+Each item names the goals in [GOALS.md](GOALS.md) that it serves. Do the same for every other change before you plan it. When it serves none of them, leave it for later.
+
+1. **A real product** (G5, G2). Redo the console of [Beacon](https://github.com/openlinkos/beacon) in Ledger as a trial. What turns out to be missing goes into the style, the specification and the tools.
+2. **One way to make a style** (G4, G1). Join the ways of making a style into one and publish it. The next style is made in this way, and its structure differs from that of the first two.
+3. **A change of style in a real product** (G3). Give the same product another style once.
+4. **A second kind of product** (G1). Make styles for content sites and documentation sites.
 
 ## Commits
 

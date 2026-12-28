@@ -2,6 +2,10 @@
 
 <!-- What it changes and the problem it solves. For what can be seen: pictures in light and dark, at the widths that it touches. -->
 
+## Which goal it serves
+
+<!-- One of G1 to G5 in GOALS.md, and how it serves it. -->
+
 ## Checklist
 
 - [ ] `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, or this says what does not and why.
