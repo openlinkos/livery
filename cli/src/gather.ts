@@ -238,14 +238,18 @@ const wordsOn = (page: Page) =>
 /** What can be read in a form, and beside it. The words of a choice are on the page only when they stand beside it. */
 async function wordsAround(page: Page, form: ElementHandle | null) {
   const { words, wordsAt } = await page.evaluate(readPage, true);
-  const at = await form?.evaluate((one) => {
+  const placeOf = (one: Element) => {
     if (!one.isConnected) return undefined;
     const steps: number[] = [];
-    let up = (one as Element).closest("[role=dialog], dialog") ?? (one as Element);
+    let up = one.closest("[role=dialog], dialog") ?? one;
     for (; up !== document.body && up.parentElement; up = up.parentElement)
       steps.unshift([...up.parentElement.children].indexOf(up));
     return steps.map((it) => `/${it}`).join("");
-  });
+  };
+  // When the server has given another page, nothing of the form is there any more.
+  const at = await (form as ElementHandle<Element> | null)
+    ?.evaluate(placeOf)
+    .catch(() => undefined);
   const isOwn = (index: number) => at !== undefined && `${wordsAt[index]}/`.startsWith(`${at}/`);
   return {
     own: words.filter((_, index) => isOwn(index)),
