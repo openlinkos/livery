@@ -392,6 +392,14 @@ export const bad: Page[] = [
     body: `<link rel="preload" href="/late.woff2" as="font" type="font/woff2" crossorigin><div id="late"></div><p class="long">Everything else</p><script>fetch("/").finally(() => { document.getElementById("late").innerHTML = '<p style="height: 180px">What the server says</p>'; })</script>`,
   },
   {
+    // What comes long after the answer to a press is not part of it.
+    name: "moves-after-the-answer",
+    finds: "shift",
+    says: /after "Call"/,
+    css: "#slow { height: 180px; }",
+    body: `<button onclick="document.title = 'Called'; document.getElementById('said3').textContent = 'Calling the boat'; const until = performance.now() + 900; const ask = () => fetch('/').finally(() => { if (performance.now() < until) ask(); else document.getElementById('slow').hidden = false; }); ask()">Call</button><p id="said3">Nobody was called</p><div id="slow" hidden>Answered on channel 5</div><p>Everything else</p>`,
+  },
+  {
     name: "two-main",
     finds: "main-action",
     css: ".ledger-button { background: light-dark(#111, #eee); color: light-dark(#fff, #111); }",
@@ -559,6 +567,12 @@ export const good: Page[] = [
     name: "keeps-its-place",
     css: "#later { height: 180px; }",
     body: `<div id="later"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("later").textContent = "Twelve orders", 300)</script>`,
+  },
+  {
+    // A slow machine needs longer than half a second until it draws the answer to a press.
+    name: "slow-answer",
+    css: "#answer { height: 180px; }",
+    body: `<button onclick="const end = performance.now() + 700; while (performance.now() < end); document.getElementById('answer').hidden = false">Call</button><div id="answer" hidden>Answered on channel 5</div><p>Everything else</p>`,
   },
   {
     name: "font-that-moves-nothing",

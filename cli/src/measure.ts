@@ -133,10 +133,21 @@ declare global {
 /** Listens from the start for parts of the page that move by themselves. */
 export function listen() {
   window.__liveryShifts = [];
-  // The browser takes it for an input that a phone is imitated, so what somebody does is counted here.
-  let done = Number.NEGATIVE_INFINITY;
-  for (const name of ["pointerdown", "keydown", "input"])
-    window.addEventListener(name, () => (done = performance.now()), { capture: true });
+  // The browser takes it for an input that a phone is imitated, so what somebody does is counted here. What moves
+  // within half a second after that is the answer to it. A slow machine can need longer for the first picture of the
+  // answer, so the half second begins when that picture was drawn.
+  const answers: { from: number; to: number }[] = [];
+  const answer = () => {
+    const one = { from: performance.now(), to: Number.POSITIVE_INFINITY };
+    answers.push(one);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        one.to = performance.now() + 500;
+      }),
+    );
+  };
+  for (const name of ["pointerdown", "click", "keydown", "input"])
+    window.addEventListener(name, answer, { capture: true });
   /** A font that the document asks for in advance has just come. A project cannot do more about it. */
   const isOfFont = (time: number) => {
     const early = [...document.querySelectorAll<HTMLLinkElement>("link[rel~=preload][as=font]")];
@@ -152,8 +163,8 @@ export function listen() {
         value: number;
         sources?: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[];
       })[]) {
-        // What moves within half a second after that is the answer to it.
-        if (entry.startTime >= done && entry.startTime - done < 500) continue;
+        if (answers.some(({ from, to }) => entry.startTime >= from && entry.startTime < to))
+          continue;
         if (isOfFont(entry.startTime)) continue;
         // Something that was not there before has not moved.
         const moved = (entry.sources ?? []).filter(
