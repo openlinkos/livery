@@ -17,6 +17,8 @@ export interface FrameArea {
   count?: number;
   /** The pages. The first one is where the function leads. `count` says on which of them those matters are. */
   pages: { key: string; label: string; to: string; count?: number }[];
+  /** It does not stand in the column, because something else leads to it, such as the account. Its pages have their head. */
+  unlisted?: boolean;
 }
 
 export interface FrameProps {
@@ -47,6 +49,7 @@ const Pages = createContext<{ pages: FrameArea["pages"]; page?: string }>({ page
  */
 export function Frame({ brand, areas, page, search, fact, account, words, children }: FrameProps) {
   const here = areas.find((area) => area.pages.some((one) => one.key === page));
+  const listed = areas.filter((area) => !area.unlisted);
   useEffect(
     () =>
       keepFocus(
@@ -67,7 +70,7 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
             {brand.mark}
           </Link>
           <nav aria-label={words.functions}>
-            {areas.map((area) => (
+            {listed.map((area) => (
               <Link
                 key={area.key}
                 to={area.pages[0]?.to ?? "/"}

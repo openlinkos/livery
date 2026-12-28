@@ -2,6 +2,7 @@ import { type LucideIcon, PanelLeftClose, PanelLeftOpen, Search } from "lucide-r
 import {
   type CSSProperties,
   type FocusEvent,
+  Fragment,
   type ReactNode,
   useEffect,
   useLayoutEffect,
@@ -23,6 +24,8 @@ export interface FramePage {
   icon: LucideIcon;
   /** How many things on it somebody has to see to. */
   count?: number;
+  /** The name of the part of the menu that this page begins, in a function with more than about six pages. */
+  part?: string;
 }
 
 export interface FrameArea {
@@ -31,6 +34,8 @@ export interface FrameArea {
   pages: FramePage[];
   /** Functions for the running of the application itself stand after a line. */
   upkeep?: boolean;
+  /** It does not stand in the bar, because something else leads to it, such as the account. Its menu is as any other. */
+  unlisted?: boolean;
 }
 
 export interface FrameProps {
@@ -116,7 +121,8 @@ export function Frame({
     window.localStorage.setItem(foldKey, folded ? "open" : "folded");
     setFolded(!folded);
   };
-  const upkeep = areas.findIndex((one) => one.upkeep);
+  const listed = areas.filter((one) => !one.unlisted);
+  const upkeep = listed.findIndex((one) => one.upkeep);
   return (
     <div className="ledger-frame">
       <a className="ledger-skip" href="#ledger-page">
@@ -128,7 +134,7 @@ export function Frame({
         </Link>
         <nav className="ledger-functions" aria-label={words.functions} onFocus={bringIn}>
           <Glide className="ledger-functions-row">
-            {areas.map((one, index) => {
+            {listed.map((one, index) => {
               const count = one.pages.reduce((sum, other) => sum + (other.count ?? 0), 0);
               return (
                 <span key={one.key} className="ledger-function-place">
@@ -183,7 +189,6 @@ export function Frame({
               {area.pages.map((one, index) => {
                 const link = (
                   <Link
-                    key={one.path}
                     to={one.path}
                     className="ledger-page-link"
                     aria-current={one.path === page ? "page" : undefined}
@@ -194,12 +199,17 @@ export function Frame({
                     {one.count ? <small className="ledger-page-count">{one.count}</small> : null}
                   </Link>
                 );
-                return folded ? (
-                  <Tooltip key={one.path} words={one.label} side="right">
-                    {link}
-                  </Tooltip>
-                ) : (
-                  link
+                return (
+                  <Fragment key={one.path}>
+                    {one.part && <h3 className="ledger-pages-part">{one.part}</h3>}
+                    {folded ? (
+                      <Tooltip words={one.label} side="right">
+                        {link}
+                      </Tooltip>
+                    ) : (
+                      link
+                    )}
+                  </Fragment>
                 );
               })}
             </Glide>

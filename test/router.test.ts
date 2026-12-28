@@ -1,44 +1,11 @@
-import { resolve } from "node:path";
-import type { Page } from "playwright";
-import { type Browser, chromium } from "playwright";
-import { build } from "vite";
+import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { bundle, ids, at as open } from "./project/bundle.ts";
 
 /**
  * The router belongs to the project. A style gets it with `connect`, and every link, menu and row of the style then
  * goes through it. Routers differ in when they draw the next page and in whether they move it themselves.
  */
-
-const styles = [
-  { id: "ledger", navigation: "lib/navigation.ts" },
-  { id: "docket", navigation: "lib/route.ts" },
-];
-
-async function bundle({ id, navigation }: (typeof styles)[number]) {
-  const built = await build({
-    root: resolve("test/router"),
-    configFile: false,
-    logLevel: "error",
-    define: { "process.env.NODE_ENV": '"production"' },
-    oxc: { jsx: { runtime: "automatic", development: false } },
-    resolve: {
-      alias: {
-        "style:navigation": resolve("styles", id, navigation),
-        "style:link": resolve("styles", id, "components/link.tsx"),
-      },
-      dedupe: ["react", "react-dom"],
-    },
-    build: {
-      write: false,
-      minify: false,
-      lib: { entry: resolve("test/router/app.tsx"), formats: ["iife"], name: "app" },
-    },
-  });
-  const [{ output }] = [built].flat() as { output: { type: string; code?: string }[] }[] as [
-    { output: { type: string; code?: string }[] },
-  ];
-  return output.find((one) => one.type === "chunk")?.code ?? "";
-}
 
 let browser: Browser;
 beforeAll(async () => {
@@ -46,30 +13,13 @@ beforeAll(async () => {
 });
 afterAll(() => browser.close());
 
-describe.each(styles)("the router of a project with $id", { timeout: 6_000 }, (style) => {
-  let script = "";
+describe.each(ids)("the router of a project with %s", { timeout: 6_000 }, (id) => {
+  let html = "";
   beforeAll(async () => {
-    script = await bundle(style);
+    html = await bundle(id, "router.tsx");
   });
-
-  const at = async (address: string, work: (page: Page) => Promise<void>) => {
-    const page = await browser.newPage();
-    page.setDefaultTimeout(3_000);
-    const wrong: string[] = [];
-    page.on("pageerror", (error) => wrong.push(String(error)));
-    await page.route("**/*", (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: `<!doctype html><html lang="en"><body><script>${script.replaceAll("</script", "<\\/script")}</script></body></html>`,
-      }),
-    );
-    await page.goto(`http://project.example${address}`);
-    await work(page).catch((error) => {
-      throw wrong.length > 0 ? new Error(wrong.join("\n")) : error;
-    });
-    expect(wrong).toEqual([]);
-    await page.close();
-  };
+  const at = (address: string, work: (page: Page) => Promise<void>) =>
+    open(browser, { html, address }, work);
   const story = (page: Page) =>
     page.evaluate(() => (window as unknown as { story: string[] }).story);
   const press = (page: Page, name: string) => page.getByRole("link", { name, exact: true }).click();

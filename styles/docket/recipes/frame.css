@@ -326,5 +326,11 @@
 }
 /* The bar at the foot stays as well. What gets the focus, or is gone to by a link, stops over it. */
 :root:has(.docket-foot) {
-  scroll-padding-bottom: calc(var(--foot) + var(--tabs, 0px) + 16px);
+  scroll-padding-bottom: calc(var(--foot) + var(--foot-more, 0px) + var(--tabs, 0px) + 16px);
+}
+@media (max-width: 760px) {
+  /* Its second row of answers. */
+  :root:has(.docket-foot-answers > :nth-child(4)) {
+    --foot-more: 50px;
+  }
 }

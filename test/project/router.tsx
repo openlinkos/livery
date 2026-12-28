@@ -78,4 +78,4 @@ function App() {
   );
 }
 
-createRoot(document.body.appendChild(document.createElement("div"))).render(<App />);
+createRoot(document.getElementById("root") as HTMLElement).render(<App />);

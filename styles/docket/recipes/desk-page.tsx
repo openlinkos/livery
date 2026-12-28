@@ -63,10 +63,12 @@ export function DeskPage({
   children,
 }: DeskPageProps) {
   const open = matters.find((matter) => matter.id === current) ?? matters[0];
+  // It is asked of all of them, so that what is below stays in its place from one to the next.
+  const short = matters.every((matter) => !matter.facts && !matter.evidence);
   return (
     <main id="docket-page" className="docket-page" data-docket-page tabIndex={-1}>
       <PageHead title={title} end={strip && <Strip facts={strip} />} />
-      <div className="docket-desk">
+      <div className="docket-desk" data-short={short || undefined}>
         {open ? (
           <Slab key={open.id} tone={open.tone} word={open.state} className="docket-desk-matter">
             <div>

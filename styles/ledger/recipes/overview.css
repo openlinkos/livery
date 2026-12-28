@@ -134,7 +134,7 @@
 .ledger-short > p {
   color: var(--text-3);
 }
-:is(.ledger-short, .ledger-ranking) a {
+:is(.ledger-short, .ledger-ranking) li > a {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -145,8 +145,13 @@
   color: var(--text);
   transition: background var(--time-touch) ease;
 }
-:is(.ledger-short, .ledger-ranking) a:hover {
+:is(.ledger-short, .ledger-ranking) li > a:hover {
   background: var(--hover);
+}
+/* The way to the rest begins where the lines do. */
+:is(.ledger-short, .ledger-ranking) > .ledger-button {
+  margin: 4px 0 0 -8px;
+  padding-inline: 8px;
 }
 .ledger-short li {
   display: flex;
@@ -163,22 +168,22 @@
 .ledger-short li > .ledger-icon-button {
   margin-right: -8px;
 }
-.ledger-short a > .ledger-icon {
+.ledger-short li > a > .ledger-icon {
   color: var(--text-3);
 }
-.ledger-short a > .ledger-icon[data-tone="danger"] {
+.ledger-short li > a > .ledger-icon[data-tone="danger"] {
   color: var(--danger);
 }
-.ledger-short a > .ledger-icon[data-tone="warning"] {
+.ledger-short li > a > .ledger-icon[data-tone="warning"] {
   color: var(--warning);
 }
-.ledger-short a > span:not(.ledger-person) {
+.ledger-short li > a > span:not(.ledger-person) {
   flex: 1;
   display: grid;
   min-width: 0;
   line-height: 19px;
 }
-.ledger-short a > span > :is(strong, small) {
+.ledger-short li > a > span > :is(strong, small) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -194,20 +199,20 @@
   color: var(--text-3);
   font-size: var(--size-note);
 }
-.ledger-ranking a {
+.ledger-ranking li > a {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(52px, auto);
   min-height: 36px;
 }
-.ledger-ranking a > span {
+.ledger-ranking li > a > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ledger-ranking a > i {
+.ledger-ranking li > a > i {
   height: 6px;
 }
-.ledger-ranking a > i > i {
+.ledger-ranking li > a > i > i {
   display: block;
   min-width: 3px;
   height: 100%;
@@ -216,13 +221,13 @@
   transform-origin: 0 50%;
   animation: ledger-fill var(--time-settle) var(--ease-out) both;
 }
-.ledger-ranking a[data-tone="warning"] > i > i {
+.ledger-ranking li > a[data-tone="warning"] > i > i {
   background: var(--warning-mark);
 }
-.ledger-ranking a[data-tone="danger"] > i > i {
+.ledger-ranking li > a[data-tone="danger"] > i > i {
   background: var(--danger-mark);
 }
-.ledger-ranking a > b {
+.ledger-ranking li > a > b {
   font-weight: var(--weight-text);
   text-align: right;
   color: var(--text-2);
