@@ -11,6 +11,8 @@ import { UserError } from "./say.ts";
 export class NotLooked extends UserError {}
 
 async function chromiumOf(root: string): Promise<BrowserType> {
+  // Earlier versions of Playwright see what a service worker sends only with this, and nothing may get past `guard`.
+  process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= "1";
   for (const name of ["playwright", "@playwright/test", "playwright-core"])
     try {
       const path = createRequire(join(root, "package.json")).resolve(name);

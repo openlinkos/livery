@@ -5,6 +5,7 @@ import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import { readJson } from "./files.ts";
 import { flowsPath, mustBeWhole, readFlows, sumOf } from "./flows.ts";
+import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
 import { picturedOf } from "./look.ts";
 import { stylesOf } from "./plan.ts";
@@ -14,6 +15,7 @@ import {
   gatheredHere,
   type RecordWishes,
   readRecord,
+  recordPath,
   type Said,
   walkAll,
 } from "./record.ts";
@@ -40,6 +42,10 @@ interface Result extends Compared {
   recorded: string;
   pages: number;
   notLooked: Recorded["notLooked"];
+  /** What the record says of itself that it does not hold. */
+  unseen: Recorded["notLooked"];
+  /** What was kept from the server while the pages were compared. */
+  held: Held;
   /** What an earlier change left out: there again, or still not there. */
   back: string[];
   still: string[];
@@ -84,7 +90,9 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     known: record.submits.map((one) => one.button),
   });
   const summary = summaryOf(gathered);
-  const walked = await entered(root, wishes.url, (enter, below) => walkAll(enter, below, flows));
+  const { done: walked, held } = await entered(root, wishes.url, (enter, below) =>
+    walkAll(enter, below, flows),
+  );
   const own = beside ?? current;
   const names = compareNames(record.names, namesOf(gathered));
   write(root, namesPath, `${lostText(names)}\n`);
@@ -95,12 +103,15 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       record,
       summary,
       walked.map((one) => ({ ...one, sum: "" })),
+      gathered.unpressed,
     ),
     from: record.from,
     to: own ? `${own.manifest.name} ${own.manifest.version}` : "The interface",
     recorded: record.on,
     pages: gathered.pages.length,
     notLooked: gathered.notLooked,
+    unseen: record.notLooked,
+    held: together([gathered.held, held]),
     back: back.map((one) => one.what),
     still: earlier.filter((one) => !back.includes(one)).map((one) => one.what),
     names: names.length,
@@ -120,6 +131,9 @@ function answer(root: string, record: Recorded, { drop: gone, found, why }: Comp
   // Pictures and tests can have come since the pages were compared.
   const result: Result = {
     ...kept,
+    // What an earlier version of the command has compared says nothing of these.
+    unseen: kept.unseen ?? [],
+    held: kept.held ?? nothingHeld(),
     tests: relaxed(record.expected ?? {}, expectedOf(root)),
     ...(kept.pictured !== undefined && {
       pictured: picturedOf(root, stylesOf(root).source) !== undefined,
@@ -269,6 +283,18 @@ function report(result: Result, answers: Answers): Said {
             .join("; ")}${notLooked.length > 5 ? ` and ${notLooked.length - 5} more` : ""}.`,
         ]
       : []),
+    ...(result.unseen.length > 0
+      ? [
+          "",
+          `Not in the record, and so not compared: ${result.unseen
+            .slice(0, 5)
+            .map((one) => one.what)
+            .join(
+              "; ",
+            )}${result.unseen.length > 5 ? ` and ${result.unseen.length - 5} more, in ${recordPath} under "notLooked"` : ""}. Try these by hand.`,
+        ]
+      : []),
+    ...(heldText(result.held).length > 0 ? ["", ...heldText(result.held)] : []),
     "",
     `Pictures from before and after: ${paths.out}/before, ${paths.out}/after. Names that are not where they were, for a search: ${namesPath} (${result.names}).`,
     "",

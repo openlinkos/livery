@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page, Route } from "playwright";
 import { type Read, readPage } from "./census.ts";
-import { type Device, type Opened, settled, watched } from "./visit.ts";
+import type { Explored } from "./explore.ts";
+import { type Device, settled, watched } from "./visit.ts";
 
 /**
  * Finds which data can be read on which page. Every field of the data is changed once, in memory and only for one
@@ -220,7 +221,9 @@ export interface FactWishes {
   style: string[];
   pages: Place[];
   devices: Device[];
-  enter: (address: string, device: Device) => Promise<Opened>;
+  enter: Explored["enter"];
+  /** Keeps what a page would change from the server. */
+  guard: Explored["guard"];
   /** The start of the application, such as http://localhost:3000. */
   url: string;
   workers: number;
@@ -271,6 +274,8 @@ async function bending(page: Page, bends: { source: Source; bend: Bend }[]) {
     await page.route(
       (url) => decodeURIComponent(url.pathname) === at,
       async (route: Route) => {
+        // Only what is read is changed on its way. What is sent to the same address is not for this to let through.
+        if (route.request().method() !== "GET") return route.fallback();
         const answer = await route.fetch().catch(() => undefined);
         if (!answer?.ok()) return route.continue().catch(() => undefined);
         if (source.kind === "answer") {
@@ -345,8 +350,8 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       return kept;
     })
     .catch(() => undefined);
-  const contextOf = (device: Device) =>
-    browser.newContext({
+  const contextOf = async (device: Device) => {
+    const context = await browser.newContext({
       viewport: { width: device.width, height: device.height },
       isMobile: device.phone,
       hasTouch: device.phone,
@@ -354,6 +359,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       ignoreHTTPSErrors: true,
       ...(storage && { storageState: storage }),
     });
+    await wishes.guard(context);
+    return context;
+  };
   await inTurn(pages, workers, (place) => scout(place).catch(() => undefined));
 
   const ids = new Set(

@@ -22,7 +22,7 @@ description: Give a project that has an interface another Livery style, bring a 
 1. Commit everything. Run the build and the tests of the project, and note what fails already.
 2. **Plan:** `livery switch <style> --plan`. It opens the pages and says what the new style cannot do, what it does in another way, which recipe each page becomes, what the project had changed in the old style, and what an earlier change left out that can come back. When something will be gone, ask the person the question that it prints.
 3. **Copy:** `livery switch <style>`, or with `--agreed` when the person was asked. The new style stands beside the old one, and no page has changed.
-4. **Record:** `livery record`. The first run drafts `.livery/record/flows.json` from the forms. Add what people do here every day, five to ten flows with an end that can be checked. Run it again until it says that the record is locked. Commit.
+4. **Record:** `livery record`. The first run drafts `.livery/record/flows.json` from the forms. Add what people do here every day, five to ten flows with an end that can be checked. Run it again until it says that the record is locked. Under "Not in the record" stands what it could not see: try that by hand now, and once more after the change. Commit.
 5. **Change the pages.** Put the sheet of the new style in place of the old one. Take the recipes from the plan, and read `livery guide <recipe>` before the first page of each. Begin with the frame, the list that people open most, and the object it leads to. Then the other pages, each with `livery check --page /its/address`. At the end remove the folder of the old style and the packages that only it needed.
 6. **Compare:** `livery compare`. Go through what it lists: bring it back, or answer it.
    - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
@@ -38,7 +38,8 @@ With up to five pages and no form that sends something, the plan can be read fro
 ## When it does not run by itself
 
 - The application is not found: name it with `--url <address>`, or write `start` into `.livery/project.json`. `livery guide states` says how, also for signing in and for states that no press reaches.
-- Forms are filled in and sent, but what they send is held back. When a flow has to reach the server, use data that is only for trying, and write `"send": true` into `flows.json`.
+- No command changes the data of the application. Forms are filled in and sent, and what would change something is kept from the server. A flow can end with that request: `"sends": ["POST /api/orders"]`. When it has to reach the server, use data that is only for trying, and write `"send": true` into `flows.json`.
+- A page stays empty because it asks for its data with POST: name that request under `reads` in `.livery/project.json`. The end of each report says which ones were kept back.
 - The old interface was not made with Livery: write what only it has into `replaces` in `.livery/lock.json`, such as the path of its components or the prefix of its classes. `livery check` then finds what is left of it.
 
 ## A newer version of the same style

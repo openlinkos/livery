@@ -3,10 +3,10 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { sha256 } from "./archive.ts";
 import { type Census, takeCensus } from "./census.ts";
-import { type Compared, compareAll } from "./compare.ts";
+import { compareAll, doubtOf, type Item, isAnything } from "./compare.ts";
 import { content } from "./content.ts";
 import { type Expected, expectedOf } from "./expected.ts";
-import { type Explored, explore, workers } from "./explore.ts";
+import { type Explored, explore, type NotLooked, workers } from "./explore.ts";
 import { inTurn } from "./facts.ts";
 import { escaped, keyOf, readJson } from "./files.ts";
 import {
@@ -29,8 +29,10 @@ import {
   type Place,
   reopen,
   running,
+  type Submit,
   trySubmit,
 } from "./gather.ts";
+import { type Held, heldText, together } from "./held.ts";
 import { stylesOf } from "./plan.ts";
 import { folder, keptInVain, paths, readProject, self, write, writeIgnore } from "./project.ts";
 import { count, UserError } from "./say.ts";
@@ -58,6 +60,13 @@ export function readRecord(root: string): Recorded {
     throw new UserError(
       `${recordPath} was changed after it was made, so it proves nothing any more. Take it back from Git.`,
     );
+  // An earlier version of the command did not tell what a press does from what filling in does.
+  for (const { effect, shape } of record.submits)
+    if (effect) {
+      effect.typing ??= { sends: [], keeps: [] };
+      effect.moves ??= effect.goes !== shape;
+    }
+  for (const one of record.submits) one.width ??= desktop.width;
   return record;
 }
 
@@ -73,24 +82,30 @@ export interface Said {
   data?: unknown;
 }
 
-/** An application that runs, with somebody who is signed in, and nothing looked at yet. */
+/**
+ * An application that runs, with somebody who is signed in, and nothing looked at yet. It gives back what was done
+ * with it, and what was kept from the server meanwhile.
+ */
 export const entered = <Result>(
   root: string,
   url: string | undefined,
   work: (enter: Explored["enter"], below: string) => Promise<Result>,
-): Promise<Result> => {
+): Promise<{ done: Result; held: Held }> => {
   const project = readProject(root);
   return running(root, url, project, async (browser, at) => {
-    const { enter, notLooked } = await explore({
+    const { enter, notLooked, held } = await explore({
       browser,
       url: at.url,
       routes: [],
       only: [],
       ...(project.signIn && { signIn: project.signIn }),
+      ...(project.reads && { reads: project.reads }),
+      ...(project.writes && { writes: project.writes }),
       look: async () => undefined,
     });
     if (notLooked[0]) throw new UserError(`${notLooked[0].what}: ${notLooked[0].why}`);
-    return work(enter, new URL(at.url).pathname.replace(/\/$/, ""));
+    const done = await work(enter, new URL(at.url).pathname.replace(/\/$/, ""));
+    return { done, held: held() };
   });
 };
 
@@ -125,6 +140,8 @@ export async function gatheredHere(
     Buffer.from(
       JSON.stringify([
         content.version,
+        // What is gathered has another form since then, so what was kept before that is of no use.
+        "buttons are pressed as a person presses them",
         project,
         wishes.url ?? "",
         wishes.most ?? 0,
@@ -150,8 +167,8 @@ export async function gatheredHere(
 }
 
 /** Takes something out of a page and keeps it out, also when the page is drawn again. */
-const without = (page: Page, what: { links?: string[]; field?: string; send?: string }) =>
-  page.evaluate(({ links, field, send }) => {
+const without = (page: Page, what: { links?: string[]; field?: string }) =>
+  page.evaluate(({ links, field }) => {
     const hide = (one: Element | null | undefined) =>
       (one as HTMLElement | undefined)?.style.setProperty("display", "none", "important");
     const work = () => {
@@ -182,33 +199,47 @@ const without = (page: Page, what: { links?: string[]; field?: string; send?: st
         childList: true,
         subtree: true,
       });
-    if (send === undefined) return;
-    const stop = (event: Event) => {
-      const button = (event.target as Element).closest?.("button, input[type=submit]");
-      const name = button?.getAttribute("aria-label") ?? button?.textContent ?? "";
-      if (event.type === "submit" || name.trim() === send) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    };
-    for (const one of ["submit", "click", "pointerdown", "keydown"])
-      window.addEventListener(one, stop, true);
   }, what);
 
+interface Proof {
+  /** What was broken on purpose, and noticed. */
+  proof: string[];
+  /** What was broken and looked the same, or could not be broken. The record cannot speak for it. */
+  unproven: NotLooked[];
+  /** The same for the buttons of forms. */
+  unsure: Map<Submit, string>;
+}
+
 /**
- * Breaks a link, a field and a form in the pages as they run, one at a time, and compares. A record that does not
- * notice this would not notice it later either.
+ * Breaks a link, a field and the button of every form in the pages as they run, one at a time, and compares. What
+ * is not noticed now would not be noticed later either, and that is said of it and of nothing else.
  */
 async function prove(
   enter: Explored["enter"],
   gathered: Gathered,
   record: Recorded,
-): Promise<{ proof: string[]; unproven: string[] }> {
+): Promise<Proof> {
   const proof: string[] = [];
-  const unproven: string[] = [];
-  const isNoticed = (changed: Gathered, what: RegExp) => {
-    const { items }: Compared = compareAll(record, summaryOf(changed), record.flows);
-    return items.some((one) => one.layer === "wiring" && what.test(one.what));
+  const unproven: NotLooked[] = [];
+  const unsure: Proof["unsure"] = new Map();
+  const isNoticed = (changed: Gathered, is: (one: Item) => boolean) =>
+    compareAll(record, summaryOf(changed), record.flows).items.some(
+      (one) => one.layer === "wiring" && one.state === "gone" && is(one),
+    );
+  /** Says that it was noticed, or calls `lost` with the reason why nobody can rely on it. */
+  const attempt = async (
+    done: string,
+    lost: (why: string) => void,
+    work: () => Promise<boolean | string>,
+  ) => {
+    const noticed = await work().catch((error: Error) => error.message.split("\n")[0] ?? "");
+    if (noticed === true) proof.push(done);
+    else
+      lost(
+        noticed === false
+          ? `this was tried when the record was made, and nothing that the command can see was different: ${done}`
+          : `whether a loss would be noticed could not be tried (${noticed})`,
+      );
   };
   const recount = async (
     has: (one: Place) => boolean,
@@ -232,7 +263,6 @@ async function prove(
     }
     return places;
   };
-  const say = (what: string, noticed: boolean) => (noticed ? proof : unproven).push(what);
 
   // The link that is in the fewest places, so that few pages have to be opened.
   const known = [...new Set(Object.values(gathered.shapes))];
@@ -248,12 +278,16 @@ async function prove(
   if (links[0]) {
     const { one } = links[0];
     const all = gathered.places.flatMap((it) => it.census.links.map((link) => link.to));
-    const places = await recount((it) => holding(it, one), {
-      links: [...new Set(all.filter((to) => target(to) === one))],
-    });
-    say(
+    const wanted = new RegExp(`^Nothing leads to ${escaped(one)} `);
+    await attempt(
       `the links to ${one} were taken away`,
-      isNoticed({ ...gathered, places }, new RegExp(`^Nothing leads to ${escaped(one)} `)),
+      (why) => unproven.push({ what: `whether something leads to ${one}`, why }),
+      async () => {
+        const places = await recount((it) => holding(it, one), {
+          links: [...new Set(all.filter((to) => target(to) === one))],
+        });
+        return isNoticed({ ...gathered, places }, ({ what }) => wanted.test(what));
+      },
     );
   }
 
@@ -275,48 +309,54 @@ async function prove(
     const { form, fields, in: places } = forms[0];
     const field = fields.find((one) => /^(text|email|tel|number)$/.test(one.kind)) ?? fields[0];
     const label = field?.label ?? "";
-    say(
+    const wanted = new RegExp(`^The field "${escaped(label)}" is not in `);
+    await attempt(
       `the field "${label}" of "${form.title}" was taken away`,
-      isNoticed(
-        {
-          ...gathered,
-          places: await recount((one) => places.includes(one), { field: label }),
-        },
-        new RegExp(`^The field "${escaped(label)}" is not in `),
-      ),
+      (why) => unproven.push({ what: `whether "${form.title}" has the field "${label}"`, why }),
+      async () =>
+        isNoticed(
+          {
+            ...gathered,
+            places: await recount((one) => places.includes(one), { field: label }),
+          },
+          ({ what }) => wanted.test(what),
+        ),
     );
   }
 
-  const submit =
-    gathered.submits.find((one) => one.effect && one.asks.length > 0) ??
-    gathered.submits.find((one) => one.effect);
-  const place =
-    submit &&
-    gathered.places.find(
-      (one) => one.address === submit.address && one.steps.length === submit.chain.length,
+  const shapeOf = (address: string) => gathered.shapes[address] ?? address;
+  await inTurn(gathered.submits.filter(isAnything), workers, async (submit) => {
+    const { title, button, shape } = submit;
+    const place = gathered.places.find(
+      (one) =>
+        one.width === submit.width &&
+        one.address === submit.address &&
+        one.chain.map((it) => it.key).join() === submit.chain.map((it) => it.key).join(),
     );
-  if (submit && place) {
-    const at = place.census.forms.findIndex((one) => one.title === submit.title);
-    const now = await trySubmit(
-      enter,
-      submit,
-      Math.max(at, 0),
-      [],
-      (address) => gathered.shapes[address] ?? address,
-      (page) => without(page, { send: submit.button }),
+    const at = place?.census.forms.findIndex(
+      (one) => one.title === title && one.submit?.name === button,
     );
-    say(
-      `"${submit.button}" of "${submit.title}" did nothing`,
-      isNoticed(
-        {
-          ...gathered,
-          submits: gathered.submits.map((one) => (one === submit && now ? now : one)),
-        },
-        new RegExp(`"${escaped(submit.button)}" of "${escaped(submit.title)}"`),
-      ),
+    await attempt(
+      `"${button}" of "${title}" did nothing`,
+      (why) => unsure.set(submit, why),
+      async () => {
+        if (!place || at === undefined || at < 0) return "its form was not found again";
+        const dead = await trySubmit(enter, place, at, { known: [], shapeOf, isDead: true });
+        if (!dead) return "its form was not there any more";
+        if (dead.why) return dead.why;
+        const submits = gathered.submits.map((one) => (one === submit ? dead : one));
+        return isNoticed(
+          { ...gathered, submits },
+          ({ what, where }) =>
+            what.startsWith(`"${button}" of "${title}" `) &&
+            where.includes(`${shape} ${submit.width}`),
+        );
+      },
     );
-  }
-  return { proof, unproven };
+  });
+  const isOfForm = (one: string) => Number(one.endsWith(" did nothing"));
+  proof.sort((one, other) => isOfForm(one) - isOfForm(other) || one.localeCompare(other));
+  return { proof, unproven, unsure };
 }
 
 const flowText = ({ goal, width, why }: Walked) => `  "${goal}" at ${width}: ${why}`;
@@ -363,19 +403,17 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
     };
   }
   mustBeWhole(file);
-  const { walked, short, unproven, proof } = await entered(
-    root,
-    wishes.url,
-    async (enter, below) => {
-      const walked = await walkAll(enter, below, file);
-      if (walked.some((one) => one.why)) return { walked, short: [], proof: [], unproven: [] };
-      // A flow whose end is there without its last step would be passed by an interface that has lost it.
-      const short = (await walkAll(enter, below, file, 1)).filter((one) => !one.why);
-      if (short.length > 0) return { walked, short, proof: [], unproven: [] };
-      const made = recordedOf(root, gathered, summary, file.flows, walked, []);
-      return { walked, short, ...(await prove(enter, gathered, made)) };
-    },
-  );
+  const { done, held } = await entered(root, wishes.url, async (enter, below) => {
+    const walked = await walkAll(enter, below, file);
+    const none: Proof = { proof: [], unproven: [], unsure: new Map() };
+    if (walked.some((one) => one.why)) return { walked, short: [], ...none };
+    // A flow whose end is there without its last step would be passed by an interface that has lost it.
+    const short = (await walkAll(enter, below, file, 1)).filter((one) => !one.why);
+    if (short.length > 0) return { walked, short, ...none };
+    const made = recordedOf(root, gathered, summary, file.flows, walked);
+    return { walked, short, ...(await prove(enter, gathered, made)) };
+  });
+  const { walked, short, unproven, unsure, proof } = done;
   const failed = walked.filter((one) => one.why);
   if (failed.length > 0)
     return {
@@ -383,6 +421,12 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
         `The record was not made. ${count(failed.length, "flow")} cannot be done in the interface as it is now:`,
         ...failed.map(flowText),
         "",
+        ...(failed.some((one) => one.why?.includes("Kept from the server"))
+          ? [
+              `What would change something on the server does not get there, so a flow can end with the request: "sends". When the data behind the application is only for trying, write "send": true at the top of ${flowsPath}, and it is let through.`,
+              "",
+            ]
+          : []),
         `Correct them in ${flowsPath}, then: ${self} record`,
       ].join("\n"),
       code: 1,
@@ -405,20 +449,24 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
       code: 1,
       data: short.map(({ texts: _, ...one }) => one),
     };
-  if (unproven.length > 0)
-    return {
-      words: [
-        "The record was not made. This was broken on purpose, and the comparison did not notice it:",
-        ...unproven.map((one) => `  ${one}`),
-        "",
-        "That is a mistake of this command and not of the project. Until it is corrected, compare the two interfaces by hand.",
-      ].join("\n"),
-      code: 2,
-      data: unproven,
-    };
-  const made = recordedOf(root, gathered, summary, file.flows, walked, proof);
+  const seen: Gathered = {
+    ...gathered,
+    submits: gathered.submits.map((one) => {
+      const why = unsure.get(one);
+      return why ? { ...one, unproven: why } : one;
+    }),
+    notLooked: [...unproven, ...gathered.notLooked],
+    held: together([gathered.held, held]),
+  };
+  const made = recordedOf(root, seen, summaryOf(seen), file.flows, walked, proof);
   write(root, recordPath, `${JSON.stringify({ sum: sumOfRecord(made), record: made }, null, 1)}\n`);
-  const { notLooked } = made;
+  const doubts = made.submits.flatMap((one) => {
+    const why = doubtOf(one);
+    return why
+      ? [{ what: `what "${one.button}" of "${one.title}" on ${one.shape} does`, why }]
+      : [];
+  });
+  const notLooked = [...doubts, ...made.notLooked];
   const shown = made.facts.facts.filter((one) => one.words.length + one.looks.length > 0).length;
   return {
     words: [
@@ -426,25 +474,25 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
       `  Wiring  ${count(Object.keys(made.links).length, "place")} to which something leads, ${count(
         made.forms.reduce((all, one) => all + one.fields.length, 0),
         "field",
-      )}, ${count(made.submits.filter((one) => one.effect).length, "form")} sent`,
+      )}, ${count(made.submits.length - doubts.length, "form")} sent`,
       `  Flows   ${file.flows.length}`,
       `  Facts   ${shown > 0 ? `${shown} fields of the data, each with the pages that show it` : `the words of ${count(made.values.length, "column and term", "columns and terms")}, because the data itself could not be reached`}`,
       ...(proof.length > 0
         ? [
             "",
             "To see whether it notices a loss, this was tried, and each time it did:",
-            ...proof.map((one) => `  ${one}`),
             "  every flow was tried without its last step",
+            ...proof.map((one) => `  ${one}`),
           ]
         : []),
       ...(notLooked.length > 0
         ? [
             "",
-            `Not in the record: ${count(notLooked.length, "place")}. Look at them by yourself, or write a state for them into ${paths.project}:`,
-            ...notLooked.slice(0, 8).map((one) => `  ${one.what}: ${one.why}`),
-            ...(notLooked.length > 8 ? [`  and ${notLooked.length - 8} more`] : []),
+            `Not in the record, ${count(notLooked.length, "thing")}. Everything else is. Look at these by yourself before and after the change, or write a state for a place into ${paths.project}:`,
+            ...notLooked.map((one) => `  ${one.what}: ${one.why}`),
           ]
         : []),
+      ...(heldText(made.held).length > 0 ? ["", ...heldText(made.held)] : []),
       "",
       ...(keptInVain(root) ? [keptInVain(root)] : []),
       `Commit ${folder}. Then change the pages. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
@@ -460,7 +508,7 @@ function recordedOf(
   summary: Summary,
   flows: Flow[],
   walked: Walked[],
-  proof: string[],
+  proof: string[] = [],
 ): Recorded {
   const { current } = stylesOf(root);
   return {
@@ -475,6 +523,7 @@ function recordedOf(
     })),
     proof,
     notLooked: gathered.notLooked,
+    held: gathered.held,
     names: namesOf(gathered),
     expected: expectedOf(root) satisfies Expected,
   };

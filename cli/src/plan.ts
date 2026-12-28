@@ -7,6 +7,7 @@ import { content } from "./content.ts";
 import { type Dropped, readDropped } from "./dropped.ts";
 import { sources } from "./files.ts";
 import { gather } from "./gather.ts";
+import { type Held, heldText, nothingHeld } from "./held.ts";
 import { type Lock, readLock, self, sourceOf } from "./project.ts";
 import { count, list, short } from "./say.ts";
 import { type Can, type Manifest, partsOf, styleAt } from "./styles.ts";
@@ -77,6 +78,8 @@ export interface Plan {
   /** Why the pages were not looked at. */
   blind?: string;
   notLooked: number;
+  /** What was kept from the server while the pages were looked at. */
+  held: Held;
 }
 
 export interface PlanWishes {
@@ -131,6 +134,7 @@ export async function planOf(
     changed: [],
     ...(blind && { blind }),
     notLooked: gathered?.notLooked.length ?? 0,
+    held: gathered?.held ?? nothingHeld(),
   };
   const oldText = (path: string) =>
     current && existsSync(join(root, current.path, path))
@@ -303,6 +307,7 @@ export function planText(plan: Plan, style: string): string {
           `${name} has ${has === 1 ? "one other thing" : `${has} other things`} that ${has === 1 ? "was" : "were"} found here.`,
         ]
       : ["Nothing else was found here that a style has or has not."]),
+    ...(heldText(plan.held).length > 0 ? ["", ...heldText(plan.held)] : []),
     "",
     ...nextText(plan, style),
   ];

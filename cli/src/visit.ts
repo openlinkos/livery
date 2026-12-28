@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
+import { type Guard, type GuardWishes, guard } from "./held.ts";
 import { Loading, watch } from "./idle.ts";
 import { type Control, install, listen, type Measured, type Seen, type Tools } from "./measure.ts";
 import type { State, Step } from "./project.ts";
@@ -46,7 +47,7 @@ async function fontsLate(page: Page) {
   });
 }
 
-export interface OpenOptions {
+export interface OpenOptions extends GuardWishes {
   device?: Device;
   mode?: Mode;
   /** As somebody sees it who comes for the first time from far away: the fonts come after the words. */
@@ -61,16 +62,21 @@ export interface Opened {
   errors: () => string[];
   /** Requests that would have changed something on a server and were not sent. */
   held: () => string[];
-  /** From now on nothing is sent that would change something. */
-  hold: () => Promise<void>;
+  /** Calls this with every request that would change something, held back or not. */
+  listen: Guard["listen"];
+  /** From now on an answer of the server comes at once, and is not held back for what stands there before it. */
+  atOnce: () => Promise<void>;
   close: () => Promise<void>;
 }
 
-/** A page of the application in a window of its own, with nothing kept from another one. */
+/**
+ * A page of the application in a window of its own, with nothing kept from another one. Nothing that would change
+ * something on a server gets there.
+ */
 export async function open(
   browser: Browser,
   address: string,
-  { device = desktop, mode = "light", first = false, storage }: OpenOptions = {},
+  { device = desktop, mode = "light", first = false, storage, ...wishes }: OpenOptions = {},
 ): Promise<Opened> {
   const context = await browser.newContext({
     viewport: { width: device.width, height: device.height },
@@ -81,6 +87,7 @@ export async function open(
     ignoreHTTPSErrors: true,
     ...(storage && { storageState: storage }),
   });
+  const own = await guard(context, wishes);
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.addInitScript(listen);
@@ -90,11 +97,6 @@ export async function open(
   let errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message.split("\n")[0] ?? "An error"));
   page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
-  const asked = new Set<string>();
-  const held: string[] = [];
-  page.on("request", (one) => {
-    if (one.method() !== "GET") asked.add(`${one.method()} ${one.url()}`);
-  });
   try {
     const answer = await page.goto(address, { waitUntil: "load", timeout: 30_000 });
     if (answer && answer.status() >= 500)
@@ -104,6 +106,7 @@ export async function open(
     await context.close();
     throw error;
   }
+  own.stands();
   return {
     page,
     errors: () => {
@@ -111,22 +114,12 @@ export async function open(
       errors = [];
       return all;
     },
-    held: () => held,
-    hold: async () => {
-      await page.evaluate(() => {
+    held: () => own.held,
+    listen: own.listen,
+    atOnce: () =>
+      page.evaluate(() => {
         if (window.__liveryWatch) window.__liveryWatch.wait = 0;
-      });
-      await page.route("**/*", (route, request) => {
-        const isRead =
-          ["GET", "HEAD", "OPTIONS"].includes(request.method()) ||
-          // Some applications read with a POST. What was asked while the page was loading only reads.
-          (asked.has(`${request.method()} ${request.url()}`) &&
-            !/\bmutation\b/.test(request.postData() ?? ""));
-        if (isRead) return route.continue();
-        held.push(`${request.method()} ${new URL(request.url()).pathname}`);
-        return route.abort();
-      });
-    },
+      }),
     close: () => context.close(),
   };
 }
@@ -183,6 +176,19 @@ async function settledOnce(page: Page) {
     );
     if (!loading || loading.isDone) return;
   }
+}
+
+/** Two presses within half a second are a double click, and some applications take the second one for nothing. */
+const apart = 500;
+const rests = new WeakMap<Page, number>();
+/** Presses something as soon as a person could after the last press, and waits until the page stands still. */
+export async function press(place: Locator, timeout = 5000) {
+  const page = place.page();
+  const early = apart - (Date.now() - (rests.get(page) ?? 0));
+  if (early > 0) await page.waitForTimeout(early);
+  await place.click({ timeout });
+  await settled(page);
+  rests.set(page, Date.now());
 }
 
 /** After the size of the window has changed: components that measure themselves draw themselves anew after that. */
@@ -280,8 +286,10 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
     if (!one) throw new Error(`nothing that can be pressed is named "${name}"`);
     if (!number && all.length > 1)
       unsure = `${all.length} things are named "${name}", and the first was pressed`;
-    await one.click();
-  } else if ("fill" in step) {
+    await press(one);
+    return unsure;
+  }
+  if ("fill" in step) {
     const [one] = await named(page, filled, step.fill);
     const field = one ?? page.getByLabel(step.fill).first();
     if ((await field.count()) === 0) throw new Error(`no field is named "${step.fill}"`);
@@ -300,8 +308,7 @@ export async function pressAgain({ page }: Opened, one: Control): Promise<boolea
     here.find((it) => it.path === one.path && it.key === one.key) ??
     here.find((it) => it.key === one.key);
   if (!same) return false;
-  await page.locator(same.path).first().click({ timeout: 2500 });
-  await settled(page);
+  await press(page.locator(same.path).first(), 2500);
   return true;
 }
 

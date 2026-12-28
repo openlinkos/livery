@@ -84,7 +84,15 @@ async function fill(
         return { steps: [] };
       }
       const now = Number((await place.inputValue()).replace(/[^\d.-]/g, ""));
-      const value = String(complaint ? numberIn(complaint) || 100 : now ? now + 1 : 100);
+      const wanted = complaint ? numberIn(complaint) || 100 : now ? now + 1 : 100;
+      const [least, most] = await place.evaluate((one) =>
+        ["min", "max"].map((name) =>
+          Number.parseFloat(one.getAttribute(name) ?? one.getAttribute(`aria-value${name}`) ?? ""),
+        ),
+      );
+      const allowed = Math.max(least || 0, most ? Math.min(most, wanted) : wanted);
+      // The largest one is there already. One less is another.
+      const value = String(allowed === now && now > (least || 0) ? now - 1 : allowed);
       await place.fill(value);
       await place.press("Tab");
       return { value, steps: [{ fill: label, with: value }] };
@@ -245,9 +253,9 @@ export const complaintsOf = (page: Page): Promise<Record<string, string>> =>
         one.getAttribute("aria-label") ?? own[0] ?? one.labels?.[0]?.textContent?.trim() ?? "";
       if (label)
         found[label.replace(/\s+/g, " ")] =
-          wordsAt(one, "aria-errormessage")[0] ??
-          wordsAt(one, "aria-describedby").join(" ") ??
-          one.validationMessage ??
+          wordsAt(one, "aria-errormessage")[0] ||
+          wordsAt(one, "aria-describedby").join(" ") ||
+          one.validationMessage ||
           "";
     }
     return found;

@@ -77,6 +77,8 @@ export async function checkProject(
         ...(project.states && { states: project.states }),
         ...(project.skip && { skip: project.skip }),
         ...(project.signIn && { signIn: project.signIn }),
+        ...(project.reads && { reads: project.reads }),
+        ...(project.writes && { writes: project.writes }),
         ...(only && { only }),
         ...(most && { most }),
         firstVisit: true,

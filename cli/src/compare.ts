@@ -79,9 +79,11 @@ function likeness(one: FormKept, other: FormKept): number {
 }
 
 function matchOf(one: FormKept, all: FormKept[]): FormKept | undefined {
+  // Every object of a kind has the same form, and its title is what tells one from the other.
+  const isNamesake = (other: FormKept) => Number(plain(one.title) === plain(other.title));
   const [best] = all
     .map((other) => ({ other, points: likeness(one, other) }))
-    .sort((a, b) => b.points - a.points);
+    .sort((a, b) => b.points - a.points || isNamesake(b.other) - isNamesake(a.other));
   return best && best.points >= 2 ? best.other : undefined;
 }
 
@@ -98,8 +100,20 @@ const fieldIn = (all: FieldKept[], label: string) =>
 const nameOf = ({ title, on }: FormKept) =>
   title ? `the form "${title}"` : `the fields on ${shapesIn(on)[0]}`;
 
-export function compareWiring(before: Summary, after: Summary, result: Compared) {
+/**
+ * `unpressed` are the shapes of pages on which something was not pressed now. What is missing there may stand behind
+ * it, so it is not called lost.
+ */
+export function compareWiring(
+  before: Summary,
+  after: Summary,
+  result: Compared,
+  unpressed: string[] = [],
+) {
   const { there, items, differences } = result;
+  const isCut = (on: Spot[]) =>
+    on.length > 0 ? shapesIn(on).some((one) => unpressed.includes(one)) : unpressed.length > 0;
+  const cut = "Not everything on its page was pressed now. --most opens more, see below";
   const add = (key: string, item: Omit<Item, "id" | "layer">) =>
     items.push({ id: idOf("wiring", key), layer: "wiring", ...item });
 
@@ -116,6 +130,16 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
       there.wiring++;
       continue;
     }
+    if (isCut(on)) {
+      add(`link ${target}`, {
+        state: "unseen",
+        what: `Whether something leads to ${target}`,
+        where: on,
+        now: [],
+        why: cut,
+      });
+      continue;
+    }
     add(`link ${target}`, {
       signs: [`link ${target}`],
       state: "gone",
@@ -126,9 +150,25 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
   }
 
   // Forms: the form is found by its fields, because its title and its place can be others.
+  const unseen = new Set<FormKept>();
   for (const form of before.forms) {
     const same = matchOf(form, after.forms);
     const key = `${form.title} ${shapesIn(form.on).join()}`;
+    const isFound =
+      same &&
+      shapesIn(form.on).some((one) => shapesIn(same.on).includes(one)) &&
+      (plain(form.title) === plain(same.title) || plain(form.button) === plain(same.button));
+    if (!isFound && isCut(form.on)) {
+      unseen.add(form);
+      add(`form ${key}`, {
+        state: "unseen",
+        what: `Everything in ${nameOf(form)}`,
+        where: form.on,
+        now: [],
+        why: cut,
+      });
+      continue;
+    }
     if (!same) {
       add(`form ${key}`, {
         state: "gone",
@@ -142,7 +182,7 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     if (moved && form.title) differences.push(`${nameOf(form)} is on ${spotsText(same.on)} now`);
     if (form.over !== same.over && form.title)
       differences.push(
-        `"${form.title}" ${same.over ? "lies over a page now" : "is a page of its own now and lay over one"}`,
+        `"${form.title}" ${same.over ? "lies over a page now" : "stands in a page now and lay over one"}`,
       );
     if (form.focus && same.focus && plain(form.focus) !== plain(same.focus))
       differences.push(
@@ -152,6 +192,16 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     for (const field of form.fields) {
       const now = fieldIn(same.fields, field.label);
       const fieldKey = `field ${key} ${field.label}`;
+      if (!now && isCut(form.on)) {
+        add(fieldKey, {
+          state: "unseen",
+          what: `The field "${field.label}" of ${nameOf(form)}`,
+          where: form.on,
+          now: [],
+          why: cut,
+        });
+        continue;
+      }
       if (!now) {
         const others = same.fields.filter((one) => one.kind === field.kind && !isKnown(one));
         add(fieldKey, {
@@ -182,29 +232,49 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
 
   // What a form does when it is sent.
   for (const submit of before.submits) {
-    const form = before.forms.find(
+    // Two forms of one page can have one title, and then their buttons tell them apart.
+    const sameButton = (one: string) => plain(one) === plain(submit.button);
+    const own = before.forms.filter(
       (one) => one.title === submit.title && shapesIn(one.on).includes(submit.shape),
     );
+    const form = own.find((one) => sameButton(one.button)) ?? own[0];
     const same = form && matchOf(form, after.forms);
-    const now = after.submits.find(
-      (one) => same && one.title === same.title && shapesIn(same.on).includes(one.shape),
+    // One without any field is known only by its place and by the name of its button.
+    const all = after.submits.filter((one) =>
+      form
+        ? same && one.title === same.title && shapesIn(same.on).includes(one.shape)
+        : one.shape === submit.shape && sameButton(one.button),
     );
-    const key = `submit ${submit.shape} ${submit.title}`;
+    const now =
+      all.find((one) => sameButton(one.button)) ??
+      all.find((one) => plain(one.button) === plain(same?.button ?? ""));
+    const key = `submit ${submit.shape} ${submit.title} ${submit.button}`;
     const name = `"${submit.button}" of "${submit.title}"`;
-    const where = [`${submit.shape} 1440`];
-    if (!submit.effect || !isAnything(submit)) {
+    const where = [`${submit.shape} ${submit.width}`];
+    if (!submit.effect || doubtOf(submit)) {
       add(key, {
         state: "unseen",
         what: `What ${name} does`,
         where,
         now: [],
-        why: submit.why
-          ? `the form could not be sent when the record was made (${submit.why}). Try it by hand in both`
-          : "nothing could be seen to happen when the record was made. Try it by hand in both",
+        why: `${doubtOf(submit)}. Try it by hand in both`,
       });
       continue;
     }
-    if (!same) continue;
+    // Then it was said above that the form is gone, or was not seen.
+    if (form && (!same || unseen.has(form))) continue;
+    if (!now && (!form || same?.button)) {
+      add(key, {
+        state: "unseen",
+        what: `What ${name} does`,
+        where,
+        now: [],
+        why: form
+          ? "the form is there, and could not be sent now. Try it by hand"
+          : "the form has no field by which it could be found again. Try it by hand",
+      });
+      continue;
+    }
     if (!now?.effect) {
       add(key, {
         state: now ? "unseen" : "gone",
@@ -215,17 +285,29 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
       });
       continue;
     }
+    const { sends, keeps, typing } = now.effect;
     const lost = [
       ...submit.effect.sends
-        .filter((one) => !now.effect?.sends.includes(one))
+        .filter((one) => !sends.includes(one))
         .map((one) => {
           const [request = ""] = one.split(" with ");
-          const other = now.effect?.sends.find((it) => it.split(" with ")[0] === request);
-          return other ? `sends "${other}" and sent "${one}"` : `does not send ${one} any more`;
+          const other = sends.find((it) => it.split(" with ")[0] === request);
+          return other
+            ? `sends "${other}" and sent "${one}"`
+            : typing.sends.includes(one)
+              ? `does not send ${one} any more, which goes out only while the form is filled in`
+              : `does not send ${one} any more`;
         }),
       ...submit.effect.keeps
-        .filter((one) => !now.effect?.keeps.includes(one))
+        .filter((one) => !keeps.includes(one))
         .map((one) => `does not keep "${one}" in the browser any more`),
+      // What went out while somebody filled it in may go out later now, and not never.
+      ...submit.effect.typing.sends
+        .filter((one) => !typing.sends.includes(one) && !sends.includes(one))
+        .map((one) => `does not send ${one} any more while the form is filled in`),
+      ...submit.effect.typing.keeps
+        .filter((one) => !typing.keeps.includes(one) && !keeps.includes(one))
+        .map((one) => `does not keep "${one}" in the browser any more while the form is filled in`),
     ];
     if (lost.length === 0 && !isAnything(now)) lost.push("does nothing that can be seen any more");
     if (lost.length > 0) add(key, { state: "gone", what: `${name} ${list(lost)}`, where, now: [] });
@@ -237,15 +319,23 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
   }
 }
 
+/** Why the record does not say what a button does. Nothing when it does. */
+export const doubtOf = (submit: Omit<Submit, "chain">): string | undefined =>
+  submit.why
+    ? `the form could not be sent when the record was made (${submit.why})`
+    : !isAnything(submit)
+      ? "nothing could be seen to happen when the record was made"
+      : submit.unproven;
+
 /** Whether something came of a form that was sent. */
-const isAnything = ({ effect, shape }: Pick<Submit, "effect" | "shape">) =>
+export const isAnything = ({ effect }: Pick<Submit, "effect">) =>
   Boolean(
     effect &&
       (effect.sends.length > 0 ||
         effect.keeps.length > 0 ||
         effect.reads.length > 0 ||
         effect.says.length > 0 ||
-        effect.goes !== shape),
+        effect.moves),
   );
 
 const kinds: Record<FieldKept["kind"], string> = {
@@ -495,13 +585,18 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
     });
 }
 
-export function compareAll(before: Recorded, after: Summary, flows: Recorded["flows"]): Compared {
+export function compareAll(
+  before: Recorded,
+  after: Summary,
+  flows: Recorded["flows"],
+  unpressed: string[] = [],
+): Compared {
   const result: Compared = {
     there: { wiring: 0, flows: 0, facts: 0 },
     items: [],
     differences: [],
   };
-  compareWiring(before, after, result);
+  compareWiring(before, after, result, unpressed);
   compareFlows(before, flows, result);
   compareFacts(before, after, result);
   result.differences = [...new Set(result.differences)];

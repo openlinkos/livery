@@ -141,11 +141,11 @@ export async function walk(
   const all = device.phone ? (flow.onPhone ?? flow.steps) : flow.steps;
   const steps = all.slice(0, all.length - without);
   const walked: Walked = { goal: flow.goal, width: device.width, steps: steps.length };
-  const opened = await enter(flow.start, device);
+  const opened = await enter(flow.start, device, { send });
   const { page } = opened;
   try {
-    if (!send) await opened.hold();
-    const heard = await listening(page);
+    await opened.atOnce();
+    const heard = await listening(opened);
     const first = new Set((await page.evaluate(readPage)).words);
     for (const [at, step] of steps.entries())
       try {
@@ -171,6 +171,8 @@ export async function walk(
     }
     const { words } = await whileMoving(page, () => page.evaluate(readPage));
     const texts = [...new Set(words)].filter((one) => !first.has(one));
+    const held = opened.held();
+    if (why && held.length > 0) why += `. Kept from the server on the way: ${held.join(", ")}`;
     return { ...walked, ...(why && { why }), texts };
   } finally {
     await opened.close();
@@ -182,20 +184,32 @@ export const devicesOf = ({ only }: Flow): Device[] =>
 
 /** Flows from the forms that could be sent. An agent adds the others, because it knows what people come for. */
 export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places">): FlowsFile {
-  const flows = submits.flatMap(({ title, address, chain, steps, said, effect }): Flow[] => {
+  const flows = submits.flatMap((submit): Flow[] => {
+    const { title, address, shape, width, chain, steps, said, effect } = submit;
     if (!effect) return [];
     const { sends, keeps, goes } = effect;
     const plain = sends.map((one) => one.split(" with ")[0] ?? one);
-    const told = said.length === 0 ? effect.says.filter((one) => one.length < 60).slice(0, 1) : [];
+    // What it sent was held back, so what the page says then is that it did not work.
+    const told =
+      said.length + sends.length === 0
+        ? effect.says.filter((one) => one.length < 60).slice(0, 1)
+        : [];
     const end: End = {
       at: goes,
       ...(said.length + told.length > 0 && { reads: [...said, ...told] }),
       ...(plain.length > 0 && { sends: plain }),
       ...(keeps.length > 0 && { keeps }),
     };
-    if (Object.keys(end).length < 2 && goes === address) return [];
+    // One is still on the same page, so this would be true without the last step too.
+    if (Object.keys(end).length < 2 && goes === shape) return [];
     return [
-      { goal: title, start: address, steps: [...chain.map((one) => one.name), ...steps], end },
+      {
+        goal: title,
+        start: address,
+        steps: [...chain.map((one) => one.name), ...steps],
+        end,
+        ...(width === phone.width && { only: "phone" as const }),
+      },
     ];
   });
   const isUsed = new Set<string>();

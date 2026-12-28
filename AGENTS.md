@@ -77,10 +77,15 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 
 Each item names the goals in [GOALS.md](GOALS.md) that it serves. Do the same for every other change before you plan it. When it serves none of them, leave it for later.
 
-1. **A real product** (G5, G2). Redo the console of [Beacon](https://github.com/openlinkos/beacon) in Ledger as a trial. What turns out to be missing goes into the style, the specification and the tools.
-2. **One way to make a style** (G4, G1). Join the ways of making a style into one and publish it. The next style is made in this way, and its structure differs from that of the first two.
-3. **A change of style in a real product** (G3). Give the same product another style once.
-4. **A second kind of product** (G1). Make styles for content sites and documentation sites.
+1. **What a real product showed** (G3, G2). The console of [Beacon](https://github.com/openlinkos/beacon) was redone in Ledger once, and then changed from Ledger to Docket once. An ordinary model did each of them from one sentence. Both were trials, and neither was merged into Beacon. They brought this back:
+   - The commands that look at a product changed its data.
+   - `livery record` refused to make a record of it.
+   - Settings, forms and the pages of single objects got new looks, and were not composed anew in the new style.
+   - Both styles lack some things that a real product needs.
+
+   This item is done when all four are corrected.
+2. **The next style** (G4, G1). There is one way to make a style now: [Make a style](spec/contribute.md). Nobody has made a whole style in this way yet. The next one is, and its structure differs from that of the first two.
+3. **A second kind of product** (G1). Make styles for content sites and documentation sites.
 
 ## Commits
 
