@@ -146,6 +146,8 @@ export function takeCensus(known: string[]): Census {
   // to the page of the list.
   const modal = [...document.querySelectorAll<HTMLElement>("dialog:modal")].at(-1);
   const main = modal ?? wholePage;
+  const isUnder = (one: Element) =>
+    modal !== undefined && !modal.contains(one) && !one.contains(modal);
   const here = `${location.pathname}${location.search}`;
 
   // ---------------------------------------------------------------- links
@@ -226,6 +228,7 @@ export function takeCensus(known: string[]): Census {
   // A form that takes no part in the layout is not seen itself, and what is in it is.
   const formElements = [...document.querySelectorAll<HTMLElement>("form")].filter(
     (one) =>
+      !isUnder(one) &&
       !one.closest("[role=search], [aria-hidden=true], [inert]") &&
       all("input, select, textarea, button", one).length > 0,
   );
@@ -264,7 +267,10 @@ export function takeCensus(known: string[]): Census {
     ...document.querySelectorAll<HTMLElement>(
       "input:not([type=hidden], [type=submit], [type=button], [type=reset], [type=image]), select, textarea, [contenteditable=true], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=spinbutton], button[aria-pressed], button[aria-haspopup=dialog]",
     ),
-  ].filter((one) => isShown(one) || (one.matches("[type=file]") && !one.closest("[inert]")));
+  ].filter(
+    (one) =>
+      !isUnder(one) && (isShown(one) || (one.matches("[type=file]") && !one.closest("[inert]"))),
+  );
   const sends =
     /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
   const isKnown = (one: Element) => known.includes(labelOf(one));
@@ -445,7 +451,7 @@ export function takeCensus(known: string[]): Census {
   for (const one of all(
     "a[href], button, [role=tab], [role=option], h2, h3, h4, th[scope=rowgroup], [role=rowheader], summary, dt",
   )) {
-    if (modal && !modal.contains(one)) continue;
+    if (isUnder(one)) continue;
     // A number in a row or in a ranking belongs to a record.
     if ((one.closest("li, td") && inRow(one)) || one.closest(":is(main, [role=main]) :is(ol, li)"))
       continue;

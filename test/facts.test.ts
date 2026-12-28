@@ -284,8 +284,9 @@ describe("one page", () => {
 
     // The browser keeps everybody out of what lies under it, and no attribute says so.
     await page.evaluate(() => document.querySelector("dialog")?.showModal());
-    const { can, counts, rows, forms } = await page.evaluate(takeCensus, []);
+    const { can, counts, rows, fields, forms } = await page.evaluate(takeCensus, []);
     expect({ can, counts, rows }).toEqual({ can: [], counts: [], rows: [] });
+    expect(fields.map((one) => one.label)).toEqual(["Litres"]);
     expect(forms.map((one) => one.title)).toEqual(["Add pump"]);
     const { words } = await page.evaluate(readPage, false);
     expect(words).toEqual(["Litres", "350", "Add"]);
