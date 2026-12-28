@@ -232,10 +232,11 @@ export function takeCensus(known: string[]): Census {
       !one.closest("[role=search], [aria-hidden=true], [inert]") &&
       all("input, select, textarea, button", one).length > 0,
   );
+  // What is ticked can have any name, such as that of a record that is called "Search".
   const isSearch = (one: Element) =>
     one.matches("[type=search], [role=searchbox]") ||
     Boolean(one.closest("[role=search], search")) ||
-    (one.matches("input:not([role=combobox])") &&
+    (one.matches("input:not([role=combobox], [type=checkbox], [type=radio])") &&
       /^(search|find|filter|suchen|搜索|查找|筛选)/i.test(labelOf(one)));
   const kindOf = (one: Element): FieldKind => {
     if (one.matches("[role=switch], [type=checkbox], [role=checkbox]")) return "yes-no";
@@ -493,7 +494,13 @@ export function takeCensus(known: string[]): Census {
     all("a[href], button", main).some((one) => /^(next|previous)\b|^[上下]一/i.test(labelOf(one)))
   )
     can.add("object.next");
-  if (all("button", main).some((one) => /^copy\b|^复制/i.test(labelOf(one))))
+  // A menu lies beside the page in some interfaces, and its entries need not be buttons.
+  if (
+    all("button, [role=menuitem]").some(
+      (one) =>
+        /^copy\b|^复制/i.test(labelOf(one)) && !isUnder(one) && !nav.some((it) => it.contains(one)),
+    )
+  )
     can.add("object.copy");
   /** Records of the same kind that can be seen while one is open. One that lies under it cannot. */
   const parentOf = (path: string) => path.replace(/\/[^/]*$/, "");

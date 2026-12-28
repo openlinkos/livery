@@ -312,6 +312,32 @@ describe("one page", () => {
     expect(words).toEqual(["Litres", "350", "Add"]);
   });
 
+  it("does not take a tick box for a search because of the name beside it", async () => {
+    await page.setContent(`<main><h1>Add checks</h1><form>
+      <label><input type="checkbox"> Search</label> <label><input type="checkbox"> Shop</label><button>Add</button>
+    </form></main>`);
+    const { can, fields } = await page.evaluate(takeCensus, []);
+    expect(can).toEqual([]);
+    expect(fields.map((one) => one.label)).toEqual(["Search", "Shop"]);
+  });
+
+  it("finds what copies, however a menu is made", async () => {
+    const inMenu = (entry: string) => `<main><h1>North</h1><button>More</button></main>
+      <div role="menu">${entry}</div>`;
+    for (const html of [
+      "<main><h1>North</h1><button>Copy the address</button></main>",
+      inMenu("<button role=menuitem>Copy the address</button>"),
+      inMenu("<div role=menuitem tabindex=0>Copy the address</div>"),
+    ]) {
+      await page.setContent(html);
+      expect((await page.evaluate(takeCensus, [])).can).toEqual(["object.copy"]);
+    }
+    await page.setContent(
+      `<nav><button>Copy the address</button></nav>${inMenu("<div role=menuitem>Stop</div>")}`,
+    );
+    expect((await page.evaluate(takeCensus, [])).can).toEqual([]);
+  });
+
   it("sees that a number stands beside another word, and that rows have only changed places", async () => {
     const wordsOf = async (html: string) => {
       await page.setContent(`<main>${html}</main>`);
