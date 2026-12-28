@@ -1,4 +1,4 @@
-<!-- English: 75b67bef48 -->
+<!-- English: 7252566ad7 -->
 
 # 风格之间的差异
 
@@ -38,6 +38,8 @@
 5. 各有一个对方没有的识别特征，描述时不提颜色、字体和圆角。
 
 只有变量不同，得到的是同一套风格的变体，项目自己修改 `values/` 里的文件就能做到。
+
+[`difference.json`](difference.json) 列出每个决定有哪些位置，以及每套官方风格所在的位置。新风格要把自己的位置加进去。`node skills/livery-make-style/scripts/distance.mjs` 计算有几个决定不同，`pnpm progress <name>` 也会计算。
 
 ## 三项测试
 

@@ -739,68 +739,6 @@ function trialPicture(language: Language) {
   if (!found) throw new Error(`${file} has no picture.`);
   return withLinks(found, leadFrom(file, language));
 }
-function contribute(language: Language): GuidePage {
-  const words = wordsOf(language);
-  const text = words.contribute;
-  const difference = sections(textOf("spec/difference.md", language).markdown).sections[1];
-  return {
-    type: "guide",
-    path: "/contribute",
-    language,
-    source: `site/src/text/${language}.ts`,
-    title: text.title,
-    description: text.description,
-    lead: text.lead,
-    sections: [
-      {
-        id: "first",
-        title: text.first,
-        blocks: [`${text.firstText} [GitHub issues](${repository}/issues/new/choose)`],
-      },
-      {
-        id: "deliver",
-        title: text.deliver,
-        blocks: [
-          text.deliverText,
-          table(
-            [text.file, text.holds],
-            folderOf(language).map(({ file, what }) => [`\`${file}\``, what]),
-          ),
-          `[${words.spec.pages.style}](${place("/spec/style", language)})`,
-        ],
-      },
-      {
-        id: "difference",
-        title: text.differ,
-        blocks: [
-          withLinks(difference?.markdown ?? "", leadFrom("spec/difference.md", language)),
-          `[${words.spec.pages.difference}](${place("/spec/difference", language)})`,
-        ],
-      },
-      {
-        id: "verify",
-        title: text.verify,
-        blocks: [
-          text.verifyText,
-          {
-            name: words.agent.terminal,
-            lines:
-              "node cli/bin/livery.js check styles/<name>\npnpm audit-styles\npnpm pictures --style <name> --out pictures",
-            syntax: "sh",
-          },
-          `[${text.all}](${place("/spec/checks", language)})`,
-        ],
-      },
-      { id: "licences", title: text.licences, blocks: [text.licencesText] },
-      {
-        id: "send",
-        title: text.send,
-        blocks: [text.sendText, `[${text.steps}](${place("/spec/contribute", language)})`],
-      },
-    ],
-  };
-}
-
 function changes(language: Language): ChangesPage {
   const words = wordsOf(language);
   const text = words.changes;
@@ -886,7 +824,6 @@ function pagesOf(language: Language): Page[] {
     agents(language),
     replace(language),
     document(trialPath, "trials/loans.md", language, words.replace.recordDescription),
-    contribute(language),
     changes(language),
     lost(language),
   ];

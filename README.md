@@ -49,7 +49,7 @@ The agent composes every page anew. Before that it records what the interface do
 | [`trials`](trials) | An application, tasks for agents, a script that measures what they made of it, and every result |
 | [`test`](test) | The tests |
 
-To change something here, read [CONTRIBUTING.md](CONTRIBUTING.md). To make a style, read [Contribute a style](spec/contribute.md).
+To change something here, read [CONTRIBUTING.md](CONTRIBUTING.md). To make a style, begin with [Make a style](spec/contribute.md).
 
 ## Licence
 

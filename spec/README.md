@@ -14,9 +14,10 @@ This specification says what the folder holds, what the things in it are called,
 | Give an existing project another style | [Replace a style](replace.md) |
 | Know what a style contains | [What a style is](style.md), then [Vocabulary](vocabulary.md) and [Recipes](recipes.md) |
 | Know what people can do in every style | [What people can do](capabilities.md) |
-| Make a style | All of the above, then [How styles differ](difference.md), [Checks](checks.md) and [Contribute a style](contribute.md) |
+| Make a style | [Make a style](contribute.md). It says what to read before each step |
+| Know what each part of a style has to say | [The layers of a style](layers.md) and [How a reason is written](reasons.md) |
 
-`style.schema.json` is the schema of the file `style.json`, which every style has. `capabilities.json` is the list of what people can do, for programs.
+`style.schema.json` is the schema of the file `style.json`, which every style has. `capabilities.json` is the list of what people can do, for programs, with how each line is tested. `difference.json` says where a style can stand in each of the eighteen decisions, and where each style stands.
 
 ## What it is made for
 

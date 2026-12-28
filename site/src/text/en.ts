@@ -116,6 +116,8 @@ export const en = {
     containsText:
       "Your agent has to decide how each page and each detail of your project looks and behaves. A style has the answers in one folder, as text and source code that you can read as well.",
     containsMore: "What a style is",
+    file: "File",
+    holds: "What it holds",
     replace: "Replacing a style",
     replaceText:
       "A project that has an interface can get another style. The agent composes every page anew and leaves your data and addresses as they are. Before a page changes, the livery command records where links lead, what forms send and what people can do. Afterwards it compares the new interface with the record and lists what is not there.",
@@ -263,7 +265,9 @@ export const en = {
       capabilities: "What people can do",
       difference: "How styles differ",
       checks: "Checks",
-      contribute: "Contribute a style",
+      contribute: "Make a style",
+      layers: "The layers of a style",
+      reasons: "How a reason is written",
       CHANGES: "Changes",
     },
     descriptions: {
@@ -280,7 +284,12 @@ export const en = {
       difference: "Eighteen decisions by which styles differ, and three tests of the difference.",
       checks:
         "What livery check measures, what livery look shows, and what else is checked when somebody makes a style.",
-      contribute: "The steps from the first idea of a style to its pull request.",
+      contribute:
+        "Where to begin with a new style, what is handed in, how you see how far you are, and when a style is taken in.",
+      layers:
+        "The layers of a complete style: the question that each one answers, what is handed in, and when it is enough.",
+      reasons:
+        "From a problem that can be seen to a value, with the test that tells a reason from a matter of taste.",
       CHANGES: "What changed in each version of the specification.",
     },
     vocabularyLead: "Follow a name to the part in the styles that have it.",
@@ -369,31 +378,6 @@ export const en = {
     record: "All trials",
     recordDescription:
       "The application of the trials, the tasks that agents get, the result of every run, and what the styles decide differently.",
-  },
-  contribute: {
-    title: "Make a style",
-    description:
-      "What a style for this repository has to contain, the command that checks it, and the licences it needs.",
-    lead: "You know a kind of work that no official style suits, and you want to make a style for it. It can join this repository once it is complete, differs from the others and passes the checks.",
-    first: "Before you begin",
-    firstText:
-      "Open an issue with two texts: who the style is for, and its three to five principles. Whether a style is needed can be judged from these, before anything has been drawn.",
-    deliver: "The folder",
-    deliverText: "One folder, styles/<name>, with these files:",
-    file: "File",
-    holds: "What it holds",
-    differ: "Difference from other styles",
-    verify: "Checks",
-    verifyText:
-      "The first command finds what is missing in the folder. The second measures every screen at two widths, in light and in dark. The third takes the pictures that you look at and send along.",
-    all: "All checks",
-    licences: "Licences and origin",
-    licencesText:
-      "Your work is published under the MIT licence. Fonts and everything else that others made need a licence that allows them to be passed on, and LICENSES.md names each of them. Look at other products to learn what they cover, and take no code, assets or values from them.",
-    send: "The pull request",
-    sendText:
-      "Send a pull request with four pictures: a list and an object, in light and in dark. Say what you have not checked.",
-    steps: "The steps in the specification",
   },
   changes: {
     title: "Changes",

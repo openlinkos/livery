@@ -14,6 +14,8 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | `pnpm lint` | Checks lint rules and formatting. `pnpm format` corrects them |
 | `pnpm test` | Builds, then runs all tests but the next one. `pnpm exec vitest run cli` runs those of one file |
 | `pnpm press` | Builds, then presses everything in the example of each style and names what does nothing. It takes some minutes |
+| `pnpm new-style <name>` | Begins a style: a folder with nothing filled in, and the example with no page drawn |
+| `pnpm progress <name>` | Says how far a style is: what is missing in each layer, what people can do in it, which tests fail and what comes next |
 | `pnpm audit-styles` | Measures the styles and prints every result with its number |
 | `pnpm check-styles` | Runs `livery check` on the example of each style with every state opened. It takes some minutes, and has to find nothing |
 | `pnpm pictures --out <folder>` | Takes pictures of every screen at 1440 and 390 pixels, in light and dark. `--style` and `--screen` narrow it |

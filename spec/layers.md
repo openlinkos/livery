@@ -1,4 +1,4 @@
-# What a style holds
+# The layers of a style
 
 A complete style answers eight kinds of questions. This page says for each of them what is handed in, when it is enough, and where to see it in the two official styles. [What a style is](style.md) says into which file each part goes.
 
@@ -42,7 +42,7 @@ A complete style answers eight kinds of questions. This page says for each of th
 
 **Enough when**
 
-- Every name of the [vocabulary](vocabulary.md#components) has a component, or stands under `without` with what to use instead.
+- Every name of the [vocabulary](vocabulary.md) has a component, or stands under `without` with what to use instead.
 - Each has all of its states: at rest, under the pointer, pressed, with the focus, chosen, disabled, busy, wrong, empty.
 - A comment above the export says when it is used, and what is used instead when it does not fit. `livery guide <name>` prints it, and an agent in a project reads nothing else before it chooses.
 - A rule in `RULES.md` names it when an agent uses it wrongly without one.

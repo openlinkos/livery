@@ -3,6 +3,3 @@ contact_links:
   - name: Report a vulnerability
     url: https://github.com/openlinkos/livery/security/advisories/new
     about: Only the maintainers see it.
-  - name: Propose a style
-    url: https://github.com/openlinkos/livery/blob/main/spec/contribute.md
-    about: What a style needs, and how it is checked.

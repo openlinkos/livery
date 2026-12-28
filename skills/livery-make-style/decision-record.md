@@ -25,7 +25,7 @@ One JSON file for each direction, named as its pictures are: `score.json` beside
 }
 ```
 
-- `decisions` has all eighteen names of [How styles differ](../../spec/difference.md). `position` is a key in [positions.json](positions.json), and `says` is one sentence that a stranger understands.
+- `decisions` has all eighteen names of [How styles differ](../../spec/difference.md). `position` is a key in [`spec/difference.json`](../../spec/difference.json), and `says` is one sentence that a stranger understands.
 - Two sentences that mean the same thing get the same position, also when they sound different. The number of differences is worth only as much as this is done honestly.
 - `signature` is said without a colour, a font or a radius.
 - `costs` names what the direction does badly. Every direction has something here.

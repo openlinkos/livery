@@ -20,6 +20,8 @@
   example/          The example application of this repository, composed in this style
 ```
 
+[The layers of a style](layers.md) says what each part has to say and when it is enough. `pnpm new-style <name>` makes the folder with nothing filled in.
+
 A style MUST have all of these files. `lib/`, `fonts/` and `LICENSES.md` MAY be empty when there is nothing to put in them, and `LICENSES.md` then says so.
 
 ## style.json
@@ -89,7 +91,7 @@ Everything in the example that looks as if it could be pressed does something re
 | Known weaknesses and rejected alternatives | What the style does badly, what was tried or considered, what would reopen a decision |
 | Decision index | One line for each decision, with the principle it follows from and where it is in the source |
 
-State the decision, then the reason, then what was given up. A reason ends at a principle, and a principle at a fact about the people or their work. A decision of taste is allowed and is marked as taste.
+State the decision, then the reason, then what was given up. A reason ends at a principle, and a principle at a fact about the people or their work. A decision of taste is allowed and is marked as taste. [How a reason is written](reasons.md) shows the difference with two examples.
 
 ## Rules
 

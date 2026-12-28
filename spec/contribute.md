@@ -1,12 +1,76 @@
-# Contribute a style
+# Make a style
 
-1. **Begin with people and their work.** Write "Who it is for" and "Principles" of the rationale first. Then answer the eighteen questions of [How styles differ](difference.md) and compare the answers with every official style. When they are too close, begin again from another first task.
-2. **Draw the pages without colour**: frame, list, object and form. Everything else follows from them.
-3. **Create `styles/<name>/`** with the files that [What a style is](style.md) names. The name is one plain word that is not the name of a product.
-4. **Write values, components and recipes together with the example.** Compose the example application in `styles/<name>/example/` from your recipes. Its content comes from `example/` at the root of the repository, which every style shares and no style changes. Show every component under `/parts` and alone under `/parts/<name>`, as [What a style is](style.md#the-example) says. Read [What people can do](capabilities.md) before you compose the first list, because the style needs a place for every required line. Write the entries of `capabilities` in `style.json`, and `example/driver.ts` for the tests.
-5. **Add one line to `preview/src/styles.ts`**, and look at your style with `pnpm dev`.
-6. **Take pictures** with `pnpm pictures --style <name>` and look at every one of them, at both widths, in light and dark. `pnpm pair <name> <other> --out <folder>` shows your style beside another one, as [How styles differ](difference.md#three-tests) asks.
-7. **Write `RULES.md`** last, from the mistakes that you made and corrected on the way.
-8. **Go through [Checks](checks.md)** and write the results into `AUDIT.md`. `pnpm test` runs what a script can judge, and `pnpm press` presses everything in the examples, which takes some minutes.
+For a person or an agent that designs, and has not worked on this project before. This page says where to begin, what is handed in, how you see how far you are, and when a style is taken in. The steps themselves are in the skill [`livery-make-style`](../skills/livery-make-style/SKILL.md), and a person can follow them as well as an agent.
 
-Fonts and other work of other people need a licence that allows them to be passed on, and `LICENSES.md` names it. Send the change as a pull request with four pictures: a list and an object, in light and in dark.
+To give the work to an agent, open it in a clone of this repository and say who the style is for and what they do first:
+
+> Read spec/contribute.md and make a new style, for nurses who hand a ward over to the next shift.
+
+## Where to begin
+
+Begin with three things, in this order:
+
+1. **People and their first task.** Who are they, and what do they do first when they come? Ledger is for finding what is wrong among many things, and Docket for taking one matter after the other. A style with another first task becomes another style by itself.
+2. **One concrete thing** that does this job well already. It can be a timetable, a gauge, the chart at the end of a hospital bed, a board in a workshop, a musical score. Look at how it is divided, what is large in it and how it shows what is wrong. Take one principle from it, and no picture.
+3. **The eighteen decisions** in [How styles differ](difference.md). At least nine have to be different from every official style, and four of them among the first eight.
+
+These two beginnings lead back to what is there already:
+
+- **A word for a look**, such as calm, modern or premium. Every value can be defended with it, so it decides none.
+- **The source of another style.** With other colours, fonts and corners on its parts it becomes a variant of that style. A project that wants one changes the files in `values/` of its own copy, and nothing has to be handed in here.
+
+You need no other style to have something on the screen. `pnpm new-style <name>` makes a folder in which nothing is drawn. The example application runs in it from the first minute, and each address shows the questions of its page, its data, its words and what the tests do there. You replace one address after the other.
+
+## Before you draw
+
+[Open an issue](https://github.com/openlinkos/livery/issues/new?template=new_style.yml) with the first two sections of the rationale: who it is for, and the principles with what each rules out. From these it can be said whether the style is far enough from the others, before the work of drawing begins. You need not wait for an answer to go on. When you cannot open one, put the same text at the head of the pull request.
+
+## What to read, and when
+
+| Before you | Read |
+| --- | --- |
+| Begin | This page, [What a style is](style.md) for the files, [The layers of a style](layers.md) for what each part has to say |
+| Decide anything | [How styles differ](difference.md) and [How a reason is written](reasons.md) |
+| Draw a page | [Recipes](recipes.md) for the questions that it answers, [the example application](../example/README.md) for its data and words, [What people can do](capabilities.md) for what has to work on it |
+| Write a component | [Vocabulary](vocabulary.md) for its name |
+| Hand in | [Checks](checks.md) |
+
+Look at the pages of [Ledger](../styles/ledger) and [Docket](../styles/docket) with `pnpm dev`, and read their rationales. Leave their source closed until your own pages stand.
+
+## How far you are
+
+```sh
+pnpm new-style <name>   # once: the folder, with nothing filled in
+pnpm dev                # shows it at http://127.0.0.1:4750/view/<name>/
+pnpm progress <name>    # what is there, what is missing, what comes next
+```
+
+`pnpm progress` goes through [the layers of a style](layers.md). It names the sections, values and components that are missing, tries every capability whose page is drawn, and measures those pages. For a test that fails it says what was tried, what was expected and at which width, so that you need not read the tests. `--files` looks at the files alone and takes a second.
+
+## When a style is taken in
+
+1. `pnpm progress <name>` finds nothing open, and the version is 1.0.0.
+2. It is far enough from every other style, and the pictures of `pnpm pair <name> <other> --out <folder>` have passed [the three tests](difference.md#three-tests).
+3. `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm press` and `pnpm check-styles <name>` pass.
+4. Somebody who did not make it has looked at its pictures with [the questions for the review](../skills/livery-make-style/review.md). What they found is corrected, or `AUDIT.md` says why not.
+5. An ordinary model was given one sentence and an empty project. The page that it made is recognised as the style ([check 28](checks.md#files)).
+6. Every font and every other work of other people has a licence that allows it to be passed on, and `LICENSES.md` names it. The code, the assets and the values are your own.
+
+No script can say whether somebody would choose the style. A maintainer looks at the pictures for that. A complete style can be refused when it is taken for another one at a glance.
+
+## What changes outside of its folder
+
+| File | What is added | By |
+| --- | --- | --- |
+| `preview/package.json`, `preview/src/styles.ts`, `pnpm-lock.yaml` | The style, so that the preview shows it | `pnpm new-style` |
+| `spec/difference.json` | Its position in each decision, under `taken` | You |
+| `.github/workflows/ci.yml` | Its name in the two lists `style: [...]` | You |
+| `README.md` | One line in the table of styles | You |
+| `.github/ISSUE_TEMPLATE/bug_report.yml` | Its name in "Which part" | You |
+| `site/content/zh/styles/<name>/` | The Chinese texts of `style.json` and of the documents, apart from `LICENSES.md` | You, when you write Chinese. Otherwise say so in the pull request |
+
+The site takes everything else from the folder. Until the version is 1.0.0 it leaves the style out, so that a draft does not stop the build.
+
+## Send it
+
+Open a pull request as a draft as soon as the first page stands. Put four pictures into it: a list and an object, in light and in dark. Say what you have not checked. `CHANGES.md` begins with 1.0.0 and says what the style is.

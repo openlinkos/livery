@@ -17,14 +17,22 @@ export const specification = [
   "vocabulary",
   "recipes",
   "capabilities",
-  "difference",
-  "checks",
   "contribute",
+  "layers",
+  "difference",
+  "reasons",
+  "checks",
   "CHANGES",
 ] as const;
 export type SpecDocument = (typeof specification)[number];
+/** How a style is made stands in the bar at the top, so its document has an address of its own. */
 export const specPath = (name: SpecDocument) =>
-  name === "README" ? "/spec" : `/spec/${name.toLowerCase()}`;
+  name === "README"
+    ? "/spec"
+    : name === "contribute"
+      ? "/contribute"
+      : `/spec/${name.toLowerCase()}`;
+export const isOfSpec = (path: string) => path.startsWith("/spec") || path === "/contribute";
 
 /** The page that shows a file or a folder of the repository. */
 const pages = new Map<string, string>([

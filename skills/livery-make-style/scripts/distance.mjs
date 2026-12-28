@@ -39,7 +39,9 @@ const positions = Object.fromEntries(
 for (const name of names)
   for (const id of all)
     if (!decisions[id].positions[positions[name][id]])
-      console.log(`${name}: "${positions[name][id]}" is no position of ${id} in spec/difference.json`);
+      console.log(
+        `${name}: "${positions[name][id]}" is no position of ${id} in spec/difference.json`,
+      );
 
 const picture = (name, mode) =>
   `data:image/png;base64,${readFileSync(join(folder, `${name}-${mode}.png`)).toString("base64")}`;

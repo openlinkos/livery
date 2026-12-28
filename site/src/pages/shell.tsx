@@ -91,7 +91,7 @@ function useSpecMenu(): Menu {
       },
       {
         title: words.spec.groups.make,
-        places: places(["difference", "checks", "contribute", "CHANGES"]),
+        places: places(["contribute", "layers", "difference", "reasons", "checks", "CHANGES"]),
       },
     ],
   };
