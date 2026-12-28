@@ -18,7 +18,12 @@ export function inPage({ door, first }: { door: string; first: string }) {
     open: (method: string, url: string, isLater: boolean) => void;
     send: () => void;
   };
-  let isLeaving = false;
+  /**
+   * The page that is going away, and not only that one is: a new window is empty at first, and the page of its
+   * address comes into the same one, where all of this is still there.
+   */
+  let left: Document | undefined;
+  const isLeaving = () => left === document;
 
   /** Goes on only when `guard` has heard it, so that it knows of a worker before that is loaded. */
   const knock = (query: string) => {
@@ -28,7 +33,7 @@ export function inPage({ door, first }: { door: string; first: string }) {
     if (asking.status !== 204) throw new Error("Nobody has heard it.");
   };
   const tell = (said: string) => {
-    if (!isLeaving)
+    if (!isLeaving())
       try {
         knock(`said=${encodeURIComponent(said)}`);
         return;
@@ -53,17 +58,17 @@ export function inPage({ door, first }: { door: string; first: string }) {
   window.addEventListener(
     "pagehide",
     () => {
-      isLeaving = true;
+      left = document;
     },
     true,
   );
   window.addEventListener(
     "beforeunload",
     () => {
-      isLeaving = true;
+      left = document;
       // The page can still ask whether one wants to leave, and then it stays.
       later(() => {
-        isLeaving = false;
+        left = undefined;
       }, 0);
     },
     true,
@@ -72,12 +77,12 @@ export function inPage({ door, first }: { door: string; first: string }) {
     const [to, how] = words;
     const isRequest = to instanceof Request;
     const method = (how?.method ?? (isRequest ? to.method : "GET")).toUpperCase();
-    if (!isLeaving || ["GET", "HEAD", "OPTIONS"].includes(method)) return real(...words);
+    if (!isLeaving() || ["GET", "HEAD", "OPTIONS"].includes(method)) return real(...words);
     tell(`${method} ${pathOf(isRequest ? to.url : to)}`);
     return Promise.reject(new TypeError("Failed to fetch"));
   };
   navigator.sendBeacon = (url, body) => {
-    if (isLeaving) tell(`POST ${pathOf(url)}`);
+    if (isLeaving()) tell(`POST ${pathOf(url)}`);
     // As a request it can be seen, and held back or let through like every other.
     else real(url, { method: "POST", body: body ?? null }).catch(() => undefined);
     return true;

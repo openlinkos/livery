@@ -245,6 +245,32 @@ it(
 );
 
 it(
+  "hears every window that a page opens",
+  async () => {
+    const browser = await chromium.launch();
+    try {
+      const { page, listen, close } = await open(browser, `${app.url}/more`);
+      const heard: string[] = [];
+      listen((said) => heard.push(said));
+      // A new window is empty at first. The address that it was opened with comes into the same window, sooner or later.
+      await page.evaluate(() => {
+        for (let at = 0; at < 16; at++) window.open("/window", `outside-${at}`);
+      });
+      await expect
+        .poll(() => heard.filter((one) => one.startsWith("POST /api/window")).length, {
+          timeout: 10_000,
+        })
+        .toBe(16);
+      await close();
+      expect(app.came).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  },
+  minutes,
+);
+
+it(
   "keeps a request with GET back when the project says that it changes something",
   async () => {
     const browser = await chromium.launch();
