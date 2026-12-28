@@ -191,8 +191,11 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     );
     const form = own.find((one) => sameButton(one.button)) ?? own[0];
     const same = form && matchOf(form, after.forms);
-    const all = after.submits.filter(
-      (one) => same && one.title === same.title && shapesIn(same.on).includes(one.shape),
+    // One without any field is known only by its place and by the name of its button.
+    const all = after.submits.filter((one) =>
+      form
+        ? same && one.title === same.title && shapesIn(same.on).includes(one.shape)
+        : one.shape === submit.shape && sameButton(one.button),
     );
     const now =
       all.find((one) => sameButton(one.button)) ??
@@ -211,7 +214,18 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
       });
       continue;
     }
-    if (!same) continue;
+    // Then it was said above that the form is gone.
+    if (form && !same) continue;
+    if (!form && !now) {
+      add(key, {
+        state: "unseen",
+        what: `What ${name} does`,
+        where,
+        now: [],
+        why: "the form has no field by which it could be found again. Try it by hand",
+      });
+      continue;
+    }
     if (!now?.effect) {
       add(key, {
         state: now ? "unseen" : "gone",

@@ -70,7 +70,7 @@ export interface Effect {
   typing: { sends: string[]; keeps: string[] };
   /** The page on which one is afterwards. */
   goes: string;
-  /** That is another one than before. */
+  /** The address is another one than before. For a filter only what stands after its question mark is. */
   moves: boolean;
   /** Fields whose words can be read afterwards. */
   reads: string[];
@@ -367,7 +367,7 @@ export async function trySubmit(
       typing,
       keeps: await heard.keeps(),
       goes: shapeOf(new URL(page.url()).pathname),
-      moves: new URL(page.url()).pathname !== new URL(before.url).pathname,
+      moves: page.url().split("#")[0] !== before.url.split("#")[0],
       reads: read.map(([label]) => label),
       // On another page everything is new, and the address says it already.
       says: isElsewhere

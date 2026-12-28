@@ -86,7 +86,12 @@ if (at === "/") {
   });
 } else if (at === "/find") {
   // It only reads, and asks with a POST all the same.
-  page.innerHTML = '<h1>Find</h1><p id="found"></p>';
+  page.innerHTML = '<h1>Find</h1><p id="found"></p><form><h2>Days</h2><p><label>From <input type="date" name="from"></label></p><p><label>To <input type="date" name="to"></label></p><button>Show</button></form>';
+  // Only what stands after the question mark is another address then.
+  page.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    history.replaceState(null, "", "?" + new URLSearchParams(new FormData(event.target)));
+  });
   ask("/api/find", "POST", { words: "north" }).then(({ found }) => { page.querySelector("#found").textContent = found; }, () => {});
 } else if (at === "/more") {
   page.innerHTML = "<h1>More</h1>";

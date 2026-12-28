@@ -54,8 +54,8 @@ afterEach(() => {
 });
 
 for (const [command, looked] of [
-  [["check"], "9 pages and 11 states"],
-  [["switch", "docket", "--plan"], "9 pages were opened"],
+  [["check"], "10 pages and 11 states"],
+  [["switch", "docket", "--plan"], "10 pages were opened"],
 ] as const)
   it(
     `presses everything with livery ${command[0]}, and the server keeps its data`,
@@ -71,12 +71,7 @@ for (const [command, looked] of [
         "DELETE /api/pumps/:one",
         "POST /api/ring",
         "PUT /api/lamp",
-        "POST /api/count",
-        "POST /api/window",
         "POST /api/stop",
-        "WebSocket /from-address in a worker",
-        "WebSocket /from-text in a worker",
-        "Worker /inner.js in a worker",
         "SharedWorker /shared.js",
       ])
         expect(words.split("After a press:")[1]?.split("\n")[0]).toContain(one);
@@ -127,6 +122,8 @@ it(
     // The server looks at a file as soon as it is chosen. The button sends the same again, and a dead one does not.
     expect(words).toContain('"Check file" of "Import pumps" did nothing');
     expect(words).toContain('"Add" of "Add a pump" did nothing');
+    expect(words).toContain('"Show" of "Find" did nothing');
+    expect(words).not.toContain("Not in the record");
     expect(words).toContain("Kept from the server");
     const { record } = read<{ record: Recorded }>("record/record.json");
     expect(record.submits.find((one) => one.title === "Import pumps")?.effect).toMatchObject({
@@ -214,6 +211,36 @@ it(
     expect(app.came.filter((one) => /pumps/.test(one))).toEqual(["POST /api/pumps/p-100/pause"]);
   },
   8 * minutes,
+);
+
+it(
+  "holds what a worker and another window send, however long they take to come",
+  async () => {
+    const browser = await chromium.launch();
+    try {
+      const { page, held, close } = await open(browser, `${app.url}/more`);
+      // The commands close a page as soon as it stands still, so what they see of these depends on the machine.
+      for (const name of ["Count", "Watch", "Share", "Look outside"])
+        await page.getByRole("button", { name }).click();
+      await expect
+        .poll(held, { timeout: 10_000 })
+        .toEqual(
+          expect.arrayContaining([
+            "POST /api/count",
+            "POST /api/window",
+            "SharedWorker /shared.js",
+            "WebSocket /from-address in a worker",
+            "WebSocket /from-text in a worker",
+            "Worker /inner.js in a worker",
+          ]),
+        );
+      await close();
+      expect(app.came).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  },
+  minutes,
 );
 
 it(

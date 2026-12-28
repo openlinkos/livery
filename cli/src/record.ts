@@ -351,7 +351,9 @@ async function prove(
       },
     );
   });
-  return { proof: proof.sort(), unproven, unsure };
+  const isOfForm = (one: string) => Number(one.endsWith(" did nothing"));
+  proof.sort((one, other) => isOfForm(one) - isOfForm(other) || one.localeCompare(other));
+  return { proof, unproven, unsure };
 }
 
 const flowText = ({ goal, width, why }: Walked) => `  "${goal}" at ${width}: ${why}`;
@@ -476,9 +478,8 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
         ? [
             "",
             "To see whether it notices a loss, this was tried, and each time it did:",
-            ...proof.slice(0, 12).map((one) => `  ${one}`),
-            ...(proof.length > 12 ? [`  and ${proof.length - 12} more buttons of forms`] : []),
             "  every flow was tried without its last step",
+            ...proof.map((one) => `  ${one}`),
           ]
         : []),
       ...(notLooked.length > 0
