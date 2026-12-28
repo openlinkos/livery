@@ -224,6 +224,12 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }
   };
 
+  /**
+   * What can be pressed in something that a press has opened. It waits until every page was opened and pressed, so
+   * that a limit leaves out what lies deepest, and not the pages that are found last.
+   */
+  let deeper: { job: Job; controls: Control[] }[] = [];
+
   /** Puts everything on the queue that can be pressed here and has not been pressed elsewhere. */
   const addControls = (job: Job, all: Control[]) => {
     if (wishes.still || job.chain.length >= 3) return;
@@ -343,7 +349,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     const isLayer = after.layers.length > base.layers.length;
     // What a press puts into the page is gone through like what it lays over it.
     if (!said && (isLayer || controls.length > 0)) {
-      addControls(job, controls);
+      deeper.push({ job, controls });
       if (!device.phone && wishes.phones !== false) {
         queue.push({ ...job, device: phone });
         coming++;
@@ -447,7 +453,12 @@ export async function explore(wishes: Wishes): Promise<Explored> {
 
   let [active, done] = [0, 0];
   const worker = async () => {
-    while (queue.length > 0 || active > 0) {
+    while (queue.length + active + deeper.length > 0) {
+      if (queue.length + active === 0) {
+        const all = deeper;
+        deeper = [];
+        for (const { job, controls } of all) addControls(job, controls);
+      }
       const job = queue.shift();
       if (!job) {
         await new Promise((next) => setTimeout(next, 50));

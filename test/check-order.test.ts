@@ -53,6 +53,47 @@ it("opens the same states in the same order, whichever page answers first", asyn
   }
 }, 90_000);
 
+it("opens something on every page before it goes deeper into one, when not everything is opened", async () => {
+  // Each page leads to the next one, so the last is found after much of the first was pressed.
+  const next: Record<string, string> = { "/": "/boats", "/boats": "/yard", "/yard": "/crew" };
+  const kinds = ["Rope", "Sail", "Mast", "Keel"];
+  const pageAt = (path: string) =>
+    documentOf({
+      name: path,
+      body: `<p>This is ${path}</p>${next[path] ? `<a href="${next[path]}">Next</a>` : ""}
+        <button id="add">Add to ${path}</button><section></section>
+        <script>
+          const place = document.querySelector("section");
+          document.querySelector("#add").onclick = () => {
+            place.innerHTML = ${JSON.stringify(kinds.map((one) => `<button>${one} ${path}</button>`).join(""))} + "<p></p>";
+            for (const one of place.querySelectorAll("button"))
+              one.onclick = () => (place.querySelector("p").textContent = "It is a " + one.textContent);
+          };
+        </script>`,
+    });
+  const browser = await openBrowser(process.cwd());
+  try {
+    await served(pageAt, async (url) => {
+      const { opened, notLooked, unpressed } = await explore({
+        browser,
+        url,
+        routes: [],
+        most: 12,
+        look: async () => {},
+      });
+      for (const path of ["/", ...Object.values(next)])
+        expect(opened).toContain(`${path}, after "Add to ${path}"`);
+      // What is left out is said, with the number that opens everything.
+      expect(notLooked.map((one) => one.why)).toEqual([
+        expect.stringMatching(/^at most 12 states are opened. --most \d+ opens all$/),
+      ]);
+      expect(unpressed.length).toBeGreaterThan(0);
+    });
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
 /** A dialog that goes as those of the usual libraries do: a frame after its animation has ended. */
 const closing = (
   inHead: string,
