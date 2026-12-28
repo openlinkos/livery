@@ -52,11 +52,17 @@ describe.each(styles)("$name", ({ id }) => {
     const dialog = page.getByRole("dialog", { name });
     const focused = () => button.evaluate((one) => one === document.activeElement);
 
+    const closes = async () => {
+      await dialog.waitFor();
+      const within = () => dialog.evaluate((one) => one.contains(document.activeElement));
+      await expect.poll(within).toBe(true);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await expect.poll(focused).toBe(true);
+    };
+
     await row.getByRole("cell").filter({ hasText: end }).last().click();
-    await dialog.waitFor();
-    await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "detached" });
-    await expect.poll(focused).toBe(true);
+    await closes();
 
     // The arrow keys go over it as over the names that are links.
     await page.keyboard.press("ArrowUp");
@@ -64,7 +70,7 @@ describe.each(styles)("$name", ({ id }) => {
     await page.keyboard.press("ArrowDown");
     expect(await focused()).toBe(true);
     await page.keyboard.press("Enter");
-    await dialog.waitFor();
+    await closes();
     await context.close();
   });
 
