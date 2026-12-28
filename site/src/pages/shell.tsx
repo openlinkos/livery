@@ -11,6 +11,22 @@ import { onGitHub, repository } from "../sources/repository.ts";
 import { useAround } from "./context.tsx";
 import { Island } from "./island.tsx";
 
+/** public/favicon.svg, drawn in the page: as a file it would come a journey later than the bar around it, on every page. */
+const Mark = () => (
+  <svg
+    viewBox="0 0 48 48"
+    width={24}
+    height={24}
+    fill="none"
+    strokeWidth={5.5}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <circle stroke="light-dark(#0f172a, #e2e8f0)" cx="18.25" cy="24" r="11.5" />
+    <path stroke="light-dark(#ab0072, #e552a5)" d="M36.522 14.705A11.5 11.5 0 0 1 36.522 33.295" />
+  </svg>
+);
+
 /** The bar and the foot, the same on every page. */
 export function useShell() {
   const { page, words, to, language } = useAround();
@@ -21,7 +37,7 @@ export function useShell() {
   return {
     brand: {
       name: "Livery",
-      mark: <img src="/favicon.svg" alt="" width={24} height={24} />,
+      mark: <Mark />,
       to: to("/"),
     },
     parts: (["styles", "agents", "replace", "contribute", "spec", "changes"] as const).map(

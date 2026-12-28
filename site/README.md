@@ -58,8 +58,9 @@ These hold for every look, and `site/test` checks them:
 - Everything that looks as if it could be pressed answers (`press.test.ts`).
 - What is chosen about a stage changes nothing outside it: not the height of the page, not the place of the stage, not the scrolling (`stage.test.ts`).
 - The wheel over the application moves the page until somebody uses the application (`demo.test.ts`).
-- On a machine at a quarter of the speed of a laptop, no task takes 200 ms, every press is answered within 200 ms, another style is drawn within 300 ms, and nothing shifts (`speed.test.ts`).
-- The page can be read without scripts, and nothing in it needs a style or a script in the HTML. The policy of the server refuses both.
+- On a machine at a quarter of the speed of a laptop, no task takes 200 ms, every press is answered within 200 ms, and another style is drawn within 300 ms (`speed.test.ts`).
+- Nothing on a page moves as it loads, also when a font comes late (`speed.test.ts`).
+- The page can be read without scripts. Its HTML has no style and one script, a line in the head that has the font read before the page is drawn. The policy of the server names that line by its hash and refuses everything else.
 - Nothing is wider than a window of 390 pixels, and axe finds nothing in light or in dark.
 - The first page loads at most 215 kB before it can be used, and at most 900 kB with its pictures and the application in every style.
 
@@ -67,7 +68,7 @@ These hold for every look, and `site/test` checks them:
 
 `/view/<style>/<address>` is the example application alone in one style. A stage shows it in a frame, and `src/islands/apps.ts` holds the frames: one for each style, all in the same place and at the same address. Another style is therefore there when it is chosen, and another screen is a step inside the application.
 
-The application asks for its files in four steps, each of which takes a journey to the server. `scripts/build.ts` therefore writes them into every page that runs it, as files that the browser may bring ahead when it has nothing else to do.
+The application imports its files in several steps, each of which would take a journey to the server. `scripts/build.ts` therefore writes a document for each style, `view/<style>.html`, that names all of them. The page around it names those of the style that is seen first as well, as files that the browser may bring ahead.
 
 `preview/src/view.tsx` hears three messages from the page around it:
 
@@ -80,6 +81,14 @@ The application asks for its files in four steps, each of which takes a journey 
 It tells the page its own address with `{ at: "/science" }`.
 
 `src/islands/moves.ts` reads what the application shows: its words, its planes, its drawings and its controls. With that it lets one style grow out of another. A word that both say moves from its old place to its new one. It knows nothing about a style, so a new one needs no work there.
+
+## How a page loads
+
+The server is far from many visitors and speaks HTTP/1.1. A browser has six connections to it, opening one takes three journeys, and each file takes at least one more. `scripts/build.ts` keeps the number of files small:
+
+- The first font is in the style sheet of the pages. Both come over the connection that is already open, and the page is drawn in its own font from the start.
+- The mark in the bar is part of the page.
+- Everything under `/assets/` has a hash in its name, is kept by the browser for a year, and is served as Brotli or gzip that the build has made.
 
 ## The demonstration
 

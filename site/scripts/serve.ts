@@ -96,7 +96,10 @@ export async function serveSite(port = 0, { trial = false } = {}) {
         { "Content-Type": "text/plain" },
         `User-agent: *\n${hidden ? "Disallow" : "Allow"}: /\n`,
       );
-    if (path.startsWith("/view/")) return send(200, "/view.html");
+    if (path.startsWith("/view/")) {
+      const own = `/view/${path.split("/")[2]}.html`;
+      return send(200, has(own) ? own : "/view.html");
+    }
     if (path === "/") {
       const { referer = "", host = "" } = request.headers;
       const here = referer.replace(/^https?:\/\//, "").startsWith(`${host}/`);
