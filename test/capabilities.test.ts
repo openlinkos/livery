@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
 import type { BrowserContext } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Served, servePreview, settled, type Width } from "../preview/scripts/serve.ts";
 import { checksWith, type Desk } from "./capabilities.ts";
 import type { Driver } from "./driver.ts";
+import { styles as all } from "./styles.ts";
 
 /** What people can do in every style, done in the example application of each: spec/capabilities.md. */
 interface Capability {
@@ -31,22 +31,15 @@ beforeAll(async () => {
 });
 afterAll(() => served.close());
 
-/** `pnpm progress` names the folder of one style, which may be half done and stand elsewhere. */
-const folders = process.env.LIVERY_STYLE
-  ? [pathToFileURL(`${process.env.LIVERY_STYLE}/`)]
-  : readdirSync(new URL("../styles", import.meta.url)).map(
-      (id) => new URL(`../styles/${id}/`, import.meta.url),
-    );
 const styles = await Promise.all(
-  folders.map(async (folder) => {
+  all.map(async ({ id, folder }) => {
     const { driver } = (await import(
       /* @vite-ignore */ new URL("example/driver.ts", folder).href
     )) as { driver: Driver };
     const style = JSON.parse(readFileSync(new URL("style.json", folder), "utf8")) as {
-      id: string;
       capabilities?: Record<string, Declared>;
     };
-    return { id: style.id, driver, declared: style.capabilities ?? {} };
+    return { id, driver, declared: style.capabilities ?? {} };
   }),
 );
 
@@ -106,7 +99,8 @@ describe.each(styles)("$id", ({ id, driver, declared }) => {
         const context = await served.open(width, "light");
         contexts.push(context);
         const page = await context.newPage();
-        page.setDefaultTimeout(6000);
+        // A style that is half done has many things that never come.
+        page.setDefaultTimeout(process.env.LIVERY_STYLE ? 4000 : 6000);
         const go = async (address: string) => {
           first ??= address;
           await page.goto(`${served.origin}/view/${id}${address}`);

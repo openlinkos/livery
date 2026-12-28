@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { type Connect, defineConfig, type Plugin } from "vite";
 
@@ -30,9 +32,30 @@ function views(): Plugin {
   };
 }
 
+/** `pnpm progress` names the folder of one style. The preview then holds this one alone, wherever it stands. */
+const only = process.env.LIVERY_STYLE;
+function alone(folder: string): Plugin {
+  const list = fileURLToPath(new URL("src/styles.ts", import.meta.url));
+  const { id, name, example } = JSON.parse(readFileSync(`${folder}/style.json`, "utf8")) as Record<
+    string,
+    string
+  >;
+  return {
+    name: "livery-one-style",
+    load: (path) =>
+      path === list
+        ? `export const styles = [{ id: "${id}", name: "${name}", load: () => import(${JSON.stringify(`${folder}/${example}`)}) }];`
+        : null,
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), views()],
+  plugins: [react(), views(), ...(only ? [alone(only)] : [])],
   server: port,
   preview: { ...port, headers: { "Content-Security-Policy": policy } },
-  build: { chunkSizeWarningLimit: 1500, rolldownOptions: { input: ["index.html", "view.html"] } },
+  build: {
+    ...(only && { outDir: process.env.LIVERY_STYLE_OUT, emptyOutDir: true }),
+    chunkSizeWarningLimit: 1500,
+    rolldownOptions: { input: ["index.html", "view.html"] },
+  },
 });

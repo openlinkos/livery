@@ -1,0 +1,161 @@
+import { spawnSync } from "node:child_process";
+import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { afterAll, describe, expect, it } from "vitest";
+import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
+import { start } from "../preview/scripts/new-style.ts";
+import { codesIn, rowsIn, under } from "../preview/src/documents.ts";
+
+/** What `pnpm progress` says about a style that is whole, one that is only begun, and one that is half done. */
+const made: string[] = [];
+/** The folders stand two levels below the root, as those in styles/ do, and Git does not see them. */
+const begin = (id: string) => {
+  const folder = `.livery/${id}`;
+  rmSync(folder, { recursive: true, force: true });
+  made.push(folder);
+  start(folder, id);
+  return folder;
+};
+afterAll(() => {
+  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+});
+const progress = (...words: string[]) => {
+  const { stdout, stderr } = spawnSync(
+    "node",
+    ["preview/scripts/progress.ts", ...words, "--json"],
+    {
+      encoding: "utf8",
+    },
+  );
+  if (!stdout) throw new Error(stderr);
+  const { items } = JSON.parse(stdout) as { items: Item[] };
+  return {
+    items,
+    /** What it says about a part, with all places under it. */
+    of: (words: string) => {
+      const one = items.find((item) => item.what.includes(words));
+      return one && `${one.state}: ${(one.more ?? []).join(" | ")}`;
+    },
+    named: (state: Item["state"]) =>
+      items.filter((item) => item.state === state).map((item) => item.what),
+  };
+};
+
+describe("pnpm progress", () => {
+  it.each(["ledger", "docket"])("finds nothing missing in the files of %s", (id) => {
+    const { items } = progress(id, "--files");
+    expect(items.length).toBeGreaterThan(25);
+    expect(items.filter((one) => one.state === "open")).toEqual([]);
+  });
+
+  it("says of a style that is only begun that every part is open, and what each page waits for", {
+    timeout: 60_000,
+  }, () => {
+    const said = progress(begin("begun"));
+    expect(said.named("done")).toEqual(["Every file of a style is there", "No page breaks"]);
+    const first = said.items.filter((one) => one.state === "open").sort((a, b) => a.step - b.step);
+    expect(first[0]).toMatchObject({ step: 2, layer: "People and principles" });
+    expect(said.of("60 capabilities can be tried")).toMatch(/^waits: the frame: frame\.reach, /);
+    expect(said.of("Every address of the example is drawn (0 of")).toContain("/flights/FS-214");
+  });
+
+  it("says of a style that is half done what is there, what is wrong and what is missing", {
+    timeout: 180_000,
+  }, () => {
+    const folder = begin("half");
+    cpSync("test/half", folder, { recursive: true });
+    const style = JSON.parse(readFileSync(`${folder}/style.json`, "utf8"));
+    const { decisions, ...changes } = JSON.parse(readFileSync("test/half/changes.json", "utf8"));
+    Object.assign(style, changes);
+    Object.assign(style.decisions, decisions);
+    writeFileSync(`${folder}/style.json`, JSON.stringify(style, null, 2));
+    const said = progress(folder);
+
+    // The reasons: two sections are written, and one principle rules nothing out.
+    expect(said.of('"Who it is for", "Principles"')).toBe("done: ");
+    expect(said.of("The tasks stand in an order")).toBe("done: ");
+    expect(said.of("Three to five principles")).toBe(
+      'open: "Nothing is hidden." does not say what it rules out',
+    );
+    expect(said.of('"Page composition"')).toBe('open: "Page composition" is not written yet');
+    expect(said.of("The eighteen decisions")).toMatch(/^open: 16 of 18 have none: main-action, /);
+    expect(said.of("far enough")).toContain("no position of half for any decision");
+
+    // The values: one has no dark colour, one leads nowhere, and one colour stands in a component.
+    expect(said.of("for light and one for dark")).toBe(
+      "open: --text has one colour. `light-dark()` holds two",
+    );
+    expect(said.of("values in style.json that are not declared")).toBe(
+      "open: style.json line: --line",
+    );
+    expect(said.of("values written outside of values/")).toBe(
+      "open: components/button.css:3 #334455",
+    );
+
+    // The parts: one is shown, one is not, and one does not exist.
+    expect(said.of("names in style.json that lead nowhere")).toBe(
+      "open: style.json search: components/search.tsx does not exist",
+    );
+    expect(said.of("Every component of the vocabulary")).toMatch(/^open: 47 of 51 /);
+    expect(said.of("Every component is shown at /parts")).toBe(
+      "open: /parts/button: nothing is seen | /parts/search: nothing is seen",
+    );
+    expect(said.of("A comment above each component")).toContain("1 have none");
+
+    // The pages: the frame and one list are there, one page breaks, and the others are named.
+    expect(said.of("The frame is around the pages")).toBe("done: ");
+    expect(said.of("The first list is drawn")).toBe("done: ");
+    expect(said.of("No page breaks")).toMatch(/^open: \/orders: The orders are broken on purpose/);
+    expect(said.of("Every address of the example is drawn (6 of 34)")).not.toMatch(/\/orders[, ]/);
+
+    // What people can do: searching and opening work, sorting does not, and what has no page waits for it.
+    const can = said.named("done").filter((one) => one.startsWith("People can do it"));
+    expect(can).toEqual([
+      "People can do it: list.search",
+      "People can do it: list.open",
+      "People can do it: frame.focus, frame.skip",
+    ]);
+    expect(said.of("list.sort: ")).toMatch(
+      /^open: at 1440 and 390 pixels: waiting for getByRole\('button', { name: 'Name'.* \| How it is tried: It presses the button “Name”/,
+    );
+    expect(said.of("frame.reach: ")).toContain("name: 'Orders'");
+    expect(said.of("The focus and the names of choices")).toContain("Ozone column");
+    expect(said.of("`capabilities` in style.json")).toContain(
+      "object.state is required and cannot be `has-not`",
+    );
+    const waits = said.of("can be tried when their page is drawn");
+    expect(waits).toContain("/flights/FS-216: object.parts, object.parts-sort");
+    expect(waits).toContain("/orders: list.many-states, list.sums");
+    expect(waits).toContain("/parts/pagination: list.pages");
+    expect(waits).not.toContain("list.unfold");
+  });
+});
+
+describe("the layers", () => {
+  const document = readFileSync("spec/layers.md", "utf8");
+
+  it("are the same in the document and in the command, and each capability belongs to one", () => {
+    const titles = [...document.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
+    expect(titles).toEqual(layers.filter((one) => one !== "Handing in"));
+    expect(capabilities.filter((one) => !layerOf(one.id)).map((one) => one.id)).toEqual([]);
+    const all = codesIn(document).filter((one) => capabilities.some(({ id }) => id === one));
+    expect(all.length).toBe(capabilities.length);
+  });
+});
+
+describe("the example application", () => {
+  it("has a description that names every action, and nothing that is not there", async () => {
+    const station = await import("../example/src/index.ts");
+    const table = rowsIn(under(readFileSync("example/README.md", "utf8"), "Pages"));
+    const names = table.flatMap(([, , ...cells]) => cells.flatMap(codesIn));
+    const known = (name: string) =>
+      name.startsWith("text.")
+        ? name.slice(5) in station.text
+        : name in station || name in station.actions;
+    expect(names.filter((name) => !known(name))).toEqual([]);
+    // A form saves itself, so nobody calls these.
+    const inForms = /^(add|edit)(Flight|Stock|Order|Person|Party|Sample)$/;
+    expect(
+      Object.keys(station.actions).filter((name) => !names.includes(name) && !inForms.test(name)),
+    ).toEqual([]);
+  });
+});

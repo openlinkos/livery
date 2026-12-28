@@ -1,0 +1,23 @@
+{
+  "summary": "A list of things, looked at twice a day.",
+  "for": ["Rounds through a building"],
+  "notFor": ["Reading"],
+  "signature": "The list is the first page and the only one.",
+  "decisions": {
+    "work": "Which thing stands still comes first.",
+    "shell": "Every page is a word at the top."
+  },
+  "values": { "ground": "--ground", "page": "--page", "text": "--text", "line": "--line" },
+  "components": {
+    "link": "components/link.tsx#Link",
+    "button": "components/button.tsx#Button",
+    "search": "components/search.tsx#Search"
+  },
+  "without": { "menu": "Everything that can be done stands in the open." },
+  "capabilities": {
+    "frame.reach": "has",
+    "list.search": "has",
+    "list.unfold": { "has-not": "A thing has a page of its own." },
+    "object.state": { "has-not": "This one is required, and the style says that it has it not." }
+  }
+}

@@ -20,6 +20,7 @@ export function NotDrawn() {
   const screen = station.screens.find((one) => one.address === address);
   const recipe = screen?.recipe ?? codesIn(recipeCell).at(-1) ?? "empty";
   const page = station.pageAt(path);
+  const record = recordAt(path);
   const tried = capabilities.filter((one) => one.at.some((at) => at.split("?")[0] === path));
   return (
     <div className="not-drawn" data-not-drawn={recipe}>
@@ -30,7 +31,7 @@ export function NotDrawn() {
           </span>
         ))}
       </p>
-      <h1>{row ? (page?.label ?? screen?.title ?? path) : station.text.missing.title}</h1>
+      <h1>{row ? (record ?? page?.label ?? screen?.title ?? path) : station.text.missing.title}</h1>
       <p>
         No page is drawn at <code>{address}</code> yet. Its recipe is <code>{recipe}</code>.
       </p>
@@ -88,6 +89,17 @@ export function NotDrawn() {
       ))}
     </div>
   );
+}
+
+/** What a record is called, so that the frame can be tried before the page of the record is drawn. */
+function recordAt(path: string): string | undefined {
+  const { experiments, flights, stock, orders, people, parties } = station;
+  const id = path.split("/")[2];
+  const one = [...experiments, ...flights, ...stock, ...orders, ...people, ...parties].find(
+    (each) => each.id === id,
+  );
+  if (!one) return undefined;
+  return "name" in one ? one.name : "what" in one ? one.what : one.id;
 }
 
 function To({ address, children }: { address: string; children: ReactNode }) {
