@@ -1,0 +1,154 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { compareAll } from "../cli/src/compare.ts";
+import { type Gathered, gather } from "../cli/src/gather.ts";
+import { type Recorded, summaryOf } from "../cli/src/summary.ts";
+import { type Look, station } from "./facts/app.ts";
+import { lendPlaywright } from "./record/app.ts";
+
+const minutes = 60_000;
+let root: string;
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), "livery-facts-"));
+  lendPlaywright(root);
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+const gathered = (look: Look) =>
+  station(look, (url) => gather(root, { url, source: [], style: [] }));
+
+/** On which pages of the large window something is read, by its name. */
+const readOn = ({ facts }: Gathered, name: string) =>
+  facts.facts
+    .filter((one) => one.name === name)
+    .flatMap((one) => one.words)
+    .filter((one) => one.endsWith(" 1440"))
+    .map((one) => one.split(" ")[0]);
+
+/** What the comparison says of the facts, each with the pages where it was. */
+const compare = (before: Gathered, after: Gathered) => {
+  const record = { ...summaryOf(before), flows: [] } as unknown as Recorded;
+  return compareAll(record, summaryOf(after), [], after.unpressed)
+    .items.filter((one) => one.layer === "facts")
+    .map((one) => ({
+      state: one.state,
+      what: one.what,
+      on: [...new Set(one.where.map((it) => it.split(" ")[0]))],
+    }));
+};
+
+describe("the data that a page shows", () => {
+  let old: Gathered;
+  beforeAll(async () => {
+    old = await gathered({});
+  }, 3 * minutes);
+
+  it("is told from what the page changes by itself", () => {
+    expect(readOn(old, "pumps: name")).toEqual(["/", "/code", "/lines", "/odd", "/pumps/:one"]);
+    // On one page it stands in the same words with a number that nothing holds still.
+    expect(readOn(old, "pumps: litres")).toEqual(["/", "/code", "/odd"]);
+    expect(readOn(old, "pumps: valves")).toEqual(["/"]);
+    expect(readOn(old, "pumps: batch")).toEqual([]);
+    expect(readOn(old, "gauges: level")).toEqual(["/gauges"]);
+    expect(readOn(old, "gauges: limit")).toEqual(["/gauges"]);
+  });
+
+  it("is seen when two records only change places", () => {
+    expect(readOn(old, "pumps: state")).toEqual(["/"]);
+  });
+
+  it("is seen when it comes from an answer with one record", () => {
+    expect(readOn(old, "pumps: maker")).toEqual(["/pumps/:one"]);
+    // Only the hour and the minute of it can be read there.
+    expect(readOn(old, "pumps: seen")).toEqual(["/pumps/:one"]);
+  });
+
+  it(
+    "is all there in an interface that only looks different",
+    async () => {
+      // The second place of a name is gone, and the name is there.
+      const now = await gathered({ isNew: true, lost: ["name below the list"] });
+      expect(compare(old, now).filter((one) => one.state !== "unseen")).toEqual([]);
+    },
+    3 * minutes,
+  );
+
+  it(
+    "is missed where it is gone, whatever else stands on the page",
+    async () => {
+      const now = await gathered({
+        isNew: true,
+        lost: [
+          "state on the list",
+          "valves on the list",
+          "litres beside the code",
+          "litres beside the clock",
+          "limit beside the level",
+          "maker on the page of a pump",
+        ],
+      });
+      const items = compare(old, now);
+      expect(items.filter((one) => one.state !== "unseen")).toEqual(
+        expect.arrayContaining([
+          { state: "gone", what: "pumps: state and valves cannot be read there", on: ["/"] },
+          { state: "elsewhere", what: "pumps: litres cannot be read there", on: ["/code", "/odd"] },
+          { state: "gone", what: "gauges: limit cannot be read there", on: ["/gauges"] },
+          { state: "gone", what: "pumps: maker cannot be read there", on: ["/pumps/:one"] },
+        ]),
+      );
+      expect(items.filter((one) => one.state !== "unseen")).toHaveLength(4);
+    },
+    3 * minutes,
+  );
+
+  it(
+    "is not compared where nobody can tell",
+    async () => {
+      // Its lines come and go, and nobody can hold them still.
+      expect(readOn(old, "pumps: litres")).not.toContain("/lines");
+      const now = await gathered({ isNew: true, lost: ["litres in the odd lines"] });
+      const items = compare(old, now);
+      expect(items).toEqual([
+        { state: "unseen", what: expect.stringMatching(/pumps: litres,/), on: ["/lines"] },
+      ]);
+    },
+    3 * minutes,
+  );
+});
+
+describe("the words of a page whose data nobody gives away", () => {
+  let old: Gathered;
+  beforeAll(async () => {
+    old = await gathered({ isWritten: true });
+  }, 3 * minutes);
+
+  it(
+    "are all there in an interface that only looks different, but for what changes by itself",
+    async () => {
+      const now = await gathered({ isWritten: true, isNew: true });
+      expect(compare(old, now)).toEqual([{ state: "unseen", what: "Seen", on: ["/"] }]);
+    },
+    3 * minutes,
+  );
+
+  it(
+    "are missed when they are gone, and not compared when the same words stand elsewhere",
+    async () => {
+      const now = await gathered({
+        isWritten: true,
+        isNew: true,
+        lost: ["valves on the list", "maker on the page of a pump"],
+      });
+      expect(compare(old, now)).toEqual(
+        expect.arrayContaining([
+          { state: "gone", what: "Maker cannot be read there", on: ["/"] },
+          // 420 and 350 are litres too, and those are still there.
+          { state: "unseen", what: expect.stringContaining("Valves"), on: ["/"] },
+        ]),
+      );
+    },
+    3 * minutes,
+  );
+});

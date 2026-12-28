@@ -1,194 +1,33 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page, Route } from "playwright";
-import { type Read, readPage } from "./census.ts";
+import { type Census, type Read, readPage, takeCensus } from "./census.ts";
+import {
+  bend,
+  type Change,
+  type How,
+  idsIn,
+  isData,
+  kindAt,
+  type Leaf,
+  leavesOf,
+  nameOf,
+  type Way,
+  waysToChange,
+} from "./data.ts";
 import type { Explored } from "./explore.ts";
+import { Answers, differing, type Kind, Restless, steady } from "./still.ts";
 import { type Device, settled, watched } from "./visit.ts";
 
 /**
- * Finds which data can be read on which page. Every field of the data is changed once, in memory and only for one
- * look at the page, and the page either says something else then or it does not. So nothing has to be known of how
- * the interface writes a sum or a day, and an interface that is written anew is measured in the same way.
+ * Finds which data can be read on which page. Every field of the data is changed, in memory and only for one look at
+ * the page, and the page either says something else then or it does not. So nothing has to be known of how the
+ * interface writes a sum or a day, and an interface that is written anew is measured in the same way.
+ *
+ * This holds only as long as nothing else changes between two looks. So a page gets the answers of its first look
+ * again each time, with the same clock and the same luck. What is different all the same is left out, and what may
+ * stand there is `unsure`.
  */
-
-type Value = string | number | boolean | null | undefined | Value[] | { [name: string]: Value };
-type Row = { [name: string]: Value };
-
-/** Where records come from: a module of the source that a server for development hands out, or an answer of a server. */
-export interface Source {
-  kind: "module" | "answer";
-  /** The path of the address, without its query. */
-  at: string;
-  /** The way to the records in it, such as `loans` or `data.items`. */
-  way: string;
-  /** What a person would call them. */
-  name: string;
-}
-
-export interface DataField {
-  source: Source;
-  /** Such as `title`, `climate.lowest` or `reports[].remark`. */
-  field: string;
-  how: Bend["how"];
-}
-
-export interface Bend {
-  way: string;
-  field: string;
-  how: "words" | "next" | "number" | "day" | "flip";
-  /** What is put behind the words, so that they are found in a page. */
-  mark: string;
-}
-
-/**
- * Changes one field in every record. It runs here and inside a page, where it is sent as text, so it knows
- * nothing of this file. `next` gives each value the one that follows among those of the field.
- */
-export function bend(holder: unknown, { way, field, how, mark }: Bend): number {
-  let rows: unknown = holder;
-  for (const part of way.split(".").filter(Boolean)) rows = (rows as Row | undefined)?.[part];
-  if (!Array.isArray(rows)) return 0;
-  const parts = field.split(".");
-  const last = parts.pop() ?? "";
-  let holders: Row[] = rows as Row[];
-  for (const part of parts) {
-    const name = part.replace("[]", "");
-    holders = holders.flatMap((one) => {
-      const next = one?.[name];
-      return (Array.isArray(next) ? next : [next]).filter(
-        (it): it is Row => typeof it === "object" && it !== null,
-      );
-    });
-  }
-  const values = holders.map((one) => one[last]);
-  const keyOf = (value: Value) => JSON.stringify(value);
-  const known = [...new Set(values.filter((one) => one != null).map(keyOf))].sort();
-  const later = (value: string) =>
-    value.replace(/^(\d{4})-(\d\d)-(\d\d)/, (day) =>
-      new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10),
-    );
-  let changed = 0;
-  for (const one of holders) {
-    const value = one[last];
-    if (value == null) continue;
-    let next: Value = value;
-    if (how === "words" && typeof value === "string")
-      next = value.includes("@") ? `${mark}${value}` : `${value} ${mark}`;
-    if (how === "day" && typeof value === "string") next = later(value);
-    if (how === "number" && typeof value === "number") {
-      const more = value * 1.37 + 1;
-      next = Number.isInteger(value) ? Math.round(more) : more;
-    }
-    if (how === "flip") next = !value;
-    if (how === "next") {
-      const at = known.indexOf(keyOf(value));
-      next = JSON.parse(known[(at + 1) % known.length] ?? "null") as Value;
-    }
-    if (next === value) continue;
-    try {
-      one[last] = next;
-      changed++;
-    } catch {
-      return 0;
-    }
-  }
-  return changed;
-}
-
-/** The fields of some records, with the way in which each can be changed. */
-export function fieldsOf(rows: Row[], ids: Set<string>): { field: string; how: Bend["how"] }[] {
-  const found = new Map<string, Value[]>();
-  const walk = (one: Row, before: string, depth: number) => {
-    for (const [name, value] of Object.entries(one)) {
-      const path = before + name;
-      if (Array.isArray(value) && value.some((it) => typeof it === "object" && it !== null)) {
-        if (depth < 2)
-          for (const it of value)
-            if (typeof it === "object" && it !== null) walk(it as Row, `${path}[].`, depth + 1);
-      } else if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-        if (depth < 2) walk(value, `${path}.`, depth + 1);
-      } else found.set(path, [...(found.get(path) ?? []), value]);
-    }
-  };
-  for (const one of rows) walk(one, "", 0);
-  return [...found].flatMap(([field, all]): { field: string; how: Bend["how"] }[] => {
-    const values = all.filter((one) => one != null);
-    const [first] = values;
-    if (first === undefined) return [];
-    const distinct = new Set(values.map((one) => JSON.stringify(one))).size;
-    // The name by which the application itself finds a record. Another one would lead nowhere.
-    if (/(^|\.)(id|key|slug|uuid|_id)$/i.test(field)) return [];
-    if (typeof first === "boolean") return [{ field, how: "flip" }];
-    if (typeof first === "number") return [{ field, how: "number" }];
-    if (Array.isArray(first)) return distinct > 1 ? [{ field, how: "next" }] : [];
-    if (typeof first !== "string") return [];
-    const words = values as string[];
-    if (words.every((one) => /^\d{4}-\d\d-\d\d/.test(one))) return [{ field, how: "day" }];
-    // Something that names another record, and a word out of a few that the application knows.
-    const isName = words.every((one) => ids.has(one));
-    const isWord = words.every((one) => /^[a-z][\w-]*$/i.test(one)) && distinct <= 12;
-    if (isName || isWord) return distinct > 1 ? [{ field, how: "next" }] : [];
-    return [{ field, how: "words" }];
-  });
-}
-
-const isRow = (one: unknown): one is Row =>
-  typeof one === "object" && one !== null && !Array.isArray(one) && Object.keys(one).length > 1;
-
-/** Every list of records in a value, by the way to it. */
-export function listsIn(value: unknown, way = "", depth = 0): { way: string; rows: Row[] }[] {
-  if (Array.isArray(value)) {
-    const rows = value.filter(isRow);
-    return rows.length > 1 && rows.length === value.length ? [{ way, rows }] : [];
-  }
-  if (typeof value !== "object" || value === null || depth > 3) return [];
-  return Object.entries(value).flatMap(([name, one]) =>
-    listsIn(one, way ? `${way}.${name}` : name, depth + 1),
-  );
-}
-
-/** The modules of the source that a page has loaded, with the lists of records in them. */
-async function modulesOf(page: Page, root: string, style: string[]) {
-  const urls = await page.evaluate(() =>
-    performance
-      .getEntriesByType("resource")
-      .map((one) => one.name)
-      .filter((one) => new URL(one).origin === location.origin),
-  );
-  const own = urls.filter((one) => {
-    const path = decodeURIComponent(new URL(one).pathname).slice(1);
-    return (
-      /\.(m?[jt]sx?|json)$/.test(path) &&
-      !/(^|\/)node_modules\//.test(path) &&
-      !style.some((it) => path.startsWith(`${it}/`)) &&
-      existsSync(join(root, path))
-    );
-  });
-  // A module that is loaded already gives the same objects again and does nothing a second time.
-  return page.evaluate(async (all) => {
-    const plain = (value: unknown): boolean =>
-      value === null ||
-      ["string", "number", "boolean", "undefined"].includes(typeof value) ||
-      (Array.isArray(value)
-        ? value.every(plain)
-        : typeof value === "object" &&
-          Object.getPrototypeOf(value) === Object.prototype &&
-          !("$$typeof" in value) &&
-          Object.values(value).every(plain));
-    const found: { url: string; lists: Record<string, unknown> }[] = [];
-    for (const url of all) {
-      const given = (await import(/* @vite-ignore */ url).catch(() => ({}))) as object;
-      const lists = Object.fromEntries(
-        Object.entries(given).filter(
-          ([, value]) =>
-            Array.isArray(value) && value.length > 1 && value.length < 5000 && plain(value),
-        ),
-      );
-      if (Object.keys(lists).length > 0) found.push({ url, lists });
-    }
-    return found;
-  }, own);
-}
 
 export interface Place {
   /** The address, for whoever opens it. */
@@ -203,11 +42,17 @@ export interface Fact {
   name: string;
   words: string[];
   looks: string[];
+  /** Nobody can tell there, because the page is another one each time, or breaks when the field is changed. */
+  unsure: string[];
 }
 
 export interface Facts {
   /** Every field that was changed, also when no page shows it. */
   facts: Fact[];
+  /** Which fields each page was given, by their places in `facts`. A record of an earlier version does not say it. */
+  given?: Record<string, number[]>;
+  /** Columns and terms that say something else each time, on pages whose data is not known. */
+  restless?: Record<string, string[]>;
   /** Pages at a width that were measured. */
   measured: string[];
   /** Why nothing or not everything could be measured. */
@@ -247,101 +92,172 @@ function atMost(places: number) {
   };
 }
 
-/** How many fields are changed together before each is looked at alone. */
-const few = 5;
-const placeOf = (place: Place, device: Device) => `${place.shape} ${device.width}`;
-/** The pieces that one page has and the other has not, counted. */
-function isOther(one: string[], other: string[], unsteady: Set<string>): boolean {
-  const left = new Map<string, number>();
-  for (const it of one) if (!unsteady.has(it)) left.set(it, (left.get(it) ?? 0) + 1);
-  for (const it of other) if (!unsteady.has(it)) left.set(it, (left.get(it) ?? 0) - 1);
-  return [...left.values()].some((many) => many !== 0);
+/** The lists of records in the modules of the source that a page has loaded, by the path of the module. */
+async function modulesOf(page: Page, root: string, style: string[]) {
+  const urls = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .map((one) => one.name)
+      .filter((one) => new URL(one).origin === location.origin),
+  );
+  const own = urls.filter((one) => {
+    const path = decodeURIComponent(new URL(one).pathname).slice(1);
+    return (
+      /\.(m?[jt]sx?|json)$/.test(path) &&
+      !/(^|\/)node_modules\//.test(path) &&
+      !style.some((it) => path.startsWith(`${it}/`)) &&
+      existsSync(join(root, path))
+    );
+  });
+  // A module that is loaded already gives the same objects again and does nothing a second time.
+  const found = await page.evaluate(async (all) => {
+    const plain = (value: unknown): boolean =>
+      value === null ||
+      ["string", "number", "boolean", "undefined"].includes(typeof value) ||
+      (Array.isArray(value)
+        ? value.every(plain)
+        : typeof value === "object" &&
+          Object.getPrototypeOf(value) === Object.prototype &&
+          !("$$typeof" in value) &&
+          Object.values(value).every(plain));
+    const isRecord = (one: unknown) =>
+      typeof one === "object" && one !== null && !Array.isArray(one) && Object.keys(one).length > 1;
+    const found: { url: string; lists: Record<string, unknown> }[] = [];
+    for (const url of all) {
+      const given = (await import(/* @vite-ignore */ url).catch(() => ({}))) as object;
+      const lists = Object.fromEntries(
+        Object.entries(given).filter(
+          ([, value]) =>
+            Array.isArray(value) &&
+            value.length > 0 &&
+            value.length < 5000 &&
+            value.every(isRecord) &&
+            plain(value),
+        ),
+      );
+      if (Object.keys(lists).length > 0) found.push({ url, lists });
+    }
+    return found;
+  }, own);
+  return found.map(({ url, lists }) => ({
+    path: decodeURIComponent(new URL(url).pathname),
+    value: lists as unknown,
+  }));
 }
-const differing = (one: string[], other: string[]) => {
-  const [a, b] = [new Set(one), new Set(other)];
-  return [...a].filter((it) => !b.has(it)).concat([...b].filter((it) => !a.has(it)));
-};
 
-/** Lets every page load with the data changed. Nothing is written anywhere: the answers are changed on their way. */
-async function bending(page: Page, bends: { source: Source; bend: Bend }[]) {
-  const bySource = new Map<string, { source: Source; bends: Bend[] }>();
-  for (const { source, bend: one } of bends) {
-    const known = bySource.get(source.at) ?? { source, bends: [] };
-    known.bends.push(one);
-    bySource.set(source.at, known);
-  }
-  for (const [at, { source, bends: own }] of bySource)
+/** Lets modules of the source change what they give away, before anything else has taken it. */
+async function bendModules(page: Page, changes: Map<string, Change[]>) {
+  for (const [at, own] of changes)
     await page.route(
       (url) => decodeURIComponent(url.pathname) === at,
       async (route: Route) => {
-        // Only what is read is changed on its way. What is sent to the same address is not for this to let through.
         if (route.request().method() !== "GET") return route.fallback();
         const answer = await route.fetch().catch(() => undefined);
         if (!answer?.ok()) return route.continue().catch(() => undefined);
-        if (source.kind === "answer") {
-          const body = (await answer.json().catch(() => undefined)) as unknown;
-          if (body === undefined) return route.fulfill({ response: answer });
-          for (const one of own)
-            bend({ body }, { ...one, way: `body.${one.way}`.replace(/\.$/, "") });
-          return route.fulfill({ response: answer, json: body });
-        }
         const text = await answer.text();
-        // The module changes what it gives away, before anything else has taken it.
         const changing = `\nimport * as liveryOwn from ${JSON.stringify(route.request().url())};\nfor (const one of ${JSON.stringify(own)}) (${bend.toString()})(liveryOwn, one);\n`;
         return route.fulfill({ response: answer, body: text + changing });
       },
     );
 }
 
+/** One field of the data, wherever it comes from. */
+interface Field {
+  name: string;
+  /** Is put behind its words, so that they are found in a page. All marks are of one length. */
+  mark: string;
+  hows: How[];
+  known: string[];
+}
+/** Where a page got a field from. */
+type Sources = { path: string; way: Way }[];
+/** An answer or a module that a page was given, as far as it is needed to know its fields. */
+interface Given {
+  path: string;
+  leaves: Leaf[];
+}
+
+/** All fields of an application, as far as they were seen until now. */
+class Fields {
+  private readonly values = new Map<string, Set<string>>();
+  private readonly fields = new Map<string, Field>();
+  private readonly ids = new Set<string>();
+  /** Parts of an address that name an object. */
+  private readonly objects = new Set<string>();
+
+  constructor(pages: Place[]) {
+    for (const { address, shape } of pages) {
+      const parts = shape.split("/");
+      for (const [at, part] of address.split("/").entries())
+        if (part && part !== parts[at]) this.objects.add(decodeURIComponent(part));
+    }
+  }
+
+  /** The names of records have to be known before the first field is named by them. */
+  learn(given: Given[]) {
+    for (const { leaves } of given)
+      for (const id of idsIn(leaves)) {
+        this.ids.add(id);
+        this.objects.add(id);
+      }
+  }
+
+  /** The fields that a page was given, and takes their values as known. */
+  in(given: Given[]): Map<string, Sources> {
+    const found = new Map<string, Sources>();
+    for (const { path, leaves } of given) {
+      const ways = leaves.map((one) => one.way);
+      const kind = kindAt(path, this.objects);
+      for (const { way, values } of leaves) {
+        if (!isData(way)) continue;
+        const name = nameOf(way, kind, ways);
+        const sources = found.get(name) ?? [];
+        found.set(name, sources);
+        if (!sources.some((one) => one.path === path && one.way.join() === way.join()))
+          sources.push({ path, way });
+        const known = this.values.get(name) ?? new Set();
+        this.values.set(name, known);
+        for (const one of values) known.add(one);
+      }
+    }
+    return found;
+  }
+
+  get(name: string): Field {
+    const known = this.fields.get(name);
+    if (known) return known;
+    const values = this.values.get(name) ?? new Set();
+    const field: Field = {
+      name,
+      mark: `qz${this.fields.size.toString(36).padStart(3, "0")}`,
+      hows: waysToChange(values, this.ids),
+      known: [...values].sort(),
+    };
+    this.fields.set(name, field);
+    return field;
+  }
+
+  get all() {
+    return [...this.values.keys()];
+  }
+}
+
+interface Look {
+  read: Read;
+  /** What the page reports as broken. */
+  errors: string[];
+}
+/** Whether changed data has left the page without much of what it says, and not because it shows other records. */
+const isBroken = (one: Look, before: Look) =>
+  one.read.words.length * 3 < before.read.words.length * 2 &&
+  one.errors.some((it) => !before.errors.includes(it));
+
 export async function factsOf(wishes: FactWishes): Promise<Facts> {
   const { browser, root, style, pages, devices, url, workers } = wishes;
-  const facts: Facts = { facts: [], measured: [], notLooked: [] };
+  const facts: Facts = { facts: [], given: {}, restless: {}, measured: [], notLooked: [] };
   const [first] = devices;
   if (!first || pages.length === 0) return facts;
 
-  // What there is: the lists in the modules of the source, and those in the answers of a server.
-  const found = new Map<string, { source: Source; rows: Row[] }>();
-  const scout = async (place: Place) => {
-    const context = await contextOf(first);
-    const page = await context.newPage();
-    await watched(page);
-    const answers: Promise<void>[] = [];
-    page.on("response", (answer) => {
-      if (
-        !/json/.test(answer.headers()["content-type"] ?? "") ||
-        answer.request().method() !== "GET"
-      )
-        return;
-      const at = decodeURIComponent(new URL(answer.url()).pathname);
-      answers.push(
-        answer
-          .json()
-          .then((body: unknown) => {
-            for (const { way, rows } of listsIn(body)) {
-              const name = way.split(".").at(-1) || at.split("/").filter(Boolean).at(-1) || at;
-              found.set(`${at} ${way}`, { source: { kind: "answer", at, way, name }, rows });
-            }
-          })
-          .catch(() => undefined),
-      );
-    });
-    try {
-      await page.goto(url + place.address, { waitUntil: "load", timeout: 30_000 });
-      await settled(page);
-      await Promise.all(answers);
-      for (const { url: from, lists } of await modulesOf(page, root, style)) {
-        const at = decodeURIComponent(new URL(from).pathname);
-        for (const [name, rows] of Object.entries(lists))
-          if ((rows as unknown[]).every(isRow))
-            found.set(`${at} ${name}`, {
-              source: { kind: "module", at, way: name, name },
-              rows: rows as Row[],
-            });
-      }
-    } finally {
-      await context.close();
-    }
-  };
   const storage = await wishes
     .enter(pages[0]?.address ?? "/", first)
     .then(async (opened) => {
@@ -362,39 +278,226 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     await wishes.guard(context);
     return context;
   };
-  await inTurn(pages, workers, (place) => scout(place).catch(() => undefined));
 
-  const ids = new Set(
-    [...found.values()].flatMap(({ rows }) =>
-      rows.flatMap((row) => {
-        const id = row.id ?? row.key ?? row.slug ?? row._id;
-        return typeof id === "string" ? [id] : [];
-      }),
-    ),
-  );
-  const fields: (DataField & { bend: Bend; name: string })[] = [...found.values()].flatMap(
-    ({ source, rows }) =>
-      fieldsOf(rows, ids).map(({ field, how }) => ({
-        source,
-        field,
-        how,
-        name: `${source.name}: ${field.replaceAll("[]", "")}`,
-        bend: { way: source.way, field, how, mark: "" },
-      })),
-  );
-  if (fields.length === 0) {
-    facts.notLooked.push({
-      what: "which data each page shows",
-      why: "the application gives its data neither as an answer in JSON nor as a list in a module that its server for development hands out",
-    });
-    return facts;
+  let [done, waiting] = [0, pages.length * (1 + devices.length * 8)];
+  const free = atMost(workers);
+  interface LookWishes {
+    before?: (page: Page) => Promise<unknown>;
+    after?: (page: Page) => Promise<unknown>;
   }
-  fields.forEach((one, at) => {
-    one.bend.mark = `qz${(at + 36).toString(36)}`;
+  /** Loads a page in a window of its own. Nothing when what stands at the address is no page. */
+  const look = (place: Place, device: Device, { before, after }: LookWishes = {}) =>
+    free(async (): Promise<Look | undefined> => {
+      const context = await contextOf(device);
+      try {
+        const page = await context.newPage();
+        const errors: string[] = [];
+        const add = (words: string) =>
+          errors.push(words.split("\n")[0]?.replace(/\d+/g, "0") ?? "");
+        page.on("pageerror", (error) => add(error.message));
+        page.on("console", (one) => {
+          if (one.type() === "error" && !/^Failed to load resource/.test(one.text()))
+            add(one.text());
+        });
+        await before?.(page);
+        await watched(page);
+        const answer = await page.goto(url + place.address, { waitUntil: "load", timeout: 30_000 });
+        if (answer && !/html/.test(answer.headers()["content-type"] ?? "html")) return undefined;
+        await settled(page);
+        await after?.(page);
+        return { read: await page.evaluate(readPage), errors };
+      } finally {
+        done++;
+        wishes.tell?.(done, waiting - done);
+        await context.close();
+      }
+    });
+  /** Opens a page as it is now, and keeps what it was given. */
+  const firstLook = async (place: Place, device: Device, now: number) => {
+    const answers = new Answers();
+    const modules: { path: string; value: unknown }[] = [];
+    const seen = await look(place, device, {
+      before: async (page) => {
+        await page.addInitScript(steady, { now, seed: 1 });
+        answers.listen(page);
+      },
+      after: async (page) => {
+        await answers.done();
+        modules.push(...(await modulesOf(page, root, style)));
+      },
+    });
+    const given = [...answers.data, ...modules].map(
+      ({ path, value }): Given => ({ path, leaves: leavesOf(value) }),
+    );
+    return seen && { answers, modules, given };
+  };
+
+  // All names of records and all values first, so that a field is changed in the same way on every page.
+  const fields = new Fields(pages);
+  const scouted: Given[] = [];
+  await inTurn(pages, workers, async (place) => {
+    const seen = await firstLook(place, first, Date.now()).catch(() => undefined);
+    scouted.push(...(seen?.given ?? []));
   });
-  const byName = new Map<string, Fact>(
-    fields.map(({ name }) => [name, { name, words: [], looks: [] }]),
-  );
+  fields.learn(scouted);
+  fields.in(scouted);
+
+  const found = new Map<string, Record<"words" | "looks" | "unsure", Set<string>>>();
+  const of = (name: string) => {
+    const known = found.get(name) ?? { words: new Set(), looks: new Set(), unsure: new Set() };
+    found.set(name, known);
+    return known;
+  };
+  const givenAt = new Map<string, Set<string>>();
+
+  const measure = async (place: Place, device: Device) => {
+    const spot = placeOf(place, device);
+    // So late in a minute that no other one begins while the page is loaded.
+    const now = Math.min(Date.now(), Math.floor(Date.now() / 60_000) * 60_000 + 50_000);
+    const seen = await firstLook(place, device, now);
+    if (!seen) return;
+    const { answers, modules } = seen;
+    const sources = fields.in(seen.given);
+    const isModule = new Set(modules.map((one) => one.path));
+    const given = givenAt.get(spot) ?? new Set();
+    givenAt.set(spot, given);
+    for (const name of sources.keys()) given.add(name);
+    if (!facts.measured.includes(spot)) facts.measured.push(spot);
+    if (sources.size === 0) return;
+
+    /** The page once more, with some fields changed. */
+    const again = async (changes: { field: Field; how: How }[], seed = 1): Promise<Look> => {
+      const inAnswers = new Map<string, Change[]>();
+      const inModules = new Map<string, Change[]>();
+      for (const { field, how } of changes)
+        for (const { path, way } of sources.get(field.name) ?? []) {
+          const into = isModule.has(path) ? inModules : inAnswers;
+          const { mark, known } = field;
+          into.set(path, [...(into.get(path) ?? []), { way, how, mark, known }]);
+        }
+      const seen = await look(place, device, {
+        before: async (page) => {
+          await page.addInitScript(steady, { now, seed });
+          await answers.give(page, inAnswers);
+          await bendModules(page, inModules);
+        },
+      });
+      if (!seen) throw new Error("the page is no page any more");
+      return seen;
+    };
+
+    // What is different without any change: whatever happens, and what follows from another luck.
+    const [base, same, other] = await Promise.all([again([]), again([]), again([], 2)]);
+    const restless = { words: new Restless("words"), looks: new Restless("looks") };
+    const chance = { words: new Restless("words"), looks: new Restless("looks") };
+    for (const kind of ["words", "looks"] as const) {
+      restless[kind].add(base.read, same.read);
+      chance[kind].add(base.read, other.read);
+    }
+    interface Changed {
+      /** What is different, where the page stands still. */
+      pieces: string[];
+      /** The same at restless places, by the words around what moves. */
+      around: string[];
+      /** Something else was drawn by chance. That can come from the change or not. */
+      isMaybe: boolean;
+    }
+    const changeOf = ({ read }: Look, kind: Kind): Changed => {
+      const [moving, drawn] = [restless[kind], chance[kind]];
+      const pieces = differing(base.read, read, kind, [moving, drawn]);
+      const around = moving.brokenIn(read);
+      const isMaybe =
+        pieces.length + around.length === 0 &&
+        differing(base.read, read, kind, [moving]).length > 0;
+      return { pieces, around, isMaybe };
+    };
+    const isDifferent = ({ pieces, around }: Changed) => pieces.length + around.length > 0;
+
+    const here = [...sources.keys()].map((name) => fields.get(name));
+    const isRead = ({ name }: Field) => of(name).words.has(spot);
+    const [read, looks, unsure] = [new Set<Field>(), new Set<Field>(), new Set<Field>()];
+
+    // All free texts at once: each has a mark of its own.
+    const findMarks = async (some: Field[]): Promise<void> => {
+      if (some.length === 0) return;
+      const marked = await again(some.map((field) => ({ field, how: "words" })));
+      if (isBroken(marked, base) && some.length > 1) {
+        await inHalves(some, findMarks);
+        return;
+      }
+      const text = marked.read.words.join("\n").toLowerCase();
+      for (const one of some) if (text.includes(one.mark)) read.add(one);
+    };
+    await findMarks(here.filter((one) => one.hows[0] === "words" && !isRead(one)));
+
+    /** Something may stand there without anybody knowing. A mark is found all the same. */
+    const isHidden = ({ hows }: Field) => hows[0] !== "words" && restless.words.isOpen;
+    /** Changes one field alone, and once more when the page says something else, because that can be by chance. */
+    const alone = async (field: Field, turn: number) => {
+      const how = field.hows[turn] as How;
+      const one = await again([{ field, how }]);
+      if (isBroken(one, base)) {
+        unsure.add(field);
+        return;
+      }
+      const kinds = ["words", "looks"] as const;
+      if (kinds.some((kind) => isDifferent(changeOf(one, kind)))) {
+        const twice = await again([{ field, how }]);
+        if (kinds.some((kind) => changeOf(one, kind).around.length > 0)) {
+          // What moves can move further than it did in the first looks.
+          const still = await again([]);
+          for (const kind of kinds) restless[kind].add(base.read, still.read);
+        }
+        for (const [kind, into] of [
+          ["words", read],
+          ["looks", looks],
+        ] as const) {
+          const [first, second] = [changeOf(one, kind), changeOf(twice, kind)];
+          const isBoth = (["pieces", "around"] as const).some((it) =>
+            first[it].some((piece) => second[it].includes(piece)),
+          );
+          if (isBoth) into.add(field);
+          else if (isDifferent(first) && isDifferent(second)) unsure.add(field);
+        }
+      }
+      if (!read.has(field) && (changeOf(one, "words").isMaybe || isHidden(field)))
+        unsure.add(field);
+    };
+    /** Changes many at once. When nothing is different then, none of them is shown. */
+    const search = async (some: Field[], turn: number): Promise<void> => {
+      const [only] = some;
+      if (!only) return;
+      if (some.length === 1) return alone(only, turn);
+      waiting += 2;
+      const all = await again(some.map((field) => ({ field, how: field.hows[turn] as How })));
+      const changes = [changeOf(all, "words"), changeOf(all, "looks")];
+      if (!changes.some((one) => isDifferent(one) || one.isMaybe)) {
+        for (const one of some) if (isHidden(one)) unsure.add(one);
+        return;
+      }
+      await inHalves(some, (half) => search(half, turn));
+    };
+    for (const turn of [0, 1]) {
+      const left = here.filter((one) => one.hows[turn] && !read.has(one) && !isRead(one));
+      // What the page shows at another width it mostly shows at this one too, so these are looked at one by one.
+      const isExpected = ({ name }: Field) =>
+        devices.some((it) =>
+          (["words", "looks"] as const).some((how) => of(name)[how].has(placeOf(place, it))),
+        );
+      const expected = left.filter(isExpected);
+      waiting += expected.length * 2;
+      await Promise.all([
+        search(
+          left.filter((one) => !isExpected(one)),
+          turn,
+        ),
+        inTurn(expected, workers, (one) => alone(one, turn)),
+      ]);
+    }
+    for (const one of read) of(one.name).words.add(spot);
+    for (const one of looks) of(one.name).looks.add(spot);
+    for (const one of unsure) of(one.name).unsure.add(spot);
+  };
 
   // Pages with the same shape after each other, because what one has shown need not be looked for again on the next.
   const shapes = [...new Set(pages.map((one) => one.shape))].map((shape) =>
@@ -402,105 +505,92 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       pages.filter((one) => one.shape === shape).map((place) => ({ place, device })),
     ),
   );
-  const jobs = shapes.flat();
-  let [done, waiting] = [0, jobs.length * 4];
-  const free = atMost(workers);
-  const load = async (page: Page, place: Place): Promise<Read> => {
-    await watched(page);
-    await page.goto(url + place.address, { waitUntil: "load", timeout: 30_000 });
-    await settled(page);
-    done++;
-    wishes.tell?.(done, waiting - done);
-    return page.evaluate(readPage);
-  };
-  const measure = async ({ place, device }: (typeof jobs)[number]) => {
-    const at = placeOf(place, device);
-    const read = (bends: typeof fields): Promise<Read> =>
-      free(async () => {
-        const context = await contextOf(device);
-        try {
-          const page = await context.newPage();
-          await bending(page, bends);
-          return await load(page, place);
-        } finally {
-          await context.close();
-        }
-      });
-    const note = (name: string, how: "words" | "looks") => {
-      const fact = byName.get(name);
-      if (fact && !fact[how].includes(at)) fact[how].push(at);
-    };
-    try {
-      const [once, twice] = [await read([]), await read([])];
-      const words = new Set(differing(once.words, twice.words));
-      const looks = new Set(differing(once.looks, twice.looks));
-      // All free texts at once: each has a mark of its own.
-      const texts = fields.filter((one) => one.how === "words");
-      const marked = (await read(texts)).words.join("\n");
-      for (const one of texts) if (marked.includes(one.bend.mark)) note(one.name, "words");
-      const isKnown = ({ name }: { name: string }, how: "words" | "looks", where = at) =>
-        byName.get(name)?.[how].includes(where) === true;
-      // Another object with a page of the same shape has said it already.
-      const others = fields.filter((one) => one.how !== "words" && !isKnown(one, "words"));
-      // What the page shows at another width it mostly shows at this one too, so these are looked at one by one.
-      const expected = others.filter((one) =>
-        devices.some((other) =>
-          (["words", "looks"] as const).some((how) => isKnown(one, how, placeOf(place, other))),
-        ),
-      );
-      const rest = others.filter((one) => !expected.includes(one));
-      const changesOf = async (some: typeof fields) => {
-        const other = await read(some);
-        return {
-          words: isOther(once.words, other.words, words),
-          looks: isOther(once.looks, other.looks, looks),
-        };
-      };
-      // One look with all of them changed says whether it is worth to go through them.
-      const alone = async (one: (typeof fields)[number]) => {
-        const change = await changesOf([one]);
-        if (change.words) note(one.name, "words");
-        else if (change.looks) note(one.name, "looks");
-      };
-      waiting += expected.length;
-      const [any] = await Promise.all([
-        rest.length > 0 ? changesOf(rest) : undefined,
-        inTurn(expected, workers, alone),
-      ]);
-      if (any?.words || any?.looks) {
-        // Then a few at a time, because most pages show few of them.
-        const some = Array.from({ length: Math.ceil(rest.length / few) }, (_, at) =>
-          rest.slice(at * few, (at + 1) * few),
-        );
-        waiting += some.length;
-        await inTurn(some, workers, async (part) => {
-          const together = await changesOf(part);
-          if (!together.words && !together.looks) return;
-          const [only] = part;
-          if (part.length === 1 && only) return note(only.name, together.words ? "words" : "looks");
-          waiting += part.length;
-          for (const one of part) await alone(one);
+  // More shapes than places to load in, so that nobody waits for the last look at one page.
+  const failed = new Set<string>();
+  await inTurn(shapes, 2 * workers, async (some) => {
+    for (const { place, device } of some)
+      try {
+        // A machine with much to do can let one look take too long.
+        await measure(place, device).catch(() => measure(place, device));
+      } catch (error) {
+        failed.add(placeOf(place, device));
+        facts.notLooked.push({
+          what: `the data on ${place.address} at ${device.width}`,
+          why: (error as Error).message.split("\n")[0] ?? "",
         });
       }
-      if (!facts.measured.includes(at)) facts.measured.push(at);
-    } catch (error) {
-      facts.notLooked.push({
-        what: `the data on ${place.address} at ${device.width}`,
-        why: (error as Error).message.split("\n")[0] ?? "",
-      });
-    }
-  };
-  // More shapes than places to load in, so that nobody waits for the last read of one page.
-  await inTurn(shapes, 2 * workers, async (some) => {
-    for (const one of some) await measure(one);
   });
-  facts.facts = [...byName.values()].map((one) => ({
-    ...one,
-    words: one.words.sort(),
-    looks: one.looks.filter((at) => !one.words.includes(at)).sort(),
-  }));
-  facts.measured.sort();
+
+  facts.measured = facts.measured.filter((one) => !failed.has(one)).sort();
+
+  const names = fields.all.sort();
+  facts.facts = names.map((name) => {
+    const { words, looks, unsure } = of(name);
+    return {
+      name,
+      words: [...words].sort(),
+      looks: [...looks].filter((at) => !words.has(at)).sort(),
+      unsure: [...unsure].filter((at) => !words.has(at)).sort(),
+    };
+  });
+  const places = new Map(names.map((name, at) => [name, at]));
+  facts.given = Object.fromEntries(
+    [...givenAt]
+      .sort(([one], [other]) => one.localeCompare(other))
+      .map(([spot, all]) => [
+        spot,
+        [...all].map((one) => places.get(one) ?? 0).sort((a, b) => a - b),
+      ]),
+  );
+  if (names.length === 0)
+    facts.notLooked.push({
+      what: "which data each page shows",
+      why: "the application gives its data neither as an answer in JSON nor as a list in a module that its server for development hands out",
+    });
+
+  // Where the data is not known there are only the words of the page. Those that change by themselves say nothing.
+  const blind = spotsByWords(facts);
+  await inTurn(
+    shapes.flat().filter(({ place, device }) => blind.has(placeOf(place, device))),
+    workers,
+    async ({ place, device }) => {
+      const spot = placeOf(place, device);
+      const looks: Census["values"][] = [];
+      const after = async (page: Page) => looks.push((await page.evaluate(takeCensus, [])).values);
+      await look(place, device, { after }).catch(() => undefined);
+      await look(place, device, { after }).catch(() => undefined);
+      const [one, other] = looks;
+      if (!one || !other) return;
+      const all = one.filter(
+        ({ label, values }) =>
+          other.find((it) => it.label === label)?.values.join("\n") !== values.join("\n"),
+      );
+      if (all.length > 0 && facts.restless)
+        facts.restless[spot] = [
+          ...new Set([...(facts.restless[spot] ?? []), ...all.map((it) => it.label)]),
+        ].sort();
+    },
+  );
   return facts;
+}
+
+const placeOf = (place: Place, device: Device) => `${place.shape} ${device.width}`;
+
+/**
+ * Pages of which the data says nothing, because none of it can be read there but what stands on most pages, such as
+ * the name of whoever is signed in. A server that writes its pages itself makes such pages.
+ */
+export function spotsByWords({ facts, measured }: Facts): Set<string> {
+  const isEverywhere = (one: Fact) =>
+    measured.length >= 6 && one.words.length * 2 > measured.length;
+  const own = facts.filter((one) => !isEverywhere(one));
+  const known = new Set(own.flatMap((one) => one.words));
+  return new Set(measured.filter((one) => !known.has(one)));
+}
+
+async function inHalves<One>(all: One[], work: (some: One[]) => Promise<unknown>) {
+  const middle = Math.ceil(all.length / 2);
+  await Promise.all([work(all.slice(0, middle)), work(all.slice(middle))]);
 }
 
 /** Does something to each, some at a time. */

@@ -141,7 +141,7 @@ export async function gatheredHere(
       JSON.stringify([
         content.version,
         // What is gathered has another form since then, so what was kept before that is of no use.
-        "what opens in a page is gone through as a dialog is",
+        "the data of a page is told from what it changes by itself",
         project,
         wishes.url ?? "",
         wishes.most ?? 0,

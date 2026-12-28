@@ -491,12 +491,34 @@ export interface Read {
   words: string[];
   /** What can be seen and is no text: signs, pictures, charts and the colours of things. */
   looks: string[];
+  /** Where each of these stands: the elements around it, by their numbers. */
+  wordsAt: string[];
+  looksAt: string[];
 }
 
 /** What can be read and seen on a page, piece by piece. A comparison of two takes the pieces as a set. */
 export function readPage(): Read {
   const words: string[] = [];
   const looks: string[] = [];
+  const wordsAt: string[] = [];
+  const looksAt: string[] = [];
+  const places = new Map<Element, string>([[document.body, ""]]);
+  const placeOf = (one: Element): string => {
+    const known = places.get(one);
+    if (known !== undefined) return known;
+    const { parentElement } = one;
+    if (!parentElement) return "";
+    const around = placeOf(parentElement);
+    [...parentElement.children].forEach((it, at) => {
+      places.set(it, `${around}/${at}`);
+    });
+    return places.get(one) ?? "";
+  };
+  const add = (one: Element, kind: "words" | "looks", piece: string) => {
+    if (!piece) return;
+    (kind === "words" ? words : looks).push(piece);
+    (kind === "words" ? wordsAt : looksAt).push(placeOf(one));
+  };
   const isSmall = (one: Element) => {
     const { width, height } = one.getBoundingClientRect();
     return width <= 2 || height <= 2;
@@ -521,33 +543,36 @@ export function readPage(): Read {
       const text = node.nodeType === Node.TEXT_NODE ? (node.nodeValue ?? "").trim() : "";
       if (!text) continue;
       own = true;
-      words.push(text.replace(/\s+/g, " "));
+      add(one, "words", text.replace(/\s+/g, " "));
     }
     if (one.matches("input, textarea, select")) {
       const field = one as HTMLInputElement;
       const value = one instanceof HTMLSelectElement ? one.selectedOptions[0]?.text : field.value;
-      if (value && !/^(checkbox|radio|file|password)$/.test(field.type)) words.push(value);
+      if (value && !/^(checkbox|radio|file|password)$/.test(field.type)) add(one, "words", value);
     }
     if (one.shadowRoot) {
       const said =
         one.getAttribute("aria-label") ??
         (one as unknown as { _internals?: ElementInternals })._internals?.ariaLabel;
-      if (said) words.push(said);
+      if (said) add(one, "words", said);
     }
     if (one instanceof SVGElement) {
       const drawn = one.innerHTML.replace(/\s(id|aria-[\w-]+)="[^"]*"/g, "");
-      looks.push(`svg ${color} ${drawn}`);
-      for (const text of one.querySelectorAll("text")) words.push((text.textContent ?? "").trim());
+      add(one, "looks", `svg ${color} ${drawn}`);
+      for (const text of one.querySelectorAll("text"))
+        add(one, "words", (text.textContent ?? "").trim());
       continue;
     }
-    if (one instanceof HTMLImageElement) looks.push(`img ${one.currentSrc}`);
+    if (one instanceof HTMLImageElement) add(one, "looks", `img ${one.currentSrc}`);
     const kinds = ["data-tone", "data-kind", "data-state", "data-hue"].map((it) =>
       one.getAttribute(it),
     );
     const isMark = !own && one.children.length === 0;
-    looks.push(
+    add(
+      one,
+      "looks",
       `${one.className} ${kinds.join(" ")} ${backgroundColor} ${color}${isMark ? ` ${one.getAttribute("style") ?? ""}` : ""}`,
     );
   }
-  return { words: words.filter(Boolean), looks };
+  return { words, looks, wordsAt, looksAt };
 }

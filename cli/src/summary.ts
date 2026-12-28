@@ -1,6 +1,6 @@
 import type { FieldKind } from "./census.ts";
 import type { Expected } from "./expected.ts";
-import type { Fact, Facts } from "./facts.ts";
+import { type Facts, spotsByWords } from "./facts.ts";
 import type { Walked } from "./flows.ts";
 import type { Gathered, Noughts, Order, Submit } from "./gather.ts";
 import type { Held } from "./held.ts";
@@ -46,7 +46,7 @@ export interface Summary {
   facts: Facts;
   /** Facts with a name on the page, for an application whose data cannot be reached. */
   values: { label: string; values: string[]; on: Spot }[];
-  /** Every text of a page. */
+  /** Every text of a page. On a page whose data is not known, each as often as it stands there. */
   words: Record<Spot, string[]>;
 }
 
@@ -105,10 +105,14 @@ export function summaryOf(gathered: Gathered): Summary {
   const counts: Summary["counts"] = [];
   const values: Summary["values"] = [];
   const words: Summary["words"] = {};
+  const blind = spotsByWords(gathered.facts);
   for (const { shape, width, kind, census, words: own } of places) {
     const spot = spotOf(shape, width);
     for (const { to, name } of census.links) lead(to, name, spot);
-    if (kind === "page") words[spot] = [...new Set([...(words[spot] ?? []), ...own])];
+    if (kind === "page") {
+      const all = [...(words[spot] ?? []), ...own];
+      words[spot] = blind.has(spot) ? all : [...new Set(all)];
+    }
     const all = [...census.forms, undefined];
     for (const [at, form] of all.entries()) {
       const index = form ? at : -1;
@@ -201,23 +205,83 @@ export function namesOf({ places }: Gathered): Inventory {
   };
 }
 
-/** Facts that are found by their words: every value of a column or of a term, on every page that says it. */
-export function factsByWords(values: Summary["values"], words: Summary["words"]): Facts {
-  const byLabel = new Map<string, Set<string>>();
-  for (const one of values) {
-    const own = one.values.filter((it) => /\d|\p{Lu}/u.test(it) && it.length > 2);
-    if (own.length === 0) continue;
-    byLabel.set(one.label, new Set([...(byLabel.get(one.label) ?? []), ...own]));
+/** Letters, digits and what belongs to a number. */
+const isPart = (one: string | undefined) => one !== undefined && /[\p{L}\p{N}]/u.test(one);
+
+/** How often a text holds these words, and not only a part of a longer one: "120" is not in "1200". */
+export function timesIn(text: string, words: string): number {
+  let times = 0;
+  for (let at = text.indexOf(words); at >= 0; at = text.indexOf(words, at + words.length)) {
+    const [before, after] = [text[at - 1], text[at + words.length]];
+    // A long value was cut off when it was written down.
+    const isCut = words.length >= 40;
+    if (
+      !(isPart(before) && isPart(words[0])) &&
+      (isCut || !(isPart(after) && isPart(words.at(-1))))
+    )
+      times++;
   }
-  const text = new Map(
-    Object.entries(words).map(([spot, all]) => [spot, ` ${all.join(" ")} `.replace(/\s+/g, " ")]),
-  );
-  const facts = [...byLabel].map(([label, own]): Fact => {
-    const on = [...text].filter(([, all]) => {
-      const there = [...own].filter((one) => all.includes(one)).length;
-      return there * 2 >= Math.min(own.size, 4);
-    });
-    return { name: `text: ${label}`, words: on.map(([spot]) => spot).sort(), looks: [] };
+  return times;
+}
+
+/** What became of the values of a column or of a term, on a page whose data is not known. */
+export interface Said {
+  label: string;
+  on: Spot;
+  state: "there" | "gone" | "unsure";
+  /** Pages that say most of them now. */
+  now: Spot[];
+  /** Why nobody can tell. */
+  why?: string;
+}
+
+/**
+ * Compares pages by their words alone. The same words can stand on a page several times, and then nobody knows which
+ * of them has gone. The page says it still when it has the same label, or says the words as often as before.
+ */
+export function saidStill(before: Summary, after: Summary): Said[] {
+  const textOf = ({ words }: Summary, spot: Spot) =>
+    (words[spot] ?? []).join(" ").replace(/\s+/g, " ");
+  const blind = spotsByWords(before.facts);
+  const spots = Object.keys(after.words);
+  return before.values.flatMap(({ label, values, on }): Said[] => {
+    if (!blind.has(on)) return [];
+    const own = [...new Set(values)].filter(
+      (one) => /[\d\p{Lu}\p{Lo}]/u.test(one) && one.length > 2,
+    );
+    if (own.length === 0) return [];
+    const isRestless = before.facts.restless?.[on]?.includes(label);
+    const [old, now] = [textOf(before, on), textOf(after, on)];
+    const all = isRestless ? [] : own.filter((one) => timesIn(old, one) > 0);
+    const isMost = (some: string[]) => some.length * 2 >= all.length;
+    if (all.length === 0)
+      return [
+        {
+          label,
+          on,
+          state: "unsure",
+          now: [],
+          why: "these words are others each time the page is opened",
+        },
+      ];
+    const same = after.values.filter((one) => one.on === on && plain(one.label) === plain(label));
+    const isSaid = (one: string) =>
+      same.some((it) => it.values.includes(one)) || timesIn(now, one) >= timesIn(old, one);
+    if (isMost(all.filter(isSaid))) return [{ label, on, state: "there", now: [] }];
+    if (isMost(all.filter((one) => timesIn(now, one) === 0))) {
+      const others = spots.filter(
+        (one) => one !== on && isMost(all.filter((it) => timesIn(textOf(after, one), it) > 0)),
+      );
+      return [{ label, on, state: "gone", now: others }];
+    }
+    return [
+      {
+        label,
+        on,
+        state: "unsure",
+        now: [],
+        why: "the same words stand elsewhere on the page too",
+      },
+    ];
   });
-  return { facts, measured: [...text.keys()].sort(), notLooked: [] };
 }
