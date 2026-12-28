@@ -690,10 +690,9 @@ export const isAround = ({ words }: Fact, measured: string[]) =>
  * the name of whoever is signed in. A server that writes its pages itself makes such pages.
  */
 export function spotsByWords({ facts, measured }: Facts): Set<string> {
-  const isEverywhere = (one: Fact) =>
-    measured.length >= 6 && one.words.length * 2 > measured.length;
-  const own = facts.filter((one) => !isEverywhere(one));
-  const known = new Set(own.flatMap((one) => one.words));
+  const known = new Set(
+    facts.filter((one) => !isAround(one, measured)).flatMap((one) => one.words),
+  );
   return new Set(measured.filter((one) => !known.has(one)));
 }
 
