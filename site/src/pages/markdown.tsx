@@ -10,7 +10,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Text } from "../model.ts";
 import { imageAt } from "../sources/images.ts";
 import { leadFrom } from "../sources/links.ts";
-import { anchor } from "../sources/markdown.ts";
+import { anchor, numberOf } from "../sources/markdown.ts";
 import { exists, onGitHub } from "../sources/repository.ts";
 import { Lines, syntaxOf } from "./code.tsx";
 import { useAround } from "./context.tsx";
@@ -151,9 +151,18 @@ function blocks(tokens: Token[], way: Way, label: string): ReactNode {
         return <blockquote key={key}>{blocks(token.tokens ?? [], way, title)}</blockquote>;
       case "list": {
         const list = token as Tokens.List;
-        const items = list.items.map((item, number) => (
-          <li key={`${number}-${item.raw.slice(0, 12)}`}>{blocks(item.tokens, way, title)}</li>
-        ));
+        let last = Number(list.start || 1) - 1;
+        const items = list.items.map((item, at) => {
+          const number = (list.ordered && numberOf(item)) || last + 1;
+          // The browser counts on by itself. A list that goes on with another number has to say so.
+          const value = list.ordered && number !== last + 1 ? number : undefined;
+          last = number;
+          return (
+            <li key={`${at}-${item.raw.slice(0, 12)}`} value={value}>
+              {blocks(item.tokens, way, title)}
+            </li>
+          );
+        });
         return list.ordered ? (
           <ol key={key} start={list.start === 1 ? undefined : Number(list.start)}>
             {items}

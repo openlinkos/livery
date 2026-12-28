@@ -2,7 +2,7 @@ import { lexer, type Tokens } from "marked";
 import type { Run } from "../../../trials/harness/runs.ts";
 import type { FolderPart, Language, Text } from "../model.ts";
 import { place } from "./links.ts";
-import { plain, sections, tables, titled } from "./markdown.ts";
+import { numberOf, plain, sections, tables, titled } from "./markdown.ts";
 import { exists, files, read, readJson, textOf } from "./repository.ts";
 
 /** The files of a style, from the drawing of its folder in spec/style.md. */
@@ -66,10 +66,7 @@ export function rulesOf(id: string, language: Language): { rules: Rule[]; langua
     lexer(markdown)
       .filter((one): one is Tokens.List => one.type === "list" && one.ordered)
       .flatMap((list) =>
-        list.items.map((item, index) => ({
-          number: Number(list.start || 1) + index,
-          markdown: item.text.trim(),
-        })),
+        list.items.map((item) => ({ number: numberOf(item) ?? 0, markdown: item.text.trim() })),
       ),
   );
   // The list at the end, "When you are done", begins at 1 again.

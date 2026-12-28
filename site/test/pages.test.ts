@@ -2,8 +2,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openSite, type Site } from "../scripts/browser.ts";
+import type { Language } from "../src/model.ts";
 import { siteOf } from "../src/site.ts";
-import { origin as published, repository, root } from "../src/sources/repository.ts";
+import { origin as published, repository, root, textOf } from "../src/sources/repository.ts";
 
 const addresses = [...siteOf().pages].filter(([, page]) => page.type !== "lost");
 let site: Site;
@@ -115,6 +116,49 @@ describe("every page", () => {
           .map((one) => `${address}: ${one}`);
       }),
     ).toEqual([]);
+  });
+});
+
+describe("the rules of a style", () => {
+  const written = (id: string, language: Language) => [
+    ...(textOf(`styles/${id}/RULES.md`, language).markdown.split(/^## /m)[3] ?? "").matchAll(
+      /^(\d+)\. (\S+)/gm,
+    ),
+  ];
+
+  it("have the numbers of the source on their page, where a list goes on with another number", async () => {
+    const page = await (await site.visit(1440, "light")).newPage();
+    for (const [address, { language, path, type }] of addresses) {
+      const id = /^\/styles\/([\w-]+)\/rules$/.exec(path)?.[1];
+      if (!id || type !== "document") continue;
+      await page.goto(address);
+      // What the browser counts for a point of a numbered list is what stands before it.
+      const shown = await page.locator("main ol > li").evaluateAll((all) =>
+        all.map((one) => {
+          const points = [...(one.parentElement?.children ?? [])] as HTMLLIElement[];
+          let number = (one.parentElement as HTMLOListElement).start - 1;
+          for (const point of points.slice(0, points.indexOf(one as HTMLLIElement) + 1))
+            number = point.hasAttribute("value") ? point.value : number + 1;
+          return number;
+        }),
+      );
+      const wanted = written(id, language).map(([, number]) => Number(number));
+      expect(shown.slice(0, wanted.length), address).toEqual(wanted);
+    }
+    await page.context().close();
+  });
+
+  it("have the same numbers on the page of a part", () => {
+    for (const [address, page] of addresses) {
+      if (page.type !== "part") continue;
+      const wanted = new Set(written(page.style.id, page.rulesLanguage).map(([one]) => one));
+      for (const { number, markdown } of page.rules) {
+        const begins = `${number}. ${/^\S+/.exec(markdown)?.[0]}`;
+        expect(wanted.has(begins), `${address} ${begins}`).toBe(true);
+        expect(html.get(address), address).toContain(`<ol start="${number}">`);
+        expect(text.get(address), address).toContain(`\n${begins}`);
+      }
+    }
   });
 });
 

@@ -47,6 +47,12 @@ export function sections(markdown: string, level = 2): { before: string; section
   };
 }
 
+/** The number that stands before a point of a list. The lexer keeps only that of the first one, and a list can skip some. */
+export const numberOf = (item: Tokens.ListItem): number | undefined => {
+  const number = /^\s*(\d+)[.)]/.exec(item.raw)?.[1];
+  return number === undefined ? undefined : Number(number);
+};
+
 /** The rows of every table in a text, each cell as Markdown. */
 export const tables = (markdown: string): { head: string[]; rows: string[][] }[] =>
   lexer(markdown)

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { Page } from "../src/model.ts";
 import { siteOf } from "../src/site.ts";
 import { waiting } from "../src/sources/chinese.ts";
-import { files, root } from "../src/sources/repository.ts";
+import { rulesOf } from "../src/sources/documents.ts";
+import { files, root, textOf } from "../src/sources/repository.ts";
 import { ids } from "../src/sources/styles.ts";
 import { en } from "../src/text/en.ts";
 
@@ -67,6 +68,25 @@ describe("the content of the site", () => {
         });
       expect(same.map((one) => one.path)).toEqual([]);
     }
+  });
+
+  it("gives every rule the number that it has in the text of the style", () => {
+    for (const id of ids)
+      for (const language of ["en", "zh"] as const) {
+        const { markdown } = textOf(`styles/${id}/RULES.md`, language);
+        // The third section has the rules, and a rule begins a line with its number.
+        const third = markdown.split(/^## /m)[3] ?? "";
+        const written = [...third.matchAll(/^(\d+)\. (.+)$/gm)].map(([, number, first = ""]) => ({
+          number: Number(number),
+          first,
+        }));
+        expect(written.length, id).toBeGreaterThan(20);
+        const { rules } = rulesOf(id, language);
+        expect(
+          rules.map((one) => ({ number: one.number, first: one.markdown.split("\n")[0] })),
+          `${id} ${language}`,
+        ).toEqual(written.sort((one, other) => one.number - other.number));
+      }
   });
 
   it("says what Livery is in the same sentence everywhere", () => {
