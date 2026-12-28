@@ -130,6 +130,19 @@ async function namesLike(page: Page, step: Step): Promise<string[]> {
     .slice(0, 3);
 }
 
+/** What is named on the first page of a flow and leads to its end, for whoever has to correct a step. */
+export function wayTo(
+  places: Gathered["places"],
+  { start, end }: Flow,
+  width: number,
+): string | undefined {
+  const [from] = start.split("?");
+  return places
+    .filter((one) => one.width === width && one.shape === from)
+    .flatMap((one) => one.census.links)
+    .find((one) => one.name && end.at && isAt(end.at, one.to))?.name;
+}
+
 /** Goes one way through the application and says whether it led to the end. */
 export async function walk(
   enter: Explored["enter"],

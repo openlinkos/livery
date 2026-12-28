@@ -2,6 +2,8 @@ import { chromium } from "playwright";
 import { expect, it } from "vitest";
 import { takeCensus } from "../cli/src/census.ts";
 import { type Compared, compareWiring } from "../cli/src/compare.ts";
+import { wayTo } from "../cli/src/flows.ts";
+import type { Place } from "../cli/src/gather.ts";
 import { Addresses } from "../cli/src/routes.ts";
 import type { Summary } from "../cli/src/summary.ts";
 
@@ -128,6 +130,27 @@ it("takes two filters at once for there when each of them can be set", () => {
   expect(lost(link, { ...range, ...result })).toEqual([
     'Nothing leads to /log?range&result any more (it was "Failed today")',
   ]);
+});
+
+it("names what leads to the end of a flow now when a step has another name", () => {
+  const place = (shape: string, width: number, to: string, name: string) => ({
+    shape,
+    width,
+    census: { links: [{ to, name }] },
+  });
+  const places = [
+    place("/vault", 1440, "/vault/tools/generator?from=list", "Tools"),
+    place("/vault", 390, "/vault/tools/generator", "More tools"),
+    place("/people", 1440, "/vault/tools/generator", "New password"),
+  ] as unknown as Place[];
+  const flow = { goal: "Make a password", start: "/vault", steps: ["Generator"] };
+  const end = { at: "/vault/tools/generator" };
+  const way = (width: number, more = {}) => wayTo(places, { ...flow, end, ...more }, width);
+  expect(way(1440)).toBe("Tools");
+  expect(way(390)).toBe("More tools");
+  expect(way(1440, { start: "/people?team=2" })).toBe("New password");
+  expect(way(1440, { start: "/" })).toBeUndefined();
+  expect(way(1440, { end: { reads: ["Password"] } })).toBeUndefined();
 });
 
 it("does not take the place in which one looks for a page for a field", async () => {
