@@ -141,7 +141,7 @@ export async function gatheredHere(
       JSON.stringify([
         content.version,
         // What is gathered has another form since then, so what was kept before that is of no use.
-        "buttons are pressed as a person presses them",
+        "what opens in a page is gone through as a dialog is",
         project,
         wishes.url ?? "",
         wishes.most ?? 0,

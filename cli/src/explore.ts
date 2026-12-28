@@ -317,7 +317,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       // An address that only the source names, and that no page belongs to.
       if (address !== missing && lost && base.words === lost && !wishes.only)
         if (!linked.has(address)) return undefined;
-      const key = `${device.width} ${at} ${base.words}`;
+      // A time or a count can be another one when the same page is opened the second time.
+      const key = `${device.width} ${at} ${base.words.replace(/\d+/g, "0")}`;
       if (at !== address && at !== "/" && shownWords.has(key)) return undefined;
       shownWords.add(key);
       if (address === missing) lost = base.words;

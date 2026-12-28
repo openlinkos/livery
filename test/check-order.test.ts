@@ -53,6 +53,29 @@ it("opens the same states in the same order, whichever page answers first", asyn
   }
 }, 90_000);
 
+it("takes two addresses that lead to one page for one, also when a time on it has changed", async () => {
+  let asked = 0;
+  const pageAt = (path: string) =>
+    path === "/"
+      ? documentOf({
+          name: "start",
+          body: '<p>Start</p><a href="/old">Old</a> <a href="/older">Older</a> <a href="/new">New</a>',
+        })
+      : documentOf({
+          name: "home",
+          body: `<p>Home, since ${++asked} minutes</p><script>if (location.pathname.startsWith("/old")) history.replaceState(null, "", "/home")</script>${path === "/new" ? "<p>And news</p>" : ""}`,
+        });
+  const browser = await openBrowser(process.cwd());
+  try {
+    await served(pageAt, async (url) => {
+      const { pages } = await explore({ browser, url, routes: [], look: async () => {} });
+      expect(pages).toEqual(["/", "/new", "/old"]);
+    });
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
 it("opens something on every page before it goes deeper into one, when not everything is opened", async () => {
   // Each page leads to the next one, so the last is found after much of the first was pressed.
   const next: Record<string, string> = { "/": "/boats", "/boats": "/yard", "/yard": "/crew" };
