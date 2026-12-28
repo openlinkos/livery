@@ -100,8 +100,20 @@ const fieldIn = (all: FieldKept[], label: string) =>
 const nameOf = ({ title, on }: FormKept) =>
   title ? `the form "${title}"` : `the fields on ${shapesIn(on)[0]}`;
 
-export function compareWiring(before: Summary, after: Summary, result: Compared) {
+/**
+ * `unpressed` are the shapes of pages on which something was not pressed now. What is missing there may stand behind
+ * it, so it is not called lost.
+ */
+export function compareWiring(
+  before: Summary,
+  after: Summary,
+  result: Compared,
+  unpressed: string[] = [],
+) {
   const { there, items, differences } = result;
+  const isCut = (on: Spot[]) =>
+    on.length > 0 ? shapesIn(on).some((one) => unpressed.includes(one)) : unpressed.length > 0;
+  const cut = "Not everything on its page was pressed now. --most opens more, see below";
   const add = (key: string, item: Omit<Item, "id" | "layer">) =>
     items.push({ id: idOf("wiring", key), layer: "wiring", ...item });
 
@@ -118,6 +130,16 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
       there.wiring++;
       continue;
     }
+    if (isCut(on)) {
+      add(`link ${target}`, {
+        state: "unseen",
+        what: `Whether something leads to ${target}`,
+        where: on,
+        now: [],
+        why: cut,
+      });
+      continue;
+    }
     add(`link ${target}`, {
       signs: [`link ${target}`],
       state: "gone",
@@ -128,9 +150,25 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
   }
 
   // Forms: the form is found by its fields, because its title and its place can be others.
+  const unseen = new Set<FormKept>();
   for (const form of before.forms) {
     const same = matchOf(form, after.forms);
     const key = `${form.title} ${shapesIn(form.on).join()}`;
+    const isFound =
+      same &&
+      shapesIn(form.on).some((one) => shapesIn(same.on).includes(one)) &&
+      (plain(form.title) === plain(same.title) || plain(form.button) === plain(same.button));
+    if (!isFound && isCut(form.on)) {
+      unseen.add(form);
+      add(`form ${key}`, {
+        state: "unseen",
+        what: `Everything in ${nameOf(form)}`,
+        where: form.on,
+        now: [],
+        why: cut,
+      });
+      continue;
+    }
     if (!same) {
       add(`form ${key}`, {
         state: "gone",
@@ -154,6 +192,16 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     for (const field of form.fields) {
       const now = fieldIn(same.fields, field.label);
       const fieldKey = `field ${key} ${field.label}`;
+      if (!now && isCut(form.on)) {
+        add(fieldKey, {
+          state: "unseen",
+          what: `The field "${field.label}" of ${nameOf(form)}`,
+          where: form.on,
+          now: [],
+          why: cut,
+        });
+        continue;
+      }
       if (!now) {
         const others = same.fields.filter((one) => one.kind === field.kind && !isKnown(one));
         add(fieldKey, {
@@ -213,8 +261,8 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
       });
       continue;
     }
-    // Then it was said above that the form is gone.
-    if (form && !same) continue;
+    // Then it was said above that the form is gone, or was not seen.
+    if (form && (!same || unseen.has(form))) continue;
     if (!now && (!form || same?.button)) {
       add(key, {
         state: "unseen",
@@ -537,13 +585,18 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
     });
 }
 
-export function compareAll(before: Recorded, after: Summary, flows: Recorded["flows"]): Compared {
+export function compareAll(
+  before: Recorded,
+  after: Summary,
+  flows: Recorded["flows"],
+  unpressed: string[] = [],
+): Compared {
   const result: Compared = {
     there: { wiring: 0, flows: 0, facts: 0 },
     items: [],
     differences: [],
   };
-  compareWiring(before, after, result);
+  compareWiring(before, after, result, unpressed);
   compareFlows(before, flows, result);
   compareFacts(before, after, result);
   result.differences = [...new Set(result.differences)];

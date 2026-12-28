@@ -103,6 +103,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       record,
       summary,
       walked.map((one) => ({ ...one, sum: "" })),
+      gathered.unpressed,
     ),
     from: record.from,
     to: own ? `${own.manifest.name} ${own.manifest.version}` : "The interface",

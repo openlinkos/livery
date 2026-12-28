@@ -88,6 +88,8 @@ export interface Explored {
   /** The name of every page and state that was looked at, in the order in which they were opened. */
   opened: string[];
   notLooked: NotLooked[];
+  /** Addresses of pages on which something was not pressed, because enough states were open already. */
+  unpressed: string[];
   /** Addresses that something led to when it was pressed. */
   reached: string[];
   /** Opens an address once more, as whoever has signed in. */
@@ -171,6 +173,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     states: 0,
     opened: [],
     notLooked: [],
+    unpressed: [],
     reached: [],
     enter: (address, device, options) =>
       open(browser, origin + start + address, { device, storage, reads, writes, held, ...options }),
@@ -226,6 +229,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       pressed.add(key);
       if (found.states + coming >= limit) {
         left++;
+        if (!found.unpressed.includes(job.address)) found.unpressed.push(job.address);
         continue;
       }
       const next: Job = {
@@ -446,7 +450,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     .sort((one, other) => one.order - other.order)
     .map(({ what, why }) => ({ what, why }));
   if (left > 0)
-    found.notLooked.push({
+    found.notLooked.unshift({
       what: `${left} more things that can be pressed`,
       why: `at most ${limit} states are opened. --most ${limit + left} opens all`,
     });

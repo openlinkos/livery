@@ -112,6 +112,8 @@ export interface Gathered {
   submits: Submit[];
   facts: Facts;
   notLooked: Open[];
+  /** The shapes of pages on which something was not pressed, because enough states were open already. */
+  unpressed: string[];
   /** What was kept from the server. */
   held: Held;
   /** Said in the report, so that nobody wonders which application was looked at. */
@@ -531,6 +533,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       submits: [],
       facts: nothing,
       notLooked: [...explored.notLooked, ...notLooked],
+      unpressed: [...new Set(explored.unpressed.map(shapeOf))],
       held: explored.held(),
       how: at.how,
     };

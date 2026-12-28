@@ -64,6 +64,47 @@ it("does not take the button of another form for the one that it looks for", () 
   ]);
 });
 
+it("does not call something lost on a page where not everything was pressed", () => {
+  const field = (label: string) => ({ label, kind: "text" as const, required: false });
+  const form = (title: string, page: string, ...labels: string[]) => ({
+    title,
+    button: "Save",
+    on: [`${page} 1440`],
+    over: true,
+    focus: "",
+    fields: labels.map(field),
+  });
+  const lead = { "/reports": { name: "Reports", on: ["/boats 1440"] } };
+  const before = {
+    links: lead,
+    shapes: {},
+    submits: [],
+    forms: [form("Boat", "/boats", "Name", "Length"), form("Crew", "/crew", "Name", "Rank")],
+  } as unknown as Summary;
+  // A form of another page has a field with the same name, and is another form all the same.
+  const after = {
+    links: {},
+    shapes: {},
+    submits: [],
+    forms: [form("Harbour", "/harbours", "Name")],
+  } as unknown as Summary;
+  const compare = (unpressed: string[]) => {
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    compareWiring(before, after, result, unpressed);
+    return result.items.map(({ state, what }) => `${state}: ${what}`);
+  };
+  expect(compare([])).toEqual([
+    'gone: Nothing leads to /reports any more (it was "Reports")',
+    'gone: The field "Length" is not in the form "Boat" any more',
+    'gone: The field "Rank" is not in the form "Crew" any more',
+  ]);
+  expect(compare(["/boats"])).toEqual([
+    "unseen: Whether something leads to /reports",
+    'unseen: Everything in the form "Boat"',
+    'gone: The field "Rank" is not in the form "Crew" any more',
+  ]);
+});
+
 it("reads the same form in a dialog and in a panel that has its name", async () => {
   const boxes = ["North", "South", "Quay"].map(
     (one) => `<label><input type="checkbox"> ${one}</label>`,
