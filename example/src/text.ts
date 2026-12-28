@@ -1,5 +1,7 @@
-/** Every word of the application that is not data. A style places these and adds none of its own. */
-export const text = {
+import { language } from "./language.ts";
+import { zh } from "./text.zh.ts";
+
+const en = {
   station: "Fulmar Station",
   desk: "Fulmar operations desk",
   close: "Close",
@@ -14,6 +16,8 @@ export const text = {
   all: "All",
   none: "None",
   retry: "Try again",
+  messages: "Messages",
+  steps: { more: "More", less: "Less" },
   ranges: { "24h": "24 hours", "7d": "7 days", "30d": "30 days" },
   range: "Range",
   account: {
@@ -85,7 +89,7 @@ export const text = {
     noMatchWhat: "Clear the search or the filter to see all of them.",
     failed: "Experiments could not be loaded",
     failedWhat: "The data server at the station did not answer. Last answer at 10:21.",
-    selected: "selected",
+    selected: (count: number) => `${count} selected`,
     record: "Readings",
     lastHours: "Last 48 hours",
     lastDays: "Last 90 days",
@@ -210,6 +214,7 @@ export const text = {
       visibility: "Visibility",
     },
     of: "of",
+    bound: (id: string, to: string) => `${id} to ${to}`,
     tabs: { people: "People", cargo: "Cargo", papers: "Papers" },
     cargoColumns: { what: "Load", owner: "Owner", weight: "Weight" },
     noCargo: "No cargo",
@@ -307,6 +312,12 @@ export const text = {
     add: "Add person",
     search: "Search people",
     states: { station: "On station", field: "In the field", travelling: "Travelling" },
+    teams: {
+      Science: "Science",
+      Operations: "Operations",
+      Logistics: "Logistics",
+      Medical: "Medical",
+    },
     columns: { name: "Name", team: "Team", place: "Where", arrived: "Arrived", leaves: "Leaves" },
     facts: { call: "Call sign", room: "Room", training: "Training" },
     edit: "Edit",
@@ -371,7 +382,7 @@ export const text = {
       quietNight: "Not from 22:00 to 07:00",
       quietHelp: "A missed radio check is announced at any hour.",
     },
-    languages: ["English", "Español", "中文", "Norsk"],
+    languages: ["English", "中文"],
     zones: ["UTC", "UTC+3, station sun time", "UTC+12, Port Ansell"],
   },
   signIn: {
@@ -521,6 +532,19 @@ export const text = {
     leavesFirst: "Choose a day after the day of arrival.",
     tooHeavy: (limit: number) => `This aircraft carries up to ${limit} kg.`,
     leaveTitle: "Discard what you entered?",
+    placeholders: {
+      item: "Lamp oil",
+      place: "Dry store",
+      unit: "litres",
+      order: "Cable and connectors",
+      person: "Sofia Lund",
+      role: "Electrician",
+      call: "Fulmar 30",
+      room: "B7",
+      party: "Line B traverse",
+      partyPlace: "Stake 9, 11 km",
+      sample: "Core 7, top metre",
+    },
   },
   frame: {
     skip: "Skip to the page",
@@ -533,7 +557,9 @@ export const text = {
     previous: "Previous",
     next: "Next",
     show: "Open",
+    place: (at: number, all: number) => `${at} of ${all}`,
   },
+  areas: { science: "Science", supplies: "Supplies", people: "People", settings: "Settings" },
   missing: {
     title: "No page at this address",
     action: "Go to the overview",
@@ -542,3 +568,17 @@ export const text = {
     back: "Back to the list",
   },
 } as const;
+
+/** The same places with other words in them. */
+type Words<One> = One extends string
+  ? string
+  : One extends (...given: infer Given) => string
+    ? (...given: Given) => string
+    : { [Key in keyof One]: Words<One[Key]> };
+export type Text = Words<typeof en>;
+
+/** The words in every language, for a test that reads the application in one of them. */
+export const texts: Record<"en" | "zh", Text> = { en, zh };
+
+/** Every word of the application that is not data. A style places these and adds none of its own. */
+export const text = texts[language];

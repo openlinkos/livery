@@ -50,7 +50,7 @@ export const windowBeatsOf = (spans: WindowSpan[]): Beat[] =>
     words: `${format.dateTime(span.from)} · ${words.windows[span.window]}, ${span.wind} kn`,
   }));
 export const windowSummary = (place: string, spans: WindowSpan[]) =>
-  `${words.windowTitle}, ${place}: ${spans.filter((span) => span.window === "open").length} ${words.of} ${spans.length} h ${words.windows.open.toLowerCase()}`;
+  `${words.windowTitle}, ${place}: ${spans.filter((span) => span.window === "open").length} ${words.of} ${format.hours(spans.length)} ${words.windows.open.toLowerCase()}`;
 
 const FlightWord = ({ flight }: { flight: Flight }) => (
   <State
@@ -323,7 +323,11 @@ export function FlightPage({ id }: { id: string }) {
                       />
                     ),
                   },
-                  { key: "team", label: text.team.columns.team, cell: (one) => one.team },
+                  {
+                    key: "team",
+                    label: text.team.columns.team,
+                    cell: (one) => text.team.teams[one.team],
+                  },
                   {
                     key: "call",
                     label: text.team.facts.call,

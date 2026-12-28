@@ -14,7 +14,8 @@ export interface DialogProps {
   /** The actions, the main one last. */
   foot?: ReactNode;
   wide?: boolean;
-  closeLabel?: string;
+  /** The name of the close button. */
+  closeLabel: string;
   /** With this the dialog is a form: it opens with the focus in its first field, and Enter sends it. */
   onSubmit?: () => void;
   children: ReactNode;
@@ -27,10 +28,11 @@ export function Dialog({
   note,
   foot,
   wide,
-  closeLabel = "Close",
+  closeLabel,
   onSubmit,
   children,
 }: DialogProps) {
+  const whole = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const inside = (
     <>
@@ -57,13 +59,15 @@ export function Dialog({
         <Base.Backdrop className="ledger-veil" />
         <Base.Viewport className="ledger-dialog-place">
           <Base.Popup
+            ref={whole}
             className="ledger-dialog"
             data-wide={wide || undefined}
-            // A form begins in its first field.
+            // A form begins in its first field, and what is to be read at its title. In the close button the focus
+            // would open the hint of that button, and the first press of Escape would close only the hint.
             initialFocus={
               onSubmit
                 ? () => body.current?.querySelector<HTMLElement>("input, textarea, button") ?? true
-                : undefined
+                : whole
             }
           >
             {onSubmit ? (

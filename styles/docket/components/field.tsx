@@ -112,7 +112,7 @@ export interface NumberFieldProps {
   /** Written after the number, inside the field. */
   unit?: string;
   /** What the buttons for more and for less are called. */
-  steps?: { more: string; less: string };
+  steps: { more: string; less: string };
 }
 
 /** A number between the button that takes away and the one that adds. */
@@ -124,7 +124,7 @@ export function NumberField({
   step = 1,
   sign,
   unit,
-  steps = { more: "More", less: "Less" },
+  steps,
 }: NumberFieldProps) {
   return (
     <BaseNumber.Root
@@ -143,7 +143,8 @@ export function NumberField({
             {sign}
           </span>
         )}
-        <BaseNumber.Input className="docket-digits" />
+        {/* The library would say "Number field" in English, whatever the language of the page is. */}
+        <BaseNumber.Input aria-roledescription={undefined} className="docket-digits" />
         {unit && <span className="docket-group-unit">{unit}</span>}
         <BaseNumber.Increment aria-label={steps.more} className="docket-group-button">
           <PlusIcon weight="bold" className="docket-icon" aria-hidden />

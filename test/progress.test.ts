@@ -54,7 +54,7 @@ describe("pnpm progress", () => {
     expect(said.named("done")).toEqual(["Every file of a style is there", "No page breaks"]);
     const first = said.items.filter((one) => one.state === "open").sort((a, b) => a.step - b.step);
     expect(first[0]).toMatchObject({ step: 2, layer: "People and principles" });
-    expect(said.of("60 capabilities can be tried")).toMatch(/^waits: the frame: frame\.reach, /);
+    expect(said.of("61 capabilities can be tried")).toMatch(/^waits: the frame: frame\.reach, /);
     expect(said.of("Every address of the example is drawn (0 of")).toContain("/flights/FS-214");
     expect(said.of("`promises` in style.json")).toContain(
       "`longest` is empty. The longest movement in milliseconds.",

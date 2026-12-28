@@ -14,8 +14,8 @@ export interface DateFieldProps {
   today?: Date;
   /** The first day that can be chosen. */
   from?: Date;
-  /** The language of the calendar and of the names of its days, from `react-day-picker/locale`. Without it both are in English. */
-  locale?: ComponentProps<typeof DayPicker>["locale"];
+  /** The language of the calendar, of its buttons and of the names of its days, such as `enGB` or `zhCN` of `react-day-picker/locale`. */
+  locale: ComponentProps<typeof DayPicker>["locale"];
 }
 
 const names = getDefaultClassNames();

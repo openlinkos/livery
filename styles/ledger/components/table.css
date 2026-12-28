@@ -174,9 +174,15 @@
   gap: 8px;
   min-width: 0;
 }
+/* It is pressed above and below its words too, in a row of one line up to the ring that the row draws for it. */
 .ledger-name-link {
   min-width: 0;
+  margin-block: -6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
   color: inherit;
+  text-align: start;
 }
 .ledger-name-words {
   font-weight: var(--weight-strong);
@@ -273,6 +279,13 @@
   .ledger-table thead > tr > :is([data-sorts], .ledger-cell-tick) {
     display: block;
   }
+  /* Without a column that sorts, the head has the tick for all rows and the name of the first column. */
+  .ledger-table thead > tr:not(:has(> [data-sorts])) > th:first-of-type {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 10px;
+  }
   .ledger-table thead .ledger-sort,
   .ledger-table th[data-align="end"] .ledger-sort {
     flex-direction: row;
@@ -365,11 +378,11 @@
     width: 24px;
     margin: 0 -6px 0 -8px;
   }
-  /* An amount or a heartbeat has a line of its own, as wide as the row. */
+  /* An amount, a heartbeat or another drawing has a line of its own, as wide as the row. */
   .ledger-table
     tbody
     > tr:not(.ledger-row-detail)
-    > td:has(> :is(.ledger-heartbeat, .ledger-meter)) {
+    > td:is([data-phone="line"], :has(> :is(.ledger-heartbeat, .ledger-meter))) {
     flex: 1 0 100%;
     margin-block: 3px 2px;
   }

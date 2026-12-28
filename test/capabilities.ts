@@ -11,7 +11,7 @@ import { people } from "../example/src/data/people.ts";
 import { orders, parties, stock, stockStateOf } from "../example/src/data/supplies.ts";
 import { format } from "../example/src/format.ts";
 import { areas, pages } from "../example/src/routes.ts";
-import { text } from "../example/src/text.ts";
+import { text, texts } from "../example/src/text.ts";
 import { settled } from "../preview/scripts/serve.ts";
 import type { Driver } from "./driver.ts";
 
@@ -979,6 +979,24 @@ export const checksWith = (expect: ExpectStatic): Record<string, (desk: Desk) =>
       await name.fill("Fulmar North");
       await button(page, text.undo).or(button(page, text.cancel)).first().click();
       await expect.poll(() => name.inputValue()).toBe(before);
+    },
+    "settings.language": async (desk) => {
+      const { page } = desk;
+      const { zh } = texts;
+      await desk.at("/settings");
+      await choose(page, new RegExp(text.settings.station.speaks), "中文");
+      await button(page, text.save).click();
+      await title(page, zh.settings.station.title);
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("zh-CN");
+      await page.reload();
+      await title(page, zh.settings.station.title);
+      await desk.at("/experiments");
+      await title(page, zh.experiments.title);
+      await button(page, zh.experiments.add)
+        .or(page.getByRole("link", { name: zh.experiments.add }))
+        .first()
+        .waitFor();
+      await reads(page.locator("table").first(), zh.experiments.columns.name);
     },
 
     "sign-in.wrong": async (desk) => {

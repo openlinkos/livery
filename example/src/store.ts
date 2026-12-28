@@ -23,6 +23,8 @@ import {
   type Sample,
   type Stock,
 } from "./data/supplies.ts";
+import { told } from "./data/words.ts";
+import { language, languages, speak } from "./language.ts";
 import { day, hour, now } from "./now.ts";
 import { text } from "./text.ts";
 
@@ -38,9 +40,9 @@ const given = {
   samples: [] as Sample[],
   station: {
     name: text.station as string,
-    code: "Fulmar",
+    code: told("Fulmar"),
     position: "74° 12′ S, 38° 06′ E",
-    language: text.settings.languages[0] as string,
+    language: languages[language] as string,
     zone: text.settings.zones[0] as string,
     temperature: "celsius",
     wind: "knots",
@@ -208,7 +210,7 @@ export const actions = {
       state: "recording",
       since: now,
       started: Math.max(now, input.started),
-      log: [noted("Added", input)],
+      log: [noted(told("Added"), input)],
     };
     change({ experiments: [made, ...kept.experiments] });
     return made;
@@ -217,7 +219,7 @@ export const actions = {
     change({
       experiments: kept.experiments.map((one) =>
         one.id === id
-          ? { ...one, ...input, log: [noted("Edited", input), ...(one.log ?? [])] }
+          ? { ...one, ...input, log: [noted(told("Edited"), input), ...(one.log ?? [])] }
           : one,
       ),
     }),
@@ -357,7 +359,12 @@ export const actions = {
   },
   removeSample: (id: string) => change({ samples: kept.samples.filter((one) => one.id !== id) }),
 
-  saveStation: (station: Kept["station"]) => change({ station }),
+  /** Another language begins with a new load of the page, and what was only in memory is as it was given. */
+  saveStation(station: Kept["station"]) {
+    const undo = change({ station });
+    speak(station.language === languages.zh ? "zh" : "en");
+    return undo;
+  },
   saveNotices: (notices: Kept["notices"]) => change({ notices }),
   signIn: (email: string, password: string) => email.includes("@") && password.length >= 4,
 };

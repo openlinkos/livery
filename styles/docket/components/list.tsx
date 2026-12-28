@@ -10,13 +10,15 @@ import {
   useState,
 } from "react";
 import { join } from "../lib/join";
+import { inRow, language, lettersOf } from "../lib/language";
 import { useNarrow } from "../lib/media";
-import { hrefOf, navigate } from "../lib/route";
+import { hrefOf, navigate, press as pressLink } from "../lib/route";
 import { CloseSign } from "../lib/sign";
 import type { Tone } from "../lib/tone";
 import { Button, IconButton } from "./button";
 import { Checkbox } from "./choice";
 import { Link } from "./link";
+import { Phrase } from "./phrase";
 
 /** What puts the rows of a list together, and in which order the groups stand. */
 export interface Group {
@@ -55,8 +57,13 @@ export interface ListProps<Row> {
   groupOf: (row: Row) => string;
   /** The first column holds the name of the row. */
   columns: Column<Row>[];
-  /** The address at which a row is open. Without it the rows are only read. */
-  to?: (row: Row) => string;
+  /** The address at which a row is open. A row with neither this nor `onOpen` is only read. */
+  to?: (row: Row) => string | undefined;
+  /**
+   * What a press anywhere in a row without an address does, such as opening a dialog. Its `RowName` gets `onOpen`
+   * too, for the keyboard.
+   */
+  onOpen?: (row: Row) => void;
   /** What the rows of each group are put in order by. Without `onSort` it is the first order, and the list goes on by itself. */
   sorted?: { key: string; down?: boolean } | null;
   /**
@@ -78,19 +85,20 @@ export interface ListProps<Row> {
   };
 }
 
+const steps = "a[href], .docket-opener";
 /** The arrow keys go from the name of a row to the next. */
 function step(event: KeyboardEvent<HTMLElement>) {
   const way = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-  const from = (event.target as Element).closest<HTMLElement>("a[href]");
+  const from = (event.target as Element).closest<HTMLElement>(steps);
   if (!way || !from) return;
   event.preventDefault();
-  const all = [...event.currentTarget.querySelectorAll<HTMLElement>("a[href]")];
+  const all = [...event.currentTarget.querySelectorAll<HTMLElement>(steps)];
   all[all.indexOf(from) + way]?.focus();
 }
 
 /**
  * The rows in the order of a column, for the list and for what goes through it beside an open matter. What has
- * no value stands last.
+ * no value stands last. Words follow the alphabet of the language of the page.
  */
 export function sortedBy<Row>(
   rows: Row[],
@@ -99,10 +107,11 @@ export function sortedBy<Row>(
 ): Row[] {
   const by = columns.find((column) => column.key === order?.key)?.sort;
   if (!by || !order) return rows;
+  const { compare } = new Intl.Collator(language());
   return rows.toSorted((one, other) => {
     const [a, b] = [by(one), by(other)];
     if (a === null || b === null) return Number(a === null) - Number(b === null);
-    const way = typeof a === "string" ? a.localeCompare(String(b)) : a - Number(b);
+    const way = typeof a === "string" ? compare(a, String(b)) : a - Number(b);
     return order.down ? -way : way;
   });
 }
@@ -136,6 +145,7 @@ export function List<Row>({
   groupOf,
   columns: every,
   to,
+  onOpen,
   sorted: given = null,
   onSort,
   only = null,
@@ -159,9 +169,14 @@ export function List<Row>({
     setKept(next);
     onSort?.(next);
   };
-  const press = (event: MouseEvent, row: Row) => {
+  const press = (event: MouseEvent<HTMLElement>, row: Row) => {
     if ((event.target as Element).closest("a, button, input, label, [role=checkbox]")) return;
-    if (to && !window.getSelection()?.toString()) navigate(to(row));
+    if (window.getSelection()?.toString()) return;
+    const address = to?.(row);
+    if (address !== undefined) return navigate(address);
+    // A dialog gives the focus back to where it was, which is then the name of this row.
+    event.currentTarget.querySelector<HTMLElement>(steps)?.focus({ preventScroll: true });
+    onOpen?.(row);
   };
 
   const filled = groups.filter((group) => rows.some((row) => groupOf(row) === group.key));
@@ -268,7 +283,7 @@ export function List<Row>({
                 <tr>
                   {head}
                   <td colSpan={columns.length} className="docket-list-folded">
-                    {own.map((row) => columns[0]?.sort?.(row) ?? rowId(row)).join(", ")}
+                    {inRow(own.map((row) => String(columns[0]?.sort?.(row) ?? rowId(row))))}
                   </td>
                 </tr>
               ) : (
@@ -279,7 +294,7 @@ export function List<Row>({
                     <tr
                       key={id}
                       className="docket-row"
-                      data-opens={to ? true : undefined}
+                      data-opens={onOpen || to?.(row) ? true : undefined}
                       data-ticked={ticked?.ids.includes(id) || undefined}
                       onClick={(event) => press(event, row)}
                     >
@@ -326,8 +341,10 @@ export function List<Row>({
 }
 
 export interface RowNameProps {
-  /** The address at which the row is open. Without it the name is no link. */
+  /** The address at which the row is open. */
   to?: string;
+  /** What a press on the name does, for a row without an address. The name is then a button. */
+  onOpen?: () => void;
   /** Beside the name, such as a code. */
   with?: ReactNode;
   /** Under it: what is the matter, or where the thing is. */
@@ -339,7 +356,7 @@ export interface RowNameProps {
 }
 
 /** The first cell of a row: the name as a link, and a line under it. */
-export function RowName({ to, with: beside, note, mark, children }: RowNameProps) {
+export function RowName({ to, onOpen, with: beside, note, mark, children }: RowNameProps) {
   return (
     <span className="docket-name">
       <b>
@@ -348,6 +365,10 @@ export function RowName({ to, with: beside, note, mark, children }: RowNameProps
           <Link to={to} plain>
             {children}
           </Link>
+        ) : onOpen ? (
+          <button type="button" className="docket-opener" onClick={onOpen}>
+            {children}
+          </button>
         ) : (
           children
         )}
@@ -365,8 +386,10 @@ export interface QueueProps<Row> {
   rowId: (row: Row) => string;
   groups: Group[];
   groupOf: (row: Row) => string;
-  /** The address at which a row is open. A row without one is only read. */
+  /** The address at which a row is open. A row with neither this nor `onOpen` is only read. */
   to?: (row: Row) => string | undefined;
+  /** What a press on a row without an address does. */
+  onOpen?: (row: Row) => void;
   /** The open row. None is open beside a page that is about all of them. */
   current?: string;
   /** Its name. */
@@ -385,6 +408,7 @@ export function Queue<Row>({
   groups,
   groupOf,
   to,
+  onOpen,
   current,
   name,
   brief,
@@ -425,19 +449,25 @@ export function Queue<Row>({
                 );
                 return (
                   <li key={rowId(row)}>
-                    {address === undefined ? (
+                    {address === undefined && onOpen ? (
+                      <button
+                        type="button"
+                        className="docket-opener"
+                        aria-current={here ? "true" : undefined}
+                        onClick={() => onOpen(row)}
+                      >
+                        {inside}
+                      </button>
+                    ) : address === undefined ? (
                       <div aria-current={here ? "true" : undefined}>{inside}</div>
                     ) : (
                       <a
                         href={hrefOf(address)}
                         aria-current={here ? "true" : undefined}
                         onClick={(event) => {
-                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                            return;
-                          event.preventDefault();
                           const all = inOrder(rows, groups, groupOf).map(rowId);
                           const back = all.indexOf(rowId(row)) < all.indexOf(current ?? "");
-                          navigate(address, back ? "previous" : "next");
+                          pressLink(event, address, back ? "previous" : "next");
                         }}
                       >
                         {inside}
@@ -457,8 +487,8 @@ export function Queue<Row>({
 export interface BulkBarProps {
   /** How many rows are ticked. */
   count: number;
-  /** The words after the number, such as "selected". */
-  words: string;
+  /** The whole phrase, such as "3 selected". Its number is written stronger, wherever the language puts it. */
+  words: (count: number) => string;
   /** The name of the button that takes all ticks away. */
   clear: string;
   onClear: () => void;
@@ -469,10 +499,10 @@ export interface BulkBarProps {
 /** What can be done with the ticked rows. It takes the place of what is in the foot otherwise. */
 export function BulkBar({ count, words, clear, onClear, children }: BulkBarProps) {
   return (
-    <div className="docket-bulk" role="toolbar" aria-label={`${count} ${words}`}>
+    <div className="docket-bulk" role="toolbar" aria-label={words(count)}>
       <IconButton label={clear} icon={CloseSign} onClick={onClear} />
       <p>
-        <b>{count}</b> <span>{words}</span>
+        <Phrase>{words(count)}</Phrase>
       </p>
       <div>{children}</div>
     </div>
@@ -509,12 +539,12 @@ export function Pagination({
   );
 }
 
-/** A number in a row that is read before the words around it. Up to eight letters stay in one line. */
+/** A number in a row that is read before the words around it. Up to eight letters stay in one line, or four signs of Chinese. */
 export function Large({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return (
     <b
       className={join("docket-large", "docket-digits")}
-      data-short={(typeof children === "string" && children.length <= 8) || undefined}
+      data-short={(typeof children === "string" && lettersOf(children) <= 8) || undefined}
       data-plane={tone && "state"}
       data-tone={tone}
     >

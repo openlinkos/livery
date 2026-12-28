@@ -1,7 +1,9 @@
 import { day, hour, minute, now, seeded } from "../now.ts";
+import { text } from "../text.ts";
 import type { Experiment, Range } from "./experiments.ts";
 import type { Flight } from "./flights.ts";
 import { type Party, type Stock, stockStateOf } from "./supplies.ts";
+import { told } from "./words.ts";
 
 export interface Course {
   key: "readings" | "power" | "water" | "data";
@@ -19,12 +21,12 @@ const shape: Record<Range, { count: number; step: number }> = {
   "30d": { count: 30, step: day },
 };
 
-const amounts = {
+const amounts = told({
   readings: { unit: "", hourly: 402, share: 0.965, wave: 0.03, noise: 0.05, digits: 0 },
   power: { unit: "kilowatt hours", hourly: 121, share: 0.38, wave: 0.2, noise: 0.14, digits: 0 },
   water: { unit: "litres", hourly: 96, share: 0.74, wave: 0.55, noise: 0.25, digits: 0 },
   data: { unit: "GB", hourly: 0.86, share: 0.81, wave: 0.12, noise: 0.35, digits: 1 },
-} as const;
+} as const);
 
 /** What the station measured, used and sent over a range, and how that went. */
 export function coursesOf(range: Range, parts: Record<Course["key"], [string, string]>): Course[] {
@@ -70,12 +72,12 @@ export interface ToHandle {
   to: string;
 }
 
-const stockWords = {
+const stockWords = told({
   low: "Low",
   out: "None left",
   expiring: "Expires in 24 days",
   enough: "",
-} as const;
+} as const);
 
 export interface Handled {
   experiments: Experiment[];
@@ -94,7 +96,7 @@ export function toHandleOf({ experiments, flights, stock, parties }: Handled): T
           id: one.id,
           kind: "party",
           name: one.name,
-          what: "Missed the 10:00 radio check",
+          what: told("Missed the 10:00 radio check"),
           urgent: true,
           since: now - 24 * minute,
           to: `/field-parties/${one.id}`,
@@ -119,7 +121,7 @@ export function toHandleOf({ experiments, flights, stock, parties }: Handled): T
         (one): ToHandle => ({
           id: one.id,
           kind: "flight",
-          name: `${one.id} to ${one.to}`,
+          name: text.flights.bound(one.id, one.to),
           what: one.reason ?? "",
           urgent: false,
           since: null,

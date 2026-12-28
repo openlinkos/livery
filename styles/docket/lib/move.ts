@@ -1,4 +1,4 @@
-import { flushSync } from "react-dom";
+import { draw, soon } from "./draw";
 
 /**
  * How one view gives way to the next. Every movement is that of a plane: it crosses the page from the
@@ -27,26 +27,37 @@ let inside = false;
 export const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Makes a change to the page and shows it as one of the steps. A second change ends the first at once.
- * `then` is called when the page has been drawn anew.
+ * Makes a change to the page and shows it as one of the steps. A second change ends the first at once. A change that
+ * takes a moment returns a promise. `then` is called when the page has been drawn anew. When it answers `false`,
+ * nothing changed, and nothing moves.
  */
-export function move(step: Step | null, change: () => void, then?: () => void) {
-  if (inside) return change();
-  const make = () => {
+export function move(step: Step | null, change: () => unknown, then: () => boolean = () => true) {
+  if (inside) return void change();
+  /** Answers with a promise only when the change does, so that everything else is done at once. */
+  const make = (): boolean | Promise<boolean> => {
+    let drawn: Promise<void> | undefined;
     inside = true;
     try {
-      flushSync(change);
+      drawn = draw(change);
     } finally {
       inside = false;
     }
-    then?.();
+    if (!drawn) return then();
+    const after = drawn.then(then);
+    return soon(drawn).then((inTime) => inTime && after);
   };
   running?.skipTransition();
   if (!step || still() || !document.startViewTransition || document.visibilityState !== "visible")
-    return make();
+    return void make();
   const root = document.documentElement;
   root.dataset.docketStep = step;
-  const transition = document.startViewTransition(make);
+  const transition = document.startViewTransition(() => {
+    const arrive = (moves: boolean) => {
+      if (!moves) queueMicrotask(() => transition.skipTransition());
+    };
+    const drawn = make();
+    return typeof drawn === "boolean" ? arrive(drawn) : drawn.then(arrive);
+  });
   running = transition;
   const over = () => {
     if (running !== transition) return;

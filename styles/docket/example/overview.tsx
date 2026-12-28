@@ -50,12 +50,13 @@ import {
 } from "./kinds";
 
 const words = text.overview;
-const everyWords = (every: number) => (every < 60 ? `${every} min` : `${every / 60} h`);
 
 /** A length of time in one unit, for the narrow plane beside a name. */
 const short = (time: number) =>
-  time < 90 * minute ? `${Math.round(time / minute)} min` : `${Math.round(time / hour)} h`;
-const days = (time: number) => `${Math.round(time / day)} d`;
+  time < 90 * minute
+    ? format.minutes(Math.round(time / minute))
+    : format.hours(Math.round(time / hour));
+const days = (time: number) => format.days(Math.round(time / day));
 
 /** A number and what it says, over the shape it comes from. */
 const Evidence = ({
@@ -225,7 +226,7 @@ function matterOf(
     facts: [
       { name: text.experiments.place, value: experiment.place },
       { name: text.experiments.lead, value: personOf(experiment.lead).name },
-      { name: text.experiments.columns.every, value: everyWords(experiment.every) },
+      { name: text.experiments.columns.every, value: format.every(experiment.every) },
     ],
     evidence: (
       <Evidence
@@ -344,7 +345,7 @@ export function Overview() {
         nothing: words.nothing,
         previous: text.frame.previous,
         next: text.frame.next,
-        of: text.flights.of,
+        place: text.frame.place,
       }}
     >
       <Courses

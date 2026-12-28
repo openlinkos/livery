@@ -14,7 +14,7 @@ export interface DialogProps {
   /** The buttons. The main one is last, and comes to stand where the main action of the page is. */
   answers?: ReactNode;
   /** The name of the close button. */
-  closeLabel?: string;
+  closeLabel: string;
   /** With this the dialog is a form, and Enter in a field sends it. */
   onSubmit?: () => void;
   children: ReactNode;
@@ -27,10 +27,12 @@ export function Dialog({
   title,
   note,
   answers,
-  closeLabel = "Close",
+  closeLabel,
   onSubmit,
   children,
 }: DialogProps) {
+  const whole = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const inside = (
     <>
       <header>
@@ -40,7 +42,9 @@ export function Dialog({
         </div>
         <IconButton label={closeLabel} icon={CloseSign} onClick={onClose} side="left" />
       </header>
-      <div className="docket-dialog-body">{children}</div>
+      <div ref={body} className="docket-dialog-body">
+        {children}
+      </div>
       {answers && <footer>{answers}</footer>}
     </>
   );
@@ -49,7 +53,18 @@ export function Dialog({
       <Base.Portal>
         <Base.Backdrop className="docket-veil" />
         <Base.Viewport className="docket-dialog-place">
-          <Base.Popup className="docket-dialog" data-plane="over">
+          <Base.Popup
+            ref={whole}
+            className="docket-dialog"
+            data-plane="over"
+            // A form begins in its first field, and what is to be read at its title. In the close button the focus
+            // would open the hint of that button, and the first press of Escape would close only the hint.
+            initialFocus={
+              onSubmit
+                ? () => body.current?.querySelector<HTMLElement>("input, textarea, button") ?? true
+                : whole
+            }
+          >
             {onSubmit ? (
               <form
                 noValidate

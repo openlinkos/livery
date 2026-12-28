@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { Link } from "../components/link";
 import { Rolling } from "../components/numbers";
+import { lettersOf } from "../lib/language";
 
 export interface OverviewPageProps {
   title: string;
@@ -80,7 +81,7 @@ export function Courses({ courses, chosen, onChoose, label, children }: CoursesP
             <strong>
               <Rolling value={course.value} format={course.format} />
               {course.unit && (
-                <small data-long={course.unit.length > 8 || undefined}>{course.unit}</small>
+                <small data-long={lettersOf(course.unit) > 8 || undefined}>{course.unit}</small>
               )}
               {course.before && <em>{course.before}</em>}
             </strong>
@@ -110,10 +111,12 @@ export interface ShortListProps {
     /** What can be done about it from here, as one icon button. */
     action?: ReactNode;
   }[];
+  /** The way to the rest: a `ButtonLink` to the whole list, or a `Button` that shows it here. Both `quiet` and `small`. */
+  rest?: ReactNode;
 }
 
 /** A few lines that lead somewhere: what it is, what is the matter, and since when. */
-export function ShortList({ title, count, none, items }: ShortListProps) {
+export function ShortList({ title, count, none, items, rest }: ShortListProps) {
   const id = useId();
   return (
     <section className="ledger-short" aria-labelledby={id}>
@@ -141,6 +144,7 @@ export function ShortList({ title, count, none, items }: ShortListProps) {
           </li>
         ))}
       </ul>
+      {rest}
     </section>
   );
 }
@@ -158,10 +162,12 @@ export interface RankingProps {
     value: string;
     tone?: "danger" | "warning";
   }[];
+  /** The way to the rest, as in a `ShortList`. */
+  rest?: ReactNode;
 }
 
 /** The largest or the smallest few. Their bars are as long as their amounts, measured from zero. */
-export function Ranking({ title, unit, items }: RankingProps) {
+export function Ranking({ title, unit, items, rest }: RankingProps) {
   const most = Math.max(...items.map((item) => item.amount), Number.EPSILON);
   return (
     <section className="ledger-ranking">
@@ -182,6 +188,7 @@ export function Ranking({ title, unit, items }: RankingProps) {
           </li>
         ))}
       </ol>
+      {rest}
     </section>
   );
 }

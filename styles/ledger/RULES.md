@@ -19,7 +19,11 @@ restoreMode();
 connect({ href, go, current, order: [["/"], ["/experiments", "/samples"], ["/flights", "/weather"]] });
 ```
 
-`go` changes the address of your router and draws the page anew before it returns, `href` makes the address of a link, `current` returns the present one with its query. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts closeLabel="Close">`. Use `Link` and `navigate` of Ledger for every step inside the application.
+`href` makes the address of a link, and `current` returns the present one with its query. `go` changes the address in the router of your project. It draws the page anew before it returns, or it returns a promise, as `router.navigate` of React Router and of TanStack Router does. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. A router that moves between pages by itself gets `movesItself: true`, and Ledger then adds no movement.
+
+Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts label="Messages" closeLabel="Close">`. Use `Link` and `navigate` of Ledger for every step inside the application. An address with its protocol, such as `https://…`, and a link with a `target` are left to the browser.
+
+Every word on the screen, and every word that a screen reader says, comes from your project. Ledger has none of its own. Set `lang` on `<html>` and keep it up to date when a person changes the language: the order of names, the form of numbers and the marks between words follow it. A `DateField` gets its `locale` from `react-day-picker/locale`.
 
 A project without a router needs no more than this:
 
@@ -49,9 +53,9 @@ export const useAddress = () =>
   }, current);
 ```
 
-`Frame` has places for the search over everything (`search`) and for the person who is signed in (`account`). Leave out what the application does not have.
+`Frame` has places for the search over everything (`search`) and for the person who is signed in (`account`). Leave out what the application does not have. When a function has more than about six pages, give its menu parts: `part` is the name of the part that begins with a page. A function that something else leads to, such as the pages of the account, gets `unlisted`. It is then not in the bar, and its menu is as any other.
 
-Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of an object leads to the list as it was, with its search and its order.
+Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. When a server does the searching, `onType` says what to ask it for. And it keeps the last address of each list, so that `back` of an object leads to the list as it was, with its search and its order.
 
 Load the font before the first page is drawn. Without this the words are seen in a font of the system first, which has the same width, and change once. With Vite this line in `index.html` is enough:
 
@@ -83,7 +87,7 @@ Ledger works under the content security policy `style-src 'self'`. The rolling d
 7. An object MUST open with its own address through the `object` property of `Frame`. The list stays mounted underneath. Pass the list's last address to `back`, so that its search and filters are still there. Pass `beside` as well, with the addresses in the order of the list, which `inOrder` gives.
 8. The page of an object MUST begin with one panel that says how it stands: its heartbeats, then up to six figures. Panels about other questions follow.
 9. A form with up to about twelve fields MUST be a `FormDialog` over its list or object. A longer one is composed like settings. A `Field` holds one control. Several ticks stand in a `FormGroup` and not in a `Field`.
-10. The overview MUST NOT repeat a list that has its own page. An entry MAY have one `action`, an icon button, when one step answers it and can be taken back. *Everything else is decided where the object can be read.*
+10. The overview MUST NOT repeat a list that has its own page. A `ShortList` or a `Ranking` that shows only the first entries gets `rest`: a link to that page, or a button that shows the others in place. An entry MAY have one `action`, an icon button, when one step answers it and can be taken back. *Everything else is decided where the object can be read.*
 
 ### Lists
 
@@ -97,9 +101,9 @@ Ledger works under the content security policy `style-src 'self'`. The rolling d
     ```
 12. `dot` MUST be set only for the state in which all is well. Every other state shows its word.
 13. Every bar of a heartbeat MUST stand for the same length of time, such as an hour or a week, and the last bar for the present. A bar MUST NOT say an amount by its height. For amounts use `BarChart`. A list of things that have no such time, such as people or addresses, has no heartbeat. In a narrow column the bars come closer, and when even that is too little, the oldest ones are left out. 48 bars have room from 143 pixels on. When the head of the column says how many there are, such as "Last 26 weeks", and the column can be narrower than that, give it `whole`.
-14. A name MUST be a link when the object has a page. Give `open` to the table as well, so that the row can be pressed. A name MUST NOT be cut off or shortened by the page: it goes on in the next line.
+14. A name MUST be a link when the object has a page. Give `open` to the table as well, so that the row can be pressed. An object without a page, such as a rule that is changed in a dialog, gets `onOpen` in both places instead. Its name is then a button, which the keyboard reaches. A name MUST NOT be cut off or shortened by the page: it goes on in the next line.
 15. Numbers MUST be aligned at the end (`align: "end"`) and have their unit, unless the head of the column says it.
-16. Each column beyond the first two MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`).
+16. Each column beyond the first two MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`). A drawing of your own gets `phone: "line"`, which is as wide as the row.
 17. Actions of a row MUST be icon buttons, at most two. More go into a `Menu` whose trigger is `<IconButton edged label="More actions" icon={Ellipsis} />`.
 
 35. A list whose objects are acted on MUST have `chosen` and a `BulkBar` inside `ListPage`, also on a phone.

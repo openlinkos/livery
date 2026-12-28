@@ -62,8 +62,7 @@ const percent = (share: number | null, digits = 1) =>
   share === null ? "–" : `${format.number(share * 100, share === 1 ? 0 : digits)}%`;
 const without = (title: string, spans: Span[]) =>
   `${title}: ${spans.filter((span) => span.reading === "missing").length} ${words.without}`;
-export const everyWords = (every: number) =>
-  every < 60 ? `${every} min` : every < 1440 ? `${every / 60} h` : `${every / 1440} d`;
+export const everyWords = (every: number) => format.every(every);
 
 const addressOf = (one: Experiment) => `/experiments/${one.id}`;
 const setState = (ids: string[], state: ExperimentState, said: string) => {

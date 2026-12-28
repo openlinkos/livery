@@ -1,4 +1,4 @@
-import { flushSync } from "react-dom";
+import { draw, soon } from "./draw";
 
 /**
  * Movement between places. It says where something came from or went to, takes about a third of a
@@ -73,13 +73,16 @@ const objectHead = () =>
   document.querySelector<HTMLElement>("[data-ledger-object] [data-ledger-name]");
 const objectSheet = () => document.querySelector("[data-ledger-object]");
 
-/** Makes a change to the page and shows how the page got there. */
-export function move(step: Move, change: () => void) {
-  if (changing || step.kind === "none") return change();
+/**
+ * Makes a change to the page and shows how the page got there. A change that takes a moment returns a promise.
+ * When `happened` says that nothing changed, nothing moves.
+ */
+export function move(step: Move, change: () => unknown, happened: () => boolean = () => true) {
+  if (changing || step.kind === "none") return void change();
   const make = () => {
     changing = true;
     try {
-      flushSync(change);
+      return draw(change);
     } finally {
       changing = false;
     }
@@ -90,7 +93,7 @@ export function move(step: Move, change: () => void) {
     document.visibilityState !== "visible" ||
     still()
   ) {
-    return make();
+    return void make();
   }
   running?.skipTransition();
   const root = document.documentElement;
@@ -109,15 +112,19 @@ export function move(step: Move, change: () => void) {
   name(travelling, "ledger-name");
   const transition = document.startViewTransition(() => {
     const before = objectSheet();
-    make();
-    name(travelling, "");
-    const after = objectSheet();
-    // A form is a dialog, which comes by itself.
-    if (step.kind !== "page" && step.kind !== "mode" && !before && !after) {
-      queueMicrotask(() => transition.skipTransition());
-      return;
-    }
-    if (travelling) name(objectHead(), "ledger-name");
+    const arrive = (inTime: boolean) => {
+      name(travelling, "");
+      const after = objectSheet();
+      // A form is a dialog, which comes by itself.
+      const inPlace = step.kind !== "page" && step.kind !== "mode" && !before && !after;
+      if (!inTime || inPlace || !happened()) {
+        queueMicrotask(() => transition.skipTransition());
+        return;
+      }
+      if (travelling) name(objectHead(), "ledger-name");
+    };
+    const drawn = make();
+    return drawn ? soon(drawn).then(arrive) : arrive(true);
   });
   running = transition;
   const done = () => {

@@ -3,6 +3,7 @@ import { BackLink } from "../components/back-link";
 import { Facts, type FactsProps } from "../components/facts";
 import { Foot } from "../components/foot";
 import { Slab } from "../components/slab";
+import { lettersOf } from "../lib/language";
 import type { Tone } from "../lib/tone";
 
 export interface MatterPageProps {
@@ -58,7 +59,7 @@ export function MatterPage({
           }
         >
           <div>
-            <h1 tabIndex={-1} data-long={name.length > 28 || undefined}>
+            <h1 tabIndex={-1} data-long={lettersOf(name) > 28 || undefined}>
               <span key={name}>{name}</span>
             </h1>
             {reason && <p className="docket-case-reason">{reason}</p>}

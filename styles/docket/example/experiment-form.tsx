@@ -22,6 +22,7 @@ import { Combobox, Select } from "../components/select";
 import { toast } from "../components/toast";
 import { navigate } from "../lib/route";
 import { FormPage, FormRow } from "../recipes/form-page";
+import { calendar } from "./calendar";
 import { fieldSigns } from "./kinds";
 
 const words = text.form;
@@ -168,7 +169,7 @@ export function ExperimentForm({
                 options={people.map((person) => ({
                   value: person.id,
                   label: person.name,
-                  note: person.team,
+                  note: text.team.teams[person.team],
                   lead: <Person name={person.name} short />,
                 }))}
               />
@@ -185,6 +186,7 @@ export function ExperimentForm({
                 placeholder={words.startsPlaceholder}
                 today={new Date(now)}
                 from={one ? undefined : new Date(now)}
+                locale={calendar}
               />
             </Field>
             <Field label={words.interval}>
@@ -194,6 +196,7 @@ export function ExperimentForm({
                 min={1}
                 max={1440}
                 unit={words.minutes}
+                steps={text.steps}
               />
             </Field>
             <Field label={words.report}>
@@ -204,6 +207,7 @@ export function ExperimentForm({
                 max={1440}
                 step={5}
                 unit={words.minutes}
+                steps={text.steps}
               />
             </Field>
           </FormRow>

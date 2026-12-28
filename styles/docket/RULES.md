@@ -19,7 +19,11 @@ restoreMode();
 connect({ href, go, current, order: [["/"], ["/claims", "/letters"], ["/people"]] });
 ```
 
-`go` changes the address of your router and draws the page anew before it returns (with `flushSync` when the router does not). `href` makes the address of a link, `current` returns the present one with its query. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. When the browser goes back or forward, call `travel(from, to, change)` from the same file. Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts closeLabel="Close">`. Use `Link` and `navigate` of Docket for every step inside the application.
+`href` makes the address of a link, and `current` returns the present one with its query. `go` changes the address in the router of your project. It draws the page anew before it returns, or it returns a promise, as `router.navigate` of React Router and of TanStack Router does. `order` holds the pages as they stand in the frame, one list for each function, and decides from which side a page comes. When the browser goes back or forward, call `travel(from, to, change)` from the same file. A router that moves between pages by itself gets `movesItself: true`, and Docket then moves only the focus.
+
+Wrap the application in `<CSPProvider disableStyleElements>` and `<Toasts label="Messages" closeLabel="Close">`. Use `Link` and `navigate` of Docket for every step inside the application. An address with its protocol, such as `https://…`, and a link with a `target` are left to the browser.
+
+Every word on the screen, and every word that a screen reader says, comes from your project. Docket has none of its own. Set `lang` on `<html>` and keep it up to date when a person changes the language: the order of names, the form of numbers and the marks between words follow it. A `DateField` gets its `locale` from `react-day-picker/locale`.
 
 A project without a router needs no more than this:
 
@@ -55,9 +59,9 @@ export const useAddress = () =>
   }, current);
 ```
 
-`Frame` has places for the search over everything (`search`) and for the person who is signed in (`account`). Leave out what the application does not have. The bar at the foot is part of the frame and stays when a page has nothing to put into it.
+`Frame` has places for the search over everything (`search`) and for the person who is signed in (`account`). Leave out what the application does not have. A function that something else leads to, such as the pages of the account, gets `unlisted`. It is then not in the column, and the names of its pages are in the head as anywhere. The bar at the foot is part of the frame and stays when a page has nothing to put into it.
 
-Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. And it keeps the last address of each list, so that `back` of a matter leads to the list as it was, with its search and its order.
+Two things are left to the project. It opens the `CommandPalette` on `⌘K` or `Ctrl K`, because only the project knows what is in it. When a server does the searching, `onType` says what to ask it for. And it keeps the last address of each list, so that `back` of a matter leads to the list as it was, with its search and its order.
 
 Load the font before the first page is drawn. Without this the words are seen in a font of the system first, which has the same width, and change once. With Vite this line in `index.html` is enough:
 
@@ -74,7 +78,7 @@ Docket works under the content security policy `style-src 'self'`.
 ### Pages
 
 1. Every page MUST be composed from a recipe in `recipes/`, or from `Planes` in a `SinglePage` when none fits. *A page with its own layout leaves ground between its planes.*
-2. Everything that acts on the whole page MUST be in the bar at the foot, through `answers`, `find`, `filters` and `turn` of the recipe. The main action MUST be the last of the `answers`, and there MUST NOT be more than one. On a phone the bar of a matter has room for the way to the next, the menu, one more button and a main action of about twenty letters. Put every other answer into the menu. *The hand finds it at the same point of the window on every page.*
+2. Everything that acts on the whole page MUST be in the bar at the foot, through `answers`, `find`, `filters` and `turn` of the recipe. The main action MUST be the last of the `answers`, and there MUST NOT be more than one. On a phone the bar of a matter has room for the way to the next, the menu, one more button and a main action of about twenty letters. Put every other answer into the menu. Four and more beside each other take a second row there, over the main action, and the page loses the height of that row. *The hand finds it at the same point of the window on every page.*
 
    ```tsx
    // wrong
@@ -93,7 +97,7 @@ Docket works under the content security policy `style-src 'self'`.
 
 ### Lists
 
-11. A list of things with states MUST be grouped by state, in the order in which they need somebody. Rule 38 is about things without states. Give every state that the things can have, also one that nothing has now: `List` shows it as a strip with the count zero. Eight states fit. With more, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. Rule 38 is about things without states. Give every state that the things can have, also one that nothing has now: `List` shows it as a strip with the count zero. Eight states fit. With more, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have neither `to` nor `onOpen`, and are only read. A thing that is changed in a dialog and has no address gets `onOpen`, on the `List` and on its `RowName`. Its name is then a button, which the keyboard reaches.
 12. There MUST NOT be a column for the state. The slab says it. An order by a column MUST stay inside the groups, as `List` does it. What the things of a group come to, such as their weight, is its `sum`. *Across the groups each row would need a slab of its own, and the counts and sums would be gone.*
 
     ```tsx
@@ -136,7 +140,7 @@ Docket works under the content security policy `style-src 'self'`.
 24. Steps inside the application MUST go through `navigate`, `Link` or `Button` with `to`, so that planes cross from the right side and the focus goes along.
 25. A movement of your own MUST be that of a plane (it crosses, stretches from an edge, or pushes) or of something that comes up from behind an edge. It uses the times and curves of the values and stops for `prefers-reduced-motion`. Nothing springs, turns or fades in place.
 26. What can be taken back MUST be done at once, with a message that offers to undo it. What cannot be taken back MUST be asked with `Confirm`, which names the thing and repeats the verb on its button.
-27. A list on its way MUST show `Loading`. Something that failed MUST show `Failed` and never an empty list.
+27. A list on its way MUST show `Loading`. Something that failed MUST show `Failed` and never an empty list. A `Plane` whose content is missing says so with `none`. When there is something to explain or to do about it, it holds an `Empty`, which is as small as the question there.
 
 ### Words
 
@@ -153,7 +157,7 @@ Docket works under the content security policy `style-src 'self'`.
 
 35. A thing that always goes through the same steps, such as an order or a claim, MUST show them with `Steps` on its page, also the ones to come. The steps that are done have their day (`at`). A button that takes the thing to its next step names that step.
 36. What can be done to a thing from the list MUST be in the `BulkBar` that `ListPage` gets as `bulk`. A row MUST NOT have buttons of its own. *One tick and one press do it, for one row and for ten, on a desk and on a phone.*
-37. A name MUST NOT be cut off or shortened by the page. `List`, `Queue` and `Lines` let it go on in the next line. Where the columns of `Lines` have no room beside each other, it puts the values under the name by itself.
+37. A name MUST NOT be cut off or shortened by the page. `List`, `Queue` and `Lines` let it go on in the next line. Where the columns of `Lines` have no room beside each other, it puts the values under the name by itself. A line that can be linked to, such as one record in a log, is unfolded by the page with `unfolded` and `onUnfold`.
 38. A list of things without states MUST be grouped by the one question that a person looks for them by, with the tone `neutral`: people by the place where they are, samples by their kind, letters by the day. Take a question with two to eight answers. When there is none, one group with the name of all the things holds them.
 
 ### Changing Docket itself

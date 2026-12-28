@@ -357,6 +357,29 @@
   color: var(--text);
   opacity: 0.12;
 }
+/*
+ * In a part of a page it answers a smaller question. It has the ground of that part and the size of its words, and
+ * its sign is whole. After a fault it has the plane of the state here as well.
+ */
+:is(.docket-plane, .docket-band) .docket-empty {
+  flex: none;
+  gap: 10px;
+  min-height: 180px;
+  padding: 0;
+  background: var(--tone, transparent);
+}
+:is(.docket-plane, .docket-band) .docket-empty[data-tone] {
+  padding: 20px 24px;
+}
+:is(.docket-plane, .docket-band) .docket-empty > h2 {
+  max-width: 14em;
+  font-size: var(--size-number);
+}
+:is(.docket-plane, .docket-band) .docket-empty:not([data-tone]) > .docket-empty-sign {
+  right: 0;
+  height: 100%;
+  color: var(--press);
+}
 
 .docket-skeleton {
   display: block;
@@ -384,11 +407,16 @@
 
 .docket-tabs-row {
   display: flex;
+  flex-wrap: wrap;
   background: var(--evidence-2);
 }
 .docket-tab {
-  height: 48px;
+  flex: none;
+  max-width: 100%;
+  min-height: 48px;
   padding: 0 24px;
+  /* In a row the two margins cancel each other. The name that begins a second row stands under that of the first. */
+  margin: 0 calc(24px - var(--edge)) 0 calc(var(--edge) - 24px);
   border: 0;
   background: linear-gradient(var(--evidence), var(--evidence)) 0 0 / 0 100% no-repeat;
   font-size: var(--size-name);
@@ -398,6 +426,7 @@
   transition: background-size var(--time-open) var(--ease);
 }
 .docket-tab:first-child {
+  margin-left: 0;
   padding-left: var(--edge);
 }
 .docket-tab[data-active] {
@@ -475,6 +504,21 @@
     gap: 8px;
     padding: 0 12px;
   }
+  /* More answers than fit go on over the main one, which stays in the corner. */
+  .docket-foot:has(> .docket-foot-answers > :nth-child(4)) {
+    align-items: flex-end;
+    height: auto;
+    min-height: var(--foot);
+    padding-block: 10px;
+    & > .docket-foot-place {
+      flex: none;
+    }
+    & > .docket-foot-answers {
+      flex: 1;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+  }
   .docket-foot-place,
   .docket-foot-answers {
     gap: 8px;
@@ -494,7 +538,7 @@
   /* The place, a menu, a second button and an answer of twenty letters fit in here. */
   .docket-foot:has(> .docket-foot-place > .docket-turn) {
     gap: 6px;
-    padding: 0 10px;
+    padding-inline: 10px;
     & :is(.docket-foot-answers, .docket-turn) {
       gap: 6px;
     }

@@ -123,6 +123,7 @@ The test finds buttons and fields by their role and their name. Where two styles
 | --- | --- | --- | --- |
 | `settings.save` | Save changed settings, and see before that they are not saved yet. | 1440, 390 | Required |
 | `settings.undo` | Take back changed settings that are not saved. | 1440, 390 | Required |
+| `settings.language` | Read the whole interface in another language, also after a reload. | 1440, 390 | Required |
 
 ### Sign-in
 

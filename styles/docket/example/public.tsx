@@ -24,7 +24,7 @@ import { fieldSigns, readingColumns } from "./kinds";
 const words = text.public;
 const today = Math.floor((now - Date.UTC(2026, 0, 1)) / day);
 const hours = (value: number) => (value === 24 ? words.allDay : format.number(value, 1));
-const withUnit = (value: number) => (value === 24 ? words.allDay : `${format.number(value, 1)} h`);
+const withUnit = (value: number) => (value === 24 ? words.allDay : format.hours(value, 1));
 const months = Array.from({ length: 12 }, (_, month) => Date.UTC(2026, month, 1));
 
 export function Public() {
@@ -88,9 +88,7 @@ export function Public() {
           />
           <p>
             {months.map((month) => (
-              <span key={month}>
-                {new Date(month).toLocaleString("en-GB", { month: "short", timeZone: "UTC" })}
-              </span>
+              <span key={month}>{format.month(month)}</span>
             ))}
           </p>
         </div>

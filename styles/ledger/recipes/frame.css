@@ -201,6 +201,12 @@
   flex-direction: column;
   gap: 1px;
 }
+.ledger-pages-part {
+  margin: 12px 10px 5px;
+  color: var(--text-3);
+  font-size: var(--size-note);
+  font-weight: var(--weight-text);
+}
 .ledger-page-link {
   display: flex;
   align-items: center;
@@ -255,6 +261,14 @@
   .ledger-pages[data-folded] .ledger-page-link {
     justify-content: center;
     padding: 0;
+  }
+  /* A line in the place of the name, as between the functions in the bar. */
+  .ledger-pages[data-folded] .ledger-pages-part {
+    height: 1px;
+    margin: 7px 9px;
+    overflow: hidden;
+    background: var(--line-strong);
+    color: transparent;
   }
   .ledger-pages[data-folded] .ledger-page-count {
     position: absolute;
@@ -352,6 +366,19 @@
   }
   .ledger-page-count {
     margin: 0;
+  }
+  /* In a row the parts are told apart by a line. */
+  .ledger-pages-part {
+    flex: none;
+    width: 1px;
+    height: 14px;
+    margin: 0 7px;
+    overflow: hidden;
+    background: var(--line-strong);
+    color: transparent;
+  }
+  .ledger-pages-part:first-of-type:nth-child(2) {
+    display: none;
   }
   .ledger-sheets,
   .ledger-sheets[data-alone] {

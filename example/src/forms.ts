@@ -1,6 +1,7 @@
 import type { Craft } from "./data/flights.ts";
 import type { Person } from "./data/people.ts";
 import type { SampleKind, StockKind } from "./data/supplies.ts";
+import { told } from "./data/words.ts";
 import { day, now } from "./now.ts";
 import {
   actions,
@@ -149,7 +150,7 @@ export function useFormAt(path: string): Form | undefined {
       ],
       first: {
         from: one?.from ?? text.station,
-        to: one?.to ?? "Borehole camp",
+        to: one?.to ?? told("Borehole camp"),
         on: startOf(one?.departs ?? now + day),
         time: one ? clockOf(one.departs) : "09:00",
         craft: one?.craft ?? "helicopter",
@@ -204,7 +205,14 @@ export function useFormAt(path: string): Form | undefined {
         {
           title: text.stock.columns.item,
           rows: [
-            [{ key: "name", label: text.form.name, kind: "name", placeholder: "Lamp oil" }],
+            [
+              {
+                key: "name",
+                label: text.form.name,
+                kind: "name",
+                placeholder: words.placeholders.item,
+              },
+            ],
             [
               {
                 key: "kind",
@@ -217,7 +225,7 @@ export function useFormAt(path: string): Form | undefined {
                 key: "place",
                 label: text.stock.columns.place,
                 kind: "text",
-                placeholder: "Dry store",
+                placeholder: words.placeholders.place,
               },
             ],
           ],
@@ -228,7 +236,12 @@ export function useFormAt(path: string): Form | undefined {
             [
               { key: "amount", label: words.there, kind: "number", min: 0, max: 1e6 },
               { key: "capacity", label: words.room, kind: "number", min: 1, max: 1e6 },
-              { key: "unit", label: words.unit, kind: "text", placeholder: "litres" },
+              {
+                key: "unit",
+                label: words.unit,
+                kind: "text",
+                placeholder: words.placeholders.unit,
+              },
             ],
             [
               { key: "minimum", label: words.minimum, kind: "number", min: 0, max: 1e6 },
@@ -282,7 +295,14 @@ export function useFormAt(path: string): Form | undefined {
         {
           title: text.orders.columns.order,
           rows: [
-            [{ key: "what", label: words.what, kind: "name", placeholder: "Cable and connectors" }],
+            [
+              {
+                key: "what",
+                label: words.what,
+                kind: "name",
+                placeholder: words.placeholders.order,
+              },
+            ],
             [
               { key: "by", label: text.orders.columns.by, kind: "person" },
               { key: "arrives", label: words.neededBy, kind: "day" },
@@ -343,14 +363,26 @@ export function useFormAt(path: string): Form | undefined {
         {
           title: words.person,
           rows: [
-            [{ key: "name", label: text.form.name, kind: "name", placeholder: "Sofia Lund" }],
             [
-              { key: "role", label: words.role, kind: "text", placeholder: "Electrician" },
+              {
+                key: "name",
+                label: text.form.name,
+                kind: "name",
+                placeholder: words.placeholders.person,
+              },
+            ],
+            [
+              {
+                key: "role",
+                label: words.role,
+                kind: "text",
+                placeholder: words.placeholders.role,
+              },
               {
                 key: "team",
                 label: text.team.columns.team,
                 kind: "choice",
-                options: listOf(["Science", "Operations", "Logistics", "Medical"]),
+                options: optionsOf(text.team.teams),
               },
             ],
             [
@@ -358,9 +390,14 @@ export function useFormAt(path: string): Form | undefined {
                 key: "callSign",
                 label: text.team.facts.call,
                 kind: "text",
-                placeholder: "Fulmar 30",
+                placeholder: words.placeholders.call,
               },
-              { key: "room", label: text.team.facts.room, kind: "text", placeholder: "B7" },
+              {
+                key: "room",
+                label: text.team.facts.room,
+                kind: "text",
+                placeholder: words.placeholders.room,
+              },
             ],
             [
               { key: "arrived", label: words.arrives, kind: "day" },
@@ -417,9 +454,21 @@ export function useFormAt(path: string): Form | undefined {
         {
           title: text.parties.columns.name,
           rows: [
-            [{ key: "name", label: text.form.name, kind: "name", placeholder: "Line B traverse" }],
             [
-              { key: "place", label: text.form.place, kind: "text", placeholder: "Stake 9, 11 km" },
+              {
+                key: "name",
+                label: text.form.name,
+                kind: "name",
+                placeholder: words.placeholders.party,
+              },
+            ],
+            [
+              {
+                key: "place",
+                label: text.form.place,
+                kind: "text",
+                placeholder: words.placeholders.partyPlace,
+              },
               { key: "leader", label: words.leader, kind: "person" },
             ],
             [
@@ -482,7 +531,14 @@ export function useFormAt(path: string): Form | undefined {
         {
           title: words.sample,
           rows: [
-            [{ key: "name", label: words.label, kind: "name", placeholder: "Core 7, top metre" }],
+            [
+              {
+                key: "name",
+                label: words.label,
+                kind: "name",
+                placeholder: words.placeholders.sample,
+              },
+            ],
             [
               {
                 key: "kind",
@@ -512,7 +568,7 @@ export function useFormAt(path: string): Form | undefined {
                 key: "place",
                 label: words.keptIn,
                 kind: "choice",
-                options: listOf(["Cold laboratory", "Snow cellar", "Roof laboratory"]),
+                options: listOf(told(["Cold laboratory", "Snow cellar", "Roof laboratory"])),
               },
               { key: "taken", label: words.taken, kind: "day" },
             ],
@@ -524,7 +580,7 @@ export function useFormAt(path: string): Form | undefined {
         kind: "ice",
         source: experiments[0]?.id ?? "",
         weight: 500,
-        place: "Cold laboratory",
+        place: told("Cold laboratory"),
         taken: startOf(now),
       },
       wrongIn: needed({ name: words.needLabel, weight: words.needNumber }),

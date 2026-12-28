@@ -75,6 +75,10 @@ h1 {
   letter-spacing: var(--track-large);
   line-height: var(--leading-large);
 }
+/* These languages can break after every sign, and a title would end in a line with a single one. */
+:where(h1, h2, h3, th, dt):lang(zh, ja, ko) {
+  text-wrap-style: balance;
+}
 dt {
   font-weight: var(--weight-read);
 }
