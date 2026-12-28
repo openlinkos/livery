@@ -319,31 +319,61 @@ export function takeCensus(known: string[]): Census {
     (one) => isSearch(one) && !one.closest("[role=dialog], form:not([role=search]), [cmdk-root]"),
   );
   // Some applications have fields and a button that sends them, and no form around them.
-  const open = all("[role=dialog], [role=alertdialog], dialog").at(-1);
-  if (formElements.length === 0 && fields.length > 0 && !search) {
-    formElements.push(open ?? (main as HTMLElement));
-    for (const one of fields) one.form = 0;
-  }
+  const dialog = all("[role=dialog], [role=alertdialog], dialog").at(-1);
   const sends =
     /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
+  const isKnown = (one: Element) => known.includes(labelOf(one));
+  // What a press has put into the page is the same as what another interface lays over it. Without a button that
+  // sends it, it is only one more part of the form that it stands in.
+  const panel = window.__livery?.opened() as HTMLElement | undefined;
+  const isWhole =
+    panel && all("button", panel).some((one) => isKnown(one) || sends.test(labelOf(one)));
+  const opened = dialog ?? (isWhole ? panel : undefined);
+  const isOpened = ({ path }: FieldSeen) => opened?.contains(document.querySelector(path)) === true;
+  /** Takes the fields without a form as those of this part. */
+  const asForm = (one: HTMLElement, has: (field: FieldSeen) => boolean) => {
+    formElements.push(one);
+    for (const field of fields)
+      if (field.form < 0 && has(field)) field.form = formElements.length - 1;
+  };
+  if (formElements.length === 0 && !search && fields.some((one) => !isOpened(one)))
+    asForm(main as HTMLElement, (one) => !isOpened(one));
+  // A dialog can ask for a yes, and has no field then.
+  if (opened && !opened.querySelector("form") && !opened.closest("form"))
+    if (dialog || fields.some(isOpened)) asForm(opened, isOpened);
+  /** The heading that stands nearest before a form, such as that of a panel in a page with a title of its own. */
+  const headOf = (form: Element, around: ParentNode) => {
+    for (let up = form.parentElement; up && around.contains(up); up = up.parentElement) {
+      const before = all("h1, h2, h3", up).filter(
+        (one) => one.compareDocumentPosition(form) === Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const [first] = before.sort((one, other) => one.tagName.localeCompare(other.tagName));
+      if (first) return wordsOf(before.filter((one) => one.tagName === first.tagName).at(-1));
+    }
+    return "";
+  };
   const forms = formElements.map((form): FormSeen => {
     const over = form.closest("[role=dialog], [role=alertdialog], dialog");
+    const isOfAnother = (one: Element) =>
+      formElements.some((it) => it !== form && form.contains(it) && it.contains(one));
     const inForm = [
       ...form.querySelectorAll<HTMLButtonElement>("button, input[type=submit]"),
       ...(form.id ? document.querySelectorAll<HTMLButtonElement>(`button[form="${form.id}"]`) : []),
-    ].filter(isShown);
+    ].filter((one) => isShown(one) && !isOfAnother(one));
     const buttons = form.matches("form") ? inForm.filter((one) => one.type === "submit") : inForm;
     const submit =
-      buttons.filter((one) => known.includes(labelOf(one))).at(-1) ??
+      buttons.filter(isKnown).at(-1) ??
       (form.matches("form") ? buttons : buttons.filter((one) => sends.test(labelOf(one)))).at(-1);
     const around = over ?? form.closest("section, main") ?? document;
     // Some styles put into the page what others lay over it.
-    const panel = over ?? form.parentElement?.closest("[role=group]");
+    const named = over ?? form.parentElement?.closest("[role=group]");
     return {
       title:
-        (panel && nameOf(panel)) ||
+        (named && nameOf(named)) ||
         wordsOf(form.querySelector("h1")) ||
         (form.matches("form") && nameOf(form)) ||
+        (form === opened && wordsOf(form.querySelector("h2, h3, legend"))) ||
+        headOf(form, around) ||
         wordsOf(around.querySelector("h1")) ||
         wordsOf(form.querySelector("h2, h3, legend")) ||
         wordsOf(around.querySelector("h2")) ||

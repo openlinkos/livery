@@ -195,13 +195,14 @@ export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places"
         ? effect.says.filter((one) => one.length < 60).slice(0, 1)
         : [];
     const end: End = {
-      at: goes,
+      // Where a form stands is no part of its work. Another interface can have it on another page.
+      ...(goes !== shape.split("?")[0] && { at: goes }),
       ...(said.length + told.length > 0 && { reads: [...said, ...told] }),
       ...(plain.length > 0 && { sends: plain }),
       ...(keeps.length > 0 && { keeps }),
     };
     // One is still on the same page, so this would be true without the last step too.
-    if (Object.keys(end).length < 2 && goes === shape) return [];
+    if (Object.keys(end).length === 0) return [];
     return [
       {
         goal: title,

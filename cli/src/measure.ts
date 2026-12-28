@@ -32,6 +32,8 @@ export interface Control {
   group: string;
   /** Outside of the page itself, such as in the navigation. It is pressed on one page only. */
   around: boolean;
+  /** In a row of a list, which is one of many of its kind. */
+  inRow: boolean;
   kind: "layer" | "tab" | "fold" | "sort" | "button";
 }
 
@@ -79,6 +81,10 @@ export interface Tools {
   /** The part of the page that holds these in a narrow place. */
   squeezed: (refs: number[], measured: string) => Measured[];
   controls: () => Control[];
+  /** Notes what can be seen before the first press. It is called before each, and only the first counts. */
+  remember: () => void;
+  /** The part of the page in which fields stand that were not there before the first press. For what runs in the page. */
+  opened: () => Element | undefined;
   /** One control or row of every kind, on every ground that it stands on, that a pointer can reach. */
   hoverable: () => { ref: number; key: string }[];
   /** Where the pointer has to go for it. It is brought into the window first. */
@@ -1224,6 +1230,7 @@ export function install() {
     return parts.join(" > ");
   };
 
+  const rows = "tbody tr, li, [role=row], [role=listitem]";
   const topLayer = () => {
     const open = [
       ...document.querySelectorAll<HTMLElement>(
@@ -1267,10 +1274,39 @@ export function install() {
           key: `${looks} ${plain}`,
           group: looks,
           around: !top && Boolean(main) && !main?.contains(one),
+          inRow: Boolean(one.closest(rows)),
           kind,
         },
       ];
     });
+  };
+
+  /** What could be seen before anything was pressed. */
+  let first: WeakSet<Element> | undefined;
+  const remember = () => {
+    first ??= new WeakSet([...document.querySelectorAll("body, body *")].filter(isShown));
+  };
+  const opened = () => {
+    if (!first) return undefined;
+    const isKnown = (one: Element | null) => !one || first?.has(one) === true;
+    /** Another row of a list that was there before. */
+    const isMore = (row: Element | null) => row && !isKnown(row) && isKnown(row.parentElement);
+    const fields = [
+      ...document.querySelectorAll(
+        "input, select, textarea, [contenteditable=true], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=spinbutton]",
+      ),
+    ].filter((one) => isShown(one) && !isKnown(one) && !isMore(one.closest(rows)));
+    const roots = new Set<Element>();
+    for (const one of fields) {
+      let root = one;
+      while (root.parentElement && !isKnown(root.parentElement)) root = root.parentElement;
+      roots.add(root);
+    }
+    let [around]: (Element | null)[] = [...roots];
+    // Its parts can stand beside each other without anything new around them.
+    while (around && ![...roots].every((one) => around?.contains(one)))
+      around = around.parentElement;
+    return around ?? undefined;
   };
 
   const isHit = (one: Element, x: number, y: number) => {
@@ -1331,12 +1367,12 @@ export function install() {
   };
 
   const hoverable: Tools["hoverable"] = () => {
-    const rows = "tbody tr, li, [role=row], [role=option], [role=menuitem]";
+    const lines = `${rows}, [role=option], [role=menuitem]`;
     const from: ParentNode = topLayer() ?? document;
     return inPlace(() => {
       const found = new Map<string, number>();
       const tries = new Map<string, number>();
-      for (const one of from.querySelectorAll<HTMLElement>(`${pressable}, ${rows}`)) {
+      for (const one of from.querySelectorAll<HTMLElement>(`${pressable}, ${lines}`)) {
         if (!isShown(one) || isOff(one)) continue;
         const key = looksOf(one);
         const tried = tries.get(key) ?? 0;
@@ -1543,6 +1579,8 @@ export function install() {
     room,
     squeezed,
     controls,
+    remember,
+    opened,
     hoverable,
     aim,
     focusable,

@@ -125,9 +125,31 @@ export function compareWiring(
       Object.keys(after.links).includes(targetOf(one, after.shapes, known)),
     ),
   ]);
+  /** A page can become a dialog or a part of another page. Its forms say where it is now. */
+  const placeNow = (target: string): FormKept[] => {
+    const own = before.forms.filter((one) => shapesIn(one.on).every((it) => it === target));
+    const now = own.map((form) => {
+      const same = matchOf(form, after.forms);
+      const isSame =
+        same &&
+        (plain(form.title) === plain(same.title) || plain(form.button) === plain(same.button)) &&
+        form.fields.every((one) => fieldIn(same.fields, one.label));
+      return isSame ? same : undefined;
+    });
+    return now.every((one) => one !== undefined) ? now : [];
+  };
   for (const [target, { name, on }] of Object.entries(before.links)) {
     if (leads.has(target)) {
       there.wiring++;
+      continue;
+    }
+    const now = placeNow(target);
+    if (now.length > 0) {
+      there.wiring++;
+      for (const one of now)
+        differences.push(
+          `${target} is no page of its own any more, and ${nameOf(one)} opens on ${list(shapesIn(one.on))}`,
+        );
       continue;
     }
     if (isCut(on)) {

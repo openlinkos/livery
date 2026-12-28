@@ -122,6 +122,7 @@ interface Reached {
   /** Before the last thing was pressed. */
   before: Seen;
   after: Seen;
+  /** What can be pressed on. Below a press these are the things that came with it. */
   controls: Control[];
   links: string[];
   took?: (stop: Stop) => void;
@@ -149,6 +150,19 @@ async function within<Result>(work: Promise<Result>, words: string, most: number
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * What can be pressed in a page only since something was pressed there, such as in a panel that opened in it. A list
+ * that shows other rows than before has not opened anything.
+ */
+function cameWith(before: Control[], after: Control[]): Control[] {
+  const refs = new Set(before.map((one) => one.ref));
+  const keys = new Set(before.map((one) => one.key));
+  const groups = new Set(before.map((one) => one.group));
+  return after.filter(
+    (one) => !refs.has(one.ref) && !keys.has(one.key) && !(one.inRow && groups.has(one.group)),
+  );
 }
 
 /** Opens every page that it can reach, and everything on them that a press opens. */
@@ -255,6 +269,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     const { page } = opened;
     const base = await ask(page, "seen");
     let before = base;
+    const known = isPage ? [] : await ask(page, "controls");
     if (!isPage) await opened.atOnce();
     // What moves while the page comes was seen when it was opened by itself.
     if (chain.length > 0) await ask(page, "shifts");
@@ -271,12 +286,14 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       throw new Error(`"${one.name}" was not there any more`);
     }
     await heldStill(page);
+    const after = isPage ? base : await ask(page, "seen");
+    const controls = await ask(page, "controls");
     return {
       opened,
       base,
       before,
-      after: isPage ? base : await ask(page, "seen"),
-      controls: await ask(page, "controls"),
+      after,
+      controls: after.layers.length > base.layers.length ? controls : cameWith(known, controls),
       links: isPage ? (await ask(page, "links")).flatMap((one) => below(one) ?? []) : [],
       ...(wishes.read && { took: await wishes.read(opened, device) }),
     };
@@ -324,7 +341,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     shownWords.add(key);
     found.states++;
     const isLayer = after.layers.length > base.layers.length;
-    if (isLayer && !said) {
+    // What a press puts into the page is gone through like what it lays over it.
+    if (!said && (isLayer || controls.length > 0)) {
       addControls(job, controls);
       if (!device.phone && wishes.phones !== false) {
         queue.push({ ...job, device: phone });

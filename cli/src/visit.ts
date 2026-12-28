@@ -186,6 +186,7 @@ export async function press(place: Locator, timeout = 5000) {
   const page = place.page();
   const early = apart - (Date.now() - (rests.get(page) ?? 0));
   if (early > 0) await page.waitForTimeout(early);
+  await ask(page, "remember");
   await place.click({ timeout });
   await settled(page);
   rests.set(page, Date.now());
