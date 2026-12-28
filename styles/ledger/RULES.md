@@ -99,9 +99,9 @@ Ledger works under the content security policy `style-src 'self'`. The rolling d
     ```
 12. `dot` MUST be set only for the state in which all is well. Every other state shows its word.
 13. Every bar of a heartbeat MUST stand for the same length of time, such as an hour or a week, and the last bar for the present. A bar MUST NOT say an amount by its height. For amounts use `BarChart`. A list of things that have no such time, such as people or addresses, has no heartbeat. In a narrow column the bars come closer, and when even that is too little, the oldest ones are left out. 48 bars have room from 143 pixels on. When the head of the column says how many there are, such as "Last 26 weeks", and the column can be narrower than that, give it `whole`.
-14. A name MUST be a link when the object has a page. Give `open` to the table as well, so that the row can be pressed. A name MUST NOT be cut off or shortened by the page: it goes on in the next line.
+14. A name MUST be a link when the object has a page. Give `open` to the table as well, so that the row can be pressed. An object without a page, such as a rule that is changed in a dialog, gets `onOpen` in both places instead. Its name is then a button, which the keyboard reaches. A name MUST NOT be cut off or shortened by the page: it goes on in the next line.
 15. Numbers MUST be aligned at the end (`align: "end"`) and have their unit, unless the head of the column says it.
-16. Each column beyond the first two MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`).
+16. Each column beyond the first two MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`). A drawing of your own gets `phone: "line"`, which is as wide as the row.
 17. Actions of a row MUST be icon buttons, at most two. More go into a `Menu` whose trigger is `<IconButton edged label="More actions" icon={Ellipsis} />`.
 
 35. A list whose objects are acted on MUST have `chosen` and a `BulkBar` inside `ListPage`, also on a phone.

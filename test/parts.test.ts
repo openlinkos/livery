@@ -37,6 +37,63 @@ describe.each(styles)("$name", ({ id }) => {
     expect(await wrongParts(served, id, names)).toEqual([]);
   });
 
+  it("opens a row that has no address, by pointer and by keyboard, and gives the focus back to it", async () => {
+    const context = await served.open(1440, "light");
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    // A row that opens a dialog, and what is written at its end.
+    const [name, end] = {
+      ledger: ["Logistics", /^\d+$/],
+      docket: ["Emperor colony count", /^–$|^\d+$/],
+    }[id as "ledger" | "docket"] as [string, RegExp];
+    await page.goto(`${served.origin}/view/${id}/parts/table`);
+    const button = page.getByRole("button", { name, exact: true });
+    const row = page.getByRole("row").filter({ has: button });
+    const dialog = page.getByRole("dialog", { name });
+    const focused = () => button.evaluate((one) => one === document.activeElement);
+
+    await row.getByRole("cell").filter({ hasText: end }).last().click();
+    await dialog.waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await expect.poll(focused).toBe(true);
+
+    // The arrow keys go over it as over the names that are links.
+    await page.keyboard.press("ArrowUp");
+    expect(await focused()).toBe(false);
+    await page.keyboard.press("ArrowDown");
+    expect(await focused()).toBe(true);
+    await page.keyboard.press("Enter");
+    await dialog.waitFor();
+    await context.close();
+  });
+
+  it("keeps the names over a list on a phone when it can be ticked and not sorted", async () => {
+    const context = await served.open(390, "light");
+    const page = await context.newPage();
+    await page.goto(`${served.origin}/view/${id}/parts/table`);
+    const head = page
+      .locator("thead")
+      .filter({ has: page.getByRole("checkbox") })
+      .last();
+    // In Docket the columns of the sample can be sorted. Here they are as if they could not.
+    await head.evaluate((one) => {
+      for (const button of one.querySelectorAll("th button:not([role=checkbox])"))
+        button.replaceWith(button.textContent ?? "");
+    });
+    const tick = await head.getByRole("checkbox").boundingBox();
+    const box = await head.boundingBox();
+    if (!tick || !box) throw new Error("The head is not drawn.");
+    expect(box.y).toBeLessThanOrEqual(tick.y);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(tick.y + tick.height);
+    if (process.env.LIVERY_PICTURES)
+      await page.screenshot({
+        path: `${process.env.LIVERY_PICTURES}/head-${id}.png`,
+        fullPage: true,
+      });
+    await context.close();
+  });
+
   it("shows the value that a finger taps or is drawn over, until something else is tapped", async () => {
     const context = await served.open(390, "light");
     const page = await context.newPage();

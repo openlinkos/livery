@@ -95,7 +95,7 @@ Docket works under the content security policy `style-src 'self'`.
 
 ### Lists
 
-11. A list of things with states MUST be grouped by state, in the order in which they need somebody. Rule 38 is about things without states. Give every state that the things can have, also one that nothing has now: `List` shows it as a strip with the count zero. Eight states fit. With more, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have no `to`, and are only read.
+11. A list of things with states MUST be grouped by state, in the order in which they need somebody. Rule 38 is about things without states. Give every state that the things can have, also one that nothing has now: `List` shows it as a strip with the count zero. Eight states fit. With more, those that get the same answer go into one group, such as "Closed" for all that need nobody, and the sentence under the name says which it is. Things that do not open have neither `to` nor `onOpen`, and are only read. A thing that is changed in a dialog and has no address gets `onOpen`, on the `List` and on its `RowName`. Its name is then a button, which the keyboard reaches.
 12. There MUST NOT be a column for the state. The slab says it. An order by a column MUST stay inside the groups, as `List` does it. What the things of a group come to, such as their weight, is its `sum`. *Across the groups each row would need a slab of its own, and the counts and sums would be gone.*
 
     ```tsx

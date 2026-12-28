@@ -448,7 +448,80 @@ function SliderSample() {
     </Fields>
   );
 }
+/** Rows without a page of their own. Each opens a dialog. */
+function RowsWithoutPage() {
+  const teams = Object.entries(text.team.teams).map(([key, name]) => ({
+    name,
+    members: people.filter((one) => one.team === key),
+  }));
+  const [open, setOpen] = useState<(typeof teams)[number] | null>(null);
+  const [ticked, setTicked] = useState<string[]>([]);
+  return (
+    <Panel flush>
+      <Table
+        label={text.team.columns.team}
+        rows={teams}
+        rowId={(one) => one.name}
+        columns={[
+          {
+            key: "name",
+            label: text.team.columns.team,
+            cell: (one) => <Name name={one.name} onOpen={() => setOpen(one)} />,
+          },
+          {
+            key: "members",
+            label: "People",
+            align: "end",
+            phone: "beside",
+            cell: (one) => one.members.length,
+          },
+          {
+            key: "share",
+            label: "Of all people",
+            width: "40%",
+            phone: "line",
+            // A drawing of the project's own, which needs the width of the row on a phone.
+            cell: (one) => (
+              <svg width="100%" height="8" aria-hidden="true">
+                <rect width="100%" height="8" rx="2" fill="var(--well)" />
+                <rect
+                  width={`${(100 * one.members.length) / people.length}%`}
+                  height="8"
+                  rx="2"
+                  fill="var(--data-1)"
+                />
+              </svg>
+            ),
+          },
+        ]}
+        onOpen={setOpen}
+        chosen={{
+          ids: ticked,
+          onChange: setTicked,
+          allLabel: "All teams",
+          label: (one) => one.name,
+        }}
+      />
+      <Dialog
+        open={open !== null}
+        onClose={() => setOpen(null)}
+        title={open?.name ?? ""}
+        closeLabel={text.close}
+      >
+        <People names={open?.members.map((one) => one.name) ?? []} />
+      </Dialog>
+    </Panel>
+  );
+}
 function TableSample() {
+  return (
+    <div className="ledger-parts-stack">
+      <ExperimentRows />
+      <RowsWithoutPage />
+    </div>
+  );
+}
+function ExperimentRows() {
   return (
     <Panel flush>
       <Table

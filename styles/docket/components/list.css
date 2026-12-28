@@ -254,6 +254,15 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+/* The name of a row without an address. It is a button, and looks as the name of any other row. */
+.docket-opener {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: inherit;
+  text-indent: 0;
+}
 .docket-name > b > .docket-mark {
   margin-right: 0.4em;
   vertical-align: -0.12em;
@@ -368,7 +377,7 @@
     display: none;
   }
   .docket-list colgroup,
-  .docket-list thead:not(:has(button)) {
+  .docket-list thead:not(:has(button, [role="checkbox"])) {
     display: none;
   }
   /* The heads of the columns are buttons here, and all of them are seen. They stand in columns of one width, so that
@@ -393,7 +402,10 @@
     display: none;
   }
   .docket-list thead th:is(:first-of-type, :has(button)) {
+    align-content: center;
     height: auto;
+    /* As high as a button also when the list cannot be sorted, because the tick for all rows stands there. */
+    min-height: 34px;
     padding: 0;
   }
   .docket-list thead button:not([role="checkbox"]) {
@@ -511,20 +523,23 @@
   font-weight: inherit;
   font-variant-numeric: tabular-nums;
 }
-.docket-queue li > :is(a, div) {
+.docket-queue li > :is(a, div, button) {
   display: block;
   min-height: var(--row);
   padding: 8px 16px 9px;
   background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat;
   transition: background-size var(--time-open) var(--ease);
 }
-.docket-queue li > a:hover {
+.docket-queue li > .docket-opener {
+  width: 100%;
+}
+.docket-queue li > :is(a, button):hover {
   background-size: 100% 100%;
 }
-.docket-queue li > a:focus-visible {
+.docket-queue li > :is(a, button):focus-visible {
   outline-offset: -4px;
 }
-.docket-queue li > :is(a, div) > b {
+.docket-queue li > :is(a, div, button) > b {
   display: block;
   font-size: var(--size-name);
   font-stretch: var(--width-name);
@@ -532,7 +547,7 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.docket-queue li > :is(a, div) > span {
+.docket-queue li > :is(a, div, button) > span {
   display: block;
   overflow: hidden;
   color: var(--text-2);
@@ -643,12 +658,12 @@
 .docket-lines tbody th {
   position: relative;
 }
-.docket-lines tbody th a::after {
+.docket-lines tbody th :is(a, .docket-opener)::after {
   position: absolute;
   inset: 0;
   content: "";
 }
-.docket-lines tbody th button {
+.docket-lines tbody th .docket-button {
   position: relative;
   z-index: 1;
   margin-right: -4px;

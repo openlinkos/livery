@@ -27,8 +27,11 @@ export interface Column<Row> {
   width?: string;
   /** The width of the sheet from which the column is shown. The first column is always shown. */
   from?: "narrow" | "medium" | "wide";
-  /** On a phone a row has two lines: the name and what stands beside it, and under them the rest. */
-  phone?: "beside" | "under" | "hide";
+  /**
+   * On a phone a row has two lines: the name and what stands beside it, and under them the rest. A drawing gets a
+   * `line` of its own, as wide as the row. A `Heartbeat` and a `Meter` have one without being asked.
+   */
+  phone?: "beside" | "under" | "line" | "hide";
 }
 
 export interface Sorted {
@@ -69,7 +72,12 @@ export interface TableProps<Row> {
    */
   onSort?: (sorted: { key: string; down: boolean } | null) => void;
   /** The place of the object that a row stands for. A press anywhere in the row goes there. */
-  open?: (row: Row) => string;
+  open?: (row: Row) => string | undefined;
+  /**
+   * What a press anywhere in a row without an address does, such as opening a dialog. Its `Name` gets `onOpen` too,
+   * for the keyboard.
+   */
+  onOpen?: (row: Row) => void;
   /** The rest of a record that has no page of its own. It unfolds under the row. */
   unfold?: {
     label: (row: Row) => string;
@@ -96,6 +104,7 @@ export function Table<Row>({
   sorted,
   onSort,
   open,
+  onOpen,
   unfold,
   actions,
   chosen,
@@ -130,13 +139,19 @@ export function Table<Row>({
     unfold?.onOpen?.(next);
   };
 
-  const press = (event: MouseEvent, row: Row) => {
+  const press = (event: MouseEvent<HTMLElement>, row: Row) => {
     if ((event.target as Element).closest("a, button, input, label, [role='checkbox']")) return;
     if (window.getSelection()?.toString()) return;
     // A finger that comes down beside the tick means the tick.
     if ((event.target as Element).closest(".ledger-cell-tick")) return tick(rowId(row));
-    if (unfold) turn(rowId(row));
-    else if (open) navigate(open(row));
+    if (unfold) return turn(rowId(row));
+    const to = open?.(row);
+    if (to !== undefined) return navigate(to);
+    // A dialog gives the focus back to where it was, which is then the name of this row.
+    event.currentTarget
+      .querySelector<HTMLElement>("[data-ledger-step]")
+      ?.focus({ preventScroll: true });
+    onOpen?.(row);
   };
 
   const step = (event: KeyboardEvent<HTMLTableElement>) => {
@@ -218,7 +233,7 @@ export function Table<Row>({
                 <tr
                   // biome-ignore lint/a11y/noRedundantRoles: see above.
                   role="row"
-                  data-opens={open || unfold ? "" : undefined}
+                  data-opens={unfold || onOpen || open?.(row) ? "" : undefined}
                   data-chosen={chosen?.ids.includes(id) || undefined}
                   data-unfolded={isOpen || undefined}
                   style={{ "--turn": Math.min(index, 14) } as object}
@@ -293,6 +308,8 @@ export interface NameProps {
   name: string;
   /** The place of the object. */
   to?: string;
+  /** What a press on the name does, for an object without a place of its own. The name is then a button. */
+  onOpen?: () => void;
   mark?: ReactNode;
   /** Its state, right after its name. */
   state?: ReactNode;
@@ -303,7 +320,7 @@ export interface NameProps {
 }
 
 /** The first cell of a row: what it is, its name, how it stands, and a line that tells it from others. */
-export function Name({ name, to, mark, state, note, code }: NameProps) {
+export function Name({ name, to, onOpen, mark, state, note, code }: NameProps) {
   const words = (
     <span data-ledger-name className="ledger-name-words">
       {name}
@@ -318,6 +335,10 @@ export function Name({ name, to, mark, state, note, code }: NameProps) {
             <Link to={to} data-ledger-step className="ledger-name-link">
               {words}
             </Link>
+          ) : onOpen ? (
+            <button type="button" data-ledger-step className="ledger-name-link" onClick={onOpen}>
+              {words}
+            </button>
           ) : (
             words
           )}

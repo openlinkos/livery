@@ -15,6 +15,8 @@ export interface LinesProps {
     name: string;
     /** The address that the name leads to. A press anywhere in the line goes there as well. */
     to?: string;
+    /** What a press anywhere in a line without an address does, such as opening a dialog. */
+    onOpen?: () => void;
     /** Under the name. */
     note?: ReactNode;
     /** Before the name, such as a person or a mark. */
@@ -48,9 +50,15 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
   const [unfolded, setUnfolded] = useState<string[]>([]);
   const id = useId();
   const table = useTight();
-  const press = (event: MouseEvent, to: string) => {
+  const press = (event: MouseEvent<HTMLElement>, { to, onOpen }: LinesProps["rows"][number]) => {
     if ((event.target as Element).closest("a, button, input, label")) return;
-    if (!window.getSelection()?.toString()) navigate(to);
+    if (window.getSelection()?.toString()) return;
+    if (to !== undefined) return navigate(to);
+    // A dialog gives the focus back to where it was, which is then the name of this line.
+    event.currentTarget
+      .querySelector<HTMLElement>(".docket-opener")
+      ?.focus({ preventScroll: true });
+    onOpen?.();
   };
   const turn = (column: string) => {
     if (!sort) return;
@@ -89,14 +97,15 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
       </thead>
       <tbody>
         {rows.map((row, place) => {
-          const { to, more } = row;
+          const { to, onOpen, more } = row;
+          const opens = to !== undefined || onOpen !== undefined;
           const isOpen = more !== undefined && unfolded.includes(row.key);
           return (
             <Fragment key={row.key}>
-              {/* The link in the first cell does the same for the keyboard. */}
+              {/* The name in the first cell does the same for the keyboard. */}
               <tr
-                data-opens={to ? true : undefined}
-                onClick={to ? (event) => press(event, to) : undefined}
+                data-opens={opens || undefined}
+                onClick={opens ? (event) => press(event, row) : undefined}
               >
                 <th scope="row">
                   <span>
@@ -123,6 +132,10 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
                         <Link to={to} plain>
                           {row.name}
                         </Link>
+                      ) : onOpen ? (
+                        <button type="button" className="docket-opener" onClick={onOpen}>
+                          {row.name}
+                        </button>
                       ) : (
                         row.name
                       )}
