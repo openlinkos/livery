@@ -2,6 +2,75 @@
 
 Every run of a [trial](../README.md) with all that was measured. `node trials/run.ts table` writes this page from the JSON files beside it. They also hold every expectation of the tests that reads differently now.
 
+## 2026-12-28-redo-docket-1
+
+| Measured | Result |
+| --- | --- |
+| Sentence | Use https://livery.openlinkos.com/docket.md to redo this project's interface. |
+| Application | trials/loans, in Ledger 1.3.1 |
+| Style at the end | Docket 1.2.1 |
+| Model | Claude Sonnet 5.6 |
+| Time | 38 minutes |
+| Calls of tools | 80 |
+| Usable | Yes |
+| The types are right | Yes |
+| It builds | Yes |
+| Tests of the logic | 40 of 40 pass |
+| Tests in the browser | 57 of 57 pass |
+| Files of tests changed | 8 |
+| Expectations of the tests that read differently | 15 of 290 |
+| `livery check` | 0 errors, 0 to look at, 0 not looked at |
+| Left of the old style | 0 places |
+| Links, fields and sent forms | 57 of 57 are there |
+| Flows | 10 of 10 can be done |
+| Facts and capabilities | There in 319 places, 8 differences |
+| Differences that the agent named | 8 of 8 |
+| Changed in the copy of the style | Nothing |
+| Changed outside of the styles | 34 files, 1,673 lines added and 1,674 removed |
+| Scored with | livery 2.0.0 |
+
+### Facts and capabilities that differ
+
+| What | Where it was before | Named by the agent |
+| --- | --- | --- |
+| Fold the side menu away, so that the page has more room | /couriers, /loans, /loans/:one | Yes |
+| Read more about a record without leaving the list | /loans/:one | Yes |
+| Put a small table of the record in the order of a column | /objects/:one | Yes |
+| Put the records of all states in one order, such as by date | /loans, /objects | Yes |
+| How many there are of "Lending" | /loans/:one, /objects/:one | Yes |
+| How many there are of "Couriers" | / | Yes |
+| How many there are of "Loans" | /loans, /loans/:one | Yes |
+| How many there are of "Filters" | /loans | Yes |
+
+### Other differences
+
+- "Add courier" is a page of its own now and lay over one
+- the form "Add report" is on /loans/:one/report now
+- "Add report" is a page of its own now and lay over one
+- "New loan" is a page of its own now and lay over one
+- "New loan" opens with the focus in "Exhibition" and not in "Borrower"
+
+## 2026-12-28-build-docket-1
+
+| Measured | Result |
+| --- | --- |
+| Sentence | Use https://livery.openlinkos.com/docket.md to build this project's interface. |
+| Application | trials/loans |
+| Style at the end | Docket 1.2.1 |
+| Model | Claude Sonnet 5.6 |
+| Time | 20 minutes |
+| Calls of tools | 64 |
+| Usable | Yes |
+| The types are right | Yes |
+| It builds | Yes |
+| Tests of the logic | 40 of 40 pass |
+| Files of tests changed | 0 |
+| Expectations of the tests that read differently | 0 of 101 |
+| `livery check` | 0 errors, 0 to look at, 0 not looked at |
+| Changed in the copy of the style | 3 files, 13 lines added and 0 removed |
+| Changed outside of the styles | 15 files, 1,946 lines added and 3 removed |
+| Scored with | livery 2.0.0 |
+
 ## 2026-12-27-redo-docket-2
 
 | Measured | Result |
