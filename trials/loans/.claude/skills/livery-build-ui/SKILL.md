@@ -21,7 +21,7 @@ description: Add or change anything that is seen in a project with a Livery styl
 
 ## Ledger
 
-Ledger 1.3.0 is in `src/ledger`. Every object carries a row of bars of one height, one bar for each stretch of its recent time, right beside its name and its state.
+Ledger 1.3.1 is in `src/ledger`. Every object carries a row of bars of one height, one bar for each stretch of its recent time, right beside its name and its state.
 
 | Recipe | What it is |
 | --- | --- |
