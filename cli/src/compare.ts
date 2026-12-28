@@ -201,17 +201,13 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     const key = `submit ${submit.shape} ${submit.title} ${submit.button}`;
     const name = `"${submit.button}" of "${submit.title}"`;
     const where = [`${submit.shape} 1440`];
-    if (!submit.effect || !isAnything(submit) || submit.unproven) {
+    if (!submit.effect || doubtOf(submit)) {
       add(key, {
         state: "unseen",
         what: `What ${name} does`,
         where,
         now: [],
-        why: submit.unproven
-          ? "when the record was made, a button that does nothing looked the same. Try it by hand in both"
-          : submit.why
-            ? `the form could not be sent when the record was made (${submit.why}). Try it by hand in both`
-            : "nothing could be seen to happen when the record was made. Try it by hand in both",
+        why: `${doubtOf(submit)}. Try it by hand in both`,
       });
       continue;
     }
@@ -259,6 +255,14 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
       );
   }
 }
+
+/** Why the record does not say what a button does. Nothing when it does. */
+export const doubtOf = (submit: Omit<Submit, "chain">): string | undefined =>
+  submit.why
+    ? `the form could not be sent when the record was made (${submit.why})`
+    : !isAnything(submit)
+      ? "nothing could be seen to happen when the record was made"
+      : submit.unproven;
 
 /** Whether something came of a form that was sent. */
 export const isAnything = ({ effect }: Pick<Submit, "effect">) =>

@@ -11,7 +11,16 @@ import type { Control } from "./measure.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
-import { ask, type Device, desktop, type Opened, phone, pressAgain, settled } from "./visit.ts";
+import {
+  ask,
+  type Device,
+  desktop,
+  type Opened,
+  phone,
+  pressAgain,
+  press as pressAt,
+  settled,
+} from "./visit.ts";
 
 /** One page, or what it shows after something was pressed, and what was found there. */
 export interface Place {
@@ -85,8 +94,8 @@ export interface Submit {
   said: string[];
   /** Why it could not be sent. */
   why?: string;
-  /** The button was made to do nothing, and what could be seen then was the same. */
-  unproven?: boolean;
+  /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
+  unproven?: string;
 }
 
 export interface Gathered {
@@ -274,8 +283,7 @@ export async function trySubmit(
     const place = page.locator(now.form.submit.path);
     if (await place.isDisabled()) return `"${now.form.submit.name}" stays switched off`;
     if (isDead) await deaden(page, now.form.submit.path);
-    await place.click({ timeout: 4000 });
-    await settled(page);
+    await pressAt(place, 4000);
     return undefined;
   };
 

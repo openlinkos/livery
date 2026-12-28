@@ -73,6 +73,17 @@ if (at === "/") {
 } else if (at === "/order") {
   page.innerHTML = '<h1>Order a pump</h1><form method="post" action="/orders"><p><label>Name <input name="name" required></label></p><button>Order</button></form>';
   if (!has("order")) page.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
+} else if (at === "/fleet") {
+  page.innerHTML = '<h1>Fleet</h1><p><button>Add pump</button></p><dialog aria-label="Add a pump"><h2>Add a pump</h2><form><p><label>Name <input name="name" required></label></p><p><label>Litres <input type="number" name="litres" min="0" max="20"></label></p><button>Add</button></form></dialog>';
+  const dialog = page.querySelector("dialog");
+  let since = 0;
+  page.querySelector("button").addEventListener("click", () => { dialog.showModal(); since = performance.now(); });
+  // The second half of a double click was meant for what stood here before.
+  dialog.addEventListener("click", (event) => { if (event.detail > 0 && performance.now() - since < 450) event.preventDefault(); }, true);
+  page.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    change("/api/pumps", "POST", Object.fromEntries(new FormData(event.target)));
+  });
 } else if (at === "/find") {
   // It only reads, and asks with a POST all the same.
   page.innerHTML = '<h1>Find</h1><p id="found"></p>';
@@ -86,6 +97,13 @@ if (at === "/") {
     work.onmessage = ({ data }) => say(data);
     work.postMessage("count");
   });
+  // A worker has sockets of its own, and can be started from an address, from a text, or by another worker.
+  press("Watch", () => {
+    new Worker("/watch.js");
+    new Worker(URL.createObjectURL(new Blob(["new WebSocket('ws://" + location.host + "/from-text')"])));
+    say("It is watched");
+  });
+  press("Share", () => { new SharedWorker("/shared.js").port.start(); say("It is shared"); });
   press("Look outside", () => { window.open("/window"); say("A window is open"); });
   const socket = new WebSocket("ws://" + location.host + "/socket");
   press("Restart", () => { socket.send(JSON.stringify({ restart: "all" })); say("It restarts"); });
@@ -119,6 +137,7 @@ const html = (lost: Lost[]) =>
     ["/", "Pumps"],
     ["/import", "Import"],
     ["/order", "Order"],
+    ["/fleet", "Fleet"],
     ["/find", "Find"],
     ["/more", "More"],
     ["/away", "Away"],
@@ -129,7 +148,12 @@ const html = (lost: Lost[]) =>
 
 const files: Record<string, string> = {
   "/worker.js": `onmessage = () => fetch("/api/count", { method: "POST", body: "1" }).then(() => postMessage("Counted"), () => postMessage("Not counted"));`,
-  "/service.js": `addEventListener("install", () => skipWaiting());
+  "/watch.js": `new WebSocket("ws://" + location.host + "/from-address").onopen = ({ target }) => target.send("stop all");
+new Worker("/inner.js");`,
+  "/inner.js": `new WebSocket("ws://" + location.host + "/from-worker"); fetch("/api/inner", { method: "POST" }).catch(() => {});`,
+  "/shared.js": `fetch("/api/shared", { method: "POST" }).catch(() => {}); new WebSocket("ws://" + location.host + "/from-shared");`,
+  "/service.js": `new WebSocket("ws://" + location.host + "/from-service");
+addEventListener("install", () => skipWaiting());
 addEventListener("activate", (event) => event.waitUntil(clients.claim()));
 addEventListener("fetch", (event) => event.respondWith(fetch(event.request)));`,
 };

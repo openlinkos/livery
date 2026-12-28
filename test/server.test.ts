@@ -54,8 +54,8 @@ afterEach(() => {
 });
 
 for (const [command, looked] of [
-  [["check"], "8 pages and 7 states"],
-  [["switch", "docket", "--plan"], "8 pages were opened"],
+  [["check"], "9 pages and 11 states"],
+  [["switch", "docket", "--plan"], "9 pages were opened"],
 ] as const)
   it(
     `presses everything with livery ${command[0]}, and the server keeps its data`,
@@ -74,10 +74,14 @@ for (const [command, looked] of [
         "POST /api/count",
         "POST /api/window",
         "POST /api/stop",
+        "WebSocket /from-address in a worker",
+        "WebSocket /from-text in a worker",
+        "Worker /inner.js in a worker",
+        "SharedWorker /shared.js",
       ])
         expect(words.split("After a press:")[1]?.split("\n")[0]).toContain(one);
       expect(words).toContain(
-        "While pages opened: POST /api/find, POST /api/seen and WebSocket /socket",
+        "While pages opened: POST /api/find, POST /api/seen, WebSocket /from-service in a worker and WebSocket /socket",
       );
     },
     5 * minutes,
@@ -102,6 +106,12 @@ it(
     isUntouched(drafted.words);
     const { flows } = read<FlowsFile>("record/flows.json");
     expect(flows).toMatchObject([
+      // Its dialog takes no press that comes sooner than a person can press, and one field has a largest number.
+      {
+        goal: "Add a pump",
+        steps: ["Add pump", { fill: "Name" }, { fill: "Litres", with: "20" }, "Add"],
+        end: { sends: ["POST /api/pumps"] },
+      },
       { goal: "Import pumps", end: { sends: ["POST /api/import"] } },
       { goal: "Order a pump", end: { sends: ["POST /orders"] } },
       { goal: "North pump", end: { sends: ["PATCH /api/pumps/:one"] } },
@@ -116,6 +126,7 @@ it(
     expect(words).toContain("The record is made, and locked");
     // The server looks at a file as soon as it is chosen. The button sends the same again, and a dead one does not.
     expect(words).toContain('"Check file" of "Import pumps" did nothing');
+    expect(words).toContain('"Add" of "Add a pump" did nothing');
     expect(words).toContain("Kept from the server");
     const { record } = read<{ record: Recorded }>("record/record.json");
     expect(record.submits.find((one) => one.title === "Import pumps")?.effect).toMatchObject({
@@ -155,7 +166,9 @@ it(
     isUntouched(words);
     expect(code).toBe(2);
     expect(words).toContain("The record is made, and locked");
-    expect(words).toContain('whether "Save" of "Shift" on /shift does something: ');
+    expect(words).toContain(
+      'what "Save" of "Shift" on /shift does: this was tried when the record was made, and nothing that the command can see was different: "Save" of "Shift" did nothing',
+    );
     expect(words).toContain('"Order" of "Order a pump" did nothing');
     const same = await livery("compare", ...url);
     expect(same.words).toContain("0 lost, 1 not compared");
@@ -177,7 +190,9 @@ it(
       "POST /api/sign-in",
       "WebSocket /socket",
     ]);
-    expect(words).toContain("While pages opened: POST /api/seen\n");
+    expect(words).toContain(
+      "While pages opened: POST /api/seen and WebSocket /from-service in a worker\n",
+    );
 
     // A flow is let through when the person says that the data is only for trying.
     app.came.length = 0;

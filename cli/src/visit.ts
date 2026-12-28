@@ -178,6 +178,19 @@ async function settledOnce(page: Page) {
   }
 }
 
+/** Two presses within half a second are a double click, and some applications take the second one for nothing. */
+const apart = 500;
+const rests = new WeakMap<Page, number>();
+/** Presses something as soon as a person could after the last press, and waits until the page stands still. */
+export async function press(place: Locator, timeout = 5000) {
+  const page = place.page();
+  const early = apart - (Date.now() - (rests.get(page) ?? 0));
+  if (early > 0) await page.waitForTimeout(early);
+  await place.click({ timeout });
+  await settled(page);
+  rests.set(page, Date.now());
+}
+
 /** After the size of the window has changed: components that measure themselves draw themselves anew after that. */
 export const redrawn = (page: Page) =>
   page.evaluate(async () => {
@@ -273,8 +286,10 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
     if (!one) throw new Error(`nothing that can be pressed is named "${name}"`);
     if (!number && all.length > 1)
       unsure = `${all.length} things are named "${name}", and the first was pressed`;
-    await one.click();
-  } else if ("fill" in step) {
+    await press(one);
+    return unsure;
+  }
+  if ("fill" in step) {
     const [one] = await named(page, filled, step.fill);
     const field = one ?? page.getByLabel(step.fill).first();
     if ((await field.count()) === 0) throw new Error(`no field is named "${step.fill}"`);
@@ -293,8 +308,7 @@ export async function pressAgain({ page }: Opened, one: Control): Promise<boolea
     here.find((it) => it.path === one.path && it.key === one.key) ??
     here.find((it) => it.key === one.key);
   if (!same) return false;
-  await page.locator(same.path).first().click({ timeout: 2500 });
-  await settled(page);
+  await press(page.locator(same.path).first(), 2500);
   return true;
 }
 

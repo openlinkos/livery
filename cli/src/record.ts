@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { sha256 } from "./archive.ts";
 import { type Census, takeCensus } from "./census.ts";
-import { compareAll, type Item, isAnything } from "./compare.ts";
+import { compareAll, doubtOf, type Item, isAnything } from "./compare.ts";
 import { content } from "./content.ts";
 import { type Expected, expectedOf } from "./expected.ts";
 import { type Explored, explore, type NotLooked, workers } from "./explore.ts";
@@ -139,7 +139,7 @@ export async function gatheredHere(
       JSON.stringify([
         content.version,
         // What is gathered has another form since then, so what was kept before that is of no use.
-        "buttons are told apart from what is filled in",
+        "buttons are pressed as a person presses them",
         project,
         wishes.url ?? "",
         wishes.most ?? 0,
@@ -203,7 +203,9 @@ interface Proof {
   /** What was broken on purpose, and noticed. */
   proof: string[];
   /** What was broken and looked the same, or could not be broken. The record cannot speak for it. */
-  unproven: (NotLooked & { submit?: Submit })[];
+  unproven: NotLooked[];
+  /** The same for the buttons of forms. */
+  unsure: Map<Submit, string>;
 }
 
 /**
@@ -216,31 +218,26 @@ async function prove(
   record: Recorded,
 ): Promise<Proof> {
   const proof: string[] = [];
-  const unproven: Proof["unproven"] = [];
+  const unproven: NotLooked[] = [];
+  const unsure: Proof["unsure"] = new Map();
   const isNoticed = (changed: Gathered, is: (one: Item) => boolean) =>
     compareAll(record, summaryOf(changed), record.flows).items.some(
       (one) => one.layer === "wiring" && one.state === "gone" && is(one),
     );
-  /** Says that it was noticed, or what is not in the record because of it. */
+  /** Says that it was noticed, or calls `lost` with the reason why nobody can rely on it. */
   const attempt = async (
     done: string,
-    lost: string,
+    lost: (why: string) => void,
     work: () => Promise<boolean | string>,
-    submit?: Submit,
   ) => {
     const noticed = await work().catch((error: Error) => error.message.split("\n")[0] ?? "");
-    if (noticed === true) {
-      proof.push(done);
-      return;
-    }
-    unproven.push({
-      what: lost,
-      why:
+    if (noticed === true) proof.push(done);
+    else
+      lost(
         noticed === false
-          ? "it was taken away on purpose, and nothing that this command can see was different"
-          : `it could not be taken away to see whether that is noticed: ${noticed}`,
-      ...(submit && { submit }),
-    });
+          ? `this was tried when the record was made, and nothing that the command can see was different: ${done}`
+          : `whether a loss would be noticed could not be tried (${noticed})`,
+      );
   };
   const recount = async (
     has: (one: Place) => boolean,
@@ -282,7 +279,7 @@ async function prove(
     const wanted = new RegExp(`^Nothing leads to ${escaped(one)} `);
     await attempt(
       `the links to ${one} were taken away`,
-      `whether something leads to ${one}`,
+      (why) => unproven.push({ what: `whether something leads to ${one}`, why }),
       async () => {
         const places = await recount((it) => holding(it, one), {
           links: [...new Set(all.filter((to) => target(to) === one))],
@@ -313,7 +310,7 @@ async function prove(
     const wanted = new RegExp(`^The field "${escaped(label)}" is not in `);
     await attempt(
       `the field "${label}" of "${form.title}" was taken away`,
-      `whether "${form.title}" has the field "${label}"`,
+      (why) => unproven.push({ what: `whether "${form.title}" has the field "${label}"`, why }),
       async () =>
         isNoticed(
           {
@@ -339,7 +336,7 @@ async function prove(
     );
     await attempt(
       `"${button}" of "${title}" did nothing`,
-      `whether "${button}" of "${title}" on ${shape} does something`,
+      (why) => unsure.set(submit, why),
       async () => {
         if (!place || at === undefined || at < 0) return "its form was not found again";
         const dead = await trySubmit(enter, place, at, { known: [], shapeOf, isDead: true });
@@ -352,14 +349,11 @@ async function prove(
             what.startsWith(`"${button}" of "${title}" `) && where.includes(`${shape} 1440`),
         );
       },
-      submit,
     );
   });
-  return { proof: proof.sort(), unproven };
+  return { proof: proof.sort(), unproven, unsure };
 }
 
-const byDoubt = (one: NotLooked, other: NotLooked) =>
-  Number(other.what.startsWith("whether ")) - Number(one.what.startsWith("whether "));
 const flowText = ({ goal, width, why }: Walked) => `  "${goal}" at ${width}: ${why}`;
 
 /** Writes down what the interface does before it is changed. */
@@ -406,7 +400,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
   mustBeWhole(file);
   const { done, held } = await entered(root, wishes.url, async (enter, below) => {
     const walked = await walkAll(enter, below, file);
-    const none: Proof = { proof: [], unproven: [] };
+    const none: Proof = { proof: [], unproven: [], unsure: new Map() };
     if (walked.some((one) => one.why)) return { walked, short: [], ...none };
     // A flow whose end is there without its last step would be passed by an interface that has lost it.
     const short = (await walkAll(enter, below, file, 1)).filter((one) => !one.why);
@@ -414,7 +408,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
     const made = recordedOf(root, gathered, summary, file.flows, walked);
     return { walked, short, ...(await prove(enter, gathered, made)) };
   });
-  const { walked, short, unproven, proof } = done;
+  const { walked, short, unproven, unsure, proof } = done;
   const failed = walked.filter((one) => one.why);
   if (failed.length > 0)
     return {
@@ -450,16 +444,24 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
       code: 1,
       data: short.map(({ texts: _, ...one }) => one),
     };
-  const unsure = new Set(unproven.map((one) => one.submit));
   const seen: Gathered = {
     ...gathered,
-    submits: gathered.submits.map((one) => (unsure.has(one) ? { ...one, unproven: true } : one)),
-    notLooked: [...gathered.notLooked, ...unproven.map(({ what, why }) => ({ what, why }))],
+    submits: gathered.submits.map((one) => {
+      const why = unsure.get(one);
+      return why ? { ...one, unproven: why } : one;
+    }),
+    notLooked: [...unproven, ...gathered.notLooked],
     held: together([gathered.held, held]),
   };
   const made = recordedOf(root, seen, summaryOf(seen), file.flows, walked, proof);
   write(root, recordPath, `${JSON.stringify({ sum: sumOfRecord(made), record: made }, null, 1)}\n`);
-  const { notLooked } = made;
+  const doubts = made.submits.flatMap((one) => {
+    const why = doubtOf(one);
+    return why
+      ? [{ what: `what "${one.button}" of "${one.title}" on ${one.shape} does`, why }]
+      : [];
+  });
+  const notLooked = [...doubts, ...made.notLooked];
   const shown = made.facts.facts.filter((one) => one.words.length + one.looks.length > 0).length;
   return {
     words: [
@@ -467,7 +469,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
       `  Wiring  ${count(Object.keys(made.links).length, "place")} to which something leads, ${count(
         made.forms.reduce((all, one) => all + one.fields.length, 0),
         "field",
-      )}, ${count(made.submits.filter((one) => one.effect).length, "form")} sent`,
+      )}, ${count(made.submits.length - doubts.length, "form")} sent`,
       `  Flows   ${file.flows.length}`,
       `  Facts   ${shown > 0 ? `${shown} fields of the data, each with the pages that show it` : `the words of ${count(made.values.length, "column and term", "columns and terms")}, because the data itself could not be reached`}`,
       ...(proof.length > 0
@@ -483,14 +485,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
         ? [
             "",
             `Not in the record, ${count(notLooked.length, "thing")}. Everything else is. Look at these by yourself before and after the change, or write a state for a place into ${paths.project}:`,
-            // What the command could not judge is said before the places that it could not open.
-            ...[...notLooked]
-              .sort(byDoubt)
-              .slice(0, 12)
-              .map((one) => `  ${one.what}: ${one.why}`),
-            ...(notLooked.length > 12
-              ? [`  and ${notLooked.length - 12} more, in ${recordPath} under "notLooked"`]
-              : []),
+            ...notLooked.map((one) => `  ${one.what}: ${one.why}`),
           ]
         : []),
       ...(heldText(made.held).length > 0 ? ["", ...heldText(made.held)] : []),

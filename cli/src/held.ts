@@ -1,4 +1,5 @@
 import type { BrowserContext, Request } from "playwright";
+import { door, inPage, inWorker } from "./inside.ts";
 import { paths } from "./project.ts";
 import { count, list } from "./say.ts";
 
@@ -58,65 +59,6 @@ function carried(body: string | null): string {
       ? ` with ${[...new Set(names)].sort().join(", ")}`
       : "";
   }
-}
-
-/**
- * What a page sends while it goes away leaves the browser without anybody being asked, so it is stopped in the page.
- * It is sent there as text, and knows nothing of this file.
- */
-function staying() {
-  const kept = "livery-held";
-  const { fetch: real, setTimeout: later } = window;
-  const { __liveryHeld: report } = window as { __liveryHeld?: (said: string) => unknown };
-  let isLeaving = false;
-  /** Nobody hears a page any more that goes away, so the next one says it. */
-  const tell = (method: string, url: string | URL) => {
-    const said = `${method} ${new URL(url, location.href).pathname}`;
-    try {
-      sessionStorage.setItem(kept, `${sessionStorage.getItem(kept) ?? ""}${said}\n`);
-    } catch {
-      // A page without storage has nobody to tell. It is held back all the same.
-    }
-  };
-  try {
-    const said = sessionStorage.getItem(kept);
-    if (said) for (const one of said.trim().split("\n")) report?.(one);
-    sessionStorage.removeItem(kept);
-  } catch {
-    // There is no storage here.
-  }
-  window.addEventListener(
-    "pagehide",
-    () => {
-      isLeaving = true;
-    },
-    true,
-  );
-  window.addEventListener(
-    "beforeunload",
-    () => {
-      isLeaving = true;
-      // The page can still ask whether one wants to leave, and then it stays.
-      later(() => {
-        isLeaving = false;
-      }, 0);
-    },
-    true,
-  );
-  window.fetch = (...words) => {
-    const [to, how] = words;
-    const isRequest = to instanceof Request;
-    const method = (how?.method ?? (isRequest ? to.method : "GET")).toUpperCase();
-    if (!isLeaving || ["GET", "HEAD", "OPTIONS"].includes(method)) return real(...words);
-    tell(method, isRequest ? to.url : to);
-    return Promise.reject(new TypeError("Failed to fetch"));
-  };
-  navigator.sendBeacon = (url, body) => {
-    if (isLeaving) tell("POST", url);
-    // As a request it can be seen, and held back or let through like every other.
-    else real(url, { method: "POST", body: body ?? null }).catch(() => undefined);
-    return true;
-  };
 }
 
 const isMutation = (body: string | null) => /\bmutation\b/.test(body ?? "");
@@ -187,11 +129,39 @@ export async function guard(
     const body = request.postData();
     return isQuery(body) || (isNamed(reads, request.method(), path) && !isMutation(body));
   };
+  /** The scripts of workers. */
+  const workers = new Set<string>();
+  const first = `(${inWorker.toString()})(${JSON.stringify(door)});`;
   await context.route("**/*", async (route, request) => {
     const method = request.method();
+    const url = new URL(request.url());
+    const { pathname } = url;
+    if (pathname === door) {
+      const worker = url.searchParams.get("worker");
+      const said = url.searchParams.get("said");
+      if (worker) workers.add(worker);
+      if (said) {
+        const what = withoutIds(said);
+        hear(what);
+        hold(what);
+      }
+      return route.fulfill({ status: 204 }).catch(() => undefined);
+    }
+    const isWorker = workers.has(url.href) || request.headers()["service-worker"] === "script";
+    if (isWorker && !send) {
+      const answer = await route.fetch().catch(() => undefined);
+      // On the same line, so that a fault in it is still said to be where it is.
+      return (
+        answer
+          ? route.fulfill({
+              response: answer,
+              ...(answer.ok() && { body: first + (await answer.text()) }),
+            })
+          : route.abort()
+      ).catch(() => undefined);
+    }
     // By the rules of the web these change nothing, so an address can be opened.
     if (["GET", "HEAD", "OPTIONS"].includes(method)) return route.continue().catch(() => undefined);
-    const { pathname } = new URL(request.url());
     const what = `${method} ${withoutIds(pathname)}`;
     hear(`${what}${carried(request.postData())}`);
     if (send || isRead(request, pathname)) return route.continue().catch(() => undefined);
@@ -201,14 +171,7 @@ export async function guard(
     return work.catch(() => undefined);
   });
 
-  if (!send) {
-    await context.exposeBinding("__liveryHeld", (_, said: string) => {
-      const what = withoutIds(said);
-      hear(what);
-      hold(what);
-    });
-    await context.addInitScript(staying);
-  }
+  if (!send) await context.addInitScript(inPage, { door, first });
 
   // A socket can carry anything, and with some servers it changes something that it was opened at all.
   await context.routeWebSocket?.(/./, (socket) => {
@@ -239,19 +202,21 @@ export async function guard(
 }
 
 /** Says what was held back, for the end of a report. Nothing when there was nothing. */
-export function heldText({ opening, after }: Held, most = 12): string[] {
+export function heldText({ opening, after }: Held, most = 40): string[] {
   const some = (all: string[]) =>
     all.length > most
       ? `${all.slice(0, most).join(", ")} and ${all.length - most} more`
       : list(all);
   if (opening.length + after.length === 0) return [];
+  // What a worker sends over a socket, and a worker that several pages share, cannot be let through.
+  const named = opening.find((one) => !/^(Shared)?Worker | in a worker$/.test(one));
   return [
     `Kept from the server, because it would have changed something there: ${count(opening.length + after.length, "kind")} of requests.`,
     ...(after.length > 0 ? [`  After a press: ${some(after)}`] : []),
     ...(opening.length > 0
       ? [
           `  While pages opened: ${some(opening)}`,
-          `  A page that shows what one of these answers was looked at without it. When it only reads, name it in ${paths.project}: { "reads": ["${opening[0]}"] }`,
+          `  A page that shows what one of these answers was looked at without it.${named ? ` When it only reads, name it in ${paths.project}: { "reads": ["${named}"] }` : ""}`,
         ]
       : []),
   ];

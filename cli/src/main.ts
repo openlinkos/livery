@@ -77,6 +77,9 @@ For another style in a project that has an interface:
       --again                    Opens all pages again, also when the source has not changed since the last time
       --url <address>            Where the application runs
 
+  No command changes the data of an application that it opens. What it kept from the server is at the end of its
+  report. \`livery guide states\` says how to let a request through that only reads.
+
   --json prints what a program can read. A command ends with 0 when all is well, with 1 when it found something
   and with 2 when it could not do or see something.`;
 
