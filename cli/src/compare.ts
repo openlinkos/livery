@@ -125,8 +125,13 @@ export function compareWiring(
       Object.keys(after.links).includes(targetOf(one, after.shapes, known)),
     ),
   ]);
-  /** A page can become a dialog or a part of another page. Its forms say where it is now. */
+  /**
+   * A page can become a dialog or a part of another page. Its forms say where it is now. A page that is still there
+   * and to which nothing leads is another matter.
+   */
+  const pages = new Set(after.pages.map((one) => after.shapes[one] ?? one));
   const placeNow = (target: string): FormKept[] => {
+    if (pages.has(target)) return [];
     const own = before.forms.filter((one) => shapesIn(one.on).every((it) => it === target));
     const now = own.map((form) => {
       const same = matchOf(form, after.forms);

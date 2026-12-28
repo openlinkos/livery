@@ -58,7 +58,7 @@ addEventListener("click", ({ target }) => {
     target.setAttribute("aria-expanded", "true");
   } else if (!${hasForm}) send();
 });
-if (at === "/new") main.innerHTML = "<h1>Add a pump</h1>" + entry;
+if (at === "/new" && ${way === "page"}) main.innerHTML = "<h1>Add a pump</h1>" + entry;
 else if (at === "/") {
   const add = ${JSON.stringify(way === "page" ? '<a href="/new">Add pump</a>' : '<button type="button" id="add">Add pump</button>')};
   main.innerHTML = \`<h1>Pumps</h1><p>\${has("all") ? add : ""} <label>Search <input type="search"></label></p>
@@ -70,7 +70,7 @@ else if (at === "/") {
     main.append(place);
     place.showModal?.();
   });
-} else main.innerHTML = "<h1>Help</h1><p>This is " + at + "</p>";
+} else main.innerHTML = at.startsWith("/help") ? "<h1>Help</h1><p>This is " + at + "</p>" : "<h1>There is no such page</h1>";
 `;
 const pageOf = (look: Look) =>
   `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>button, a, input { min-height: 24px } nav { display: flex; gap: 16px }</style><nav><a href="/">Pumps</a> <a href="/help">Help</a></nav><main></main><script type="module">${script(look)}</script></html>`;
@@ -85,8 +85,10 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const on = <Result>(look: Look, work: (url: string) => Promise<Result>) =>
   served((path) => (path.startsWith("/api/") ? undefined : pageOf(look)), work);
+/** The comparison opens every address that the interface had before, also one that is not there any more. */
+const first = Object.fromEntries(["/", "/new", "/help"].map((one) => [one, one]));
 const gathered = (look: Look) =>
-  on(look, (url) => gather(root, { url, source: [], style: [], few: false }));
+  on(look, (url) => gather(root, { url, source: [], style: [], first }));
 /** What the wiring of one lacks beside the other, and what is only different. */
 const compare = (before: Gathered, after: Gathered) => {
   const record = { ...summaryOf(before), flows: [] } as unknown as Recorded;
@@ -171,6 +173,11 @@ for (const hasForm of [true, false])
           "gone: Nothing leads to /help/book any more",
           'gone: The field "Seal" is not in the form "Add a pump" any more',
           expect.stringMatching(/^gone: "Add" of "Add a pump" does not send POST \/api\/pumps /),
+        ]);
+        // It is still there, and nothing leads to it.
+        const alone = await gathered({ way: "page", hasForm, lost: ["all"] });
+        expect(compare(of("page"), alone).lost).toEqual([
+          'gone: Nothing leads to /new any more (it was "Add pump")',
         ]);
         const none = await gathered({ way: "panel", hasForm, lost: ["all"] });
         expect(compare(of("page"), none).lost).toEqual(

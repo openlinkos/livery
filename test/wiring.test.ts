@@ -51,7 +51,7 @@ it("does not take the button of another form for the one that it looks for", () 
   const add = [form("Name", "Add boat"), submit("Name", "Add boat", "POST /api/boats")] as const;
   const load = [form("Lines", "Check"), submit("Lines", "Check", "POST /api/load")] as const;
   const summary = (forms: unknown[], submits: unknown[]) =>
-    ({ links: {}, shapes: {}, forms, submits }) as unknown as Summary;
+    ({ pages: [], links: {}, shapes: {}, forms, submits }) as unknown as Summary;
   const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
   // The form is there, and nobody could send it: that is no reason to say that it sends something else.
   compareWiring(
@@ -76,6 +76,7 @@ it("does not call something lost on a page where not everything was pressed", ()
   });
   const lead = { "/reports": { name: "Reports", on: ["/boats 1440"] } };
   const before = {
+    pages: [],
     links: lead,
     shapes: {},
     submits: [],
@@ -83,6 +84,7 @@ it("does not call something lost on a page where not everything was pressed", ()
   } as unknown as Summary;
   // A form of another page has a field with the same name, and is another form all the same.
   const after = {
+    pages: [],
     links: {},
     shapes: {},
     submits: [],
