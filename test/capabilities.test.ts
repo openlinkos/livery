@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import type { BrowserContext } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Served, servePreview, settled, type Width } from "../preview/scripts/serve.ts";
@@ -12,6 +13,10 @@ interface Capability {
   widths: Width[];
   keyboard?: true;
   required: boolean;
+  /** The addresses that the check opens, the first one first. */
+  at: string[];
+  /** What the check does and what it looks for, for whoever makes a style and does not read this file. */
+  tested: string;
 }
 type Declared = "has" | { "stands-in": string } | { "has-not": string };
 
@@ -26,14 +31,22 @@ beforeAll(async () => {
 });
 afterAll(() => served.close());
 
+/** `pnpm progress` names the folder of one style, which may be half done and stand elsewhere. */
+const folders = process.env.LIVERY_STYLE
+  ? [pathToFileURL(`${process.env.LIVERY_STYLE}/`)]
+  : readdirSync(new URL("../styles", import.meta.url)).map(
+      (id) => new URL(`../styles/${id}/`, import.meta.url),
+    );
 const styles = await Promise.all(
-  readdirSync(new URL("../styles", import.meta.url)).map(async (id) => {
-    const at = new URL(`../styles/${id}/example/driver.ts`, import.meta.url).href;
-    const { driver } = (await import(/* @vite-ignore */ at)) as { driver: Driver };
-    const style = JSON.parse(read(`styles/${id}/style.json`)) as {
+  folders.map(async (folder) => {
+    const { driver } = (await import(
+      /* @vite-ignore */ new URL("example/driver.ts", folder).href
+    )) as { driver: Driver };
+    const style = JSON.parse(readFileSync(new URL("style.json", folder), "utf8")) as {
+      id: string;
       capabilities?: Record<string, Declared>;
     };
-    return { id, driver, declared: style.capabilities ?? {} };
+    return { id: style.id, driver, declared: style.capabilities ?? {} };
   }),
 );
 
@@ -42,6 +55,13 @@ describe("the list of capabilities", () => {
     expect(Object.keys(checksWith(expect)).sort()).toEqual(
       capabilities.map((one) => one.id).sort(),
     );
+  });
+
+  it("says for every line at which address it is tested, and how", () => {
+    const silent = capabilities.filter(
+      (one) => one.tested.length < 40 || one.at.length === 0 || one.at.some((at) => at[0] !== "/"),
+    );
+    expect(silent.map((one) => one.id)).toEqual([]);
   });
 
   it("is the same in the document and in the data", () => {
@@ -79,14 +99,16 @@ describe.each(styles)("$id", ({ id, driver, declared }) => {
 
   it.concurrent.for(tested)(
     "$id at $width: $what",
-    async ({ id: name, width }, { expect: own }) => {
+    async ({ id: name, width, at: listed }, { expect: own }) => {
       const contexts: BrowserContext[] = [];
+      let first: string | undefined;
       const open = async (): Promise<Desk> => {
         const context = await served.open(width, "light");
         contexts.push(context);
         const page = await context.newPage();
         page.setDefaultTimeout(6000);
         const go = async (address: string) => {
+          first ??= address;
           await page.goto(`${served.origin}/view/${id}${address}`);
         };
         const at = async (address: string) => {
@@ -111,6 +133,7 @@ describe.each(styles)("$id", ({ id, driver, declared }) => {
       };
       try {
         await checksWith(own)[name]?.(await open());
+        own(first, "the first address in spec/capabilities.json").toBe(listed[0]);
       } finally {
         for (const context of contexts) await context.close();
       }

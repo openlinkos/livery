@@ -4,366 +4,498 @@
       "id": "frame.reach",
       "what": "Go from any page to any other page.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": [
+        "/experiments",
+        "/",
+        "/samples",
+        "/flights",
+        "/weather",
+        "/stock",
+        "/orders",
+        "/team",
+        "/field-parties",
+        "/settings",
+        "/settings/notices"
+      ],
+      "tested": "It follows links inside a `navigation`, each named as its page (“Stock”), with a number after the name at most. When the link of a page is not in sight, it presses the link of its function first (“Supplies”). The address and the first heading are then those of the page."
     },
     {
       "id": "frame.find",
       "what": "Open a record or a page from anywhere by typing a part of its name.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/stock", "/experiments/tide-gauge", "/field-parties"],
+      "tested": "It presses a button whose name begins with “Search”. The focus is then in a `combobox`. It types “tide” and chooses the `option` “Tide gauge”, and opens “Field parties” in the same way."
     },
     {
       "id": "frame.commands",
       "what": "Begin a task from anywhere by typing its name.",
       "widths": [1440, 390],
-      "required": false
+      "required": false,
+      "at": ["/weather", "/flights/new"],
+      "tested": "It opens the search over everything, types “plan fl” and chooses the `option` “Plan flight”. The address is then /flights/new, and a button “Plan flight” is there."
     },
     {
       "id": "frame.waiting",
       "what": "See on which page something needs somebody now, and how many things that are.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "The link of “Science” or “Experiments” in a `navigation` holds the number 1. It ticks “Seismometer array” and presses “Pause” in the `toolbar`: the number is gone or 0. “Undo” brings it back."
     },
     {
       "id": "frame.mode",
       "what": "Choose light, dark or the mode of the system. The choice is still there after a reload.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/"],
+      "tested": "It presses a button whose name has “Ingrid Solheim” in it, and then the `radio` “Light”. The colour behind the first heading changes and is the same after a reload. “System” follows the system again."
     },
     {
       "id": "frame.account",
       "what": "See who is signed in, and sign out.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/orders", "/sign-in"],
+      "tested": "The button with “Ingrid Solheim” in its name opens a `dialog` that says the name and “Station leader”. A press on “Sign out” in it leads to the page “Sign in”."
     },
     {
       "id": "frame.focus",
       "what": "See at every step where the focus is.",
       "widths": [1440],
       "keyboard": true,
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It presses Tab thirty times. Each time the element with the focus is in the window, and looks different from the same element without the focus."
     },
     {
       "id": "frame.skip",
       "what": "Go past the navigation to the content of the page.",
       "widths": [1440],
       "keyboard": true,
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It presses Tab, Enter and Tab. The focus is then inside the `main` that holds the first heading."
     },
     {
       "id": "frame.lost",
       "what": "Be told that an address leads to no page, and go on from there.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/no-such-page", "/"],
+      "tested": "The first heading is “No page at this address”. A press on “Go to the overview” leads there."
     },
     {
       "id": "overview.waiting",
       "what": "See what needs somebody, the most urgent first, and open it.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/", "/field-parties/line-a"],
+      "tested": "`main` says “To handle” with the number of things that wait. The name of each of them is a text of its own, the most urgent stands highest, and its name is a link to its page."
     },
     {
       "id": "overview.act",
       "what": "Act on what needs somebody without leaving the overview, and take it back.",
       "widths": [1440, 390],
-      "required": false
+      "required": false,
+      "at": ["/"],
+      "tested": "`answer` of the driver orders more of an item that runs out. The number at “To handle” falls by one, the address stays, and “Undo” brings the number back."
     },
     {
       "id": "overview.figures",
       "what": "Read the main amounts over a range of time, and choose the range.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/"],
+      "tested": "`main` has the words “Readings”, “Power”, “Water” and “Data sent”. After the `radio` “7 days” is pressed it shows other numbers, and that radio is checked."
     },
     {
       "id": "list.open",
       "what": "Open a record by pressing its row.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments", "/experiments/ozone-column"],
+      "tested": "It presses the row of “Ozone column”, which `row` of the driver finds, near its lower edge in the middle and not on the name. The page of that experiment opens."
     },
     {
       "id": "list.search",
       "what": "Find records in the list by typing. When there is none, the page says so and brings all of them back.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It types “weather” into the `searchbox`: three experiments are left. With “whale” none is left, the page says “No experiments match”, and the button “Clear” brings all of them back."
     },
     {
       "id": "list.states",
       "what": "Read how many records are in each state, also when a state has none.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments", "/orders"],
+      "tested": "`main` has the number of experiments beside the word of each state, before it or after it. In the orders “At customs” has a 0."
     },
     {
       "id": "list.state",
       "what": "See the records of one state alone, and all records again.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It presses a button whose name begins with “Paused”: only the paused experiments are left. Then “Gaps”: only those with gaps are left. A second press on “Gaps” shows all of them again."
     },
     {
       "id": "list.many-states",
       "what": "Do the same when there are eight states.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/orders"],
+      "tested": "Each of the eight states of an order has its number, and a button whose name begins with its word. One press leaves its orders, a second one shows all. The page is not wider than the window."
     },
     {
       "id": "list.sums",
       "what": "Read what the records of each state come to, such as their weight, also while the list is in another order.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/orders"],
+      "tested": "`main` has the weight of the orders of each state together, such as “10,120 kg” for “Approved”. The weights are still there after a press on “Order”, the head of a column."
     },
     {
       "id": "list.filter",
       "what": "Narrow the list by another fact than the state, and see that it is narrowed.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "`openFilters` of the driver brings a `combobox` “Field” into sight. The `option` “Glaciology” leaves its experiments. What `narrowed` of the driver finds then says something else than before, also after Escape."
     },
     {
       "id": "list.sort",
       "what": "Put the records in the order of a column, in both directions.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It presses the button “Name”, the head of the column: the names stand in the order of the alphabet, within each group when there are groups. A second press turns the order round."
     },
     {
       "id": "list.sort-all",
       "what": "Put the records of all states in one order, such as by date.",
       "widths": [1440, 390],
-      "required": false
+      "required": false,
+      "at": ["/experiments"],
+      "tested": "After one press on the button “Name” the names of the whole list stand in the order of the alphabet."
     },
     {
       "id": "list.tick",
       "what": "Tick one record, several, and all that are in view.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "Each row has a `checkbox` named as the record. The `toolbar` says how many are ticked. A checkbox “All” or “All experiments” ticks all 18, a second press takes the ticks away, and the toolbar goes."
     },
     {
       "id": "list.act",
       "what": "Do one thing to all ticked records, and take it back.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It ticks “Ozone column” and “Aerosol sampler” and presses “Pause” in the `toolbar`. The number at “Paused” goes from 2 to 4, and “Undo” brings it back."
     },
     {
       "id": "list.row-act",
       "what": "Act on one record without opening it.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/stock", "/orders"],
+      "tested": "`actOnRow` of the driver does “Order more” for one item. The page says “Order sent” and stays. The list of orders then has one more, and “Undo” takes it away there."
     },
     {
       "id": "list.kind",
       "what": "Tell of which kind a record is, by a sign and by a word.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "Each row has an `svg` in an element that says the field of the experiment, as a text or in its `aria-label`. One field has one drawing everywhere, and no two fields have the same."
     },
     {
       "id": "list.long-name",
       "what": "Read a name of 60 characters to its end.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/new", "/experiments"],
+      "tested": "It adds an experiment with a name of 64 letters. In the list the whole name can be seen, and nothing around it cuts it off."
     },
     {
       "id": "list.keys",
       "what": "Go from record to record with the arrow keys, and open one.",
       "widths": [1440],
       "keyboard": true,
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It goes with Tab to the link of the first record. The arrow keys move the focus to the names below and above, and Enter opens the record."
     },
     {
       "id": "list.address",
       "what": "Send the list to somebody as it is: its address keeps the search, the state, the filters and the order.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments"],
+      "tested": "It searches, filters, chooses a state and an order. The address that is then in the window shows the same records in the same order in another browser, with the search and the filter filled in."
     },
     {
       "id": "list.back",
       "what": "Come back from a record to the list as it was.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments", "/experiments/station-weather"],
+      "tested": "It searches, puts the list in an order and opens a record. The link “Experiments” on the record and the way back of the browser both lead to the list with its search and its order."
     },
     {
       "id": "list.pages",
       "what": "Go through a list that the server sends in parts.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/parts/pagination"],
+      "tested": "The component alone says “1–50 of” a number. “Previous” is disabled. “Next” leads to “51–100 of” that number, and “Previous” leads back."
     },
     {
       "id": "list.loading",
       "what": "See that the list is on its way.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments?show=loading"],
+      "tested": "An element with the role `status` has the name “Experiments”. The first heading is there, and no record is."
     },
     {
       "id": "list.failed",
       "what": "Be told that the list could not be loaded, and try again.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments?show=failed"],
+      "tested": "`main` says that the experiments could not be loaded, and why. The button “Try again” shows all of them."
     },
     {
       "id": "list.empty",
       "what": "Be told that nothing is there yet, and add the first record.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/samples", "/samples/new"],
+      "tested": "`main` says “No samples”. A link or a button “Add sample” opens the form. After it is filled in and sent, the sample is in the list and the words are gone."
     },
     {
       "id": "list.group",
       "what": "See the records of each state together, under the name of the state.",
       "widths": [1440, 390],
-      "required": false
+      "required": false,
+      "at": ["/experiments"],
+      "tested": "`runs` of the driver finds one group for each state, with the experiments of that state in it."
     },
     {
       "id": "list.beside",
       "what": "See the list while a record is open.",
       "widths": [1440],
-      "required": false
+      "required": false,
+      "at": ["/experiments", "/experiments/ozone-column"],
+      "tested": "It opens “Ozone column”. The names of all experiments are still in sight, and a press on another one opens it."
     },
     {
       "id": "list.unfold",
       "what": "Read more about a record without leaving the list.",
       "widths": [1440, 390],
-      "required": false
+      "required": false,
+      "at": ["/team"],
+      "tested": "`unfold` of the driver shows the room of a person under the word “Room”, with all people still in the list. A second time it hides it again."
     },
     {
       "id": "object.state",
       "what": "Read how the record stands, and why.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/seismometer-array"],
+      "tested": "The record says “Stopped”, and the reason that the data gives."
     },
     {
       "id": "object.next",
       "what": "Go to the next record of the list, and to the one before.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments?q=weather", "/experiments/station-weather"],
+      "tested": "It opens the first record of a searched list. A link or a button whose name begins with “Next” leads to the second and the third in the order of the list, and “Previous” leads back."
     },
     {
       "id": "object.act",
       "what": "Change the state of the record, and take it back.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/ozone-column"],
+      "tested": "It presses “Pause”. The record says “Paused” and has a button “Resume”. “Undo” brings back “Recording”."
     },
     {
       "id": "object.edit",
       "what": "Change the facts of the record.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/ozone-column", "/experiments/ozone-column/edit", "/experiments"],
+      "tested": "The link “Edit” opens the form with the name filled in. After another name and “Save” the page and the list have the new name."
     },
     {
       "id": "object.remove",
       "what": "Remove the record after a question, and take it back.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/ozone-column", "/experiments"],
+      "tested": "“More actions” opens a menu with the `menuitem` “Remove”. An `alertdialog` says what becomes of the readings. “Cancel” keeps the record. “Remove” in it leads to the list without the record, and “Undo” opens the record again."
     },
     {
       "id": "object.parts",
       "what": "Read what belongs to the record, such as the people of a flight, and go there.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/flights/FS-216", "/team/nyberg"],
+      "tested": "The record of the flight has a link with the name of its first person. It leads to that person, whose room can be read there."
     },
     {
       "id": "object.parts-sort",
       "what": "Put a small table of the record in the order of a column.",
       "widths": [1440, 390],
-      "required": false
+      "required": false,
+      "at": ["/flights/FS-216"],
+      "tested": "The `tab` “Cargo” shows a table. A press on “Weight”, the head of a column, sets its `aria-sort` and puts the weights in order, in both directions."
     },
     {
       "id": "object.chart",
       "what": "Read the value of a chart at every moment.",
       "widths": [1440],
       "keyboard": true,
-      "required": true
+      "required": true,
+      "at": ["/experiments?q=firn", "/experiments/firn-temperature"],
+      "tested": "On the page of “Firn temperature” Tab reaches the chart: a `slider` with “24 hours” in its name. Home, End and the arrow keys change its `aria-valuetext`, which has a number."
     },
     {
       "id": "object.course",
       "what": "See which steps the record has behind it, at which one it stands, and which are to come.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/orders/PO-1187"],
+      "tested": "A `list` with the name “Course” has the states of an order as its steps, and the present one has `aria-current=\"step\"`. “Mark as received” moves it on by one, and “Undo” brings it back."
     },
     {
       "id": "object.history",
       "what": "Read what happened to the record, when, and who did it.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/seismometer-array"],
+      "tested": "Under “History” each event is a list item with a `time` in it. After “Pause” there is one more, and it stands first, with its time and with “Ingrid Solheim”."
     },
     {
       "id": "object.copy",
       "what": "Copy the code of the record.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/ozone-column"],
+      "tested": "A button whose name has “Copy” or the code of the record in it puts that code on the clipboard."
     },
     {
       "id": "object.missing",
       "what": "Be told that a record is not there, and go back to the list.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/not-one-of-them", "/experiments"],
+      "tested": "`main` says “Nothing at this address”. A press on “Back to the list” shows all experiments."
     },
     {
       "id": "form.add",
       "what": "Add a record, and see it.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/new", "/experiments"],
+      "tested": "It fills in “Name” and “Code”, chooses “Chloe Marchetti” as the “Lead” and presses “Add experiment”. The page of the new record opens, and the list has it too."
     },
     {
       "id": "form.keys",
       "what": "Fill in a form and send it.",
       "widths": [1440],
       "keyboard": true,
-      "required": true
+      "required": true,
+      "at": ["/experiments/new"],
+      "tested": "It does the same with Tab, letters, the arrow keys and Enter alone."
     },
     {
       "id": "form.wrong",
       "what": "Be told at the field what is wrong with it. The focus is in the first such field.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/new"],
+      "tested": "It sends the empty form. The focus is in “Name”, which has `aria-invalid`, and `aria-describedby` leads to the words “Enter a name.” They go when a name is there."
     },
     {
       "id": "form.leave",
       "what": "Leave a form with a question first, when something was typed.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments", "/experiments/new"],
+      "tested": "The link “Add experiment” opens the form. It types a name and presses “Cancel”: an `alertdialog` asks “Discard this experiment?”. “Keep editing” keeps what was typed, and “Discard” leads back to the list."
     },
     {
       "id": "form.find",
       "what": "Choose one of many, such as a person, by typing a part of the name.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/new"],
+      "tested": "The `combobox` “Lead” shows the people as options. After “march” is typed there is one, “Chloe Marchetti”, and the field has her name when it was chosen."
     },
     {
       "id": "form.day",
       "what": "Choose a day in a calendar.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/new"],
+      "tested": "A button whose name begins with “Starts” opens a `grid` with a button for each day, such as “Friday, November 20th, 2026”. The field shows the chosen day."
     },
     {
       "id": "form.files",
       "what": "Add a file, and take it away again.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/experiments/new"],
+      "tested": "A press on “Choose files” opens the chooser of the system. The name of the chosen file is shown, and a button with that name in it takes the file away."
     },
     {
       "id": "settings.save",
       "what": "Save changed settings, and see before that they are not saved yet.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/settings", "/stock"],
+      "tested": "“Save” is disabled or not there until the field “Name” is changed. After a press the page says “Saved”, and the new name is still there when one comes back from another page."
     },
     {
       "id": "settings.undo",
       "what": "Take back changed settings that are not saved.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/settings"],
+      "tested": "It changes the field “Name” and presses “Undo” or “Cancel”: the field has its old name again."
     },
     {
       "id": "sign-in.wrong",
       "what": "Be told that the address or the password is wrong, and try again.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/sign-in", "/"],
+      "tested": "“Sign in” with empty fields says “Enter your e-mail address.” With the password “x” the page says that the address or the password is wrong, and stays. With a longer password the overview opens."
     },
     {
       "id": "sign-in.enter",
       "what": "Sign in, and arrive at the first page.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/sign-in", "/"],
+      "tested": "It fills in “E-mail address” and “Password” and presses Enter. The overview opens."
     },
     {
       "id": "public.read",
       "what": "Read the page without an account, go to a part of it, and go to the sign-in.",
       "widths": [1440, 390],
-      "required": true
+      "required": true,
+      "at": ["/about", "/sign-in"],
+      "tested": "The first heading is “Fulmar Station”, and the lead of the page is there. The link “Contact” in a `navigation` brings the heading “Contact” into the window. “Staff sign-in” leads to the sign-in."
     }
   ]
 }
