@@ -396,7 +396,8 @@
   background: none;
   font-variant-numeric: tabular-nums;
 }
-.docket-calendar :is(.rdp-day_button, .rdp-nav button):hover:not(:disabled) {
+/* The chosen day keeps its plane under the pointer, as everything that is chosen does. */
+.docket-calendar :is(.rdp-day:not(.rdp-selected) > button, .rdp-nav button):hover:not(:disabled) {
   background: var(--press);
 }
 .docket-calendar .rdp-outside,
