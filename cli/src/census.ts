@@ -496,8 +496,11 @@ export interface Read {
   looksAt: string[];
 }
 
-/** What can be read and seen on a page, piece by piece. A comparison of two takes the pieces as a set. */
-export function readPage(): Read {
+/**
+ * What can be read and seen on a page, piece by piece. A comparison of two takes the pieces as a set. `isWhole` is
+ * with the page that lies under an open dialog.
+ */
+export function readPage(isWhole: boolean): Read {
   const words: string[] = [];
   const looks: string[] = [];
   const wordsAt: string[] = [];
@@ -528,7 +531,7 @@ export function readPage(): Read {
     one.matches("main, :has(main)"),
   );
   for (const one of document.querySelectorAll<HTMLElement>("body *")) {
-    if (under.some((it) => it.contains(one))) continue;
+    if (!isWhole && under.some((it) => it.contains(one))) continue;
     if (
       one.matches("script, style, noscript, svg *, option") ||
       one.closest("nextjs-portal, vite-error-overlay")

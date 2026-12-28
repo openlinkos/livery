@@ -15,6 +15,8 @@ export interface Filled {
   steps: Step[];
   /** Fields into which nothing could be put, and why. */
   failed: string[];
+  /** What stood in a field before, by the field. */
+  stood: Map<string, string>;
 }
 
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -229,7 +231,7 @@ const reasonOf = (error: unknown) => (error as Error).message.split("\n")[0];
  */
 export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise<Filled> {
   const { complaints = {}, known = [] } = hints;
-  const done: Filled = { typed: [], steps: [], failed: [] };
+  const done: Filled = { typed: [], steps: [], failed: [], stood: new Map() };
   const seen = new Set<string>();
   let days = 0;
   for (let more = 0; more < 60; more++) {
@@ -244,6 +246,10 @@ export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise
     try {
       if (await isClosed(place)) continue;
       if (field.kind === "day") days += 3;
+      if (field.kind === "text") {
+        const stood = await place.evaluate((one) => (one as HTMLInputElement).value ?? "");
+        if (stood) done.stood.set(next.key, stood);
+      }
       const { value, steps } = await fill(
         page,
         field,
@@ -262,8 +268,10 @@ export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise
 }
 
 /** One more thing to do in a form. It says what it did, or nothing when there was nothing to do. */
-type Attempt = (field: FieldSeen, place: Locator) => Promise<Step[]>;
+type Attempt = (field: FieldSeen, place: Locator, stood?: string) => Promise<Step[]>;
 
+/** An application answers within a moment, or something lies over the field. */
+const timeout = 2000;
 const tick: Attempt = async ({ kind, label }, place) => {
   if (kind !== "yes-no" || (await place.isChecked())) return [];
   await place.click({ timeout });
@@ -282,28 +290,26 @@ const chooseAnother: Attempt = async ({ kind }, place) => {
   await other.click({ timeout });
   return name ? [{ press: name }] : [];
 };
-const write: Attempt = async ({ kind, label }, place) => {
+/** What stood there before has the form that is needed. A field that was empty takes a simple name, if any. */
+const write: Attempt = async ({ kind, label }, place, stood = simple) => {
   if (kind !== "text" || (await place.evaluate((one) => !one.matches("input")))) return [];
-  const value = await place.inputValue();
-  if (!value.startsWith("Trial of ")) return [];
-  await place.fill(simple);
-  return [{ fill: label, with: simple }];
+  if (!(await place.inputValue()).toLowerCase().startsWith("trial of ")) return [];
+  await place.fill(stood);
+  return [{ fill: label, with: stood }];
 };
-/** An application answers within a moment, or something lies over the field. */
-const timeout = 2000;
 
 /**
  * Goes on with a form whose button stays switched off although every field has something in it. Such a form does not
- * say what it still needs, so one thing after the other is tried until the button can be pressed: a box, a simple
+ * say what it still needs, so one thing after the other is tried until the button can be pressed: a box, a simpler
  * name, another choice than the one that is there, a box beside the form, and then the other boxes.
  */
 export async function goOn(
   page: Page,
   at: number,
   isReady: () => Promise<boolean>,
-  known: string[] = [],
+  { known = [], stood }: { known?: string[]; stood: Filled["stood"] },
 ): Promise<Filled> {
-  const done: Filled = { typed: [], steps: [], failed: [] };
+  const done: Filled = { typed: [], steps: [], failed: [], stood };
   const fieldsAt = async (form: number) =>
     numbered((await page.evaluate(takeCensus, known)).fields, form);
   /** Says whether the button can be pressed now. */
@@ -316,11 +322,13 @@ export async function goOn(
       const place = page.locator(next.field.path);
       try {
         if (await isClosed(place)) continue;
-        const steps = await attempt(next.field, place);
+        const steps = await attempt(next.field, place, stood.get(next.key));
         if (steps.length === 0) continue;
         did++;
         done.steps.push(...steps);
-        if (attempt === write) done.typed.push({ label: next.field.label, value: simple });
+        for (const one of steps)
+          if (typeof one === "object" && "with" in one)
+            done.typed.push({ label: next.field.label, value: one.with });
         await settled(page);
       } catch (error) {
         done.failed.push(`${next.field.label}: ${reasonOf(error)}`);

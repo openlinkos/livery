@@ -16,7 +16,7 @@ it("fills a form in until its button can be pressed, although the form does not 
     const came = Object.fromEntries(
       submits
         .filter((one) => one.width === 1440)
-        .map((one) => [one.shape, one.why ?? one.effect?.sends.join()]),
+        .map((one) => [one.shape, one.why ?? (one.effect?.sends.join() || one.effect?.says)]),
     );
     expect(came).toEqual({
       "/plan": "POST /api/plan with name, pump",
@@ -24,6 +24,8 @@ it("fills a form in until its button can be pressed, although the form does not 
       "/role": "POST /api/role with role",
       "/rule": "POST /api/rule with name, pump, who",
       "/agent": "POST /api/agent with name",
+      "/copy": "POST /api/copy with folder, words",
+      "/draft": ["North pump"],
       "/team": "POST /api/team with person",
       "/found":
         '"Send" stays switched off. GET /api/found/users was kept from the server, so what it brings is not there',

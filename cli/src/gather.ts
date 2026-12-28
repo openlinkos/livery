@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { Locator, Page } from "playwright";
+import type { ElementHandle, Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
@@ -235,6 +235,24 @@ const wordsOn = (page: Page) =>
     return parts.join(" ").replace(/\s+/g, " ");
   });
 
+/** What can be read in a form, and beside it. The words of a choice are on the page only when they stand beside it. */
+async function wordsAround(page: Page, form: ElementHandle | null) {
+  const { words, wordsAt } = await page.evaluate(readPage, true);
+  const at = await form?.evaluate((one) => {
+    if (!one.isConnected) return undefined;
+    const steps: number[] = [];
+    let up = (one as Element).closest("[role=dialog], dialog") ?? (one as Element);
+    for (; up !== document.body && up.parentElement; up = up.parentElement)
+      steps.unshift([...up.parentElement.children].indexOf(up));
+    return steps.map((it) => `/${it}`).join("");
+  });
+  const isOwn = (index: number) => at !== undefined && `${wordsAt[index]}/`.startsWith(`${at}/`);
+  return {
+    own: words.filter((_, index) => isOwn(index)),
+    beside: words.filter((_, index) => !isOwn(index)),
+  };
+}
+
 /**
  * Lets a button do nothing from now on, as one that has lost its work. It still takes the focus, so what a field
  * does when somebody leaves it happens as before.
@@ -353,13 +371,13 @@ export async function trySubmit(
   try {
     const heard = await listening(opened);
     const typing: Effect["typing"] = { sends: [], keeps: [] };
+    const place = await page.$(form.path);
     /** How everything stands before the button is pressed. Only what is different afterwards has come of it. */
     const standing = async () => {
       const { sends, keeps } = await heard.until();
       typing.sends = [...new Set([...typing.sends, ...sends])];
       typing.keeps = [...new Set([...typing.keeps, ...keeps])].sort();
-      const { words } = await page.evaluate(readPage);
-      return { url: page.url(), text: await wordsOn(page), words: new Set(words) };
+      return { url: page.url(), text: await wordsOn(page), words: await wordsAround(page, place) };
     };
     const filled = await fillIn(page, at, { known });
     const isReady = async () => {
@@ -367,7 +385,7 @@ export async function trySubmit(
       return !button || !(await page.locator(button.path).isDisabled());
     };
     if (!(await isReady())) {
-      const more = await goOn(page, at, isReady, known);
+      const more = await goOn(page, at, isReady, { known, stood: filled.stood });
       filled.typed.push(...more.typed);
       filled.steps.push(...more.steps);
       filled.failed.push(...more.failed);
@@ -406,7 +424,19 @@ export async function trySubmit(
       ([, value]) => value.length > 3 && text.includes(value) && !before.text.includes(value),
     );
     submit.said = read.map(([, value]) => value);
-    const isElsewhere = page.url() !== before.url;
+    const now = await wordsAround(page, place);
+    const old = new Set([...before.words.own, ...before.words.beside]);
+    const fresh = [
+      ...now.beside.filter((one) => !before.words.beside.includes(one)),
+      ...now.own.filter((one) => !old.has(one)),
+    ];
+    // On another page everything is new, and the address says it already.
+    const says =
+      page.url() !== before.url
+        ? []
+        : [...new Set(fresh)]
+            .filter((one) => /\p{L}{3}/u.test(one) && one.length < 120)
+            .slice(0, 3);
     submit.effect = {
       sends: [...heard.sends],
       typing,
@@ -414,12 +444,7 @@ export async function trySubmit(
       goes: shapeOf(new URL(page.url()).pathname),
       moves: page.url().split("#")[0] !== before.url.split("#")[0],
       reads: read.map(([label]) => label),
-      // On another page everything is new, and the address says it already.
-      says: isElsewhere
-        ? []
-        : (await page.evaluate(readPage)).words
-            .filter((one) => !before.words.has(one) && /\p{L}{3}/u.test(one) && one.length < 120)
-            .slice(0, 3),
+      says,
     };
     return submit;
   } catch (error) {
@@ -536,7 +561,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           kind === "page" && wishes.recipes
             ? (project.kinds?.[address] ?? (await ask(page, "kind", wishes.recipes)))
             : undefined;
-        const { words } = kind === "page" ? await page.evaluate(readPage) : { words: [] };
+        const { words } = kind === "page" ? await page.evaluate(readPage, false) : { words: [] };
         places.push({
           name,
           address,

@@ -305,7 +305,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         if (answer && !/html/.test(answer.headers()["content-type"] ?? "html")) return undefined;
         await settled(page);
         await after?.(page);
-        return { read: await page.evaluate(readPage), errors };
+        return { read: await page.evaluate(readPage, false), errors };
       } finally {
         done++;
         wishes.tell?.(done, waiting - done);

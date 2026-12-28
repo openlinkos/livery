@@ -30,8 +30,18 @@ const forms: Record<string, { html: string; isReady: string; beside?: string }> 
   },
   // A name of small letters only, and the form says so without a sign at the field.
   "/agent": {
-    html: `<label>Short name <input name="name"></label><p id="help"></p>`,
+    html: `<label>Short name <input name="name" oninput="this.value = this.value.toLowerCase()"></label>`,
     isReady: "/^[a-z0-9-]{2,20}$/.test(data.name)",
+  },
+  // What stood in it had the form that is needed.
+  "/copy": {
+    html: `<label>Folder <input name="folder" value="/tmp/"></label><label>Words <input name="words"></label>`,
+    isReady: 'data.words && data.folder.startsWith("/")',
+  },
+  // It closes, and what was chosen stands on the page. Nothing is sent.
+  "/draft": {
+    html: `<label><input type="checkbox" name="pump" value="North"> <span>North pump</span></label>`,
+    isReady: "data.pump",
   },
   // Only what it proposes is known.
   "/team": {
@@ -57,6 +67,10 @@ document.addEventListener("input", look);
 document.addEventListener("change", look);
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if ("${at}" === "/draft") {
+    form.outerHTML = "<ul><li>North pump</li></ul>";
+    return;
+  }
   await fetch("/api${at}", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(read()) }).catch(() => undefined);
   document.querySelector("[role=status]").textContent = "It was sent";
 });

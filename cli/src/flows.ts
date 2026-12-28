@@ -159,7 +159,7 @@ export async function walk(
   try {
     await opened.atOnce();
     const heard = await listening(opened);
-    const first = new Set((await page.evaluate(readPage)).words);
+    const first = new Set((await page.evaluate(readPage, false)).words);
     for (const [at, step] of steps.entries())
       try {
         await take(page, step);
@@ -182,7 +182,7 @@ export async function walk(
       await page.waitForTimeout(250);
       await settled(page);
     }
-    const { words } = await whileMoving(page, () => page.evaluate(readPage));
+    const { words } = await whileMoving(page, () => page.evaluate(readPage, false));
     const texts = [...new Set(words)].filter((one) => !first.has(one));
     const held = opened.held();
     if (why && held.length > 0) why += `. Kept from the server on the way: ${held.join(", ")}`;
