@@ -160,14 +160,14 @@
   display: flex;
   background: var(--evidence);
 }
+/* None is narrower than its number and the longest word of its name. */
 .docket-course {
-  container: docket-course / inline-size;
   position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   justify-content: space-between;
-  min-width: 0;
+  min-width: min-content;
   background: var(--evidence);
   transition: flex-grow var(--time-move) var(--ease-sweep);
 }
@@ -175,15 +175,20 @@
   background: var(--evidence-2);
 }
 .docket-course[data-open] {
+  container: docket-course / inline-size;
   flex-grow: 4.4;
 }
+.docket-course > .docket-chart {
+  contain: inline-size;
+}
+/* What has no room in the line goes on in a second one, and nothing is cut. */
 .docket-course > header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
   min-height: 62px;
-  padding: 0 14px 0 var(--edge);
-  white-space: nowrap;
+  padding: 10px 14px 10px var(--edge);
 }
 .docket-course > header > b,
 .docket-course > button > b {
@@ -200,8 +205,15 @@
   align-items: baseline;
   max-width: 100%;
 }
+.docket-course b > .docket-turning {
+  white-space: nowrap;
+}
 .docket-course > button > b > .docket-turning {
   margin-right: 4px;
+}
+.docket-course > button > b > small {
+  max-width: 100%;
+  white-space: normal;
 }
 .docket-course > header > b > small {
   margin-left: 4px;
@@ -212,7 +224,6 @@
 }
 .docket-course > header > p {
   display: grid;
-  overflow: hidden;
   line-height: 1.25;
   margin-right: auto;
   color: var(--text-2);
@@ -221,6 +232,7 @@
 .docket-course > header > p > span {
   padding-left: 16px;
   background: linear-gradient(var(--data-1), var(--data-1)) 0 50% / 10px 10px no-repeat;
+  white-space: nowrap;
 }
 .docket-course > header > p > span[data-course="2"] {
   background-image: linear-gradient(var(--data-2), var(--data-2));
@@ -228,8 +240,6 @@
 /* Without room for all of it in one line, what the colours mean stands under the number. */
 @container docket-course (max-width: 540px) {
   .docket-course > header {
-    flex-wrap: wrap;
-    gap: 8px 14px;
     padding-block: 14px 10px;
   }
   .docket-course > header > p {
@@ -240,6 +250,28 @@
   }
   .docket-course > header > :last-child {
     margin-left: auto;
+  }
+}
+/* The amount before needs that room as well. It ends the second line. */
+@container docket-course (max-width: 700px) {
+  .docket-course > header:has(> .docket-course-before) {
+    & > p {
+      display: flex;
+      gap: 14px;
+      order: 1;
+    }
+    & > .docket-course-before {
+      order: 1;
+    }
+    & > :last-child:not(.docket-course-before) {
+      margin-left: auto;
+    }
+    &::after {
+      flex: 1 0 100%;
+      height: 0;
+      margin-top: -8px;
+      content: "";
+    }
   }
 }
 .docket-course[data-open] .docket-chart {

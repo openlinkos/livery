@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openSite, type Site } from "../scripts/browser.ts";
 
@@ -79,13 +80,28 @@ describe("the server", () => {
     for (const path of ["/", "/nothing-here", "/view/any/thing", "/index.md"]) {
       const answer = await get(path);
       const policy = answer.headers.get("content-security-policy") ?? "";
-      expect(policy, path).toContain("default-src 'none'; script-src 'self'; style-src 'self'");
+      expect(policy, path).toMatch(
+        /^default-src 'none'; script-src 'self'( 'sha256-[^']+')?; style-src 'self'[; ]/,
+      );
       expect(policy, path).not.toContain("unsafe");
       expect(policy, path).toContain(
         path.startsWith("/view/") ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
       );
       expect(answer.headers.get("x-content-type-options")).toBe("nosniff");
       expect(answer.headers.get("strict-transport-security")).toContain("max-age");
+    }
+  });
+
+  it("allows the one line in the head of a page by its hash", async () => {
+    for (const path of ["/", "/zh/styles", "/nothing-here", "/view/ledger/"]) {
+      const answer = await get(path);
+      const policy = answer.headers.get("content-security-policy") ?? "";
+      const lines = [...(await answer.text()).matchAll(/<script>([^<]*)<\/script>/g)];
+      const hashes = lines.map(
+        ([, line = ""]) => ` 'sha256-${createHash("sha256").update(line).digest("base64")}'`,
+      );
+      expect(hashes, path).toHaveLength(path.startsWith("/view/") ? 0 : 1);
+      expect(policy, path).toContain(`script-src 'self'${hashes.join("")};`);
     }
   });
 });

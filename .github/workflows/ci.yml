@@ -115,6 +115,8 @@ jobs:
       - run: node trials/run.ts prepare add "$RUNNER_TEMP/with"
       - run: pnpm run typecheck && pnpm run test && pnpm run test:e2e
         working-directory: ${{ runner.temp }}/with
+      - run: node .livery/livery.mjs check
+        working-directory: ${{ runner.temp }}/with
       - run: node trials/run.ts prepare build "$RUNNER_TEMP/without" --style ledger
       - run: pnpm run typecheck && pnpm run test && pnpm run build
         working-directory: ${{ runner.temp }}/without

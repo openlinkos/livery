@@ -224,3 +224,78 @@
     U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191,
     U+2193, U+2212, U+2215;
 }
+
+/* The digits have a scale of their own, for the widths and weights in which the style sets numbers. They are all of one
+   width there, which is more than that of the words, and a large number would push its unit aside. So would its minus. */
+@font-face {
+  font-family: "Archivo stand-in";
+  font-style: normal;
+  font-weight: 701 900;
+  font-stretch: 62% 74%;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 81.5%;
+  ascent-override: 107.7%;
+  descent-override: 25.7%;
+  line-gap-override: 0%;
+  unicode-range: U+0030-0039;
+}
+
+@font-face {
+  font-family: "Archivo stand-in";
+  font-style: normal;
+  font-weight: 701 900;
+  font-stretch: 62% 74%;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 89.8%;
+  ascent-override: 97.8%;
+  descent-override: 23.4%;
+  line-gap-override: 0%;
+  unicode-range: U+2212;
+}
+
+@font-face {
+  font-family: "Archivo stand-in";
+  font-style: normal;
+  font-weight: 561 700;
+  font-stretch: 75% 89%;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 91.4%;
+  ascent-override: 96.1%;
+  descent-override: 22.9%;
+  line-gap-override: 0%;
+  unicode-range: U+0030-0039;
+}
+
+@font-face {
+  font-family: "Archivo stand-in";
+  font-style: normal;
+  font-weight: 100 560;
+  font-stretch: 90% 104%;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 101.3%;
+  ascent-override: 86.7%;
+  descent-override: 20.7%;
+  line-gap-override: 0%;
+  unicode-range: U+0030-0039;
+}
+
+@font-face {
+  font-family: "Archivo stand-in";
+  font-style: normal;
+  font-weight: 561 900;
+  font-stretch: 90% 104%;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 104.2%;
+  ascent-override: 84.3%;
+  descent-override: 20.1%;
+  line-gap-override: 0%;
+  unicode-range: U+0030-0039;
+}

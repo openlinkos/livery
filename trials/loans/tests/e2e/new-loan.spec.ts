@@ -114,6 +114,7 @@ test("asks before it throws away what was typed", async ({ page }) => {
 
 test("closes at once when nothing was typed", async ({ page }) => {
   await page.goto("/loans/new");
+  await expect(form(page).getByRole("combobox", { name: "Borrower" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(form(page)).toBeHidden();
   await expect(page).toHaveURL("/loans");

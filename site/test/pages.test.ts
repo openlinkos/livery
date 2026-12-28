@@ -46,9 +46,11 @@ describe("every page", () => {
     ).toEqual([]);
   });
 
-  it("has no style and no script in the text", () => {
+  it("has no style in the text, and no script but the line that has the font read", () => {
     expect(wrong((page) => /<style|\sstyle="|\son\w+="/.test(page))).toEqual([]);
-    expect(wrong((page) => /<script(?![^>]* src=)/.test(page))).toEqual([]);
+    const line = `<script>document.fonts.load("1em Geist")</script>\n</head>`;
+    expect(wrong((page) => !page.includes(line))).toEqual([]);
+    expect(wrong((page) => /<script(?![^>]* src=)/.test(page.replace(line, "")))).toEqual([]);
   });
 
   it("has a title of its own", () => {

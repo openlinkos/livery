@@ -94,6 +94,23 @@
 .site-card-screens .site-screen {
   width: auto;
 }
+/* The four screens are one picture, each below the one before. A margin in per cent is measured by the width. */
+.site-card-screens .site-screen > i {
+  min-height: 0;
+}
+.site-card-screens img {
+  --screen: calc(-100% * 900 / 1440);
+  height: auto;
+}
+.site-card-screens .site-screen:nth-child(2) img {
+  margin-top: var(--screen);
+}
+.site-card-screens .site-screen:nth-child(3) img {
+  margin-top: calc(2 * var(--screen));
+}
+.site-card-screens .site-screen:nth-child(4) img {
+  margin-top: calc(3 * var(--screen));
+}
 .site-card-actions {
   display: flex;
   flex-wrap: wrap;

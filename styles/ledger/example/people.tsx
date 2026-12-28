@@ -47,6 +47,7 @@ const columns: Column<PersonRecord>[] = [
   {
     key: "team",
     label: words.columns.team,
+    width: "15%",
     from: "medium",
     phone: "hide",
     sort: (one) => one.team,
@@ -61,6 +62,7 @@ const columns: Column<PersonRecord>[] = [
   {
     key: "arrived",
     label: words.columns.arrived,
+    width: "13%",
     from: "wide",
     phone: "hide",
     align: "end",
@@ -70,6 +72,7 @@ const columns: Column<PersonRecord>[] = [
   {
     key: "leaves",
     label: words.columns.leaves,
+    width: "13%",
     from: "narrow",
     phone: "hide",
     align: "end",

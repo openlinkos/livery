@@ -775,6 +775,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
         },
         { name: text.weather.wind, value: `${conditions.wind}`, unit: "kn", with: conditions.from },
         { name: text.weather.pressure, value: `${conditions.pressure}`, unit: "hPa" },
+        { name: "Power", value: "87,300", unit: "kilowatt hours", with: "in 30 days" },
       ]}
     />
   ),

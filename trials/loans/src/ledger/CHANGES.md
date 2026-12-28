@@ -1,5 +1,17 @@
 # Changes of Ledger
 
+## 1.3.1, 27 December 2026
+
+A project that uses 1.3.0 changes nothing in its pages.
+
+Corrected, after an application with longer units and more columns to sort by had been checked:
+
+- On a phone each name in the head of a table is as wide as its words. The declared `width` of a column held there too, so that the names lay over each other and some could not be pressed. The head goes on in a second line when one is too short, and nothing in it has to be pushed sideways any more.
+- In `Courses` and `Figures` a unit that has no room beside its number stands under it. It was cut off: "thousand €" lost 2 pixels with four numbers between 680 and 1080 pixels.
+- `before` of `Courses` has a line of its own under the number, at every width. It was cut short in a narrow column.
+- A long number in `Courses` or `Figures` gets more room than the others, or a row of its own. It could be cut off.
+- On a phone the name of a state in `Counts` breaks into lines.
+
 ## 1.3.0, 27 December 2026
 
 A project that uses 1.2.0 changes nothing in its pages.

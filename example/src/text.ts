@@ -35,7 +35,7 @@ export const text = {
       water: ["Living", "Science"],
       data: ["Science", "Station"],
     } as Record<"readings" | "power" | "water" | "data", [string, string]>,
-    before: "Before",
+    before: "before",
     handle: "To handle",
     nothing: "Nothing to handle",
     parties: "In the field",

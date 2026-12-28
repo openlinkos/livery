@@ -353,6 +353,7 @@ export function Overview() {
           name: words.figures[one.key],
           unit: one.unit,
           total: one.total,
+          before: `${format.number(one.before, one.key === "data" ? 1 : 0)} ${words.before}`,
           parts: one.parts,
           bars: one.bars,
         }))}

@@ -62,7 +62,10 @@ The last one compares words, and an agent may use others. Read the answer, and n
 
 After a change, prepare a copy and run its checks there: `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `node .livery/livery.mjs check`.
 
-`livery check` finds two errors in the application as it is, both in Ledger 1.3.0. They belong into the style and are not corrected here, so a run of `add` begins with them:
+`livery check` finds nothing in the application as it is, in Ledger 1.3.1, and CI repeats the check.
 
-- `truncated`: on the overview from 680 to 1080 pixels, the unit "thousand €" of a figure is cut off by 2 pixels.
-- `overlap`: on a phone, the buttons that order the loans and the objects lie over each other. Three of them cannot be pressed, so the command could not look at what they open.
+Take a new version of Ledger over in a prepared copy, and bring the changed files back:
+
+```sh
+node .livery/livery.mjs update --with <clone>/styles/ledger --base <the version before, from git archive>
+```

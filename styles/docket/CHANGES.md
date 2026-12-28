@@ -1,5 +1,20 @@
 # Changes of Docket
 
+## 1.2.1, 27 December 2026
+
+A project that uses 1.2.0 changes nothing in its pages.
+
+Corrected, after the example had got longer units, names and numbers:
+
+- The head of the open amount in `Courses` goes on in a second line when it has no room for all of it. With `before` the names of the parts were cut off, also at 1440 pixels.
+- In a `List` the name of a column that is wider than the column breaks into two lines. It ran into the name beside it.
+- On a phone all names of the columns that sort a `List` are seen, on two lines when one is too short. The last ones lay past the edge of the window, and nothing said so.
+- The number of a `Poster` and of `PublicFigures` is drawn smaller when it is long, so that all of it is seen. A number of seven digits went past its plane.
+- A long unit in `Figures`, `Large`, `Poster` and `PublicFigures` stands under its number and breaks into lines. Words in place of a number, such as "Over a year", break as well.
+- The closed planes of `Courses` are never narrower than their number and the longest word of their name.
+- The bar of a `Meter` ends at the whole when the amount is larger.
+- The font that stands in until Archivo has come has digits as wide as those of Archivo. The unit beside a large number moved by up to 60 pixels when the real digits came.
+
 ## 1.2.0, 27 December 2026
 
 A project that uses 1.1.0 changes nothing in its pages.
