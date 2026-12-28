@@ -115,7 +115,7 @@
 }
 .ledger-facts[data-wide] {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 84ch;
+  max-width: 55.7em;
 }
 .ledger-facts[data-wide] > div {
   grid-template-columns: 150px minmax(0, 1fr);
@@ -296,7 +296,7 @@
   font-weight: var(--weight-strong);
 }
 .ledger-empty > p {
-  max-width: 46ch;
+  max-width: 30.5em;
   text-wrap: balance;
   color: var(--text-3);
 }

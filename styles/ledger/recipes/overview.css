@@ -273,6 +273,14 @@
     border: 0;
   }
 }
+/* The name, the amount and the note have a line each as soon as one of them could go into another line. */
+@container sheet (max-width: 1080px) {
+  .ledger-overview > footer > a {
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 12px;
+  }
+}
 /* Five or six figures are two rows of three before they are three rows of two. */
 @container sheet (min-width: 640.02px) and (max-width: 1000px) {
   .ledger-overview > footer:has(> :nth-child(5)) {
@@ -288,17 +296,16 @@
     flex-basis: calc(50% - 1px);
     padding: 11px 14px;
   }
+  /* A unit such as "kilowatt hours" just has room here, or just has none. It stands under its number in any case. */
+  .ledger-courses strong > small[data-long] {
+    flex-basis: 100%;
+  }
   .ledger-courses-chart {
     padding: 12px 14px 10px;
   }
   .ledger-overview > footer {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ledger-overview > footer > a {
-    flex-direction: column;
-    gap: 2px;
-    padding-block: 12px;
   }
   .ledger-overview > footer > a:nth-child(n + 3) {
     border-top: 1px solid var(--line);
