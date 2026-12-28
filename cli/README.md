@@ -37,6 +37,27 @@ A page that shows samples of the interface side by side has every kind of button
 
 It uses the Playwright of the project. The pages in [`test/check`](../test/check) have one planted mistake each, or look like one and have none. A test holds the command to both.
 
+## What reaches the server
+
+`livery check`, `look`, `record`, `compare` and `switch --plan` open an application that runs and press what they find. `record` and `compare` also send its forms. What would change something on the server does not get there:
+
+- Every request is kept back that is not a GET, a HEAD or an OPTIONS. It does not matter who sends it: the page, a form, a worker, a window that the page opens, or a page that is being left.
+- No WebSocket is connected, because any message on it can change something. The page has a socket that is open and on which nobody answers.
+- An address that signs somebody out, such as `/logout`, is not opened.
+
+A request that was kept back counts as the answer to a press. Each report ends with what was kept back, after a press and while pages opened.
+
+This is let through:
+
+| What | How it is known |
+| --- | --- |
+| A question in GraphQL | By its text. A mutation is kept back |
+| Another request that only reads, such as a search with POST | The project names it under `reads` in `.livery/project.json`. `livery guide states` describes it |
+| Signing in | It is described under `signIn`. The server can write a session and a line in its log |
+| The flows of a project with data for trying | `"send": true` in `.livery/record/flows.json` |
+
+A GET is let through always. A server that changes something for a GET does so here too, as it does for every program that reads its pages. A worker that several pages share, and one that another worker starts from its own address, are not started. The report names them.
+
 ## livery switch
 
 The plan compares what the project uses with what each style says about itself in `style.json`. What a project uses comes from two places. The source says which components it takes and with which properties. The running pages say what they offer: whether a list can be ordered, whether rows are in groups, whether a row unfolds. [`content/uses.json`](content/uses.json) holds for each capability of the specification how it is recognised.
@@ -55,9 +76,11 @@ The record has three layers.
 
 A button is known by what happens when it is pressed. Its name may become another.
 
-To find out which page shows which field, the command changes one field of the data in the browser and looks at what is different on each page. It finds the data in the answers of a server in JSON, and in modules that a server for development hands out. Nothing is written. When it finds no data, it compares the words of columns and terms and says so. Requests that would change something are held back while forms are sent, unless `flows.json` says `"send": true`.
+To find out which page shows which field, the command changes one field of the data in the browser and looks at what is different on each page. It finds the data in the answers of a server in JSON, and in modules that a server for development hands out. The data on the server stays as it is. When the command finds no data, it compares the words of columns and terms and says so.
 
-`livery record` drafts the flows from the forms that it could send. It refuses a flow that cannot be done in the old interface, and one that reaches its end without its last step. Before it locks the record it takes a link, a field and the work of a button away, one after the other, and makes sure that the comparison notices each. After that only the steps of a flow may change.
+What a form sends while it is filled in is kept apart from what its button sends. Some forms look at a file as soon as it is chosen, and have a button that looks at it again.
+
+`livery record` drafts the flows from the forms that it could send. It refuses a flow that cannot be done in the old interface, and one that reaches its end without its last step. Before it locks the record it takes a link, a field and the work of every button that sends a form away, one after the other, and sees whether the comparison notices. What it does not notice stands under "Not in the record", together with what could not be opened. Everything else is recorded, and the command ends with 2. `livery compare` lists the same things as not compared. After that only the steps of a flow may change.
 
 `livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed. Both commands load every page many times. For an application with 16 pages and 58 fields that is about 700 loads, which take two to five minutes on a machine that does nothing else. What was gathered is kept as long as the source is the same, and then only the flows are walked again.
 

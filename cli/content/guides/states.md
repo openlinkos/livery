@@ -14,6 +14,7 @@
     { "name": "the menu on a phone", "at": "/", "steps": ["Menu"], "only": "phone" },
     { "name": "nothing there yet", "at": "/orders?demo=empty" }
   ],
+  "reads": ["POST /api/search"],
   "skip": ["/admin/export"],
   "kinds": { "/today": "overview" },
   "exceptions": [
@@ -28,10 +29,11 @@
 - A **step** is the name of something to press, as a screen reader says it. `{ "press": "Edit", "number": 2 }` is the second one with that name. `{ "fill": "Name", "with": "Rope" }` fills a field, and `{ "key": "Escape" }` presses a key.
 - `livery look "second step of the order"` takes a state by its name.
 - **only** is `phone` or `desktop`, for a state that exists at one of them.
+- **reads** names requests that only read although they are sent with POST, such as a search. They reach the server, and every other one is kept back. `POST /api/orders/:one/preview` holds for every order, and `POST /rpc/*` for everything that begins like this. `WebSocket /live` connects a socket and lets through what the page says on it while it opens. Never name a request here that changes something.
 - **skip** leaves out addresses. One that ends with `*` leaves out everything that begins with it.
 - **kinds** says which recipe a page is, when `livery look` takes it for another.
 - An **exception** has the name of the rule, words that stand in the place, the element or the measurement, and the reason why it is right here. It holds for the places that it names, and not for others with the same cause. It is counted in the first line of the report.
 - **samples** names pages that show parts of the interface side by side, such as a page with every button. The rule for one main action counts the buttons of a whole page, so it does not hold there. Every other rule does. A page on which somebody works is no page of samples.
 - An exception and a page of samples need a reason. Without one they do not count, and the report says so.
 
-After a step, nothing is sent to a server that would change something there. A state that comes only after the server has answered needs an address of its own or data for tests.
+No command changes anything on the server, neither while a page opens nor after a step. It keeps the request back and says so at the end of its report. A state that comes only after such an answer needs an address of its own or data for tests.
