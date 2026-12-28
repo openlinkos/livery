@@ -5,12 +5,13 @@ import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
-import { complaintsOf, fillIn } from "./fill.ts";
+import { complaintsOf, fillIn, goOn } from "./fill.ts";
 import type { Held } from "./held.ts";
 import type { Control } from "./measure.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
+import { list } from "./say.ts";
 import {
   ask,
   type Device,
@@ -300,13 +301,14 @@ export async function trySubmit(
       }
     );
   };
+  const isOff = "stays switched off";
   /** It was so before anything was filled in. After that a list of choices can lie over it for a while. */
   let isUnreachable = false;
   const press = async (page: Page) => {
     const now = await formOn(page);
     if (!now?.form.submit) return "its button was not there any more";
     const place = page.locator(now.form.submit.path);
-    if (await place.isDisabled()) return `"${now.form.submit.name}" stays switched off`;
+    if (await place.isDisabled()) return `"${now.form.submit.name}" ${isOff}`;
     if (isDead) await deaden(page, now.form.submit.path);
     await pressAt(place, 4000);
     return undefined;
@@ -360,6 +362,16 @@ export async function trySubmit(
       return { url: page.url(), text: await wordsOn(page), words: new Set(words) };
     };
     const filled = await fillIn(page, at, { known });
+    const isReady = async () => {
+      const button = (await formOn(page))?.form.submit;
+      return !button || !(await page.locator(button.path).isDisabled());
+    };
+    if (!(await isReady())) {
+      const more = await goOn(page, at, isReady, known);
+      filled.typed.push(...more.typed);
+      filled.steps.push(...more.steps);
+      filled.failed.push(...more.failed);
+    }
     let before = await standing();
     let why = await press(page);
     let complaints = await complaintsOf(page);
@@ -380,6 +392,10 @@ export async function trySubmit(
     const open = Object.entries(complaints).filter(([one]) => labels.includes(one));
     if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === before.url)
       why = open.map(([label, words]) => `${label}: ${words || "it is not accepted"}`).join("; ");
+    // Without what it asks for a form can have nothing to choose from.
+    const kept = opened.held().filter((one) => one.startsWith("GET "));
+    if (why?.endsWith(isOff) && kept.length > 0)
+      why += `. ${list(kept)} ${kept.length > 1 ? "were" : "was"} kept from the server, so what ${kept.length > 1 ? "they bring" : "it brings"} is not there`;
     if (why) {
       submit.why = filled.failed.length > 0 ? `${why} (${filled.failed.join("; ")})` : why;
       return submit;

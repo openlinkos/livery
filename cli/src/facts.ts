@@ -479,11 +479,16 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     };
     for (const turn of [0, 1]) {
       const left = here.filter((one) => one.hows[turn] && !read.has(one) && !isRead(one));
-      // What the page shows at another width it mostly shows at this one too, so these are looked at one by one.
-      const isExpected = ({ name }: Field) =>
-        devices.some((it) =>
-          (["words", "looks"] as const).some((how) => of(name)[how].has(placeOf(place, it))),
+      // What the page shows at another width, or what most pages show, it mostly shows here too. These are looked at
+      // one by one, and the others all at once, because most pages show few of them.
+      const isExpected = ({ name }: Field) => {
+        const { words, looks } = of(name);
+        const isOnMost = facts.measured.length > 4 && words.size * 2 > facts.measured.length;
+        return (
+          isOnMost ||
+          devices.some((it) => [words, looks].some((all) => all.has(placeOf(place, it))))
         );
+      };
       const expected = left.filter(isExpected);
       waiting += expected.length * 2;
       await Promise.all([
