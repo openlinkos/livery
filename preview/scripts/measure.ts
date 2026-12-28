@@ -334,7 +334,7 @@ export async function measure(style: StyleToMeasure, drawn = screens): Promise<R
           );
           note(
             "targets",
-            "Everything that is pressed is large enough",
+            "What is pressed is 20 pixels high and wide or more, and 34 on a touch screen",
             "",
             found.small.map((one) => `${place}: ${one}`),
           );

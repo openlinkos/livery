@@ -56,6 +56,9 @@ describe("pnpm progress", () => {
     expect(first[0]).toMatchObject({ step: 2, layer: "People and principles" });
     expect(said.of("60 capabilities can be tried")).toMatch(/^waits: the frame: frame\.reach, /);
     expect(said.of("Every address of the example is drawn (0 of")).toContain("/flights/FS-214");
+    expect(said.of("`promises` in style.json")).toContain(
+      "`longest` is empty. The longest movement in milliseconds.",
+    );
     // Whatever it says to read is there.
     const read = [...new Set(said.items.flatMap((one) => (one.read ? [one.read] : [])))];
     const lost = read.filter((one) => {

@@ -38,8 +38,14 @@ describe.each(styles)("$name", ({ id }) => {
     await page.keyboard.press("Enter");
     await pause.waitFor({ state: "detached" });
     await expect
-      .poll(() => page.evaluate(() => document.activeElement?.closest("main") !== null))
-      .toBe(true);
+      .poll(() =>
+        page.evaluate(() =>
+          document.activeElement?.closest("main")
+            ? "in the page"
+            : "lost when the button went away",
+        ),
+      )
+      .toBe("in the page");
     await page.context().close();
   });
 

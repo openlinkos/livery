@@ -67,11 +67,11 @@ const { decisions } = JSON.parse(read("spec/difference.json")) as {
 export const layerOf = (id: string): Layer | undefined =>
   layers.find((layer) => codesIn(under(read("spec/layers.md"), layer)).includes(id));
 
-/** Names after each other, and how many there are when they are many. */
-export const listed = (names: string[], most = 14) =>
-  names.length > most
-    ? `${names.slice(0, most).join(", ")} and ${names.length - most} more`
-    : names.join(", ");
+/** What spec/style.schema.json says about each field of `promises`. */
+const { properties: promised } = JSON.parse(read("spec/style.schema.json")).properties.promises as {
+  properties: Record<string, { description: string }>;
+};
+
 const count = (many: number, one: string, more = `${one}s`) => `${many} ${many === 1 ? one : more}`;
 
 /** A document without its comments, which hold the questions of the start. */
@@ -204,7 +204,7 @@ export function filesOf(folder: string): Item[] {
     "style.json says what the style is and whom it is for",
     (["summary", "for", "notFor", "signature"] as const)
       .filter((key) => !style[key]?.length)
-      .map((key) => `\`${key}\` is empty`),
+      .map((key) => `\`${key}\` is empty. ${promised[key]?.description}`),
     { read: "spec/style.md#stylejson" },
   );
   const unanswered = Object.keys(decisions).filter(
@@ -216,7 +216,7 @@ export function filesOf(folder: string): Item[] {
     "The eighteen decisions have an answer in style.json",
     unanswered.length === 0
       ? []
-      : [`${unanswered.length} of 18 have none: ${listed(unanswered, 18)}`],
+      : [`${unanswered.length} of 18 have none: ${unanswered.join(", ")}`],
     { read: "spec/difference.md" },
   );
   const at = (style: string) =>
@@ -232,7 +232,7 @@ export function filesOf(folder: string): Item[] {
     "The style is far enough from every other one",
     without.length > 0
       ? [
-          `spec/difference.json has no position of ${id} for ${without.length === 18 ? "any decision" : listed(without, 18)}: add "${id}" under \`taken\``,
+          `spec/difference.json has no position of ${id} for ${without.length === 18 ? "any decision" : without.join(", ")}: add "${id}" under \`taken\``,
         ]
       : unknown.length > 0
         ? unknown.map(([name, one]) => `spec/difference.json: "${one}" is no position of ${name}`)
@@ -253,7 +253,7 @@ export function filesOf(folder: string): Item[] {
                 .map((name) => `\`${name}\` is the same`),
             ];
             return missing.length > 0
-              ? [`${other}: ${missing.join("; ")}. The same in both: ${listed(same, 18)}`]
+              ? [`${other}: ${missing.join("; ")}. The same in both: ${same.join(", ")}`]
               : [];
           }),
     { read: "spec/difference.md" },
@@ -280,7 +280,7 @@ export function filesOf(folder: string): Item[] {
     names.length === 0
       ? []
       : [
-          `${names.length} of ${all} are not under \`${where}\`: ${listed(names)}. Name each, ${either}`,
+          `${names.length} of ${all} are not under \`${where}\`: ${names.join(", ")}. Name each, ${either}`,
         ];
   const isChart = (name: string) => charts.includes(name);
   say(
@@ -318,7 +318,7 @@ export function filesOf(folder: string): Item[] {
     "Every recipe",
     recipes.length === 0
       ? []
-      : [`${recipes.length} of 13 are not under \`recipes\` in style.json: ${listed(recipes)}`],
+      : [`${recipes.length} of 13 are not under \`recipes\` in style.json: ${recipes.join(", ")}`],
     { read: "spec/recipes.md" },
   );
 
@@ -420,7 +420,7 @@ export function filesOf(folder: string): Item[] {
       "A comment above each component says when it is used",
       silent.length === 0
         ? []
-        : [`${silent.length} have none, and \`livery guide\` cannot say it: ${listed(silent)}`],
+        : [`${silent.length} have none, and \`livery guide\` cannot say it: ${silent.join(", ")}`],
       { read: "spec/layers.md#components", state: "thin" },
     );
 
@@ -457,7 +457,7 @@ export function filesOf(folder: string): Item[] {
     9,
     "AUDIT.md has a result for each check",
     byAgents.length > 0
-      ? [`${count(byAgents.length, "check")} without a result: ${listed(byAgents, 30)}`]
+      ? [`${count(byAgents.length, "check")} without a result: ${byAgents.join(", ")}`]
       : [],
     { read: "spec/checks.md" },
   );
@@ -466,7 +466,7 @@ export function filesOf(folder: string): Item[] {
       "Handing in",
       9,
       "Checks that only a person can do",
-      [`Not done yet: ${listed(byPeople)}`],
+      [`Not done yet: ${byPeople.join(", ")}`],
       { read: "spec/checks.md", state: "thin" },
     );
   const pictures = globSync("example/pictures/*", { cwd: folder }).length;
@@ -512,7 +512,9 @@ export function filesOf(folder: string): Item[] {
     "`capabilities` in style.json says for each line whether people can do it",
     [
       ...(silentAbout.length > 0
-        ? [`${silentAbout.length} of ${capabilities.length} have no entry: ${listed(silentAbout)}`]
+        ? [
+            `${silentAbout.length} of ${capabilities.length} have no entry: ${silentAbout.join(", ")}`,
+          ]
         : []),
       ...refused.map((name) => `${name} is required and cannot be \`has-not\``),
     ],

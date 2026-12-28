@@ -11,7 +11,6 @@ import {
   type Layer,
   layerOf,
   layers,
-  listed,
   root,
   type Style,
 } from "./layers.ts";
@@ -157,7 +156,7 @@ async function seenOf(folder: string, style: Style): Promise<Item[]> {
       "Pages",
       5,
       `Every address of the example is drawn (${all.filter((one) => drawn.has(one)).length} of ${all.length})`,
-      missing.length > 0 ? [`Not drawn yet: ${listed(missing, 40)}`] : [],
+      missing.length > 0 ? [`Not drawn yet: ${missing.join(", ")}`] : [],
       { read: "example/README.md#pages" },
     );
     say("Pages", 4, "No page breaks", broken);
@@ -367,7 +366,7 @@ async function measured(style: Style, drawn: Set<string>, say: Say) {
       [
         shown.length === 0
           ? "It begins with the first page that is drawn"
-          : `It begins when style.json has ${needs.map((one) => `\`${one}\``).join(", ")}`,
+          : `It begins when style.json has ${needs.map((one) => `\`${one}\``).join(", ")}${promises.mainAction ? "" : ". `mainAction` is a selector that finds every main action"}`,
       ],
       { state: "waits", read: "spec/checks.md" },
     );
