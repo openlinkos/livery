@@ -36,6 +36,12 @@ When the project has an interface already, say this:
 
 The agent composes every page anew. Before that it records what the interface does, and afterwards it compares the result with the record. [Replace the style of a project](spec/replace.md) says what you are asked and when the work is complete. [Trials](trials/loans.md) lists what agents made of this sentence in one application.
 
+## Make a style
+
+When no style here suits the work that you know, make one. It can join this repository. [Make a style](spec/contribute.md) says where to begin and what a complete style is. An agent that designs can do it in a clone of this repository:
+
+> Read spec/contribute.md and make a new style, for nurses who hand a ward over to the next shift.
+
 ## What is where
 
 | Folder | What it holds |
@@ -46,10 +52,11 @@ The agent composes every page anew. Before that it records what the interface do
 | [`preview`](preview) | The page that shows the example, and the scripts that take its pictures and measure it |
 | [`site`](site) | The site, [livery.openlinkos.com](https://livery.openlinkos.com) |
 | [`cli`](cli) | The `livery` command |
+| [`skills`](skills) | What an agent follows step by step: to build in a style, to change a style, to look an interface over, and to make a style |
 | [`trials`](trials) | An application, tasks for agents, a script that measures what they made of it, and every result |
 | [`test`](test) | The tests |
 
-To change something here, read [CONTRIBUTING.md](CONTRIBUTING.md). To make a style, begin with [Make a style](spec/contribute.md).
+To change something here, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

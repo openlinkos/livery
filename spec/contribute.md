@@ -23,7 +23,9 @@ You need no other style to have something on the screen. `pnpm new-style <name>`
 
 ## Before you draw
 
-[Open an issue](https://github.com/openlinkos/livery/issues/new?template=new_style.yml) with the first two sections of the rationale: who it is for, and the principles with what each rules out. From these it can be said whether the style is far enough from the others, before the work of drawing begins. You need not wait for an answer to go on. When you cannot open one, put the same text at the head of the pull request.
+[Open an issue](https://github.com/openlinkos/livery/issues/new?template=new_style.yml) with the first two sections of the rationale: who it is for, and the principles with what each rules out. From these it can be said whether the style is far enough from the others, before the work of drawing begins. You need not wait for an answer to go on.
+
+An issue is public, and so is a pull request. An agent shows the text to the person it works for and opens neither before they agree. Without an issue the same text goes to the head of the pull request.
 
 ## What to read, and when
 

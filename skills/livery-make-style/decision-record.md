@@ -40,3 +40,17 @@ After the choice, add:
 | `never` | What this style does not do, each with the reason |
 | `kept` | What was taken over from the directions that were not chosen |
 | `changed` | Each decision that was changed later, with the picture that showed that it was wrong |
+
+## Compare
+
+Build each first screen for the same page, `/experiments` with its frame. Take the data from the running example, and try it with no record, one, the usual eighteen and two hundred. Then take the pictures and count:
+
+```sh
+cd skills/livery-make-style/scripts
+node first-screen.mjs <address of the direction> --name <direction> --out <folder>
+node first-screen.mjs http://127.0.0.1:4750/view/ledger/experiments --name ledger --out <folder>
+node first-screen.mjs http://127.0.0.1:4750/view/docket/experiments --name docket --out <folder>
+node distance.mjs <folder>
+```
+
+A position that no style had before needs a line under `positions` in `spec/difference.json`. Open `thumbnails.png`: when two are confused at a glance or in grey, replace one.

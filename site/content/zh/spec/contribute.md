@@ -1,4 +1,4 @@
-<!-- English: a5a3712b09 -->
+<!-- English: 05610de860 -->
 
 # 制作风格
 
@@ -25,7 +25,9 @@
 
 ## 动手画之前
 
-先[提一个 issue](https://github.com/openlinkos/livery/issues/new?template=new_style.yml)，写明设计依据的前两节：给谁用，以及设计原则和每条原则排除了什么。凭这些内容就能判断它和现有风格的差异够不够大，不必等界面画出来。提交后可以直接继续，不用等回复。无法提 issue 时，把同样的内容写在合并请求的开头。
+先[提一个 issue](https://github.com/openlinkos/livery/issues/new?template=new_style.yml)，写明设计依据的前两节：给谁用，以及设计原则和每条原则排除了什么。凭这些内容就能判断它和现有风格的差异够不够大，不必等界面画出来。提交后可以直接继续，不用等回复。
+
+issue 和合并请求都是公开的。Agent 要先把内容给委托它的人看，得到同意后再提交。没有提 issue 时，把同样的内容写在合并请求的开头。
 
 ## 什么时候读什么
 
