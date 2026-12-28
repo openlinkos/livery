@@ -313,7 +313,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
     if (chain.length === 0 && !said) {
       const at = below(base.url) ?? address;
-      if (!base.words.trim()) throw new Error("the page is empty");
+      if (!base.words.trim()) {
+        const [error] = opened.errors();
+        throw new Error(`the page is empty${error ? `, and reports: ${error}` : ""}`);
+      }
       // An address that only the source names, and that no page belongs to.
       if (address !== missing && lost && base.words === lost && !wishes.only)
         if (!linked.has(address)) return undefined;
