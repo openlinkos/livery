@@ -130,6 +130,19 @@ async function namesLike(page: Page, step: Step): Promise<string[]> {
     .slice(0, 3);
 }
 
+/** What is named on the first page of a flow and leads to its end, for whoever has to correct a step. */
+export function wayTo(
+  places: Gathered["places"],
+  { start, end }: Flow,
+  width: number,
+): string | undefined {
+  const [from] = start.split("?");
+  return places
+    .filter((one) => one.width === width && one.shape === from)
+    .flatMap((one) => one.census.links)
+    .find((one) => one.name && end.at && isAt(end.at, one.to))?.name;
+}
+
 /** Goes one way through the application and says whether it led to the end. */
 export async function walk(
   enter: Explored["enter"],
@@ -195,13 +208,14 @@ export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places"
         ? effect.says.filter((one) => one.length < 60).slice(0, 1)
         : [];
     const end: End = {
-      at: goes,
+      // Where a form stands is no part of its work. Another interface can have it on another page.
+      ...(goes !== shape.split("?")[0] && { at: goes }),
       ...(said.length + told.length > 0 && { reads: [...said, ...told] }),
       ...(plain.length > 0 && { sends: plain }),
       ...(keeps.length > 0 && { keeps }),
     };
     // One is still on the same page, so this would be true without the last step too.
-    if (Object.keys(end).length < 2 && goes === shape) return [];
+    if (Object.keys(end).length === 0) return [];
     return [
       {
         goal: title,

@@ -4,7 +4,7 @@ import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } 
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import { readJson } from "./files.ts";
-import { flowsPath, mustBeWhole, readFlows, sumOf } from "./flows.ts";
+import { flowsPath, mustBeWhole, readFlows, sumOf, wayTo } from "./flows.ts";
 import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
 import { picturedOf } from "./look.ts";
@@ -93,6 +93,17 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   const { done: walked, held } = await entered(root, wishes.url, (enter, below) =>
     walkAll(enter, below, flows),
   );
+  /** Why a flow could not be done, with the name of what leads to its end now. */
+  const withWay = ({ why, ...one }: (typeof walked)[number]) => {
+    const flow = flows.flows.find((it) => it.goal === one.goal);
+    const way = why && flow && wayTo(gathered.places, flow, one.width);
+    return {
+      ...one,
+      ...(why && {
+        why: way ? `${why}. "${way}" leads from ${flow?.start} to ${flow?.end.at} now` : why,
+      }),
+    };
+  };
   const own = beside ?? current;
   const names = compareNames(record.names, namesOf(gathered));
   write(root, namesPath, `${lostText(names)}\n`);
@@ -102,7 +113,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     ...compareAll(
       record,
       summary,
-      walked.map((one) => ({ ...one, sum: "" })),
+      walked.map((one) => ({ ...withWay(one), sum: "" })),
       gathered.unpressed,
     ),
     from: record.from,

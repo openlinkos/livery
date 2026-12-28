@@ -76,13 +76,19 @@ The record has three layers.
 
 A button is known by what happens when it is pressed. Its name may become another.
 
+A form is one form wherever it stands: in a dialog, in a part of the page that a button opens, or on a page of its own. `livery compare` says when it stands somewhere else now. A form that could be sent before is lost when no pointer gets to its button any more, because it is cut off, covered or outside of the window.
+
+Two things are not asked for one by one. Several filters of a list at once are there when each of them can be set. The search of a dialog that only leads to pages and commands is no field.
+
+When a flow cannot be done as it was, the report names what leads from its start to its end now, as far as a link does. Put that name into its steps when it stands for the same.
+
 To find out which page shows which field, the command changes one field of the data in the browser and looks at what is different on each page. It finds the data in the answers of a server in JSON, and in modules that a server for development hands out. The data on the server stays as it is. When the command finds no data, it compares the words of columns and terms and says so.
 
 What a form sends while it is filled in is kept apart from what its button sends. Some forms look at a file as soon as it is chosen, and have a button that looks at it again.
 
 `livery record` drafts the flows from the forms that it could send. It refuses a flow that cannot be done in the old interface, and one that reaches its end without its last step. Before it locks the record it takes a link, a field and the work of every button that sends a form away, one after the other, and sees whether the comparison notices. What it does not notice stands under "Not in the record", together with what could not be opened. Everything else is recorded, and the command ends with 2. `livery compare` lists the same things as not compared. After that only the steps of a flow may change.
 
-`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". At most 200 states are opened, and `--most` raises that. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed. Both commands load every page many times. For an application with 16 pages and 58 fields that is about 700 loads, which take two to five minutes on a machine that does nothing else. For a console with 107 pages, 526 fields and 49 forms, `livery record` took 22 minutes. What was gathered is kept as long as the source is the same, and then only the flows are walked again.
+`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". At most 200 states are opened, and `--most` raises that. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed. Both commands load every page many times. For an application with 16 pages and 58 fields that is about 700 loads, which take two to five minutes on a machine that does nothing else. For a console with 136 pages, 783 fields and 91 forms, `livery record --most 1200` opened 654 states and took 22 minutes. What was gathered is kept as long as the source is the same, and then only the flows are walked again.
 
 ## livery update
 

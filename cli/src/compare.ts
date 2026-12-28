@@ -125,9 +125,50 @@ export function compareWiring(
       Object.keys(after.links).includes(targetOf(one, after.shapes, known)),
     ),
   ]);
+  /**
+   * A page can become a dialog or a part of another page. Its forms say where it is now. A page that is still there
+   * and to which nothing leads is another matter.
+   */
+  const pages = new Set(after.pages.map((one) => after.shapes[one] ?? one));
+  const placeNow = (target: string): FormKept[] => {
+    if (pages.has(target)) return [];
+    const own = before.forms.filter((one) => shapesIn(one.on).every((it) => it === target));
+    const now = own.map((form) => {
+      const same = matchOf(form, after.forms);
+      const isSame =
+        same &&
+        (plain(form.title) === plain(same.title) || plain(form.button) === plain(same.button)) &&
+        form.fields.every((one) => fieldIn(same.fields, one.label));
+      return isSame ? same : undefined;
+    });
+    return now.every((one) => one !== undefined) ? now : [];
+  };
+  /**
+   * Filters that somebody sets one after the other, and no link that sets them all. Each of them can be set still, so
+   * they can be set together. Going through every order of them would take longer than anybody waits.
+   */
+  const isTogether = (target: string, on: Spot[]) => {
+    const [path, query = ""] = target.split("?");
+    const names = query.split("&");
+    const has = (name: string) =>
+      [...leads].some((one) => {
+        const [at, own = ""] = one.split("?");
+        return at === path && own.split("&").includes(name);
+      });
+    return on.length === 0 && names.length > 1 && names.every(has);
+  };
   for (const [target, { name, on }] of Object.entries(before.links)) {
-    if (leads.has(target)) {
+    if (leads.has(target) || isTogether(target, on)) {
       there.wiring++;
+      continue;
+    }
+    const now = placeNow(target);
+    if (now.length > 0) {
+      there.wiring++;
+      for (const one of now)
+        differences.push(
+          `${target} is no page of its own any more, and ${nameOf(one)} opens on ${list(shapesIn(one.on))}`,
+        );
       continue;
     }
     if (isCut(on)) {
@@ -179,7 +220,12 @@ export function compareWiring(
       continue;
     }
     const moved = !shapesIn(form.on).some((one) => shapesIn(same.on).includes(one));
-    if (moved && form.title) differences.push(`${nameOf(form)} is on ${spotsText(same.on)} now`);
+    if (moved && form.title)
+      differences.push(
+        plain(form.title) === plain(same.title)
+          ? `${nameOf(form)} is on ${spotsText(same.on)} now`
+          : `${nameOf(form)} was not seen on ${list(shapesIn(form.on))}, and one with its fields is on ${spotsText(same.on)}`,
+      );
     if (form.over !== same.over && form.title)
       differences.push(
         `"${form.title}" ${same.over ? "lies over a page now" : "stands in a page now and lay over one"}`,
@@ -272,6 +318,15 @@ export function compareWiring(
         why: form
           ? "the form is there, and could not be sent now. Try it by hand"
           : "the form has no field by which it could be found again. Try it by hand",
+      });
+      continue;
+    }
+    if (now?.outOfReach) {
+      add(key, {
+        state: "gone",
+        what: `${name} cannot be pressed any more: ${now.why}`,
+        where,
+        now: [],
       });
       continue;
     }

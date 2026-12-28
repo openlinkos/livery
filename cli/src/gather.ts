@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
@@ -96,6 +96,8 @@ export interface Submit {
   said: string[];
   /** Why it could not be sent. */
   why?: string;
+  /** Its button is there, and nobody gets to it with a pointer. */
+  outOfReach?: boolean;
   /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
   unproven?: string;
 }
@@ -264,6 +266,22 @@ export interface SubmitWishes {
   isDead?: boolean;
 }
 
+/** Whether a pointer gets to no part of something, wherever the page is scrolled. */
+const isOutOfReach = async (place: Locator) => {
+  const timeout = 1000;
+  await place.scrollIntoViewIfNeeded({ timeout }).catch(() => undefined);
+  const isHidden = (one: Element) => {
+    const { left, top, width, height } = one.getBoundingClientRect();
+    const parts = [0.5, 0.1, 0.9];
+    return !parts.some((x) =>
+      parts.some((y) =>
+        one.contains(document.elementFromPoint(left + width * x, top + height * y)),
+      ),
+    );
+  };
+  return place.evaluate(isHidden, undefined, { timeout }).catch(() => false);
+};
+
 /** Fills a form in and sends it, and says what came of it. Nothing leaves for a server. */
 export async function trySubmit(
   enter: Explored["enter"],
@@ -282,6 +300,8 @@ export async function trySubmit(
       }
     );
   };
+  /** It was so before anything was filled in. After that a list of choices can lie over it for a while. */
+  let isUnreachable = false;
   const press = async (page: Page) => {
     const now = await formOn(page);
     if (!now?.form.submit) return "its button was not there any more";
@@ -300,6 +320,9 @@ export async function trySubmit(
       if (!(await press(page))) asks.push(...Object.keys(await complaintsOf(page)));
     } catch {
       // It is tried again with something in it.
+      const now = await formOn(page).catch(() => undefined);
+      const button = now?.form.submit?.path;
+      isUnreachable = button !== undefined && (await isOutOfReach(page.locator(button)));
     } finally {
       await close();
     }
@@ -385,6 +408,10 @@ export async function trySubmit(
     return submit;
   } catch (error) {
     submit.why = (error as Error).message.split("\n")[0] ?? "";
+    if (isUnreachable) {
+      submit.why = "no pointer gets to it, because it is cut off, covered or outside of the window";
+      submit.outOfReach = true;
+    }
     return submit;
   } finally {
     await opened.close();

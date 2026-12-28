@@ -122,6 +122,7 @@ interface Reached {
   /** Before the last thing was pressed. */
   before: Seen;
   after: Seen;
+  /** What can be pressed on. Below a press these are the things that came with it. */
   controls: Control[];
   links: string[];
   took?: (stop: Stop) => void;
@@ -149,6 +150,19 @@ async function within<Result>(work: Promise<Result>, words: string, most: number
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * What can be pressed in a page only since something was pressed there, such as in a panel that opened in it. A list
+ * that shows other rows than before has not opened anything.
+ */
+function cameWith(before: Control[], after: Control[]): Control[] {
+  const refs = new Set(before.map((one) => one.ref));
+  const keys = new Set(before.map((one) => one.key));
+  const groups = new Set(before.map((one) => one.group));
+  return after.filter(
+    (one) => !refs.has(one.ref) && !keys.has(one.key) && !(one.inRow && groups.has(one.group)),
+  );
 }
 
 /** Opens every page that it can reach, and everything on them that a press opens. */
@@ -210,6 +224,12 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }
   };
 
+  /**
+   * What can be pressed in something that a press has opened. It waits until every page was opened and pressed, so
+   * that a limit leaves out what lies deepest, and not the pages that are found last.
+   */
+  let deeper: { job: Job; controls: Control[] }[] = [];
+
   /** Puts everything on the queue that can be pressed here and has not been pressed elsewhere. */
   const addControls = (job: Job, all: Control[]) => {
     if (wishes.still || job.chain.length >= 3) return;
@@ -255,6 +275,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     const { page } = opened;
     const base = await ask(page, "seen");
     let before = base;
+    const known = isPage ? [] : await ask(page, "controls");
     if (!isPage) await opened.atOnce();
     // What moves while the page comes was seen when it was opened by itself.
     if (chain.length > 0) await ask(page, "shifts");
@@ -271,12 +292,14 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       throw new Error(`"${one.name}" was not there any more`);
     }
     await heldStill(page);
+    const after = isPage ? base : await ask(page, "seen");
+    const controls = await ask(page, "controls");
     return {
       opened,
       base,
       before,
-      after: isPage ? base : await ask(page, "seen"),
-      controls: await ask(page, "controls"),
+      after,
+      controls: after.layers.length > base.layers.length ? controls : cameWith(known, controls),
       links: isPage ? (await ask(page, "links")).flatMap((one) => below(one) ?? []) : [],
       ...(wishes.read && { took: await wishes.read(opened, device) }),
     };
@@ -290,11 +313,15 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
     if (chain.length === 0 && !said) {
       const at = below(base.url) ?? address;
-      if (!base.words.trim()) throw new Error("the page is empty");
+      if (!base.words.trim()) {
+        const [error] = opened.errors();
+        throw new Error(`the page is empty${error ? `, and reports: ${error}` : ""}`);
+      }
       // An address that only the source names, and that no page belongs to.
       if (address !== missing && lost && base.words === lost && !wishes.only)
         if (!linked.has(address)) return undefined;
-      const key = `${device.width} ${at} ${base.words}`;
+      // A time or a count can be another one when the same page is opened the second time.
+      const key = `${device.width} ${at} ${base.words.replace(/\d+/g, "0")}`;
       if (at !== address && at !== "/" && shownWords.has(key)) return undefined;
       shownWords.add(key);
       if (address === missing) lost = base.words;
@@ -324,8 +351,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     shownWords.add(key);
     found.states++;
     const isLayer = after.layers.length > base.layers.length;
-    if (isLayer && !said) {
-      addControls(job, controls);
+    // What a press puts into the page is gone through like what it lays over it.
+    if (!said && (isLayer || controls.length > 0)) {
+      deeper.push({ job, controls });
       if (!device.phone && wishes.phones !== false) {
         queue.push({ ...job, device: phone });
         coming++;
@@ -429,7 +457,12 @@ export async function explore(wishes: Wishes): Promise<Explored> {
 
   let [active, done] = [0, 0];
   const worker = async () => {
-    while (queue.length > 0 || active > 0) {
+    while (queue.length + active + deeper.length > 0) {
+      if (queue.length + active === 0) {
+        const all = deeper;
+        deeper = [];
+        for (const { job, controls } of all) addControls(job, controls);
+      }
       const job = queue.shift();
       if (!job) {
         await new Promise((next) => setTimeout(next, 50));
