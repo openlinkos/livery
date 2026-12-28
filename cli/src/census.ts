@@ -74,7 +74,7 @@ export interface Census {
   values: { label: string; values: string[] }[];
   /** The field that searches in the page. */
   search: string;
-  /** What people can do here, by the names of `spec/capabilities.json` and those in `content/uses.json`. */
+  /** What people can do here, see `canOn`, by the names of `spec/capabilities.json` and those in `content/uses.json`. */
   can: string[];
 }
 
@@ -141,7 +141,11 @@ export function takeCensus(known: string[]): Census {
   const all = (selector: string, within: ParentNode = document) =>
     [...within.querySelectorAll<HTMLElement>(selector)].filter(isShown);
 
-  const main = document.querySelector("main, [role=main]") ?? document.body;
+  const wholePage = document.querySelector("main, [role=main]") ?? document.body;
+  // The browser keeps everybody out of what lies under such a dialog, and no attribute says so. A list there belongs
+  // to the page of the list.
+  const modal = [...document.querySelectorAll<HTMLElement>("dialog:modal")].at(-1);
+  const main = modal ?? wholePage;
   const here = `${location.pathname}${location.search}`;
 
   // ---------------------------------------------------------------- links
@@ -350,7 +354,7 @@ export function takeCensus(known: string[]): Census {
       if (field.form < 0 && has(field)) field.form = formElements.length - 1;
   };
   if (formElements.length === 0 && !search && fields.some((one) => !isOpened(one)))
-    asForm(main as HTMLElement, (one) => !isOpened(one));
+    asForm(wholePage as HTMLElement, (one) => !isOpened(one));
   // A dialog can ask for a yes, and has no field then.
   if (opened && !opened.querySelector("form") && !opened.closest("form"))
     if (dialog || fields.some(isOpened)) asForm(opened, isOpened);
@@ -412,18 +416,44 @@ export function takeCensus(known: string[]): Census {
           "",
       )
       .find((words) => /^\d+$/.test(words.trim()));
+  /** The word and the number, in whatever order they stand. */
+  const countIn = (one: Element): { label?: string; value?: string } => {
+    const texts = [...one.querySelectorAll("*"), one]
+      .flatMap((it) => [...it.childNodes])
+      .filter((it) => it.nodeType === Node.TEXT_NODE)
+      .map((it) => trim(it.nodeValue));
+    // The number in "web-1" belongs to the name.
+    if (texts.some((it) => /[^\s\d(（:：·]\d+$/.test(it))) return {};
+    const said = wordsOf(one);
+    // A link with nothing but a number has its word before it.
+    if (/^\d{1,6}$/.test(said)) {
+      let word = one.closest("dd")?.previousElementSibling;
+      while (word?.matches("dd")) word = word.previousElementSibling;
+      return word?.matches("dt") ? { label: wordsOf(word), value: said } : {};
+    }
+    // First the number, in an element of its own. "24 hours" in one text is a period.
+    const first = one.matches("button, [role=tab], [role=option]")
+      ? /^(\d{1,6}) ([^\d]*\p{L}[^\d]*)$/u.exec(said)
+      : null;
+    if (first && [...one.querySelectorAll("*")].some((it) => trim(it.textContent) === first[1]))
+      return { label: trim(first[2]), value: first[1] };
+    const words = /\d[)）]?$/.test(said) ? said : `${said} ${valueIn(one) ?? ""}`;
+    const [, label, value] =
+      /^([^\d]*\p{L}[^\d]*?)[\s:：·(（]*(\d{1,6})\s*[)）]?$/u.exec(trim(words)) ?? [];
+    return { label, value };
+  };
   for (const one of all(
     "a[href], button, [role=tab], [role=option], h2, h3, h4, th[scope=rowgroup], [role=rowheader], summary, dt",
   )) {
+    if (modal && !modal.contains(one)) continue;
     // A number in a row or in a ranking belongs to a record.
     if ((one.closest("li, td") && inRow(one)) || one.closest(":is(main, [role=main]) :is(ol, li)"))
       continue;
     if (one.closest("table") && !one.matches("th, button")) continue;
-    const said = wordsOf(one);
-    const words = /\d$/.test(said) ? said : `${said} ${valueIn(one) ?? ""}`;
-    const [, label = "", value = ""] =
-      /^([^\d]*\p{L}[^\d]*?)[\s:·(]*(\d{1,6})\)?$/u.exec(trim(words)) ?? [];
-    if (!label || label.length > 40) continue;
+    const { label, value } = countIn(one);
+    if (!label || !value || label.length > 40) continue;
+    // What ends in an arrow or in a dash is a change or a name.
+    if (/[^\p{L}\p{M})\]）」]$/u.test(label)) continue;
     if (!counts.some((it) => it.label === label)) counts.push({ label, value: Number(value) });
   }
 
@@ -438,15 +468,14 @@ export function takeCensus(known: string[]): Census {
   const having = (selector: string, test: (one: Element) => boolean = () => true) =>
     bodyRows.filter((row) => all(selector, row).some(test)).length;
   if (search) can.add("list.search");
-  const isObject = /^\/[^/]+\/[^/]+/.test(location.pathname);
-  if (sorts.length > 0) can.add(isObject ? "object.parts-sort" : "list.sort");
+  if (sorts.length > 0) can.add("list.sort");
   if (having("[role=checkbox], input[type=checkbox]") > 1) can.add("list.tick");
   if (groups.length > 1) can.add("list.group");
   if (having("button, [role=button]", isPlainButton) > 0)
     can.add(location.pathname === "/" ? "overview.act" : "list.row-act");
   if (having("[aria-expanded]:not([aria-haspopup]), summary") > 0) can.add("list.unfold");
   const nav = [...document.querySelectorAll("nav, aside, header")].filter(
-    (one) => !main.contains(one),
+    (one) => !modal && !main.contains(one),
   );
   if (
     nav.some(
@@ -455,7 +484,6 @@ export function takeCensus(known: string[]): Census {
   )
     can.add("frame.fold");
   if (
-    isObject &&
     all("a[href], button", main).some((one) => /^(next|previous)\b|^[上下]一/i.test(labelOf(one)))
   )
     can.add("object.next");
@@ -465,8 +493,7 @@ export function takeCensus(known: string[]): Census {
   const parentOf = (path: string) => path.replace(/\/[^/]*$/, "");
   const beside = all("a[href]").filter((one) => {
     const to = new URL((one as HTMLAnchorElement).href).pathname;
-    if (!isObject || to === location.pathname || parentOf(to) !== parentOf(location.pathname))
-      return false;
+    if (to === location.pathname || parentOf(to) !== parentOf(location.pathname)) return false;
     const { left, top, width, height } = one.getBoundingClientRect();
     const hit = document.elementFromPoint(left + width / 2, top + height / 2);
     return hit !== null && (one.contains(hit) || hit.contains(one));
@@ -484,6 +511,18 @@ export function takeCensus(known: string[]): Census {
     search: search ? pathOf(search) : "",
     can: [...can].sort(),
   };
+}
+
+/**
+ * What people can do, on the page of a record or on another one. The page itself does not know which it is, because
+ * an application can stand below a base: beside a list there are other pages in the menu, and not other records.
+ */
+export function canOn(can: string[], isObject: boolean): string[] {
+  const ofRecords = ["list.beside", "object.next"];
+  return can
+    .filter((one) => isObject || !ofRecords.includes(one))
+    .map((one) => (isObject && one === "list.sort" ? "object.parts-sort" : one))
+    .sort();
 }
 
 export interface Read {
@@ -533,6 +572,10 @@ export function readPage(isWhole: boolean): Read {
   const under = [...document.querySelectorAll("[aria-hidden=true], [inert]")].filter((one) =>
     one.matches("main, :has(main)"),
   );
+  const modal = [...document.querySelectorAll("dialog:modal")].at(-1);
+  const isUnder = (one: Element) =>
+    under.some((it) => it.contains(one)) ||
+    (modal !== undefined && !modal.contains(one) && !one.contains(modal));
   /** Texts for those who listen stand in something that is too small to be seen. */
   let clipped: Element | undefined;
   const textsOf = (one: Element) =>
@@ -544,7 +587,7 @@ export function readPage(isWhole: boolean): Read {
     for (const text of textsOf(one)) add(one, "looks", `heard ${text}`);
   };
   for (const one of document.querySelectorAll<HTMLElement>("body *")) {
-    if (!isWhole && under.some((it) => it.contains(one))) continue;
+    if (!isWhole && isUnder(one)) continue;
     if (
       one.matches("script, style, noscript, svg *, option") ||
       one.closest("nextjs-portal, vite-error-overlay")
@@ -557,8 +600,14 @@ export function readPage(isWhole: boolean): Read {
     }
     if (one.matches("[type=checkbox], [type=radio]"))
       add(one, "looks", (one as HTMLInputElement).checked ? "ticked" : "not ticked");
-    const { backgroundColor, color, clipPath, overflow } = getComputedStyle(one);
-    const isClipped = /inset\((50|100)%/.test(clipPath);
+    const { backgroundColor, color, clip, clipPath, overflow } = getComputedStyle(one);
+    // The older way to clip gives the four sides. A table is as large as its cells whatever width it is given.
+    const [top = 0, right = 0, bottom = 0, left = 0] = (clip.match(/-?[\d.]+(?=px)/g) ?? []).map(
+      Number,
+    );
+    const isClipped =
+      /inset\((50|100)%/.test(clipPath) ||
+      (/^rect\((\S+px,? ?){4}\)$/.test(clip) && (right - left <= 2 || bottom - top <= 2));
     if (isClipped || (isSmall(one) && overflow !== "visible")) clipped = one;
     if (isClipped || isSmall(one)) {
       hear(one);

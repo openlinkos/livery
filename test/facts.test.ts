@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { canOn, readPage, takeCensus } from "../cli/src/census.ts";
 import { compareAll } from "../cli/src/compare.ts";
 import { type Gathered, gather } from "../cli/src/gather.ts";
 import { type Recorded, summaryOf } from "../cli/src/summary.ts";
@@ -218,4 +220,83 @@ describe("the words of a page whose data nobody gives away", () => {
     },
     3 * minutes,
   );
+});
+
+describe("one page", () => {
+  let browser: Browser;
+  let page: Page;
+  beforeAll(async () => {
+    browser = await chromium.launch();
+    page = await browser.newPage();
+  });
+  afterAll(() => browser.close());
+  const countsOf = async (html: string) => {
+    await page.setContent(`<base href="http://station.test/">${html}`);
+    const { counts } = await page.evaluate(takeCensus, []);
+    return counts.map((one) => `${one.label} ${one.value}`);
+  };
+
+  it("says how many there are before or after the word", async () => {
+    expect(
+      await countsOf(`<main>
+        <button><span>Firing</span> <strong>1</strong></button><button><b>0</b> <span>Muted</span></button>
+        <a href="/late">Late<small>7</small></a><a href="/closed">Closed (3)</a><h2>Paid <span>12</span></h2>
+        <dl><dt>Lost</dt><dd><a href="/lost">4</a></dd></dl>
+      </main>`),
+    ).toEqual(["Firing 1", "Muted 0", "Late 7", "Closed 3", "Paid 12", "Lost 4"]);
+  });
+
+  it("does not take the number in a name, a period or a change for how many there are", async () => {
+    expect(
+      await countsOf(`<main>
+        <h2>Edit web-1</h2><a href="/web-1">web-1</a><button>v2</button><button>24 hours</button>
+        <a href="/visits">Visits <span>↓</span> <span>1</span></a>
+      </main>`),
+    ).toEqual([]);
+  });
+
+  it("does not take the pages beside a list in the menu for other records", async () => {
+    // The application stands below /work, so that the address of its list has two parts.
+    await page.route("http://station.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<nav>${["pumps", "keys", "gauges", "checks"].map((one) => `<a href="/work/${one}">${one}</a> `).join("")}</nav>
+          <main><h1>Pumps</h1><table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td><a href="/work/pumps/north">North</a></td></tr></tbody></table><button>Next page</button></main>`,
+      }),
+    );
+    await page.goto("http://station.test/work/pumps");
+    const { can } = await page.evaluate(takeCensus, []);
+    expect(canOn(can, false)).toEqual(["list.sort"]);
+    // The same around an open record: more of its kind, the next one, and a small table of its parts.
+    expect(canOn(can, true)).toEqual(["list.beside", "object.next", "object.parts-sort"]);
+  });
+
+  it("leaves the list that lies under a dialog to the page of the list", async () => {
+    const row = (name: string) =>
+      `<tr><td><input type="checkbox" aria-label="${name}"></td><td><a href="/pumps/${name}">${name}</a></td><td><button>Stop</button></td></tr>`;
+    await page.setContent(`<base href="http://station.test/"><nav><a href="/late">Late<small>7</small></a></nav>
+      <main><h1>Pumps</h1><input type="search" aria-label="Search pumps"><button><b>2</b> <span>Running</span></button>
+        <table><thead><tr><th></th><th><button>Name</button></th><th></th></tr></thead><tbody>${row("north")}${row("south")}</tbody></table></main>
+      <dialog aria-label="Add pump"><form><label>Litres <input value="350"></label><button>Add</button></form></dialog>`);
+    const list = await page.evaluate(takeCensus, []);
+    expect(list.can).toEqual(["list.row-act", "list.search", "list.sort", "list.tick"]);
+    expect(list.counts.map((one) => one.label)).toEqual(["Late", "Running"]);
+
+    // The browser keeps everybody out of what lies under it, and no attribute says so.
+    await page.evaluate(() => document.querySelector("dialog")?.showModal());
+    const { can, counts, rows, forms } = await page.evaluate(takeCensus, []);
+    expect({ can, counts, rows }).toEqual({ can: [], counts: [], rows: [] });
+    expect(forms.map((one) => one.title)).toEqual(["Add pump"]);
+    const { words } = await page.evaluate(readPage, false);
+    expect(words).toEqual(["Litres", "350", "Add"]);
+  });
+
+  it("does not show what stands in a table for those who listen", async () => {
+    await page.setContent(`<main><p>Seen</p>
+      <table style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0)"><tr><td>Heard</td></tr></table>
+    </main>`);
+    const { words, looks } = await page.evaluate(readPage, false);
+    expect(words).toEqual(["Seen"]);
+    expect(looks).toContain("heard Heard");
+  });
 });

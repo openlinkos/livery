@@ -3,7 +3,7 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import type { ElementHandle, Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
-import { type Census, readPage, takeCensus } from "./census.ts";
+import { type Census, canOn, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
 import { complaintsOf, fillIn, goOn } from "./fill.ts";
@@ -558,11 +558,12 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ...(wishes.most && { most: wishes.most }),
       tell: telling("Pages and states"),
       note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
-      look: async ({ name, address, device, opened, kind, steps, chain }) => {
+      look: async ({ name, address, isObject, device, opened, kind, steps, chain }) => {
         if (address === missing) return;
         const { page } = opened;
         const census = await page.evaluate(takeCensus, known);
         for (const one of [...census.links, ...census.rows]) one.to = below(one.to);
+        census.can = canOn(census.can, isObject);
         const names = await page.evaluate(countPage);
         const recipe =
           kind === "page" && wishes.recipes
