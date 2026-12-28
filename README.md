@@ -56,6 +56,8 @@ When no style here suits the work that you know, make one. It can join this repo
 | [`trials`](trials) | An application, tasks for agents, a script that measures what they made of it, and every result |
 | [`test`](test) | The tests |
 
+[Goals](GOALS.md) ([中文](GOALS.zh-CN.md)) says what Livery is for, what it does not do and what version 1.0 is. [What is left, in order](AGENTS.md#what-is-left-in-order) says what comes next.
+
 To change something here, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence

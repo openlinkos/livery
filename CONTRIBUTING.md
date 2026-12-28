@@ -1,6 +1,8 @@
 # Contributing
 
-[AGENTS.md](AGENTS.md) has the commands and the rules, for people and for agents. Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+[GOALS.md](GOALS.md) says where Livery is going. [AGENTS.md](AGENTS.md) says [what comes next](AGENTS.md#what-is-left-in-order), and has the commands and the rules, for people and for agents. Name the goal that a change serves before you plan it. When it serves none, leave it for later.
+
+Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Report something
 
@@ -18,6 +20,6 @@ Report vulnerabilities as [SECURITY.md](SECURITY.md) describes, and not as an is
 | Correct the site | [site/README.md](site/README.md), which says where each text comes from |
 | Change the command | `cli/src`, and a test in `test/cli.test.ts` |
 
-A pull request has one purpose, shows pictures of what it changes in light and in dark, and says what was not checked.
+A pull request has one purpose, says which goal it serves, shows pictures of what it changes in light and in dark, and says what was not checked.
 
 By contributing you agree that your work is licensed under the [MIT licence](LICENSE).
