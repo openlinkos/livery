@@ -107,6 +107,51 @@ it("does not call something lost on a page where not everything was pressed", ()
   ]);
 });
 
+it("takes two filters at once for there when each of them can be set", () => {
+  const summary = (links: Summary["links"]) =>
+    ({ pages: ["/log"], links, shapes: {}, forms: [], submits: [] }) as unknown as Summary;
+  const lost = (before: Summary["links"], after: Summary["links"]) => {
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    compareWiring(summary(before), summary(after), result);
+    return result.items.map((one) => one.what);
+  };
+  // Whoever goes through an interface sets some filters one after the other, and never all of them in every order.
+  const pressed = { "/log?range&result": { name: "", on: [] } };
+  const range = { "/log?range": { name: "Today", on: ["/ 1440"] } };
+  const result = { "/log?page&result": { name: "", on: [] } };
+  expect(lost(pressed, { ...range, ...result })).toEqual([]);
+  expect(lost(pressed, range)).toEqual(["Nothing leads to /log?range&result any more"]);
+  // The same filters of another list say nothing of this one.
+  expect(lost(pressed, { ...range, "/jobs?result": { name: "", on: [] } })).toHaveLength(1);
+  // A link that sets both at once is a way that somebody takes, and it is gone.
+  const link = { "/log?range&result": { name: "Failed today", on: ["/ 1440"] } };
+  expect(lost(link, { ...range, ...result })).toEqual([
+    'Nothing leads to /log?range&result any more (it was "Failed today")',
+  ]);
+});
+
+it("does not take the place in which one looks for a page for a field", async () => {
+  const look = (more: string) =>
+    `<main><h1>Boats</h1></main><dialog open aria-label="Go to">
+      <input role="combobox" aria-label="Go to" aria-expanded="true" aria-controls="all"><kbd>Esc</kbd>
+      <div role="listbox" id="all"><div role="option">Boats</div><div role="option">Crew</div></div>${more}</dialog>`;
+  const browser = await chromium.launch();
+  const read = async (html: string) => {
+    const tab = await browser.newPage();
+    await tab.setContent(html);
+    return (await tab.evaluate(takeCensus, [])).fields.map((one) => one.label);
+  };
+  try {
+    expect(await read(look(""))).toEqual([]);
+    expect(await read(look('<button aria-label="Close"></button>'))).toEqual([]);
+    // Here somebody chooses one and sends it, or fills in more than that.
+    expect(await read(look("<button>Add</button>"))).toEqual(["Go to"]);
+    expect(await read(look("<label>Note <input></label>"))).toEqual(["Go to", "Note"]);
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
 it("reads the same form in a dialog and in a panel that has its name", async () => {
   const boxes = ["North", "South", "Quay"].map(
     (one) => `<label><input type="checkbox"> ${one}</label>`,

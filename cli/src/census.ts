@@ -261,6 +261,23 @@ export function takeCensus(known: string[]): Census {
       "input:not([type=hidden], [type=submit], [type=button], [type=reset], [type=image]), select, textarea, [contenteditable=true], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=spinbutton], button[aria-pressed], button[aria-haspopup=dialog]",
     ),
   ].filter((one) => isShown(one) || (one.matches("[type=file]") && !one.closest("[inert]")));
+  const sends =
+    /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
+  const isKnown = (one: Element) => known.includes(labelOf(one));
+  /** The place in which somebody looks for a page or a command: a dialog with its list, and nothing to fill in or send. */
+  const isPalette = (one: Element) => {
+    if (one.closest("[cmdk-root]")) return true;
+    const dialog = one.closest("[role=dialog], dialog");
+    const list = document.getElementById(one.getAttribute("aria-controls") ?? "");
+    return (
+      one.matches("[role=combobox]") &&
+      dialog !== null &&
+      list?.matches("[role=listbox]") === true &&
+      dialog.contains(list) &&
+      !candidates.some((it) => it !== one && dialog.contains(it)) &&
+      !all("button", dialog).some((it) => isKnown(it) || sends.test(labelOf(it)))
+    );
+  };
   const fields: FieldSeen[] = [];
   const taken = new Set<Element>();
   const add = (one: Element, kind: FieldKind, label: string) => {
@@ -276,8 +293,7 @@ export function takeCensus(known: string[]): Census {
   };
   for (const one of candidates) {
     if (inRow(one) || one.closest("thead") || isSearch(one)) continue;
-    // The place in which a palette looks for commands is no field of the project.
-    if (one.closest("[cmdk-root]")) continue;
+    if (isPalette(one)) continue;
     const group = groupOf(one);
     if (one.matches("[type=radio], [role=radio], button[aria-pressed]")) {
       // A pressed button outside of a form is a filter or a switch of the page.
@@ -320,9 +336,6 @@ export function takeCensus(known: string[]): Census {
   );
   // Some applications have fields and a button that sends them, and no form around them.
   const dialog = all("[role=dialog], [role=alertdialog], dialog").at(-1);
-  const sends =
-    /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
-  const isKnown = (one: Element) => known.includes(labelOf(one));
   // What a press has put into the page is the same as what another interface lays over it. Without a button that
   // sends it, it is only one more part of the form that it stands in.
   const panel = window.__livery?.opened() as HTMLElement | undefined;

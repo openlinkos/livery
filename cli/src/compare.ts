@@ -143,8 +143,22 @@ export function compareWiring(
     });
     return now.every((one) => one !== undefined) ? now : [];
   };
+  /**
+   * Filters that somebody sets one after the other, and no link that sets them all. Each of them can be set still, so
+   * they can be set together. Going through every order of them would take longer than anybody waits.
+   */
+  const isTogether = (target: string, on: Spot[]) => {
+    const [path, query = ""] = target.split("?");
+    const names = query.split("&");
+    const has = (name: string) =>
+      [...leads].some((one) => {
+        const [at, own = ""] = one.split("?");
+        return at === path && own.split("&").includes(name);
+      });
+    return on.length === 0 && names.length > 1 && names.every(has);
+  };
   for (const [target, { name, on }] of Object.entries(before.links)) {
-    if (leads.has(target)) {
+    if (leads.has(target) || isTogether(target, on)) {
       there.wiring++;
       continue;
     }
