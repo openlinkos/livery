@@ -42,7 +42,7 @@ It uses the Playwright of the project. The pages in [`test/check`](../test/check
 `livery check`, `look`, `record`, `compare` and `switch --plan` open an application that runs and press what they find. `record` and `compare` also send its forms. What would change something on the server does not get there:
 
 - Every request is kept back that is not a GET, a HEAD or an OPTIONS. It does not matter who sends it: the page, a form, a worker, a window that the page opens, or a page that is being left.
-- No WebSocket is connected, because any message on it can change something. The page has a socket that is open and on which nobody answers.
+- No WebSocket is connected, because any message on it can change something. The page has a socket that is open and on which nobody answers. Only the socket over which a server for development says that a file has changed is connected.
 - An address that signs somebody out, such as `/logout`, is not opened.
 
 A request that was kept back counts as the answer to a press. Each report ends with what was kept back, after a press and while pages opened.
@@ -53,7 +53,7 @@ This is let through:
 | --- | --- |
 | A question in GraphQL | By its text. A mutation is kept back |
 | Another request that only reads, such as a search with POST | The project names it under `reads` in `.livery/project.json`. `livery guide states` describes it |
-| Signing in | It is described under `signIn`. The server can write a session and a line in its log |
+| Signing in | It is described under `signIn`. In that one window everything is let through, until the page that follows stands still. The server can write a session and a line in its log |
 | The flows of a project with data for trying | `"send": true` in `.livery/record/flows.json` |
 
 A GET is let through always. A server that changes something for a GET does so here too, as it does for every program that reads its pages. A worker that several pages share, and one that another worker starts from its own address, are not started. The report names them.
