@@ -4,6 +4,7 @@ import { openBrowser, runningOf } from "./browser.ts";
 import { content, type Question } from "./content.ts";
 import { explore, missing } from "./explore.ts";
 import { keyOf, readJson } from "./files.ts";
+import { type Held, heldText } from "./held.ts";
 import { Pictures, type Side } from "./picture.ts";
 import { type Lock, paths, readProject, write, writeIgnore } from "./project.ts";
 import { routesOf } from "./routes.ts";
@@ -40,6 +41,8 @@ export interface Compared {
 export interface Looked {
   pages: Compared[];
   notLooked: { what: string; why: string }[];
+  /** What was kept from the server meanwhile. */
+  held: Held;
   /** Every kind of page in the dark, a few together. */
   dark: { file: string; pages: string[] }[];
 }
@@ -84,12 +87,13 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
   try {
     const running = await runningOf(root, options.url, project);
     try {
-      const { notLooked, linked } = await explore({
+      const { notLooked, linked, held } = await explore({
         browser,
         url: running.url,
         routes: routesOf(root, lock.source, [lock.path]),
         still: true,
         ...(project.signIn && { signIn: project.signIn }),
+        ...(project.reads && { reads: project.reads }),
         ...(project.skip && { skip: project.skip }),
         ...(states.length > 0 && { states }),
         ...(which.length > 0 && { only: [...wanted, ...states.map((one) => one.at)] }),
@@ -177,7 +181,7 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
           key: keyOf(root, lock.source),
           kinds: pages.map((one) => one.kind),
         } satisfies Pictured);
-      return { pages, notLooked, dark };
+      return { pages, notLooked, held: held(), dark };
     } finally {
       running.stop();
     }
@@ -247,7 +251,7 @@ async function compared(
 
 /** The pictures with the questions that belong to them. */
 export function lookText(
-  { pages, notLooked, dark }: Looked,
+  { pages, notLooked, held, dark }: Looked,
   style: string,
   which: string[] = [],
 ): string {
@@ -278,6 +282,7 @@ export function lookText(
           `Not opened, and so not compared:\n${notLooked.map((one) => `- ${one.what}: ${one.why}`).join("\n")}`,
         ]
       : []),
+    ...(heldText(held).length > 0 ? [heldText(held).join("\n")] : []),
     `When a page was taken for the wrong recipe, write the right one into ${paths.project}: { "kinds": { "/address": "list" } }\nA no is something to change, and nothing else tells you of it. Change it, then take the pictures again: \`livery look\`${which.length > 0 ? ". Without an address it takes one page of every kind, in light and in the dark" : ""}.`,
   ].join("\n\n");
 }

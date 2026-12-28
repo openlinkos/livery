@@ -4,6 +4,7 @@ import { sha256 } from "./archive.ts";
 import type { FileFinding } from "./check.ts";
 import type { Explored } from "./explore.ts";
 import { readJson } from "./files.ts";
+import { type Held, heldText } from "./held.ts";
 import type { Finding } from "./inspect.ts";
 import type { Place, Places } from "./places.ts";
 import { type Exception, type ProjectFile, paths, write as writeInto } from "./project.ts";
@@ -43,6 +44,8 @@ export interface Report {
   verdict: string;
   entries: Entry[];
   notLooked: Explored["notLooked"];
+  /** What was kept from the server while the pages were looked at. */
+  held?: Held;
 }
 
 const at = (place: Place) => `${place.file}:${place.line}`;
@@ -241,6 +244,7 @@ export function textOf(report: Report, most = 12): string {
           ].join("\n"),
         ]
       : []),
+    ...(report.held && heldText(report.held).length > 0 ? [heldText(report.held).join("\n")] : []),
   ].join("\n\n");
 }
 
@@ -279,5 +283,6 @@ export function reportOf(
     verdict: `${counted.join(", ")}. ${looked}${again ? ` These are the pages on which something was found before. \`livery check\` opens all of them.` : ""}${notLooked.length > 0 ? ` ${notLooked.length} not looked at.` : ""}`,
     entries,
     notLooked,
+    ...(pages && { held: pages.held() }),
   };
 }

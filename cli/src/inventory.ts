@@ -2,8 +2,9 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser } from "./browser.ts";
 import { sources, withoutComments } from "./files.ts";
+import { guard } from "./held.ts";
 import { countPage, faultsOfPage, type PageCount } from "./page.ts";
-import type { Step } from "./project.ts";
+import { readProject, type Step } from "./project.ts";
 import { take } from "./visit.ts";
 
 export type { PageCount } from "./page.ts";
@@ -78,16 +79,19 @@ export async function countPages(
   const faults = new Map<number, string[]>();
   const questions = new Map<number, string>();
   const browser = await openBrowser(root);
+  const { reads } = readProject(root);
   let next = 0;
   const work = async () => {
     for (let at = next++; at < jobs.length; at = next++) {
       const { page: wanted, width, mode } = jobs[at] as (typeof jobs)[number];
-      const page = await browser.newPage({
+      const context = await browser.newContext({
         viewport: { width, height: widths[width] },
         colorScheme: mode,
         hasTouch: width < 1000,
         reducedMotion: "reduce",
       });
+      await guard(context, { reads });
+      const page = await context.newPage();
       page.setDefaultTimeout(5000);
       try {
         await page.goto(wanted.url, { waitUntil: "networkidle", timeout: 30_000 });
@@ -114,7 +118,7 @@ export async function countPages(
         await page.screenshot({
           path: join(pictures, `${asFile(wanted.name)}-${width}-${mode}.png`),
         });
-      await page.close();
+      await context.close();
     }
   };
   try {

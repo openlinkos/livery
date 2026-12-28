@@ -80,6 +80,11 @@ export interface ProjectFile {
   skip?: string[];
   /** The page on which one signs in, and what is filled in and pressed there. */
   signIn?: { at: string; steps: Step[] };
+  /**
+   * Requests that only read although they are none with GET, such as "POST /api/search", and sockets that a page
+   * needs to show its data, such as "WebSocket /live". Everything else of that kind is kept from the server.
+   */
+  reads?: string[];
   exceptions?: Exception[];
   /** Pages of samples. What holds for a page as a whole, such as one main action, does not hold there. */
   samples?: Samples[];

@@ -1,6 +1,7 @@
 import { availableParallelism } from "node:os";
 import type { Browser, BrowserContext } from "playwright";
-import { held } from "./idle.ts";
+import { type Guard, guard, type Held, nothingHeld, together } from "./held.ts";
+import { held as heldStill } from "./idle.ts";
 import type { Control, Seen } from "./measure.ts";
 import type { State, Step } from "./project.ts";
 import { Addresses } from "./routes.ts";
@@ -10,6 +11,7 @@ import {
   type Device,
   desktop,
   type Opened,
+  type OpenOptions,
   open,
   phone,
   pressAgain,
@@ -50,6 +52,8 @@ export interface Wishes {
   states?: State[];
   skip?: string[];
   signIn?: { at: string; steps: Step[] };
+  /** Requests that only read although they are none with GET. */
+  reads?: string[];
   /** Only these addresses, with what can be opened on them. */
   only?: string[];
   /** Addresses that are opened in any case, before all others. */
@@ -84,8 +88,16 @@ export interface Explored {
   notLooked: NotLooked[];
   /** Addresses that something led to when it was pressed. */
   reached: string[];
-  /** Opens an address once more, as whoever has signed in. With `first` its fonts come late. */
-  enter: (address: string, device: Device, first?: boolean) => Promise<Opened>;
+  /** Opens an address once more, as whoever has signed in. */
+  enter: (
+    address: string,
+    device: Device,
+    options?: Pick<OpenOptions, "first" | "send">,
+  ) => Promise<Opened>;
+  /** Keeps what a window of its own would change from the server, as `enter` does. */
+  guard: (context: BrowserContext) => Promise<Guard>;
+  /** What was kept from the server until now, by everything that was opened in one of these two ways. */
+  held: () => Held;
   /** An address without the names of objects. */
   shapeOf: (address: string) => string;
 }
@@ -119,6 +131,8 @@ export const workers = Math.min(16, Math.max(6, availableParallelism()));
 export const missing = "/no-such-address-0";
 /** Leaving is no state of the application, and neither is printing. */
 const leaves = /^(sign|log) ?out|^退出|^登出|^注销|^print|^打印/i;
+/** To open such an address ends the session on the server, for every page after it too. */
+const signsOut = /\/(sign|log)[-_]?out(?=[/?]|$)/i;
 
 /** A page that never answers does not hold up the others. */
 async function within<Result>(work: Promise<Result>, words: string, most: number): Promise<Result> {
@@ -147,6 +161,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     return (pathname.slice(start.length) || "/") + search;
   };
   const addresses = new Addresses(wishes.routes);
+  const { reads } = wishes;
+  const held = nothingHeld();
   const found: Explored = {
     pages: [],
     linked: [],
@@ -154,8 +170,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     opened: [],
     notLooked: [],
     reached: [],
-    enter: (address, device, first = false) =>
-      open(browser, origin + start + address, { device, first, storage }),
+    enter: (address, device, options) =>
+      open(browser, origin + start + address, { device, storage, reads, held, ...options }),
+    guard: (context) => guard(context, { reads, held }),
+    held: () => together([held]),
     shapeOf: (address) => addresses.shapeOf(address).key,
   };
   const queue: Job[] = [];
@@ -170,6 +188,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   let storage: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
   let lost = "";
   const isSkipped = (address: string) =>
+    signsOut.test(address) ||
     (wishes.skip ?? []).some(
       (one) => address === one || address.startsWith(`${one.replace(/\*$/, "")}`),
     );
@@ -224,12 +243,13 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     keep: (opened: Opened) => void,
   ): Promise<Reached | undefined> => {
     const isPage = chain.length === 0 && !said;
-    const opened = await enter(address, device, wishes.firstVisit === true && chain.length === 0);
+    const first = wishes.firstVisit === true && chain.length === 0;
+    const opened = await enter(address, device, { first });
     keep(opened);
     const { page } = opened;
     const base = await ask(page, "seen");
     let before = base;
-    if (!isPage) await opened.hold();
+    if (!isPage) await opened.atOnce();
     // What moves while the page comes was seen when it was opened by itself.
     if (chain.length > 0) await ask(page, "shifts");
     if (said)
@@ -244,7 +264,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       if (device.phone) return undefined;
       throw new Error(`"${one.name}" was not there any more`);
     }
-    await held(page);
+    await heldStill(page);
     return {
       opened,
       base,
@@ -364,7 +384,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   };
 
   if (wishes.signIn) {
-    const opened = await enter(wishes.signIn.at, desktop);
+    // Whoever signs in has to be known to the server afterwards.
+    const opened = await enter(wishes.signIn.at, desktop, { send: true });
     try {
       for (const step of wishes.signIn.steps) await take(opened.page, step);
       storage = await opened.page.context().storageState();

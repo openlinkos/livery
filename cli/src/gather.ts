@@ -6,6 +6,7 @@ import { type Census, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
 import { complaintsOf, fillIn } from "./fill.ts";
+import type { Held } from "./held.ts";
 import type { Control } from "./measure.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
@@ -50,13 +51,18 @@ export interface Noughts {
   of: number;
 }
 
+/** What came of a form when its button was pressed. */
 export interface Effect {
   /** Requests that change something, with the names of what they carry. */
   sends: string[];
   /** What is kept in the browser. */
   keeps: string[];
+  /** The same, while the form was still being filled in. The button has no part in it. */
+  typing: { sends: string[]; keeps: string[] };
   /** The page on which one is afterwards. */
   goes: string;
+  /** That is another one than before. */
+  moves: boolean;
   /** Fields whose words can be read afterwards. */
   reads: string[];
   /** What the page says that it has done, such as "Settings saved". */
@@ -79,6 +85,8 @@ export interface Submit {
   said: string[];
   /** Why it could not be sent. */
   why?: string;
+  /** The button was made to do nothing, and what could be seen then was the same. */
+  unproven?: boolean;
 }
 
 export interface Gathered {
@@ -93,6 +101,8 @@ export interface Gathered {
   submits: Submit[];
   facts: Facts;
   notLooked: Open[];
+  /** What was kept from the server. */
+  held: Held;
   /** Said in the report, so that nobody wonders which application was looked at. */
   how: string;
 }
@@ -154,34 +164,16 @@ export async function reopen(
   enter: Explored["enter"],
   { address, chain }: Pick<Place, "address" | "chain">,
   device: Device,
-  before?: (page: Page) => Promise<unknown>,
 ): Promise<Opened> {
   const opened = await enter(address, device);
   try {
-    await before?.(opened.page);
-    await opened.hold();
+    await opened.atOnce();
     for (const one of chain)
       if (!(await pressAgain(opened, one))) throw new Error(`"${one.name}" was not there any more`);
     return opened;
   } catch (error) {
     await opened.close();
     throw error;
-  }
-}
-
-/** What a request carries, by its names, so that two interfaces can be compared. */
-function carried(body: string | null): string {
-  if (!body) return "";
-  try {
-    const value = JSON.parse(body) as unknown;
-    const names = typeof value === "object" && value !== null ? Object.keys(value).sort() : [];
-    return names.length > 0 ? ` with ${names.join(", ")}` : "";
-  } catch {
-    const form = [...body.matchAll(/name="([^"]+)"/g)].map((one) => one[1] ?? "");
-    const names = form.length > 0 ? form : [...new URLSearchParams(body).keys()];
-    return names.length > 0 && names.every((one) => /^[\w.[\]-]+$/.test(one))
-      ? ` with ${[...new Set(names)].sort().join(", ")}`
-      : "";
   }
 }
 
@@ -192,31 +184,27 @@ const keptIn = (page: Page) =>
     ),
   );
 
-/** The same path for every object of a kind. */
-export const withoutIds = (path: string) =>
-  path
-    .split("/")
-    .map((part) =>
-      /\d/.test(part) && part.length > 2 ? ":one" : /^\d+$/.test(part) ? ":one" : part,
-    )
-    .join("/");
-
 /** Listens for what a page sends and keeps. */
-export async function listening(page: Page) {
+export async function listening({ page, listen }: Opened) {
   const sends: string[] = [];
-  page.on("request", (one) => {
-    if (["GET", "HEAD", "OPTIONS"].includes(one.method())) return;
-    const said = `${one.method()} ${withoutIds(new URL(one.url()).pathname)}${carried(one.postData())}`;
+  listen((said) => {
     if (!sends.includes(said)) sends.push(said);
   });
-  const before = new Map(await keptIn(page));
+  let before = new Map(await keptIn(page));
+  const keeps = async () =>
+    (await keptIn(page))
+      .filter(([name, value]) => before.get(name) !== value)
+      .map(([name]) => name)
+      .sort();
   return {
     sends,
-    keeps: async () =>
-      (await keptIn(page))
-        .filter(([name, value]) => before.get(name) !== value)
-        .map(([name]) => name)
-        .sort(),
+    keeps,
+    /** What was sent and kept until now. After this it begins anew. */
+    until: async () => {
+      const now = { sends: sends.splice(0), keeps: await keeps() };
+      before = new Map(await keptIn(page));
+      return now;
+    },
   };
 }
 
@@ -231,14 +219,44 @@ const wordsOn = (page: Page) =>
     return parts.join(" ").replace(/\s+/g, " ");
   });
 
+/**
+ * Lets a button do nothing from now on, as one that has lost its work. It still takes the focus, so what a field
+ * does when somebody leaves it happens as before.
+ */
+const deaden = (page: Page, path: string) =>
+  page.evaluate((path) => {
+    const button = document.querySelector(path);
+    const stop = (event: Event) => {
+      if (event.type !== "submit" && !(button && event.composedPath().includes(button))) return;
+      event.stopImmediatePropagation();
+      if (event.type === "click" || event.type === "submit") event.preventDefault();
+    };
+    for (const one of [
+      "pointerdown",
+      "mousedown",
+      "pointerup",
+      "mouseup",
+      "keydown",
+      "click",
+      "submit",
+    ])
+      window.addEventListener(one, stop, true);
+  }, path);
+
+export interface SubmitWishes {
+  /** Names of buttons that send a form, from the interface before. */
+  known: string[];
+  shapeOf: (address: string) => string;
+  /** The button is pressed and does nothing, to see whether that would be noticed. */
+  isDead?: boolean;
+}
+
 /** Fills a form in and sends it, and says what came of it. Nothing leaves for a server. */
 export async function trySubmit(
   enter: Explored["enter"],
   place: Pick<Place, "address" | "chain" | "shape">,
   at: number,
-  known: string[],
-  shapeOf: (address: string) => string,
-  start?: (page: Page) => Promise<unknown>,
+  { known, shapeOf, isDead = false }: SubmitWishes,
 ): Promise<Submit | undefined> {
   const formOn = async (page: Page) => {
     const census = await page.evaluate(takeCensus, known);
@@ -250,91 +268,105 @@ export async function trySubmit(
       }
     );
   };
-  // Empty first: then it says what it asks for.
-  let opened = await reopen(enter, place, desktop, start);
-  const found = await formOn(opened.page);
-  if (!found?.form.submit) {
-    await opened.close();
-    return undefined;
-  }
-  const { form, labels } = found;
-  const button = form.submit?.name ?? "";
-  const submit: Submit = {
-    title: form.title,
-    address: place.address,
-    shape: place.shape,
-    chain: place.chain,
-    button,
-    labels,
-    asks: [],
-    steps: [],
-    said: [],
-  };
   const press = async (page: Page) => {
     const now = await formOn(page);
     if (!now?.form.submit) return "its button was not there any more";
     const place = page.locator(now.form.submit.path);
     if (await place.isDisabled()) return `"${now.form.submit.name}" stays switched off`;
+    if (isDead) await deaden(page, now.form.submit.path);
     await place.click({ timeout: 4000 });
     await settled(page);
     return undefined;
   };
-  try {
-    if (!(await press(opened.page)))
-      submit.asks = Object.keys(await complaintsOf(opened.page)).filter((one) =>
-        labels.includes(one),
-      );
-  } catch {
-    // It is tried again with something in it.
-  } finally {
-    await opened.close();
+
+  const asks: string[] = [];
+  // Empty first: then it says what it asks for.
+  if (!isDead) {
+    const { page, close } = await reopen(enter, place, desktop);
+    try {
+      if (!(await press(page))) asks.push(...Object.keys(await complaintsOf(page)));
+    } catch {
+      // It is tried again with something in it.
+    } finally {
+      await close();
+    }
   }
 
-  opened = await reopen(enter, place, desktop, start);
+  const opened = await reopen(enter, place, desktop);
   const { page } = opened;
+  const found = await formOn(page);
+  if (!found?.form.submit) {
+    await opened.close();
+    return undefined;
+  }
+  const { form, labels } = found;
+  const submit: Submit = {
+    title: form.title,
+    address: place.address,
+    shape: place.shape,
+    chain: place.chain,
+    button: form.submit?.name ?? "",
+    labels,
+    asks: asks.filter((one) => labels.includes(one)),
+    steps: [],
+    said: [],
+  };
   try {
-    const heard = await listening(page);
-    const from = page.url();
+    const heard = await listening(opened);
+    const typing: Effect["typing"] = { sends: [], keeps: [] };
+    /** How everything stands before the button is pressed. Only what is different afterwards has come of it. */
+    const standing = async () => {
+      const { sends, keeps } = await heard.until();
+      typing.sends = [...new Set([...typing.sends, ...sends])];
+      typing.keeps = [...new Set([...typing.keeps, ...keeps])].sort();
+      const { words } = await page.evaluate(readPage);
+      return { url: page.url(), text: await wordsOn(page), words: new Set(words) };
+    };
     const filled = await fillIn(page, at, { known });
-    const before = new Set((await page.evaluate(readPage)).words);
+    let before = await standing();
     let why = await press(page);
     let complaints = await complaintsOf(page);
     const isOpen = async () =>
       heard.sends.length === 0 &&
-      page.url() === from &&
+      page.url() === before.url &&
       labels.some((one) => one in complaints) &&
       (await formOn(page)) !== undefined;
     for (let tries = 0; !why && tries < 2 && (await isOpen()); tries++) {
       const more = await fillIn(page, at, { known, complaints });
       filled.typed.push(...more.typed);
       filled.steps.push(...more.steps);
+      before = await standing();
       why = await press(page);
       complaints = await complaintsOf(page);
     }
-    submit.steps = [...filled.steps, button];
+    submit.steps = [...filled.steps, submit.button];
     const open = Object.entries(complaints).filter(([one]) => labels.includes(one));
-    if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === from)
+    if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === before.url)
       why = open.map(([label, words]) => `${label}: ${words || "it is not accepted"}`).join("; ");
     if (why) {
       submit.why = filled.failed.length > 0 ? `${why} (${filled.failed.join("; ")})` : why;
       return submit;
     }
-    const words = await wordsOn(page);
+    const text = await wordsOn(page);
     const last = new Map(filled.typed.map((one) => [one.label, one.value]));
-    const read = [...last].filter(([, value]) => value.length > 3 && words.includes(value));
+    const read = [...last].filter(
+      ([, value]) => value.length > 3 && text.includes(value) && !before.text.includes(value),
+    );
     submit.said = read.map(([, value]) => value);
+    const isElsewhere = page.url() !== before.url;
     submit.effect = {
-      sends: heard.sends,
+      sends: [...heard.sends],
+      typing,
       keeps: await heard.keeps(),
       goes: shapeOf(new URL(page.url()).pathname),
+      moves: new URL(page.url()).pathname !== new URL(before.url).pathname,
       reads: read.map(([label]) => label),
       // On another page everything is new, and the address says it already.
-      says:
-        page.url() === from
-          ? (await page.evaluate(readPage)).words
-              .filter((one) => !before.has(one) && /\p{L}{3}/u.test(one) && one.length < 120)
-              .slice(0, 3)
-          : [],
+      says: isElsewhere
+        ? []
+        : (await page.evaluate(readPage)).words
+            .filter((one) => !before.words.has(one) && /\p{L}{3}/u.test(one) && one.length < 120)
+            .slice(0, 3),
     };
     return submit;
   } catch (error) {
@@ -351,7 +383,7 @@ async function ordersOf(explored: Explored, place: Place, device: Device): Promi
   const { page } = opened;
   const orders: Order[] = [];
   try {
-    await opened.hold();
+    await opened.atOnce();
     for (const { label, at } of place.census.sorts.slice(0, 10)) {
       const now = (await page.evaluate(takeCensus, [])).sorts.find((one) => one.label === label);
       if (!now) continue;
@@ -385,7 +417,7 @@ async function noughtsOf(
   const opened = await explored.enter(place.address, device);
   const { page } = opened;
   try {
-    await opened.hold();
+    await opened.atOnce();
     await page.locator(place.census.search).fill(name);
     await settled(page);
     await page.waitForTimeout(250);
@@ -432,6 +464,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ...(project.states && { states: project.states }),
       ...(project.skip && { skip: project.skip }),
       ...(project.signIn && { signIn: project.signIn }),
+      ...(project.reads && { reads: project.reads }),
       ...(wishes.most && { most: wishes.most }),
       tell: telling("Pages and states"),
       note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
@@ -485,6 +518,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       submits: [],
       facts: nothing,
       notLooked: [...explored.notLooked, ...notLooked],
+      held: explored.held(),
       how: at.how,
     };
     const deviceOf = (one: Place) => (one.width === phone.width ? phone : desktop);
@@ -513,7 +547,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         other.width - one.width ||
         one.label.localeCompare(other.label),
     );
-    if (wishes.few) return gathered;
+    if (wishes.few) return { ...gathered, held: explored.held() };
 
     const seen = new Set<string>();
     const forms = places
@@ -527,13 +561,15 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       });
     await inTurn(forms, workers, async ({ one, form, at }) => {
       try {
-        const submit = await trySubmit(explored.enter, one, at, known, shapeOf);
+        const submit = await trySubmit(explored.enter, one, at, { known, shapeOf });
         if (submit) gathered.submits.push(submit);
       } catch (error) {
         fail(`what "${form.title}" sends`, error);
       }
     });
-    gathered.submits.sort((one, other) => one.shape.localeCompare(other.shape));
+    // Which one was ready first is not the same in every run.
+    const placeOf = (one: Submit) => [one.shape, one.address, one.title, one.button].join(" ");
+    gathered.submits.sort((one, other) => placeOf(one).localeCompare(placeOf(other)));
 
     gathered.facts = await factsOf({
       root,
@@ -544,11 +580,12 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         .map((address) => ({ address, shape: shapeOf(address) })),
       devices,
       enter: explored.enter,
+      guard: explored.guard,
       url: at.url,
       workers: loads,
       tell: telling("Pages loaded with changed data"),
     });
-    return gathered;
+    return { ...gathered, held: explored.held() };
   });
 }
 

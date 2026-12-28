@@ -3,6 +3,7 @@ import type { Expected } from "./expected.ts";
 import type { Fact, Facts } from "./facts.ts";
 import type { Walked } from "./flows.ts";
 import type { Gathered, Noughts, Order, Submit } from "./gather.ts";
+import type { Held } from "./held.ts";
 import type { Inventory } from "./inventory.ts";
 import type { PageCount } from "./page.ts";
 import { seenOn } from "./uses.ts";
@@ -60,6 +61,8 @@ export interface Recorded extends Summary {
   /** What was broken on purpose, and that it was noticed. */
   proof: string[];
   notLooked: Gathered["notLooked"];
+  /** What was kept from the server while the record was made. */
+  held: Held;
   names: Inventory;
   /** What the tests of the project expect. */
   expected?: Expected;
