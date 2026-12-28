@@ -21,6 +21,8 @@ export const together = (all: Held[]): Held => {
 export interface GuardWishes {
   /** Requests that only read although they are none with GET, as the project names them. */
   reads?: string[] | undefined;
+  /** Requests with GET that change something all the same, as the project names them. */
+  writes?: string[] | undefined;
   /** Everything is let through, because somebody has said so: for signing in, and for flows with data for trying. */
   send?: boolean | undefined;
   /** What was held back is written down here as well. */
@@ -81,9 +83,9 @@ function isQuery(body: string | null): boolean {
   }
 }
 
-/** Whether a name of `reads` means this: "POST /api/search", "POST /api/orders/:one/preview" or "POST /rpc/*". */
-const isNamed = (reads: string[], method: string, path: string) =>
-  reads.some((one) => {
+/** Whether a name of `reads` or `writes` means this: "POST /api/search", "POST /api/orders/:one/preview" or "POST /rpc/*". */
+const isNamed = (names: string[], method: string, path: string) =>
+  names.some((one) => {
     const [wanted = "", at = ""] = one.trim().split(/\s+/);
     if (wanted.toLowerCase() !== method.toLowerCase()) return false;
     const pattern = at
@@ -109,7 +111,7 @@ const isOfTools = (url: string) => /webpack-hmr|sockjs-node|livereload|\/\?token
  */
 export async function guard(
   context: BrowserContext,
-  { reads = [], send = false, held }: GuardWishes,
+  { reads = [], writes = [], send = false, held }: GuardWishes,
 ): Promise<Guard> {
   const listeners: ((said: string) => void)[] = [];
   let isOpening = true;
@@ -160,8 +162,9 @@ export async function guard(
           : route.abort()
       ).catch(() => undefined);
     }
-    // By the rules of the web these change nothing, so an address can be opened.
-    if (["GET", "HEAD", "OPTIONS"].includes(method)) return route.continue().catch(() => undefined);
+    // By the rules of the web these change nothing, so an address can be opened. Only the project knows better.
+    if (["GET", "HEAD", "OPTIONS"].includes(method) && !isNamed(writes, method, pathname))
+      return route.continue().catch(() => undefined);
     const what = `${method} ${withoutIds(pathname)}`;
     hear(`${what}${carried(request.postData())}`);
     if (send || isRead(request, pathname)) return route.continue().catch(() => undefined);
@@ -208,8 +211,9 @@ export function heldText({ opening, after }: Held, most = 40): string[] {
       ? `${all.slice(0, most).join(", ")} and ${all.length - most} more`
       : list(all);
   if (opening.length + after.length === 0) return [];
-  // What a worker sends over a socket, and a worker that several pages share, cannot be let through.
-  const named = opening.find((one) => !/^(Shared)?Worker | in a worker$/.test(one));
+  // What a worker sends over a socket, and a worker that several pages share, cannot be let through. A request with
+  // GET is only here because the project has named it.
+  const named = opening.find((one) => !/^((Shared)?Worker|GET) | in a worker$/.test(one));
   return [
     `Kept from the server, because it would have changed something there: ${count(opening.length + after.length, "kind")} of requests.`,
     ...(after.length > 0 ? [`  After a press: ${some(after)}`] : []),

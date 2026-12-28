@@ -250,9 +250,10 @@ export function takeCensus(known: string[]): Census {
     one.matches("[required], [aria-required=true]") ||
     Boolean(one.closest("[role=radiogroup][aria-required=true]"));
 
-  /** The nearest thing around a field that has a name of its own. */
+  /** The nearest thing around a field that has a name of its own. What is around its whole form names the form. */
   const groupOf = (one: Element): Element | null => {
     const group = one.parentElement?.closest("[role=radiogroup], fieldset, [role=group]") ?? null;
+    if (group?.querySelector("form")?.contains(one)) return null;
     return !group || nameOf(group) ? group : groupOf(group);
   };
   const candidates = [
@@ -336,9 +337,11 @@ export function takeCensus(known: string[]): Census {
       buttons.filter((one) => known.includes(labelOf(one))).at(-1) ??
       (form.matches("form") ? buttons : buttons.filter((one) => sends.test(labelOf(one)))).at(-1);
     const around = over ?? form.closest("section, main") ?? document;
+    // Some styles put into the page what others lay over it.
+    const panel = over ?? form.parentElement?.closest("[role=group]");
     return {
       title:
-        (over && nameOf(over)) ||
+        (panel && nameOf(panel)) ||
         wordsOf(form.querySelector("h1")) ||
         (form.matches("form") && nameOf(form)) ||
         wordsOf(around.querySelector("h1")) ||

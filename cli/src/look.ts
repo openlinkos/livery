@@ -94,6 +94,7 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
         still: true,
         ...(project.signIn && { signIn: project.signIn }),
         ...(project.reads && { reads: project.reads }),
+        ...(project.writes && { writes: project.writes }),
         ...(project.skip && { skip: project.skip }),
         ...(states.length > 0 && { states }),
         ...(which.length > 0 && { only: [...wanted, ...states.map((one) => one.at)] }),

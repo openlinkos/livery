@@ -1,4 +1,6 @@
+import { chromium } from "playwright";
 import { expect, it } from "vitest";
+import { takeCensus } from "../cli/src/census.ts";
 import { type Compared, compareWiring } from "../cli/src/compare.ts";
 import { Addresses } from "../cli/src/routes.ts";
 import type { Summary } from "../cli/src/summary.ts";
@@ -61,3 +63,40 @@ it("does not take the button of another form for the one that it looks for", () 
     ["unseen", 'What "Check" of "Boats" does'],
   ]);
 });
+
+it("reads the same form in a dialog and in a panel that has its name", async () => {
+  const boxes = ["North", "South", "Quay"].map(
+    (one) => `<label><input type="checkbox"> ${one}</label>`,
+  );
+  const form = `<h2 id="name">Add boat</h2><form><label>Name <input></label>${boxes.join("")}
+    <fieldset><legend>Days</legend>${boxes.join("")}</fieldset><button>Add</button></form>`;
+  const page = (around: string) =>
+    `<main><h1>Boats</h1><section>${around.replace("form", form)}</section></main>`;
+  const browser = await chromium.launch();
+  const read = async (html: string) => {
+    const tab = await browser.newPage();
+    await tab.setContent(html);
+    const { fields, forms } = await tab.evaluate(takeCensus, []);
+    return {
+      titles: forms.map((one) => one.title),
+      fields: fields.map(({ label, kind, form }) => [label, kind, form]),
+    };
+  };
+  try {
+    const dialog = await read(page('<div role="dialog" aria-labelledby="name">form</div>'));
+    expect(dialog).toEqual({
+      titles: ["Add boat"],
+      fields: [
+        ["Name", "text", 0],
+        ["North", "yes-no", 0],
+        ["South", "yes-no", 0],
+        ["Quay", "yes-no", 0],
+        // Boxes that have a name together inside of the form are one field.
+        ["Days", "choices", 0],
+      ],
+    });
+    expect(await read(page('<div role="group" aria-labelledby="name">form</div>'))).toEqual(dialog);
+  } finally {
+    await browser.close();
+  }
+}, 60_000);

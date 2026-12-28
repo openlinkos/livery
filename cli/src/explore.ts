@@ -54,6 +54,8 @@ export interface Wishes {
   signIn?: { at: string; steps: Step[] };
   /** Requests that only read although they are none with GET. */
   reads?: string[];
+  /** Requests with GET that change something all the same. */
+  writes?: string[];
   /** Only these addresses, with what can be opened on them. */
   only?: string[];
   /** Addresses that are opened in any case, before all others. */
@@ -161,7 +163,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     return (pathname.slice(start.length) || "/") + search;
   };
   const addresses = new Addresses(wishes.routes);
-  const { reads } = wishes;
+  const { reads, writes } = wishes;
   const held = nothingHeld();
   const found: Explored = {
     pages: [],
@@ -171,8 +173,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     notLooked: [],
     reached: [],
     enter: (address, device, options) =>
-      open(browser, origin + start + address, { device, storage, reads, held, ...options }),
-    guard: (context) => guard(context, { reads, held }),
+      open(browser, origin + start + address, { device, storage, reads, writes, held, ...options }),
+    guard: (context) => guard(context, { reads, writes, held }),
     held: () => together([held]),
     shapeOf: (address) => addresses.shapeOf(address).key,
   };

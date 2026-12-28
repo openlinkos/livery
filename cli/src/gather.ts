@@ -477,6 +477,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ...(project.skip && { skip: project.skip }),
       ...(project.signIn && { signIn: project.signIn }),
       ...(project.reads && { reads: project.reads }),
+      ...(project.writes && { writes: project.writes }),
       ...(wishes.most && { most: wishes.most }),
       tell: telling("Pages and states"),
       note: (words) => notLooked.push({ what: "a state of project.json", why: words }),

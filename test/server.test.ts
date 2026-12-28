@@ -10,7 +10,7 @@ import type { GuardWishes } from "../cli/src/held.ts";
 import type { ProjectFile } from "../cli/src/project.ts";
 import type { Recorded } from "../cli/src/summary.ts";
 import { open } from "../cli/src/visit.ts";
-import { type Serving, servePumps, writeProject } from "./server/app.ts";
+import { type Serving, servePumps, writeProject, writes } from "./server/app.ts";
 
 const minutes = 60_000;
 let root: string;
@@ -76,7 +76,7 @@ for (const [command, looked] of [
       ])
         expect(words.split("After a press:")[1]?.split("\n")[0]).toContain(one);
       expect(words).toContain(
-        "While pages opened: POST /api/find, POST /api/seen, WebSocket /from-service in a worker and WebSocket /socket",
+        "While pages opened: GET /api/pumps/:one/users, POST /api/find, POST /api/seen, WebSocket /from-service in a worker and WebSocket /socket",
       );
     },
     5 * minutes,
@@ -179,6 +179,7 @@ it(
   async () => {
     write("project.json", {
       reads: ["POST /api/find", "WebSocket /socket"],
+      writes,
       signIn: { at: "/sign-in", steps: [{ fill: "Name", with: "Trial" }, "Sign in"] },
     } satisfies ProjectFile);
     const { words } = await livery("check", "--url", app.url);
@@ -188,7 +189,7 @@ it(
       "WebSocket /socket",
     ]);
     expect(words).toContain(
-      "While pages opened: POST /api/seen and WebSocket /from-service in a worker\n",
+      "While pages opened: GET /api/pumps/:one/users, POST /api/seen and WebSocket /from-service in a worker\n",
     );
 
     // A flow is let through when the person says that the data is only for trying.
@@ -236,6 +237,31 @@ it(
         );
       await close();
       expect(app.came).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  },
+  minutes,
+);
+
+it(
+  "keeps a request with GET back when the project says that it changes something",
+  async () => {
+    const browser = await chromium.launch();
+    const visit = async (wishes: GuardWishes) => {
+      const { page, close, held } = await open(browser, `${app.url}/pumps/p-100`, wishes);
+      await page.waitForSelector("form");
+      await close();
+      return held();
+    };
+    try {
+      // The page says so itself, and nothing in the request does.
+      expect(await visit({})).toEqual([]);
+      expect(app.came.splice(0)).toEqual(["GET /api/pumps/p-100/users"]);
+      const before = app.data();
+      expect(await visit({ writes })).toEqual(["GET /api/pumps/:one/users"]);
+      expect(app.came).toEqual([]);
+      expect(app.data()).toBe(before);
     } finally {
       await browser.close();
     }

@@ -79,7 +79,7 @@ export async function countPages(
   const faults = new Map<number, string[]>();
   const questions = new Map<number, string>();
   const browser = await openBrowser(root);
-  const { reads } = readProject(root);
+  const { reads, writes } = readProject(root);
   let next = 0;
   const work = async () => {
     for (let at = next++; at < jobs.length; at = next++) {
@@ -90,7 +90,7 @@ export async function countPages(
         hasTouch: width < 1000,
         reducedMotion: "reduce",
       });
-      await guard(context, { reads });
+      await guard(context, { reads, writes });
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       try {

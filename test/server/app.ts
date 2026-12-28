@@ -49,6 +49,8 @@ if (at === "/") {
   });
   draw();
 } else if (at.startsWith("/pumps/")) {
+  // The server asks the pump itself who may use it, and writes that down. Nothing in the request says so.
+  ask("/api/pumps/" + at.split("/")[2] + "/users").catch(() => {});
   ask("/api/pumps").then(({ pumps }) => {
     const pump = pumps.find((one) => at.endsWith("/" + one.id));
     page.innerHTML = \`<h1>\${pump.name}</h1><form><p><label>Note <input name="note" required></label></p><button>Save</button></form>\`;
@@ -174,7 +176,7 @@ export interface Serving {
   url: string;
   /** What the server keeps now. */
   data: () => string;
-  /** Everything that came to the server and was not only read, such as "POST /api/seen". */
+  /** Everything that came to the server and did not only read, such as "POST /api/seen". */
   came: string[];
   lost: Lost[];
   close: () => void;
@@ -222,6 +224,12 @@ export async function servePumps(): Promise<Serving> {
       json({ pumps });
       return;
     }
+    if (/^\/api\/pumps\/[^/]+\/users$/.test(path)) {
+      came.push(`GET ${path}`);
+      log.push(`asked ${path}`);
+      json({ users: [] });
+      return;
+    }
     const file = path === "/app.js" ? script(serving.lost) : files[path];
     response
       .writeHead(200, {
@@ -258,8 +266,11 @@ export async function servePumps(): Promise<Serving> {
   return serving;
 }
 
+/** What changes something on the server although it is asked for with GET. Only the project can know that. */
+export const writes = ["GET /api/pumps/:one/users"];
+
 /** A project that has this application and the style Ledger, for every command that opens its pages. */
-export function writeProject(root: string, project: ProjectFile = {}) {
+export function writeProject(root: string, project: ProjectFile = { writes }) {
   const write = (path: string, text: string) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);

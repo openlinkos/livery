@@ -56,7 +56,7 @@ This is let through:
 | Signing in | It is described under `signIn`. In that one window everything is let through, until the page that follows stands still. The server can write a session and a line in its log |
 | The flows of a project with data for trying | `"send": true` in `.livery/record/flows.json` |
 
-A GET is let through always. A server that changes something for a GET does so here too, as it does for every program that reads its pages. A worker that several pages share, and one that another worker starts from its own address, are not started. The report names them.
+A GET reaches the server. Some servers change something for a GET, for example when they run a command on another machine to answer it. Nothing in the request shows that, so the command cannot know it. Name such a request under `writes` in `.livery/project.json` before you run a command against data that has to stay as it is. Then it is kept back too. A worker that several pages share, and one that another worker starts from its own address, are not started. The report names them.
 
 ## livery switch
 

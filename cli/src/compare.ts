@@ -144,7 +144,7 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     if (moved && form.title) differences.push(`${nameOf(form)} is on ${spotsText(same.on)} now`);
     if (form.over !== same.over && form.title)
       differences.push(
-        `"${form.title}" ${same.over ? "lies over a page now" : "is a page of its own now and lay over one"}`,
+        `"${form.title}" ${same.over ? "lies over a page now" : "stands in a page now and lay over one"}`,
       );
     if (form.focus && same.focus && plain(form.focus) !== plain(same.focus))
       differences.push(

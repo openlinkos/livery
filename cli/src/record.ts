@@ -100,6 +100,7 @@ export const entered = <Result>(
       only: [],
       ...(project.signIn && { signIn: project.signIn }),
       ...(project.reads && { reads: project.reads }),
+      ...(project.writes && { writes: project.writes }),
       look: async () => undefined,
     });
     if (notLooked[0]) throw new UserError(`${notLooked[0].what}: ${notLooked[0].why}`);
