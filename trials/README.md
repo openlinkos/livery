@@ -62,7 +62,7 @@ The last one compares words, and an agent may use others. Read the answer, and n
 
 After a change, prepare a copy and run its checks there: `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `node .livery/livery.mjs check`.
 
-`livery check` finds nothing in the application as it is, in Ledger 1.3.1, and CI repeats the check.
+`livery check` finds nothing in the application as it is, in Ledger 1.3.2, and CI repeats the check.
 
 Take a new version of Ledger over in a prepared copy, and bring the changed files back:
 
