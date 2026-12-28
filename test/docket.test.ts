@@ -503,9 +503,9 @@ describe("Docket: its planes", () => {
           [["--field"], inks],
           [["--chosen"], ["--on-chosen"]],
         ];
-        /** A button under the pointer in the field for files, in a row that is pointed at and in one with a tick. */
+        /** A button in the field for files, in a row that is pointed at and in one with a tick. */
         const within = ["--field", "--hover", "--press"].map((below): [string[], string[]] => [
-          [below, "--press", "--state-press-2"],
+          [below, "--state-press", "--state-press-2"],
           ["--text"],
         ]);
         const found: string[] = [];

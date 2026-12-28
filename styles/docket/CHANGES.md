@@ -10,7 +10,7 @@ Corrected, after `livery check` had begun to measure the ring of the focus and w
 - The rings of the sign at the top of the frame and of the link that skips the functions lie inside of them. They fell on the planes beside, where a part of them could not be seen.
 - The rings of a state in `Counts`, of a row in a `Ranking`, of the name on the first page and of a name in the menu of a public page are seen whole. They were cut off, or the next plane covered a part.
 - The chosen day of a calendar keeps its plane under the pointer. It had 1.5:1.
-- In dark, a button in the field for files, or in a row that is pointed at or ticked, gets darker under the pointer. It got lighter, and its word had 4.0:1.
+- In dark, a button in the field for files or in a row of a list is darker than its ground, and darker still under the pointer. It was lighter, and its word had 4.0:1 under the pointer.
 - While a file is held over the field for files, the words in it have the ink of a state.
 - On a phone the names of the columns that sort a `List` or `Lines` stand in columns of one width, and a long name goes on in a second line inside its button. They were as wide as their words, so that "Weight" went into another line when Archivo came. The names begin over those of the rows, and the tick stands before them.
 - The font that stands in until Archivo has come has its spaces, digits and minus sign as wide as those of Archivo in every width that Docket uses.

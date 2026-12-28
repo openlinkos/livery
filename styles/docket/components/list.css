@@ -142,7 +142,10 @@
 .docket-row {
   background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat var(--evidence);
   transition: background-size var(--time-open) var(--ease);
-  /* A row under the pointer or with a tick is filled already. A button in it grows darker in dark, as in a field. */
+}
+/* A row under the pointer or with a tick is filled already, so a button in it is darker than the row in dark. */
+:is(.docket-row, .docket-lines tbody tr) .docket-button {
+  --press: var(--state-press);
   --press-2: var(--state-press-2);
 }
 .docket-list tbody:nth-of-type(even) .docket-row {
@@ -586,7 +589,6 @@
   text-align: right;
 }
 .docket-lines tbody tr {
-  --press-2: var(--state-press-2);
   height: 42px;
 }
 .docket-lines thead [aria-sort] {
