@@ -58,7 +58,7 @@ export function Frame({ brand, areas, page, search, fact, account, words, childr
   return (
     <Pages value={{ pages: here?.pages ?? [], page }}>
       <div className="docket-frame">
-        <a className="docket-skip" href="#docket-page">
+        <a className="docket-skip" href="#docket-page" data-plane="over">
           {words.skip}
         </a>
         <header className="docket-rail" data-plane="frame">

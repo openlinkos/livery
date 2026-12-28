@@ -72,7 +72,7 @@ export interface Content {
   entries: Entry[];
   /** The pages of the example application, which every style shows. */
   screens: Screen[];
-  /** The skills, by their names. */
+  /** The skills for a project, by their names. */
   skills: Record<string, string>;
   /** What `livery guide` prints about work that is the same in every style. */
   guides: Record<string, string>;
@@ -82,6 +82,9 @@ export interface Content {
   capabilities: Capability[];
   uses: Uses;
 }
+
+/** The skills that a project gets. Others in `skills/` are for work on this repository, and stay in it. */
+const projectSkills = ["livery-build-ui", "livery-switch-style", "livery-review-ui"];
 
 const root = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -117,9 +120,7 @@ export async function contentOfRepository(): Promise<Content> {
     entries: vocabulary(),
     screens,
     skills: Object.fromEntries(
-      names("skills/")
-        .filter((name) => name.startsWith("livery-"))
-        .map((name) => [name, read(`skills/${name}/SKILL.md`)]),
+      projectSkills.map((name) => [name, read(`skills/${name}/SKILL.md`)]),
     ),
     guides: Object.fromEntries(
       names("cli/content/guides/").map((name) => [

@@ -175,7 +175,7 @@
   background: var(--frame);
 }
 .docket-door-place > p {
-  max-width: 6ch;
+  max-width: 2.7em;
   font-size: var(--size-poster);
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
@@ -260,6 +260,10 @@
 .docket-public nav > a:hover {
   background-size: 100% 100%;
 }
+/* The row scrolls when it is long, and would cut off a ring around a name. */
+.docket-public nav > a:focus-visible {
+  outline-offset: -4px;
+}
 .docket-public h1 {
   overflow: clip;
   padding: 0 calc(var(--edge) - 0.04em);
@@ -294,7 +298,7 @@
   line-height: var(--leading-large);
 }
 .docket-public-part > div:first-child > p {
-  max-width: 60ch;
+  max-width: 33.8em;
   margin-top: 12px;
   color: var(--text-2);
 }

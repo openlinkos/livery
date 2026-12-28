@@ -123,7 +123,7 @@
   color: var(--text-2);
 }
 .docket-group[data-number] > input {
-  flex: 0 1 4.5ch;
+  flex: 0 1 2.6em;
   padding: 0;
   font-weight: var(--weight-name);
   text-align: right;
@@ -207,8 +207,16 @@ input[type="search"]::-webkit-search-cancel-button {
     linear-gradient(var(--good), var(--good)) 0 100% / 100% 0 no-repeat,
     var(--field);
   transition: background-size var(--time-open) var(--ease);
+  /* What is pressed in here stands on a ground of its own already. In dark a third light ground would come too near to
+     its light ink, so it is darker than the field, as on the plane of a state. */
+  --press: var(--state-press);
+  --press-2: var(--state-press-2);
 }
+/* While a file is held over it, it is the plane of a state, and so is what is read on it. */
 .docket-files[data-over] {
+  --text: var(--on-state);
+  --text-2: var(--on-state-2);
+  color: var(--text);
   background-size:
     100% 100%,
     auto;

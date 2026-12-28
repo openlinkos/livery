@@ -228,3 +228,12 @@
     font-size: var(--size-note);
   }
 }
+/* On the narrowest phones a name such as "At customs" needs this room as well. */
+@container sheet (max-width: 380px) {
+  .ledger-counts[data-many] > .ledger-count {
+    padding-inline: 8px;
+  }
+  .ledger-counts[data-many] > .ledger-count > :first-child::after {
+    right: 8px;
+  }
+}

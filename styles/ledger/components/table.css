@@ -243,8 +243,9 @@
     display: block;
   }
   /*
-   * The head has what the rows can be sorted by, on as many lines as it takes. Each name is as wide as its words,
-   * because the declared widths are shares of a table.
+   * The head has what the rows can be sorted by, on as many lines as it takes. The names stand in columns of one width,
+   * because the declared widths are shares of a table, and so that none goes into another line when its name gets
+   * another font.
    */
   .ledger-table thead {
     display: block;
@@ -253,17 +254,15 @@
     display: none;
   }
   .ledger-table thead > tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 4px;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
     padding: 0 calc(var(--page-edge) - 10px);
     border-bottom: 1px solid var(--line);
     background: var(--head);
   }
   .ledger-table thead > tr > * {
     position: static;
-    flex: none;
     display: none;
     width: auto;
     height: auto;
@@ -277,13 +276,28 @@
   .ledger-table thead .ledger-sort,
   .ledger-table th[data-align="end"] .ledger-sort {
     flex-direction: row;
+    width: 100%;
     height: 40px;
     padding: 0 10px;
+    line-height: 1.2;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ledger-table thead .ledger-sort:not([data-on]) > svg {
+    display: none;
   }
   .ledger-table .ledger-cell-tick > .ledger-tick {
     display: inline-grid;
   }
+  /* The tick for all rows stands over those of the rows, and the names begin where the names of the rows do. */
+  .ledger-table thead > tr:has(> .ledger-cell-tick) {
+    padding-left: calc(var(--page-edge) + 20px);
+  }
   .ledger-table thead > tr > .ledger-cell-tick:first-child {
+    position: absolute;
+    top: 0;
+    left: calc(var(--page-edge) - 10px);
     width: 30px;
     padding: 11px 0 11px 10px;
     line-height: 1;

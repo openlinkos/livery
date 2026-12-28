@@ -73,13 +73,13 @@ a.ledger-public-brand {
   overflow-wrap: anywhere;
 }
 .ledger-public-head > div > .ledger-code + p {
-  max-width: 62ch;
+  max-width: 41.1em;
   color: var(--text-3);
   line-height: 1.6;
   text-wrap: pretty;
 }
 .ledger-public-head > div > p:not(.ledger-public-kind, .ledger-code + p) {
-  max-width: 58ch;
+  max-width: 38.5em;
   color: var(--text-2);
   font-size: var(--size-title);
   line-height: 1.55;
@@ -111,7 +111,7 @@ a.ledger-public-brand {
   letter-spacing: var(--track-name);
 }
 .ledger-public-part > header > p {
-  max-width: 62ch;
+  max-width: 41.1em;
   margin-top: 6px;
   color: var(--text-3);
   line-height: var(--leading-open);
@@ -169,7 +169,7 @@ a.ledger-public-brand {
 .ledger-public-text {
   display: grid;
   gap: 14px;
-  max-width: 68ch;
+  max-width: 45.1em;
   color: var(--text-2);
   font-size: var(--size-lead);
   line-height: var(--leading-open);
@@ -196,7 +196,8 @@ a.ledger-public-brand {
   .ledger-public-bar > :last-child:not(nav) {
     margin-left: auto;
   }
-  /* The parts of the page, or the pages of the site, get a row of their own. It scrolls like that of the frame. */
+  /* The parts of the page, or the pages of the site, get a row of their own. It scrolls like that of the frame, and has
+     room for the ring around a name as well. */
   html:has(.ledger-public) {
     scroll-padding-top: 12px;
   }
@@ -210,7 +211,8 @@ a.ledger-public-brand {
   .ledger-public-bar > nav {
     order: 5;
     flex: 1 1 100%;
-    margin: 0 -11px;
+    margin: -4px -15px;
+    padding: 4px;
     overflow-x: auto;
     scrollbar-width: none;
   }

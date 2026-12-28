@@ -1,9 +1,19 @@
 import type { Browser, Page } from "playwright";
 import type { Stop } from "./explore.ts";
-import type { Measured } from "./measure.ts";
+import type { Measured, Room } from "./measure.ts";
 import { type Box, Pictures } from "./picture.ts";
 import type { Cause, Places } from "./places.ts";
-import { ask, desktop, drawn, type Mode, phone } from "./visit.ts";
+import { ruleOf } from "./rules.ts";
+import {
+  ask,
+  type Device,
+  desktop,
+  drawn,
+  type Mode,
+  type Opened,
+  phone,
+  redrawn,
+} from "./visit.ts";
 
 export interface Finding extends Measured {
   /** Where it was seen first. */
@@ -11,8 +21,10 @@ export interface Finding extends Measured {
   address: string;
   widths: Set<number>;
   modes: Set<Mode>;
-  /** Every place at which the same cause was seen. */
-  places: Set<string>;
+  /** Every place at which the same cause was seen, with its address and the order in which it was visited. */
+  places: Map<string, { address: string; order: number }>;
+  /** That of the first place. */
+  order: number;
   cause: Cause;
   picture?: Buffer;
 }
@@ -31,12 +43,50 @@ export interface InspectOptions {
   pictures?: number;
 }
 
-/** Measures what it is shown, and reports the same cause once. */
+/** Rules that names of sixty letters can break. */
+const atRest = ["truncated", "overlap", "overflow"];
+
+/** The small window of the sweep that a large one is compared with. */
+const small = 400;
+
+/**
+ * What a large window makes narrower than the small one, when that is so for everything that fills the small one.
+ * A narrow form or a card for signing in is as wide in both. Columns beside each other fill the window.
+ */
+function narrower(width: number, wide: Room, narrow: Room) {
+  if (width < 1000 || wide.across > width / 2) return undefined;
+  const both = Object.entries(narrow.things).flatMap(([ref, before]) => {
+    const now = wide.things[Number(ref)];
+    return now !== undefined && before >= small / 2 ? [{ ref: Number(ref), before, now }] : [];
+  });
+  if (both.length < 2 || both.some((one) => one.now > one.before + 1)) return undefined;
+  const middle = both.sort((one, other) => one.now / one.before - other.now / other.before)[
+    Math.floor(both.length / 2)
+  ];
+  // A fifth less is more than the padding of a card takes that has the whole width on a phone.
+  if (!middle || middle.now > 0.8 * middle.before) return undefined;
+  return { refs: both.map((one) => one.ref), ...middle };
+}
+
+/** A menu has its own way of moving the focus, and closes when it loses it. */
+const isMenu = ({ kind, seen }: Stop) =>
+  kind === "layer" && seen.layers.some((one) => /menu|listbox/.test(one));
+
+const modes = ["light", "dark"] as const;
+const tried = ["hover", "focus"] as const;
+/** The controls of one page that are tried there, for each way of trying them and each mode. */
+type Tries = Map<string, { ref: number; key: string }[]>;
+
+/**
+ * Measures what it is shown, and reports the same cause once. Many pages are looked at side by side, and the first
+ * one in their order speaks for the others, not the one that was ready first.
+ */
 export class Inspector {
-  readonly found = new Map<string, Finding>();
+  private readonly all = new Map<string, Finding>();
   private readonly pictures: Pictures;
-  private readonly hovered = new Set<string>();
-  private readonly focused = new Set<string>();
+  /** Kinds of controls that a page before this one tries. */
+  private readonly taken = new Set<string>();
+  private readonly tries = new Map<number, Tries>();
   private readonly options: InspectOptions;
 
   constructor(options: InspectOptions) {
@@ -44,33 +94,92 @@ export class Inspector {
     this.pictures = new Pictures(options.browser);
   }
 
+  /** Everything that was found, in the order of the pages. */
+  get found(): Finding[] {
+    const most = this.options.pictures ?? 100;
+    return [...this.all.values()]
+      .filter((one) => !this.isKnownAtRest(one))
+      .sort((one, other) => one.order - other.order || (one.key < other.key ? -1 : 1))
+      .map((one, at) => {
+        const { picture, ...rest } = one;
+        return at < most && picture ? { ...rest, picture } : rest;
+      });
+  }
+
+  /** What breaks with the names as they are is no matter of long names. */
+  private isKnownAtRest({ rule, key }: { rule: string; key: string }) {
+    const base = key.replace(/^long-name /, "");
+    return rule === "long-name" && atRest.some((one) => this.all.has(`${one} ${base}`));
+  }
+
+  /**
+   * Reads which controls a page has, while others are read too. When the page has its turn, it takes those that no
+   * page before it has.
+   */
+  async read({ page }: Opened, { phone: isPhone }: Device): Promise<(stop: Stop) => void> {
+    const here: Tries = new Map();
+    for (const mode of modes) {
+      if (mode === "dark") {
+        await page.emulateMedia({ colorScheme: mode });
+        await drawn(page);
+      }
+      if (!isPhone) here.set(`hover ${mode}`, await ask(page, "hoverable"));
+      here.set(`focus ${mode}`, await ask(page, "focusable"));
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    await drawn(page);
+    return (stop) => {
+      const own: Tries = new Map();
+      for (const [way, controls] of here) {
+        if (way.startsWith("focus") && isMenu(stop)) continue;
+        const left = controls.filter(({ key }) => {
+          const name = `${way} ${key}`;
+          if (this.taken.has(name)) return false;
+          this.taken.add(name);
+          return true;
+        });
+        own.set(way, left);
+      }
+      this.tries.set(stop.order, own);
+    };
+  }
+
+  private triesOf(stop: Stop, way: (typeof tried)[number], mode: Mode) {
+    return this.tries.get(stop.order)?.get(`${way} ${mode}`) ?? [];
+  }
+
   private async add(stop: Stop, measured: Measured[], width: number, mode: Mode) {
     const { page } = stop.opened;
+    const { name, address, order } = stop;
     for (const one of measured) {
-      const known = this.found.get(one.key);
+      // What holds for a page as a whole is another matter on every page.
+      const key = ruleOf(one.rule).ofPage ? `${one.key} ${address}` : one.key;
+      const known = this.all.get(key);
       if (known) {
         known.widths.add(width);
         known.modes.add(mode);
-        known.places.add(stop.name);
-        continue;
+        known.places.set(name, { address, order });
+        if (known.order <= order) continue;
       }
       const entry: Finding = {
         ...one,
-        on: stop.name,
-        address: stop.address,
-        widths: new Set([width]),
-        modes: new Set([mode]),
-        places: new Set([stop.name]),
+        key,
+        on: name,
+        address,
+        widths: known?.widths ?? new Set([width]),
+        modes: known?.modes ?? new Set([mode]),
+        places: known?.places ?? new Map([[name, { address, order }]]),
+        order,
         cause: {},
       };
-      this.found.set(one.key, entry);
+      this.all.set(key, entry);
       const properties = one.properties ?? [];
       const where = await ask(page, "where", one.ref, properties);
       // What goes behind a bar has done nothing wrong. The bar is named in the measurement.
       if (one.rule !== "focus-covered")
         entry.cause = await this.options.places.causeOf(where, properties);
-      const taken = [...this.found.values()].filter((it) => it.picture).length;
-      if (taken < (this.options.pictures ?? 40)) {
+      const before = [...this.all.values()].filter((it) => it.order < order).length;
+      if (before < (this.options.pictures ?? 100)) {
         // Only while it has the focus does the bar lie over it.
         if (one.rule === "focus-covered") {
           await ask(page, "top");
@@ -139,7 +248,6 @@ export class Inspector {
       const clip = await ask(page, "spot", ref);
       if (!clip) continue;
       await ask(page, "hide", ref, true);
-      await drawn(page);
       const ground = await page.screenshot({ clip });
       await ask(page, "hide", ref, false);
       const ratio = await this.pictures.contrastOn(ground, ink);
@@ -158,36 +266,33 @@ export class Inspector {
     return new Set(found.map((one) => one.key.replace(/^contrast /, "")));
   }
 
-  /** Every kind of control and row once, with the real pointer over it. */
-  private async hover(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
+  /** Every kind of control and row once on each ground, with the real pointer over it. */
+  private async hover(stop: Stop, width: number, mode: Mode, before: Set<string>) {
     const { page } = stop.opened;
-    for (const one of await ask(page, "hoverable")) {
-      const key = `${mode} ${one.key}`;
-      if (this.hovered.has(key)) continue;
-      this.hovered.add(key);
-      await page.mouse.move(one.x, one.y);
+    const all = this.triesOf(stop, "hover", mode);
+    if (all.length === 0) return;
+    for (const one of all) {
+      const at = await ask(page, "aim", one.ref);
+      if (!at) continue;
+      await page.mouse.move(at.x, at.y);
       await drawn(page);
       const found = await this.contrastOf(page, "hover", one.ref);
-      const own = found.filter((it) => !atRest.has(it.key.replace(/^contrast-hover /, "")));
+      const own = found.filter((it) => !before.has(it.key.replace(/^contrast-hover /, "")));
       await this.add(stop, own, width, mode);
     }
     await page.mouse.move(0, 0);
     await drawn(page);
   }
 
-  /** Every kind of control once: whether one can see that it has the focus, and read it then. */
-  private async focus(stop: Stop, width: number, mode: Mode, atRest: Set<string>) {
+  /** Every kind of control once on each ground: whether one can see that it has the focus, and read it then. */
+  private async focus(stop: Stop, width: number, mode: Mode, before: Set<string>) {
     const { page } = stop.opened;
-    const isMenu =
-      stop.seen.layers.some((one) => /menu|listbox/.test(one)) && stop.kind === "layer";
-    if (isMenu) return;
+    const all = this.triesOf(stop, "focus", mode);
+    if (all.length === 0) return;
     // A browser shows the focus when the keyboard was used last.
     await page.keyboard.press("F9");
     const size = page.viewportSize() ?? desktop;
-    for (const one of await ask(page, "focusable")) {
-      const key = `${mode} ${one.key}`;
-      if (this.focused.has(key)) continue;
-      this.focused.add(key);
+    for (const one of all) {
       const at = await ask(page, "focus", one.ref);
       if (!at?.visible) continue;
       const [left, top] = [Math.max(0, at.box.x - 8), Math.max(0, at.box.y - 8)];
@@ -203,8 +308,8 @@ export class Inspector {
       const after = await page.screenshot({ clip });
       await ask(page, "blur");
       await drawn(page);
-      const before = await page.screenshot({ clip });
-      const { strong, any, most } = await this.pictures.apart(before, after);
+      const without = await page.screenshot({ clip });
+      const { strong, any, most } = await this.pictures.apart(without, after);
       // A line of one pixel along half of the edge is the least that one finds without looking for it.
       const needed = Math.min(at.box.width, 400) + Math.min(at.box.height, 400);
       if (strong < needed) {
@@ -228,35 +333,33 @@ export class Inspector {
           mode,
         );
       }
-      const own = found.filter((it) => !atRest.has(it.key.replace(/^contrast-focus /, "")));
+      const own = found.filter((it) => !before.has(it.key.replace(/^contrast-focus /, "")));
       await this.add(stop, own, width, mode);
     }
   }
 
   private async resize(stop: Stop, width: number, height: number) {
     await stop.opened.page.setViewportSize({ width, height });
-    await drawn(stop.opened.page);
-    // Components that measure their own width draw themselves anew after that.
-    await stop.opened.page.waitForTimeout(40);
-    await drawn(stop.opened.page);
+    await redrawn(stop.opened.page);
   }
 
   async look(stop: Stop) {
     const { page } = stop.opened;
     const { device, kind } = stop;
     await this.add(stop, await ask(page, "shifts"), device.width, "light");
-    for (const mode of ["light", "dark"] as const) {
+    for (const mode of modes) {
       if (mode === "dark") {
         await page.emulateMedia({ colorScheme: "dark" });
         await drawn(page);
       }
-      const atRest = await this.contrast(stop, device.width, mode);
-      if (!device.phone) await this.hover(stop, device.width, mode, atRest);
-      await this.focus(stop, device.width, mode, atRest);
+      const before = await this.contrast(stop, device.width, mode);
+      if (!device.phone) await this.hover(stop, device.width, mode, before);
+      await this.focus(stop, device.width, mode, before);
     }
     await page.emulateMedia({ colorScheme: "light" });
     await drawn(page);
-    if (kind === "page") await this.add(stop, await ask(page, "covered"), device.width, "light");
+    if (kind === "page" || (kind === "layer" && !isMenu(stop)))
+      await this.add(stop, await ask(page, "covered"), device.width, "light");
     await this.report(stop);
     if (device.phone) {
       await this.geometry(stop, device.width);
@@ -264,14 +367,35 @@ export class Inspector {
       return;
     }
     const layers = stop.seen.layers.length;
+    const rooms = new Map<number, Room>();
     for (const width of kind === "page" ? sweep : stateWidths) {
       if (width !== device.width)
         await this.resize(stop, width, width < 700 ? phone.height : device.height);
       // Some surfaces close when the window changes. The phone looks at them by itself.
       if (kind === "layer" && (await ask(page, "seen")).layers.length < layers) break;
       await this.geometry(stop, width);
+      if (kind === "page" && (width >= 1000 || width === small))
+        rooms.set(width, await ask(page, "room"));
     }
+    await this.squeezed(stop, rooms);
     if (kind === "page") await this.long(stop, [360, 768, 1440]);
+  }
+
+  private async squeezed(stop: Stop, rooms: Map<number, Room>) {
+    const narrow = rooms.get(small);
+    for (const [width, wide] of narrow ? rooms : []) {
+      const less = narrower(width, wide, narrow as Room);
+      if (!less) continue;
+      const measured = `The page stands in ${Math.round(wide.across)} of ${width}px, and what has ${Math.round(less.before)}px in a window of ${small} has ${Math.round(less.now)}px`;
+      if (stop.opened.page.viewportSize()?.width !== width)
+        await this.resize(stop, width, desktop.height);
+      await this.add(
+        stop,
+        await ask(stop.opened.page, "squeezed", less.refs, measured),
+        width,
+        "light",
+      );
+    }
   }
 
   /** The same measurements with names of sixty letters, for what they alone break. */
@@ -280,12 +404,10 @@ export class Inspector {
     for (const width of widths) {
       if (page.viewportSize()?.width !== width)
         await this.resize(stop, width, width < 700 ? phone.height : desktop.height);
-      if ((await ask(page, "lengthen")) === 0) return;
+      if ((await ask(page, "lengthen", stop.isObject)) === 0) return;
       await drawn(page);
       const after = (await ask(page, "geometry", { phone: false }))
-        .filter(
-          (one) => /^(truncated|overlap|overflow)$/.test(one.rule) && !this.found.has(one.key),
-        )
+        .filter((one) => atRest.includes(one.rule) && !this.all.has(one.key))
         .map((one) => ({
           ...one,
           rule: "long-name",

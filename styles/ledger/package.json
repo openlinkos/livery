@@ -1,6 +1,6 @@
 {
   "name": "@openlinkos/livery-style-ledger",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "private": true,
   "description": "Ledger, an official Livery style for people who look after many things at once.",
   "license": "MIT",

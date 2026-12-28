@@ -31,7 +31,7 @@ Components of this project, built from the values of the style, in `src/componen
 `pnpm dev`, `pnpm build`, `pnpm typecheck`, `pnpm test` for the logic, `pnpm test:e2e` for the behaviour of every screen in a browser.
 
 <!-- livery:begin -->
-The interface is built in the Livery style Ledger 1.3.1, in src/ledger.
+The interface is built in the Livery style Ledger 1.3.2, in src/ledger.
 - Before you change anything that is seen, use the skill `livery-build-ui`.
 - To give the project another style, use the skill `livery-switch-style`.
 - To judge how a page looks, use the skill `livery-review-ui`.

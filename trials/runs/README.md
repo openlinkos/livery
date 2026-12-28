@@ -86,7 +86,7 @@ Every run of a [trial](../README.md) with all that was measured. `node trials/ru
 | --- | --- | --- |
 | `contrast` | 4 | Text has less than 4.5:1 on its ground, large text less than 3:1. Measured in light and in dark, also in open menus and dialogs |
 | `contrast-hover` | 2 | The same while the pointer is on a control or a row |
-| `truncated` | 1 | Words are cut off, and no ellipsis, no fading and no scrolling says so. At widths from 360 to 1440 |
+| `truncated` | 1 | Words are cut off or covered by something else, and no ellipsis, no fading and no scrolling says so. At widths from 360 to 1440 |
 | `overflow` | 2 | Something goes past the window. At widths from 360 to 1440 |
 | `focus-covered` | 3 | A bar that stays in the window lies over the control that has the focus |
 | `shift` | 1 | Something in sight moves when the content or the font has come |

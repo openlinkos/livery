@@ -1,11 +1,12 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256 } from "./archive.ts";
 import type { FileFinding } from "./check.ts";
 import type { Explored } from "./explore.ts";
+import { readJson } from "./files.ts";
 import type { Finding } from "./inspect.ts";
 import type { Place, Places } from "./places.ts";
-import { type Exception, paths } from "./project.ts";
+import { type Exception, type ProjectFile, paths, write as writeInto } from "./project.ts";
 import { ruleOf } from "./rules.ts";
 import { count, list, short } from "./say.ts";
 
@@ -28,6 +29,8 @@ export interface Entry {
   picture?: string;
   /** Other places with the same cause. */
   also: string[];
+  /** The addresses of all these places. */
+  pages?: string[];
   /** The file came with the style and nobody has changed it. */
   ofStyle?: boolean;
   /** Why it is right here, from the file of the project. */
@@ -57,14 +60,30 @@ const order = (entry: Entry) =>
     entry.rule === "page-error" ? 0 : 1,
   ] as const;
 
+/** What the project says about its exceptions, without those that give no reason: they do not count. */
+export function reasonsOf({ exceptions = [], samples = [] }: ProjectFile) {
+  const has = (one: { reason?: string }) => Boolean(one.reason?.trim());
+  const without = [
+    ...exceptions.filter((one) => !has(one)).map((one) => `the exception for ${one.rule}`),
+    ...samples.filter((one) => !has(one)).map((one) => `the page of samples ${one.at}`),
+  ];
+  return { exceptions: exceptions.filter(has), samples: samples.filter(has), without };
+}
+
 export function entriesOf(
   files: FileFinding[],
   pages: Finding[],
   places: Places | undefined,
-  exceptions: Exception[] = [],
+  project: ProjectFile = {},
 ): Entry[] {
+  const { exceptions, samples } = reasonsOf(project);
+  const whyOf = (all: Exception[], words: string) =>
+    all.find((one) => words.includes(one.where))?.reason;
   const why = (rule: string, words: string) =>
-    exceptions.find((one) => one.rule === rule && words.includes(one.where))?.reason;
+    whyOf(
+      exceptions.filter((one) => one.rule === rule),
+      words,
+    );
   // The same words in one file are one cause.
   const grouped = new Map<string, FileFinding[]>();
   for (const one of files) {
@@ -89,17 +108,30 @@ export function entriesOf(
       },
     ];
   });
-  const onPages = pages.map((one): Entry => {
-    const { level, fix } = ruleOf(one.rule);
+  const onPages = pages.flatMap((one): Entry[] => {
+    const { level, fix, ofPage } = ruleOf(one.rule);
     const { cause } = one;
-    const excepted = why(
+    const everywhere = why(
       one.rule,
-      `${[...one.places].join(" ")} ${one.element} ${one.measured} ${cause.at?.file ?? ""} ${cause.selector ?? ""}`,
+      `${one.element} ${one.measured} ${cause.at?.file ?? ""} ${cause.selector ?? ""}`,
     );
-    return {
+    const pathOf = (address: string) => address.split(/[?#]/)[0]?.replace(/(.)\/$/, "$1");
+    // An exception for one page says nothing about the others that have the same cause.
+    const byReason = new Map<string | undefined, { names: string[]; pages: Set<string> }>();
+    const inOrder = [...one.places].sort((a, b) => a[1].order - b[1].order);
+    for (const [name, { address }] of inOrder) {
+      const reason =
+        everywhere ??
+        why(one.rule, name) ??
+        (ofPage && samples.find(({ at }) => pathOf(at) === pathOf(address))?.reason) ??
+        undefined;
+      const known = byReason.get(reason || undefined) ?? { names: [], pages: new Set() };
+      known.names.push(name);
+      byReason.set(reason || undefined, { ...known, pages: known.pages.add(address) });
+    }
+    const entry = {
       rule: one.rule,
       level,
-      on: one.on,
       widths: widthsOf(one.widths),
       modes: list([...one.modes]),
       element: one.element,
@@ -109,10 +141,17 @@ export function entriesOf(
       ...(cause.selector && { selector: short(cause.selector, 80) }),
       ...(cause.usedIn && { usedIn: at(cause.usedIn) }),
       fix: one.hint ? `${one.hint}. ${fix}` : fix,
-      also: [...one.places].filter((name) => name !== one.on),
       ...(cause.at && places?.isOfStyle(cause.at.file, sha256) && { ofStyle: true }),
-      ...(excepted && { excepted }),
     };
+    return [...byReason].flatMap(
+      ([
+        excepted,
+        {
+          names: [on, ...also],
+          pages,
+        },
+      ]) => (on ? { ...entry, on, also, pages: [...pages], ...(excepted && { excepted }) } : []),
+    );
   });
   return [...inFiles, ...onPages].sort((one, other) => {
     const [a, b] = [order(one), order(other)];
@@ -120,15 +159,34 @@ export function entriesOf(
   });
 }
 
-/** Writes the pictures and the whole report into the folder that Git leaves out. */
-export function write(root: string, report: Report, pages: Finding[]) {
+const openPath = `${paths.cache}/open.json`;
+/**
+ * Pages on which something was found and that were not in order since, for a check of these alone. Of a cause that
+ * many pages have, two are enough.
+ */
+export const openPages = (root: string): string[] =>
+  existsSync(join(root, openPath)) ? readJson<string[]>(join(root, openPath)) : [];
+
+/** Remembers them after a check. One of some pages says nothing about the others. */
+export function keepOpen(root: string, entries: Entry[], only?: string[]) {
+  const before = only ? openPages(root).filter((one) => !only.includes(one)) : [];
+  const found = entries.flatMap((one) => (one.excepted ? [] : (one.pages?.slice(0, 2) ?? [])));
+  writeInto(root, openPath, [...new Set([...before, ...found])]);
+}
+
+/** Writes the pictures, the whole report and what was opened into the folder that Git leaves out. */
+export function write(root: string, report: Report, pages: Finding[], opened: string[]) {
   const folder = `${paths.out}/check`;
   rmSync(join(root, folder), { recursive: true, force: true });
   mkdirSync(join(root, folder), { recursive: true });
   let number = 0;
   for (const entry of report.entries) {
     const found = pages.find(
-      (one) => one.rule === entry.rule && one.element === entry.element && one.on === entry.on,
+      (one) =>
+        one.rule === entry.rule &&
+        one.element === entry.element &&
+        one.places.has(entry.on ?? "") &&
+        one.measured === entry.measured,
     );
     if (!found?.picture) continue;
     number++;
@@ -136,6 +194,7 @@ export function write(root: string, report: Report, pages: Finding[]) {
     writeFileSync(join(root, entry.picture), found.picture);
   }
   writeFileSync(join(root, folder, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(join(root, folder, "opened.txt"), `${opened.join("\n")}\n`);
 }
 
 const linesOf = (entry: Entry, number: number) => {
@@ -187,13 +246,15 @@ export function textOf(report: Report, most = 12): string {
 
 export interface Coverage {
   files: boolean;
+  /** Only the pages on which an earlier check found something. */
+  again?: boolean;
   pages?: Explored & { how: string };
 }
 
 /** Puts the findings and what was looked at together, and says in one line how it stands. */
 export function reportOf(
   entries: Entry[],
-  { files, pages }: Coverage,
+  { files, again, pages }: Coverage,
   notLooked: Explored["notLooked"],
 ): Report {
   const open = entries.filter((one) => !one.excepted);
@@ -215,7 +276,7 @@ export function reportOf(
     : "Looked at the source alone.";
   return {
     code,
-    verdict: `${counted.join(", ")}. ${looked}${notLooked.length > 0 ? ` ${notLooked.length} not looked at.` : ""}`,
+    verdict: `${counted.join(", ")}. ${looked}${again ? ` These are the pages on which something was found before. \`livery check\` opens all of them.` : ""}${notLooked.length > 0 ? ` ${notLooked.length} not looked at.` : ""}`,
     entries,
     notLooked,
   };

@@ -4,8 +4,16 @@ import { checkFiles } from "./check.ts";
 import { type Explored, explore } from "./explore.ts";
 import { Inspector } from "./inspect.ts";
 import { Places } from "./places.ts";
-import { type Lock, readProject, writeIgnore } from "./project.ts";
-import { entriesOf, type Report, reportOf, write } from "./report.ts";
+import { type Lock, paths, readProject, writeIgnore } from "./project.ts";
+import {
+  entriesOf,
+  keepOpen,
+  openPages,
+  type Report,
+  reasonsOf,
+  reportOf,
+  write,
+} from "./report.ts";
 import { routesOf } from "./routes.ts";
 import { styleAt } from "./styles.ts";
 
@@ -13,6 +21,8 @@ export interface CheckOptions {
   url?: string | undefined;
   /** Only these addresses. */
   only?: string[] | undefined;
+  /** Only the pages on which an earlier check found something, and the source. */
+  again?: boolean | undefined;
   /** The source alone, without a browser. */
   files?: boolean | undefined;
   most?: number | undefined;
@@ -35,17 +45,22 @@ function telling() {
 export async function checkProject(
   root: string,
   lock: Lock,
-  { url, only, files, most }: CheckOptions,
+  { url, only: named, again, files, most }: CheckOptions,
 ): Promise<Report> {
+  const open = again ? openPages(root) : [];
+  const only = open.length > 0 ? open : named;
   const project = readProject(root);
   const { manifest } = styleAt(join(root, lock.path));
-  const inFiles = only ? [] : checkFiles(root, lock);
-  if (files)
-    return reportOf(entriesOf(inFiles, [], undefined, project.exceptions), { files: true }, []);
+  const noReason = reasonsOf(project).without.map((what) => ({
+    what,
+    why: `it has no reason in ${paths.project}, so it does not count`,
+  }));
+  const inFiles = named ? [] : checkFiles(root, lock);
+  if (files) return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, noReason);
   const unsure: string[] = [];
   let running: Awaited<ReturnType<typeof runningOf>> | undefined;
   try {
-    const browser = await openBrowser(root);
+    const browser = await openBrowser(root, only?.length);
     try {
       running = await runningOf(root, url, project);
       const places = new Places(root, lock, lock.source);
@@ -64,31 +79,36 @@ export async function checkProject(
         ...(project.signIn && { signIn: project.signIn }),
         ...(only && { only }),
         ...(most && { most }),
+        firstVisit: true,
+        read: (opened, device) => inspector.read(opened, device),
         look: (stop) => inspector.look(stop),
         note: (words) => unsure.push(words),
         tell: telling(),
       });
-      const pages = [...inspector.found.values()];
-      const entries = entriesOf(inFiles, pages, places, project.exceptions);
+      const pages = inspector.found;
+      const entries = entriesOf(inFiles, pages, places, project);
       const notLooked = [
         ...explored.notLooked,
-        ...unsure.map((one) => ({ what: "a state of project.json", why: one })),
+        ...noReason,
+        ...unsure.sort().map((one) => ({ what: "a state of project.json", why: one })),
       ];
       const report = reportOf(
         entries,
-        { files: !only, pages: { ...explored, how: running.how } },
+        { files: !named, again: open.length > 0, pages: { ...explored, how: running.how } },
         notLooked,
       );
       writeIgnore(root);
-      write(root, report, pages);
+      write(root, report, pages, explored.opened);
+      keepOpen(root, entries, only);
       return report;
     } finally {
       await browser.close();
     }
   } catch (error) {
     if (!(error instanceof NotLooked)) throw error;
-    return reportOf(entriesOf(inFiles, [], undefined, project.exceptions), { files: true }, [
+    return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, [
       { what: "the pages", why: error.message },
+      ...noReason,
     ]);
   } finally {
     running?.stop();

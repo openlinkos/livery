@@ -39,9 +39,10 @@ const help = `livery ${content.version}: brings a style into a project, and chec
       --new, --existing          What the project is, when the command takes it for the other
   livery guide [<topic>]         How a recipe or a component is used, the rules, the values and more
   livery find "<what you need>"  The part of the style for it, in English or Chinese words
-  livery check                   Opens every page and state of the application and measures it, and checks the source
+  livery check [<address>…]      Opens every page and state of the application and measures it, and checks the source
       --url <address>            Where the application runs. Without it the command starts it itself
-      --page <address>           Only this page, such as /orders. It can be given more than once
+      <address>…                 Only these pages with their states, such as /orders. --page <address> does the same
+      --again                    Only the pages on which an earlier check found something, and the source
       --files                    Only the source, without a browser
       --most <number>            How many states are opened at most. Without it: 200
   livery look [<address>…]       Puts a page of the application beside the page of the same kind in the style, with
@@ -211,11 +212,15 @@ async function run() {
       return console.log(findText(root, lockOf(root), rest.join(" ")));
     }
     case "check": {
-      const folder = resolve(rest[0] ?? ".");
+      // An address begins with a slash as a folder does, and there is no such folder.
+      const isAddress = (one: string) => one.startsWith("/") && !existsSync(one);
+      const folder = resolve(rest.find((one) => !isAddress(one)) ?? ".");
+      const named = [...(values.page ?? []), ...rest.filter(isAddress)];
       if (existsSync(join(folder, "style.json"))) return reportStyle(checkStyle(folder));
       const report = await checkProject(folder, lockOf(folder), {
         url: values.url,
-        only: values.page,
+        only: named.length > 0 ? named : undefined,
+        again: values.again,
         files: values.files,
         most: values.most ? Number(values.most) : undefined,
       });

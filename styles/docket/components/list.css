@@ -143,6 +143,11 @@
   background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat var(--evidence);
   transition: background-size var(--time-open) var(--ease);
 }
+/* A row under the pointer or with a tick is filled already, so a button in it is darker than the row in dark. */
+:is(.docket-row, .docket-lines tbody tr) .docket-button {
+  --press: var(--state-press);
+  --press-2: var(--state-press-2);
+}
 .docket-list tbody:nth-of-type(even) .docket-row {
   background-color: var(--evidence-2);
 }
@@ -279,6 +284,10 @@
   letter-spacing: var(--track-large);
   line-height: 1;
 }
+/* A few letters are read at once, such as "17 Nov". They are never two lines. */
+.docket-large[data-short] {
+  white-space: nowrap;
+}
 /* A unit that has no room beside its number stands under it. */
 .docket-large > small {
   display: inline-block;
@@ -344,28 +353,40 @@
   .docket-list thead:not(:has(button)) {
     display: none;
   }
-  /* The heads of the columns are buttons here. All of them are seen, on two lines when one is too short. */
+  /* The heads of the columns are buttons here, and all of them are seen. They stand in columns of one width, so that
+     none goes into another line when its name gets another font. A longer name breaks inside of its button. */
   .docket-list thead tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
     gap: 6px;
     padding: 0 var(--edge) 12px;
+  }
+  /* The tick for all rows stands over those of the rows, and the names begin where the names of the rows do. */
+  .docket-list thead tr:has([role="checkbox"]) {
+    padding-left: calc(var(--edge) + 40px);
+  }
+  .docket-list thead .docket-row-name > .docket-tick {
+    position: absolute;
+    top: 5px;
+    left: var(--edge);
   }
   .docket-list thead :is(td, th:not(:first-of-type, :has(button))) {
     display: none;
   }
   .docket-list thead th:is(:first-of-type, :has(button)) {
-    flex: none;
     height: auto;
     padding: 0;
   }
   .docket-list thead button:not([role="checkbox"]) {
+    justify-content: center;
+    width: 100%;
+    max-width: none;
     height: 34px;
-    white-space: nowrap;
     margin: 0;
-    padding: 0 14px;
     background-color: var(--press);
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   .docket-list tbody > tr {
     position: relative;
@@ -684,6 +705,19 @@
   gap: 2px 18px;
   height: auto;
   padding-block: 8px;
+}
+/* The names of the columns stand in columns of one width here as well, so that none moves with its letters. */
+.docket-lines[data-tight] thead tr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  overflow-wrap: anywhere;
+}
+.docket-lines[data-tight] thead tr > th:nth-child(n) {
+  padding: 0;
+  text-align: left;
+}
+.docket-lines[data-tight]:has(tr[data-opens]) thead tr {
+  padding-inline: 12px;
 }
 .docket-lines[data-tight] tbody th {
   flex: 1 0 100%;

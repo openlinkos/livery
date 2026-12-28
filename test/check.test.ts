@@ -1,13 +1,13 @@
-import { existsSync } from "node:fs";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import { existsSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { openBrowser } from "../cli/src/browser.ts";
 import { checkProject } from "../cli/src/check-project.ts";
 import { look, lookText, picturedOf } from "../cli/src/look.ts";
 import type { Lock } from "../cli/src/project.ts";
 import { type Entry, type Report, textOf } from "../cli/src/report.ts";
 import { rules } from "../cli/src/rules.ts";
-import { bad, documentOf, good } from "./check/pages.ts";
+import { bad, documentOf, fileOf, good } from "./check/pages.ts";
+import { served } from "./check/served.ts";
 
 /** This repository as a project with the style Ledger and without source, so that only the pages are looked at. */
 const lock: Lock = {
@@ -25,31 +25,11 @@ const lock: Lock = {
 const pages = [...bad, ...good];
 let report: Report;
 
-/** Answers with these pages as long as the work goes on. */
-async function served<Result>(
-  answer: (path: string) => string | undefined,
-  work: (url: string) => Promise<Result>,
-): Promise<Result> {
-  const server = createServer((request, response) => {
-    const page = answer(request.url ?? "/");
-    response
-      .writeHead(page ? 200 : 404, { "Content-Type": "text/html; charset=utf-8" })
-      .end(page ?? "");
-  });
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  try {
-    return await work(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
-  } finally {
-    server.closeAllConnections();
-    server.close();
-  }
-}
-
 beforeAll(async () => {
   report = await served(
     (path) => {
       const page = pages.find((one) => `/${one.name}` === path);
-      return page && documentOf(page);
+      return page ? documentOf(page) : fileOf(path);
     },
     (url) => checkProject(process.cwd(), lock, { url, only: pages.map((one) => `/${one.name}`) }),
   );
@@ -95,6 +75,26 @@ describe("a page that is as it should be", () => {
 it("looks at every page", () => {
   expect(report.verdict).toContain(`Looked at ${pages.length} pages`);
   expect(report.notLooked).toEqual([]);
+});
+
+it("measures the same length of a text on every system", async () => {
+  const font = readFileSync("styles/docket/fonts/archivo-latin.woff2").toString("base64");
+  const browser = await openBrowser(process.cwd());
+  try {
+    const page = await browser.newPage();
+    await page.setContent(
+      `<style>@font-face { font-family: Own; src: url(data:font/woff2;base64,${font}); } span { font: 13px Own; white-space: nowrap; }</style>
+      <span>per second, Seismometer array</span><br><span style="font-size: 16px">Three crates of rope and a box of tape for the boat</span>`,
+    );
+    const lengths = await page.evaluate(async () => {
+      await document.fonts.load("13px Own");
+      return [...document.querySelectorAll("span")].map((one) => one.getBoundingClientRect().width);
+    });
+    expect(lengths[0]).toBeCloseTo(179.4, 0);
+    expect(lengths[1]).toBeCloseTo(346.8, 0);
+  } finally {
+    await browser.close();
+  }
 });
 
 describe("livery look", () => {

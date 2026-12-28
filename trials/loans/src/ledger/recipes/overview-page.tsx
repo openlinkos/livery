@@ -79,7 +79,9 @@ export function Courses({ courses, chosen, onChoose, label, children }: CoursesP
             <span>{course.label}</span>
             <strong>
               <Rolling value={course.value} format={course.format} />
-              {course.unit && <small>{course.unit}</small>}
+              {course.unit && (
+                <small data-long={course.unit.length > 8 || undefined}>{course.unit}</small>
+              )}
               {course.before && <em>{course.before}</em>}
             </strong>
           </button>

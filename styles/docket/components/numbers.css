@@ -136,6 +136,10 @@
 .docket-counts > button:disabled {
   cursor: default;
 }
+/* They touch, so a ring around one would go behind the next. */
+.docket-counts > button:focus-visible {
+  outline-offset: -4px;
+}
 .docket-counts > button:not([data-tone]) {
   color: var(--text-2);
 }
