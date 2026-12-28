@@ -11,7 +11,16 @@ export default defineConfig({
           ...shared,
           name: "repository",
           include: ["test/**/*.test.ts", "trials/*.test.ts"],
-          exclude: ["test/press.test.ts"],
+          exclude: ["test/press.test.ts", "test/progress.test.ts"],
+        },
+      },
+      {
+        // What `pnpm progress` says. It runs tests of its own and needs the whole machine, so it comes after the others.
+        test: {
+          ...shared,
+          name: "progress",
+          include: ["test/progress.test.ts"],
+          sequence: { groupOrder: 1 },
         },
       },
       {
@@ -33,7 +42,7 @@ export default defineConfig({
           ...shared,
           name: "speed",
           include: ["site/test/speed.test.ts"],
-          sequence: { groupOrder: 1 },
+          sequence: { groupOrder: 2 },
         },
       },
     ],

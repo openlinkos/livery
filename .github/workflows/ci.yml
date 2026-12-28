@@ -33,7 +33,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run build
       # The tests of the site run in site.yml, against the image that is published.
-      - run: pnpm exec vitest run --project repository
+      - run: pnpm exec vitest run --project repository --project progress
       # The pictures of the change, for whoever reviews it.
       - run: pnpm run pictures --out pictures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
