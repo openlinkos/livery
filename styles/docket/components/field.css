@@ -123,7 +123,7 @@
   color: var(--text-2);
 }
 .docket-group[data-number] > input {
-  flex: 0 1 4.5ch;
+  flex: 0 1 2.6em;
   padding: 0;
   font-weight: var(--weight-name);
   text-align: right;
