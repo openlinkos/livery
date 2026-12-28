@@ -65,6 +65,7 @@ function Search() {
       groups={[
         {
           heading: "主机",
+          onlyFound: true,
           entries: found.map((name) => ({ id: name, label: name, onChoose: () => undefined })),
         },
       ]}

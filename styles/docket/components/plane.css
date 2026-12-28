@@ -415,6 +415,8 @@
   max-width: 100%;
   min-height: 48px;
   padding: 0 24px;
+  /* In a row the two margins cancel each other. The name that begins a second row stands under that of the first. */
+  margin: 0 calc(24px - var(--edge)) 0 calc(var(--edge) - 24px);
   border: 0;
   background: linear-gradient(var(--evidence), var(--evidence)) 0 0 / 0 100% no-repeat;
   font-size: var(--size-name);
@@ -424,6 +426,7 @@
   transition: background-size var(--time-open) var(--ease);
 }
 .docket-tab:first-child {
+  margin-left: 0;
   padding-left: var(--edge);
 }
 .docket-tab[data-active] {
