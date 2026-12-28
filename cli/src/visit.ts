@@ -71,9 +71,8 @@ export async function open(
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.addInitScript(listen);
-  await page.addInitScript(watch, 250);
+  await watched(page, 250);
   await page.addInitScript(install);
-  loadings.set(page, new Loading(page));
   if (first) await fontsLate(page);
   let errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message.split("\n")[0] ?? "An error"));
@@ -139,6 +138,12 @@ export async function whileMoving<Result>(
 }
 
 const loadings = new WeakMap<Page, Loading>();
+/** Lets `settled` know what this page is still doing. Answers of a server come later by `wait`. */
+export async function watched(page: Page, wait = 0) {
+  await page.addInitScript(watch, wait);
+  loadings.set(page, new Loading(page));
+}
+
 /** Nobody waits longer than this for a page that never stands still. */
 const longest = 4000;
 

@@ -6,7 +6,8 @@ import { type Census, takeCensus } from "./census.ts";
 import { type Compared, compareAll } from "./compare.ts";
 import { content } from "./content.ts";
 import { type Expected, expectedOf } from "./expected.ts";
-import { type Explored, explore } from "./explore.ts";
+import { type Explored, explore, workers } from "./explore.ts";
+import { inTurn } from "./facts.ts";
 import { escaped, keyOf, readJson } from "./files.ts";
 import {
   devicesOf,
@@ -100,10 +101,11 @@ export async function walkAll(
   without = 0,
 ): Promise<Walked[]> {
   const walked: Walked[] = [];
-  // One after the other, because one can change what the next one finds on the server.
-  for (const flow of flows)
-    for (const device of devicesOf(flow))
-      walked.push(await walk(enter, flow, device, below, { send, without }));
+  const all = flows.flatMap((flow) => devicesOf(flow).map((device) => ({ flow, device })));
+  // Where something is sent, one can change what the next one finds on the server, so they go one after the other.
+  await inTurn([...all.entries()], send ? 1 : workers, async ([at, { flow, device }]) => {
+    walked[at] = await walk(enter, flow, device, below, { send, without });
+  });
   return walked;
 }
 
