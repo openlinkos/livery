@@ -250,8 +250,11 @@ async function faults(page: Page): Promise<string[]> {
   });
 }
 
-/** Goes through every screen of the example in one style and holds it to its promises and to the specification. */
-export async function measure(style: StyleToMeasure): Promise<Result[]> {
+/**
+ * Goes through every screen of the example in one style and holds it to its promises and to the specification.
+ * A style that is not finished is measured on the screens that it has drawn.
+ */
+export async function measure(style: StyleToMeasure, drawn = screens): Promise<Result[]> {
   const results = new Map<string, Result>();
   const note = (check: string, what: string, measured: string, wrong: string[] = []) => {
     const old = results.get(check);
@@ -264,6 +267,7 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
   };
   const seen = { sizes: new Set<number>(), weights: new Set<number>(), radii: new Set<number>() };
   const { promises, values } = style;
+  const isDrawn = (address: string) => drawn.some((one) => one.address === address);
   let shown = 0;
 
   await withPreview(async ({ origin, open }) => {
@@ -280,7 +284,7 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
             ["error", "warning"].includes(message.type()) &&
             said.push(message.text().split("\n")[0] ?? ""),
         );
-        for (const screen of screens) {
+        for (const screen of drawn) {
           await page.goto(at(screen.address));
           await settled(page);
           shown += 1;
@@ -330,7 +334,7 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
           );
           note(
             "targets",
-            "Everything that is pressed is large enough",
+            "What is pressed is 20 pixels high and wide or more, and 34 on a touch screen",
             "",
             found.small.map((one) => `${place}: ${one}`),
           );
@@ -380,7 +384,7 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
             [768, 1024],
           ] as const) {
             await page.setViewportSize({ width: between, height });
-            for (const screen of screens) {
+            for (const screen of drawn) {
               await page.goto(at(screen.address));
               await settled(page);
               note(
@@ -396,10 +400,9 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
           await page.setViewportSize(sizes[width]);
         }
 
-        if (width === 1440 && mode === "light") {
-          await page.goto(
-            at(screens.find((one) => one.id === promises.rows.screen)?.address ?? "/"),
-          );
+        const counted = drawn.find((one) => one.id === promises.rows.screen);
+        if (width === 1440 && mode === "light" && counted) {
+          await page.goto(at(counted.address));
           await settled(page);
           const rows = await page
             .locator(promises.rows.selector)
@@ -413,10 +416,13 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
             `${rows}, promised ${promises.rows.count}`,
             Math.abs(rows - promises.rows.count) > 1 ? [`${rows} in view`] : [],
           );
+        }
 
+        const lists = drawn.filter((one) => one.recipe === "list");
+        if (width === 1440 && mode === "light" && lists.length > 0) {
           // The place of an action is told from the end of the title or from a side of the window.
           const places: { id: string; [from: string]: string }[] = [];
-          for (const screen of screens.filter((one) => one.recipe === "list")) {
+          for (const screen of lists) {
             await page.goto(at(screen.address));
             await settled(page);
             const spot = await page.evaluate((main) => {
@@ -442,7 +448,10 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
               ? []
               : places.map((one) => `${one.id}: ${froms.map((from) => `${one[from]} ${from}`)}`),
           );
+        }
 
+        const [loading, loaded] = ["/experiments?show=loading", "/experiments"] as const;
+        if (width === 1440 && mode === "light" && isDrawn(loading) && isDrawn(loaded)) {
           const heights = async (address: string) => {
             await page.goto(at(address));
             await settled(page);
@@ -456,10 +465,7 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
                 .join(", "),
             );
           };
-          const [waiting, there] = [
-            await heights("/experiments?show=loading"),
-            await heights("/experiments"),
-          ];
+          const [waiting, there] = [await heights(loading), await heights(loaded)];
           note(
             "shift",
             "Nothing moves when a list has been loaded",
@@ -485,7 +491,7 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
         "/experiments/new",
         "/experiments/firn-temperature",
         "/about",
-      ]) {
+      ].filter(isDrawn)) {
         await page.goto(at(address), { waitUntil: "commit" });
         for (let turn = 0; turn < 6; turn++) {
           times.push(
@@ -522,7 +528,7 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
     const zoomed = await open(1440, "light");
     const half = await zoomed.newPage();
     await half.setViewportSize({ width: 720, height: 450 });
-    for (const screen of screens) {
+    for (const screen of drawn) {
       await half.goto(at(screen.address));
       await settled(half);
       const { cut, scrolls } = await half.evaluate(inspect, {
@@ -546,6 +552,6 @@ export async function measure(style: StyleToMeasure): Promise<Result[]> {
   if (values_)
     values_.measured = `sizes ${line(seen.sizes)}; weights ${line(seen.weights)}; corners ${line(seen.radii)}`;
   for (const result of results.values())
-    result.measured ||= `${shown} pictures of ${screens.length} screens`;
+    result.measured ||= `${shown} pictures of ${drawn.length} screens`;
   return [...results.values()];
 }

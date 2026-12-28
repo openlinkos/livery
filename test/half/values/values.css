@@ -1,0 +1,9 @@
+/* Three values. The text has forgotten its dark one. */
+:root {
+  color-scheme: light dark;
+
+  /* ---- surfaces: what stands behind and what stands in front */
+  --ground: light-dark(oklch(0.97 0 0), oklch(0.15 0 0));
+  --page: light-dark(oklch(1 0 0), oklch(0.18 0 0));
+  --text: oklch(0.4 0 0);
+}

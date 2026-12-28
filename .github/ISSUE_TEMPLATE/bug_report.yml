@@ -27,6 +27,7 @@ body:
       multiple: true
       options:
         - The style Ledger
+        - The style Docket
         - The specification
         - The livery command
         - The example or the preview

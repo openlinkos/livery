@@ -1,0 +1,26 @@
+/* The pages that no style has drawn yet. They look like a document without a style sheet, on purpose. */
+.not-drawn {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 80px;
+  font:
+    14px / 1.5 system-ui,
+    sans-serif;
+}
+.not-drawn :is(h2, h3) {
+  margin: 28px 0 4px;
+}
+.not-drawn h1 {
+  margin: 12px 0 4px;
+}
+.not-drawn table {
+  border-collapse: collapse;
+}
+.not-drawn :is(td, th) {
+  padding: 2px 12px 2px 0;
+  text-align: start;
+  vertical-align: top;
+}
+.not-drawn-wide {
+  overflow-x: auto;
+}

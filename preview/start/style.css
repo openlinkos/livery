@@ -1,0 +1,6 @@
+/* __Name__. Import this file once, before the project's own style sheets: rules outside a layer win over it. */
+@layer __name__.base, __name__.components, __name__.recipes;
+
+@import "./values/values.css";
+@import "./values/base.css" layer(__name__.base);
+/* One line for each file: @import "./components/button.css" layer(__name__.components); */

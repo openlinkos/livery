@@ -101,7 +101,12 @@ for (const [width, height] of [
   [390, 844],
 ])
   for (const mode of ["light", "dark"]) {
-    const page = await browser.newPage({ viewport: { width, height }, colorScheme: mode });
+    // The example of a style allows no styles but those in its files, and this script adds one below.
+    const page = await browser.newPage({
+      viewport: { width, height },
+      colorScheme: mode,
+      bypassCSP: true,
+    });
     const errors = [];
     page.on("pageerror", (error) => errors.push(String(error)));
     page.on("console", (message) => message.type() === "error" && errors.push(message.text()));

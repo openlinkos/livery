@@ -96,6 +96,8 @@ export async function serveSite(port = 0, { trial = false } = {}) {
         { "Content-Type": "text/plain" },
         `User-agent: *\n${hidden ? "Disallow" : "Allow"}: /\n`,
       );
+    const [moved, before = "", ending = ""] = /^(\/zh)?\/spec\/contribute(\.md)?$/.exec(path) ?? [];
+    if (moved) return say(301, { Location: `${before}/contribute${ending}${url.search}` });
     if (path.startsWith("/view/")) {
       const own = `/view/${path.split("/")[2]}.html`;
       return send(200, has(own) ? own : "/view.html");

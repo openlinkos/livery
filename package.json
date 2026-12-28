@@ -15,12 +15,14 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p cli/tsconfig.json --noEmit",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
-    "test": "pnpm run build && vitest run --project repository --project site --project speed",
-    "press": "pnpm run build && vitest run --project press",
-    "pictures": "pnpm run build && node preview/scripts/pictures.ts",
-    "pair": "pnpm run build && node preview/scripts/pair.ts",
-    "audit-styles": "pnpm run build && node preview/scripts/audit.ts",
-    "check-styles": "pnpm run build && node preview/scripts/check.ts"
+    "test": "pnpm run build && vitest run --project repository --project site --project progress --project speed",
+    "new-style": "node preview/scripts/new-style.ts",
+    "progress": "node preview/scripts/progress.ts",
+    "press": "pnpm --filter ./preview run build && vitest run --project press",
+    "pictures": "pnpm --filter ./preview run build && node preview/scripts/pictures.ts",
+    "pair": "pnpm --filter ./preview run build && node preview/scripts/pair.ts",
+    "audit-styles": "pnpm --filter ./preview run build && node preview/scripts/audit.ts",
+    "check-styles": "pnpm --filter ./preview run build && node preview/scripts/check.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

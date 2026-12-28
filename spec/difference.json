@@ -1,5 +1,5 @@
 {
-  "about": "Where a style can stand in each of the eighteen decisions of spec/difference.md. A new style may take a position that is not here: add it with one line that says what it is. Two styles differ in a decision when they stand at different positions.",
+  "about": "Where a style can stand in each of the eighteen decisions of spec/difference.md, and where each style stands. A new style adds its name to `taken` eighteen times. It may take a position that is not here: add it to `positions` with one line that says what it is. Two styles differ in a decision when they stand at different positions.",
   "decisions": {
     "work": {
       "positions": {
@@ -185,7 +185,7 @@
         "outline": "Outlines that name kinds and actions",
         "solid-with-word": "Solid signs with a word",
         "marks-on-scale": "Marks on the scale",
-        "none": "None, words only",
+        "none": "Words only, apart from the one sign for each kind of record",
         "results-are-pictures": "The things themselves are the pictures"
       },
       "taken": {

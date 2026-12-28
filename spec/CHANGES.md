@@ -13,6 +13,14 @@ Added on 27 December 2026:
 - [Use a style](use.md) and [Replace a style](replace.md) are for the person who gives the work to an agent. The steps of the agent are in the skills that come into the project with the style.
 - [Checks](checks.md) begins with what `livery check` measures and what `livery look` shows. The numbers are the same. Checks 5, 9, 15, 16, 22, 23 and 26 are for a style alone now, because no command looks at them in a project.
 
+Added on 28 December 2026, for those who make a style:
+
+- [Make a style](contribute.md) is the one place where the making of a style begins. It says where to begin, what is handed in and when a style is taken in. The steps are in the skill `livery-make-style`, and no longer in both.
+- [The layers of a style](layers.md) says for each layer which question it answers, what is handed in and when it is enough.
+- [How a reason is written](reasons.md) shows the way from a problem that can be seen to a value, and the test that tells a reason from taste.
+- `capabilities.json` says for each line at which addresses it is tried and what the test looks for. Nothing in the list itself has changed.
+- `difference.json` holds the places where a style can stand in the eighteen decisions. It was a file of the skill before.
+
 Corrected on 26 December 2026, when the second style, [Docket](../styles/docket), was measured. These places had assumed something that is true of Ledger only:
 
 - [Vocabulary](vocabulary.md): `on-raised` is what is read on something that lies over the page, and `on-mark` is what is read on the mark of a state. A style may have a dark dialog on a light page, and may say a state with a surface. A style without them lists both under `without`.

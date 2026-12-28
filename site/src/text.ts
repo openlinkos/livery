@@ -66,7 +66,7 @@ function contentOf(page: Page, site: Site): (string | false | undefined)[] {
         `## ${page.contains.title}`,
         page.contains.text,
         table(
-          [words.contribute.file, words.contribute.holds],
+          [words.home.file, words.home.holds],
           page.contains.parts.map((one) => [
             one.to ? link({ to: one.to, label: one.file }) : `\`${one.file}\``,
             one.what,

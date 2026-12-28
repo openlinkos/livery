@@ -384,12 +384,13 @@ export const bad: Page[] = [
     body: `<p class="long">${words}</p><p>Everything else</p>`,
   },
   {
-    // The font is no excuse for what comes after it.
+    // The font is no excuse for what comes after it. What moves within a fifth of a second after it is forgiven, so
+    // this comes later. It came whenever the server had answered before, and on a busy machine that was too early.
     name: "moves-although-the-font-is-there",
     finds: "shift",
     says: /390 to 1440px/,
     css: `${late} .long { font: 20px/1.6 Late, monospace; }`,
-    body: `<link rel="preload" href="/late.woff2" as="font" type="font/woff2" crossorigin><div id="late"></div><p class="long">Everything else</p><script>fetch("/").finally(() => { document.getElementById("late").innerHTML = '<p style="height: 180px">What the server says</p>'; })</script>`,
+    body: `<link rel="preload" href="/late.woff2" as="font" type="font/woff2" crossorigin><div id="late"></div><p class="long">Everything else</p><script>document.fonts.load("20px Late").then(() => setTimeout(() => { document.getElementById("late").innerHTML = '<p style="height: 180px">What the server says</p>'; }, 300))</script>`,
   },
   {
     // What comes long after the answer to a press is not part of it.

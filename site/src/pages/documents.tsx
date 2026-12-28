@@ -5,6 +5,7 @@ import {
 } from "@openlinkos/livery-style-ledger/components/prose.tsx";
 import { PublicPage, PublicPart } from "@openlinkos/livery-style-ledger/recipes/public-page.tsx";
 import type { ChangesPage, DocumentPage, GuidePage, LostPage, VocabularyPage } from "../model.ts";
+import { isOfSpec } from "../sources/links.ts";
 import { headings } from "../sources/markdown.ts";
 import { Lines } from "./code.tsx";
 import { useAround } from "./context.tsx";
@@ -13,12 +14,7 @@ import { Behind, Sheet, useShell } from "./shell.tsx";
 
 export function DocumentView({ title, text, style, path }: DocumentPage) {
   return (
-    <Sheet
-      title={title}
-      style={style}
-      spec={path.startsWith("/spec")}
-      contents={headings(text.markdown)}
-    >
+    <Sheet title={title} style={style} spec={isOfSpec(path)} contents={headings(text.markdown)}>
       <Document text={text} label={title} />
     </Sheet>
   );

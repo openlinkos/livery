@@ -17,12 +17,12 @@ Every page is in English and, below `/zh`, in Chinese. Every page is also there 
 | `/styles/<style>/components/<name>`, `/recipes/<name>` | `part` | The part as it runs, its properties and comments from the source, the rules that name it, the files that use it |
 | `/styles/<style>/checks` | `checks` | `spec/checks.md` and `AUDIT.md` in one table |
 | `/styles/<style>/changes`, `/changes` | `changes` | `CHANGES.md` of the style, and of all styles and the specification |
-| `/spec`, `/spec/<document>` | `document` | The documents in `spec/` |
+| `/spec`, `/spec/<document>`, `/contribute` | `document` | The documents in `spec/`. The one that says how a style is made stands in the bar at the top |
 | `/spec/vocabulary` | `vocabulary` | `spec/vocabulary.md`, with a link from each name to the part in every style |
 | `/replace/loans` | `document` | `trials/loans.md`. `/replace` takes its numbers from `trials/runs` |
-| `/agents`, `/replace`, `/contribute` | `guide` | What an agent reads and runs, how a style is replaced, how one is made |
+| `/agents`, `/replace` | `guide` | What an agent reads and runs, how a style is replaced |
 
-A new style needs no work here: its line in `preview/src/styles.ts` adds its pages.
+A new style needs no work here: its line in `preview/src/styles.ts` adds its pages. A style below version 1.0.0 is not finished, and has none.
 
 ## Where things are
 

@@ -35,6 +35,19 @@ describe("the server", () => {
     expect((await get("/styles", chinese)).status).toBe(200);
   });
 
+  it("leads from the old address of how a style is made to the present one", async () => {
+    for (const [old, now] of [
+      ["/spec/contribute", "/contribute"],
+      ["/zh/spec/contribute", "/zh/contribute"],
+      ["/spec/contribute.md", "/contribute.md"],
+    ] as const) {
+      const answer = await get(old);
+      expect(answer.status, old).toBe(301);
+      expect(answer.headers.get("location"), old).toMatch(new RegExp(`(?<!spec)${now}$`));
+      expect((await get(now)).status, now).toBe(200);
+    }
+  });
+
   it("says in the right language that a page is not there", async () => {
     for (const [path, words] of [
       ["/nothing-here", 'lang="en"'],

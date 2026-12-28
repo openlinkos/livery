@@ -4,7 +4,7 @@ This list says what a person can do and read in an application of this kind, pag
 
 How a style answers is its own decision. The number of records in a state can stand on a tab, on the head of a group or in a sentence. It has to be somewhere.
 
-`capabilities.json` holds the same list for programs, and a test compares the two.
+`capabilities.json` holds the same list for programs, and a test compares the two. For every line it also says at which addresses of the example it is tried (`at`), and what the test presses and expects to see (`tested`). Nobody has to read the tests to know what they look for.
 
 ## Required and optional
 

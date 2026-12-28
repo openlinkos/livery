@@ -1,0 +1,59 @@
+name: New style
+description: You want to make a style. Say who it is for before you draw it.
+title: "Style: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Make a style](https://github.com/openlinkos/livery/blob/main/spec/contribute.md) says where to begin and what is handed in. These answers are the first two sections of its rationale. From them it can be said whether the style is far enough from the others, before the work of drawing begins. You need not wait for an answer to go on.
+  - type: textarea
+    id: people
+    attributes:
+      label: Who it is for
+      description: Who are the people, where do they work with it, and how often do they come? Mark each fact as observed, reported or assumed.
+      placeholder: Nurses who hand a ward over to the next shift, standing, three times a day (reported).
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Their tasks, the first one first
+      description: Three to five. The first one decides how the pages are made.
+      placeholder: |
+        1. Learn what has changed since the last shift.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: principles
+    attributes:
+      label: Principles, and what each rules out
+      description: Three to five, in their order. Name for each what another good style does and this one does not.
+      placeholder: |
+        1. What has changed is read before what is the same. Rules out a list in the order of the names.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: thing
+    attributes:
+      label: The concrete thing that you begin from
+      description: A form, a gauge, a timetable, a board. What did you take from it, and what did you leave?
+    validations:
+      required: true
+  - type: textarea
+    id: nearest
+    attributes:
+      label: The official style that is nearest, and where yours differs
+      description: |
+        Name the differences by the eighteen decisions in [How styles differ](https://github.com/openlinkos/livery/blob/main/spec/difference.md). At least nine have to be different, and four of them among the first eight.
+    validations:
+      required: true
+  - type: textarea
+    id: badly
+    attributes:
+      label: What it will do badly
+      description: Every style has something here.

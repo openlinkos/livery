@@ -1,0 +1,6 @@
+/* How the values are set on plain elements. */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}

@@ -16,6 +16,8 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | `pnpm lint` | Checks lint rules and formatting. `pnpm format` corrects them |
 | `pnpm test` | Builds, then runs all tests but the next one. `pnpm exec vitest run cli` runs those of one file |
 | `pnpm press` | Builds, then presses everything in the example of each style and names what does nothing. It takes some minutes |
+| `pnpm new-style <name>` | Begins a style: a folder with nothing filled in, and the example with no page drawn |
+| `pnpm progress <name>` | Says how far a style is: what is missing in each layer, what people can do in it, which tests fail and what comes next |
 | `pnpm audit-styles` | Measures the styles and prints every result with its number |
 | `pnpm check-styles` | Runs `livery check` on the example of each style with every state opened. It takes some minutes, and has to find nothing |
 | `pnpm pictures --out <folder>` | Takes pictures of every screen at 1440 and 390 pixels, in light and dark. `--style` and `--screen` narrow it |
@@ -34,7 +36,7 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 - A style is free in its looks, its compositions and its components. Do not make two styles share code or structure, and do not add an interface between them.
 - When a page needs something that the style has not decided, decide it in the style: in the value, the component or the recipe, and in `RATIONALE.md` when it is a decision. A rule in `example/` of a style is for what the content of the station alone needs.
 - Styles are not made compatible with any other product, format or tool.
-- What the example needs from behaviour comes from Base UI, or from a library made for that one purpose. Do not write focus, position or keyboard handling by hand.
+- What the example needs from behaviour comes from Base UI, or from a library made for that one purpose. Do not write focus, position or keyboard handling by hand when one of them has it. Going through the names of a list with the arrow keys is in none of them, and each style has its own.
 - Plain CSS in cascade layers with custom properties. No Tailwind, and no style sheet written into the page while it runs: it has to work under `style-src 'self'`.
 - Look at other products to learn what they cover. Do not copy their code, their assets or their values.
 

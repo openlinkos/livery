@@ -25,7 +25,7 @@ One JSON file for each direction, named as its pictures are: `score.json` beside
 }
 ```
 
-- `decisions` has all eighteen names of [How styles differ](../../spec/difference.md). `position` is a key in [positions.json](positions.json), and `says` is one sentence that a stranger understands.
+- `decisions` has all eighteen names of [How styles differ](../../spec/difference.md). `position` is a key in [`spec/difference.json`](../../spec/difference.json), and `says` is one sentence that a stranger understands.
 - Two sentences that mean the same thing get the same position, also when they sound different. The number of differences is worth only as much as this is done honestly.
 - `signature` is said without a colour, a font or a radius.
 - `costs` names what the direction does badly. Every direction has something here.
@@ -40,3 +40,17 @@ After the choice, add:
 | `never` | What this style does not do, each with the reason |
 | `kept` | What was taken over from the directions that were not chosen |
 | `changed` | Each decision that was changed later, with the picture that showed that it was wrong |
+
+## Compare
+
+Build each first screen for the same page, `/experiments` with its frame. Take the data from `example/src/index.ts`, which any script that runs in Node or Vite can import: `experiments` holds the records and `text` the words. Try it with no record, one, the usual eighteen and two hundred. Then take the pictures and count:
+
+```sh
+cd skills/livery-make-style/scripts
+node first-screen.mjs <address of the direction> --name <direction> --out <folder>
+node first-screen.mjs http://127.0.0.1:4750/view/ledger/experiments --name ledger --out <folder>
+node first-screen.mjs http://127.0.0.1:4750/view/docket/experiments --name docket --out <folder>
+node distance.mjs <folder>
+```
+
+A position that no style had before needs a line under `positions` in `spec/difference.json`. Open `thumbnails.png`: when two are confused at a glance or in grey, replace one.

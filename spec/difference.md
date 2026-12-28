@@ -37,6 +37,8 @@ A style answers each question in one sentence, under `decisions` in `style.json`
 
 Different values alone make a variant of a style, and a project can make that for itself by changing the files in `values/`.
 
+[`difference.json`](difference.json) names for each decision the places where a style can stand, and where every official style stands. A new style adds its own places there. `node skills/livery-make-style/scripts/distance.mjs` counts how many decisions differ, and `pnpm progress <name>` counts them as well.
+
 ## Three tests
 
 | Test | How it is done | Passed when |
