@@ -48,9 +48,9 @@
   font-stretch: var(--width-large);
   letter-spacing: var(--track-large);
   line-height: 1.06;
-  white-space: nowrap;
 }
 .docket-figures b > small {
+  max-width: 100%;
   font-weight: var(--weight-name);
   letter-spacing: 0;
 }

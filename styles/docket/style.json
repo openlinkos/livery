@@ -3,7 +3,7 @@
   "spec": 1,
   "id": "docket",
   "name": "Docket",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "summary": "One matter at a time, large, with its state as the plane it stands on. What waits stands beside it, and the answer is always at the foot.",
   "for": [
     "Desks where matters are taken one after the other: approvals, incidents, cases, requests, bookings",

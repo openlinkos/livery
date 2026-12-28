@@ -19,7 +19,8 @@ export interface MeterProps {
 export function Meter({ value, limit, tone, label, words }: MeterProps) {
   return (
     <BaseMeter.Root
-      value={value * 100}
+      // More than the whole, such as a delivery beyond the room for it, ends where the whole does.
+      value={Math.min(1, value) * 100}
       aria-label={label}
       getAriaValueText={() => words}
       className="docket-meter"

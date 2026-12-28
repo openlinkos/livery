@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Foot } from "../components/foot";
 import { PageHead } from "./frame";
 
@@ -33,13 +33,14 @@ export interface PosterProps {
   with?: ReactNode;
 }
 
-/** One number that fills a plane. */
+/** One number that fills a plane. A longer one is drawn smaller, so that all of it is seen. */
 export function Poster({ name, children, unit, with: beside }: PosterProps) {
+  const signs = ["string", "number"].includes(typeof children) ? String(children).length : 1;
   return (
-    <div className="docket-poster">
+    <div className="docket-poster" style={{ "--signs": signs } as CSSProperties}>
       <p>{name}</p>
       <b>
-        {children}
+        <span>{children}</span>
         {unit && <small>{unit}</small>}
       </b>
       {beside && <div>{beside}</div>}
