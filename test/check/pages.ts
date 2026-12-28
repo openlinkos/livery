@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { RuleName } from "../../cli/src/rules.ts";
 
 /**
@@ -34,6 +35,13 @@ export const documentOf = ({ name, css = "", body }: Page) => `<!doctype html>
 <main class="${name}"><h1>Orders</h1><p>What was ordered this week.</p>
 ${body}
 </main>`;
+
+/** A font that pages ask for. The server hands it out at once, as one on the same machine does. */
+export const fileOf = (path: string) =>
+  path === "/late.woff2" ? readFileSync("styles/docket/fonts/archivo-latin.woff2") : undefined;
+const late =
+  '@font-face { font-family: Late; src: url("/late.woff2") format("woff2"); font-display: swap; }';
+const words = "Three crates of rope and a box of tape for the boat in the yard. ".repeat(5);
 
 /** Shows one thing and hides it again. */
 const toggles = (id: string) =>
@@ -103,6 +111,30 @@ export const bad: Page[] = [
     body: '<button class="go">Go on</button>',
   },
   {
+    name: "faint-under-the-pointer-on-one-plane",
+    finds: "contrast-hover",
+    says: /#222222 on #b25539/,
+    css: ".again { border: 0; background: none; color: #222; } .again:hover { background: rgb(0 0 0 / 0.3); } .again:focus-visible { outline-color: #111; } .calm { background: #fff; } .alarm { background: #ff7a52; } .row { padding: 12px; }",
+    body: ["calm", "alarm"]
+      .map(
+        (one) =>
+          `<section class="${one}"><div class="row"><button class="again">Try again</button></div></section>`,
+      )
+      .join(""),
+  },
+  {
+    name: "faint-under-the-pointer-far-down",
+    finds: "contrast-hover",
+    css: ".send { margin-top: 1600px; background: #eee; color: #222; } .send:hover { background: #555; }",
+    body: '<button class="send">Send</button>',
+  },
+  {
+    name: "faint-word-in-one-row-under-the-pointer",
+    finds: "contrast-hover",
+    css: "li { padding: 8px; } li:hover { background: light-dark(#aaa, #555); } .late { color: light-dark(#8f1d1d, #f08a7a); }",
+    body: '<ul><li>Rope <span>Tuesday</span></li><li>Tape <span class="late">Friday</span></li></ul>',
+  },
+  {
     name: "faint-with-the-focus",
     finds: "contrast-focus",
     css: ".next { background: #fff; color: #111; } .next:focus { color: #bbb; }",
@@ -128,16 +160,71 @@ export const bad: Page[] = [
     body: '<div class="who">Hughes and Son, Skerrow</div>',
   },
   {
+    name: "cut-at-the-edge-of-its-plane",
+    finds: "truncated",
+    says: /of its width are seen/,
+    css: ".steps { display: grid; grid-template-columns: 70px 90px; } .steps div { clip-path: inset(0px 0% 0px 0px); padding: 12px; background: light-dark(#dce8e6, #243331); }",
+    body: '<div class="steps"><div>Approved</div><div>Sent</div></div>',
+  },
+  {
+    name: "under-the-next-plane",
+    finds: "truncated",
+    says: /of its width lie under div/,
+    css: ".figures { display: grid; grid-template-columns: repeat(3, 90px); white-space: nowrap; } .figures div { padding: 12px; background: light-dark(#dce8e6, #243331); } .figures div:nth-child(2) { background: light-dark(#c4d8d5, #2f4340); }",
+    body: '<div class="figures"><div>2,892 kilowatts</div><div>2,323 l</div><div>20 GB</div></div>',
+  },
+  {
+    name: "under-the-next-plane-far-down",
+    finds: "truncated",
+    says: /of its width lie under div/,
+    css: ".figures { display: grid; grid-template-columns: repeat(3, 90px); margin-top: 1500px; white-space: nowrap; } .figures div { padding: 12px; background: light-dark(#dce8e6, #243331); } .figures div:nth-child(2) { background: light-dark(#c4d8d5, #2f4340); }",
+    body: '<div class="figures"><div>2,892 kilowatts</div><div>2,323 l</div><div>20 GB</div></div>',
+  },
+  {
+    name: "under-the-plane-below",
+    finds: "truncated",
+    says: /of its height lie under div/,
+    css: ".steps { display: grid; grid-template-rows: 34px 34px; width: 180px; } .steps div { padding: 5px 12px; background: light-dark(#dce8e6, #243331); } .steps div + div { background: light-dark(#c4d8d5, #2f4340); }",
+    body: '<div class="steps"><div>Three crates of rope for the boat</div><div>Sent</div></div>',
+  },
+  {
     name: "long",
     finds: "long-name",
     css: "table { width: 100%; table-layout: fixed; } td { overflow: hidden; white-space: nowrap; }",
     body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}">${one}</a></td><td>12</td></tr>`).join("")}</tbody></table>`,
   },
   {
+    name: "long-in-a-span",
+    finds: "long-name",
+    css: "table { width: 100%; table-layout: fixed; } td { overflow: hidden; white-space: nowrap; }",
+    body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}"><i aria-hidden="true">${one[0]}</i> <span>${one}</span></a></td><td>12</td></tr>`).join("")}</tbody></table>`,
+  },
+  {
+    name: "long-in-a-row-that-is-pressed",
+    finds: "long-name",
+    css: "ul { padding: 0; list-style: none; } li button { display: flex; gap: 12px; width: 100%; white-space: nowrap; } li b { flex: 1; overflow: hidden; text-align: left; }",
+    body: `<ul>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<li><button><i>12</i><b>${one}</b></button></li>`).join("")}</ul>`,
+  },
+  {
+    // The address of an object, so its title is a name.
+    name: "boats/skerry-light",
+    finds: "long-name",
+    css: "h1 { white-space: nowrap; overflow: hidden; }",
+    body: "<p>She lies in the yard.</p>",
+  },
+  {
     name: "words-on-words",
     finds: "overlap",
     css: ".pair { position: relative; height: 40px; } .pair p { position: absolute; margin: 0; } .late { left: 30px; top: 4px; }",
     body: '<div class="pair"><p>Late loans</p><p class="late">Reports</p></div>',
+  },
+  {
+    // The message goes before a slow machine has looked at all widths. The page makes every machine slow.
+    name: "cut-in-a-message-that-goes",
+    finds: "truncated",
+    says: /after "Save" {2}360 to 1440px/,
+    css: ".said { width: 60px; overflow: hidden; white-space: nowrap; }",
+    body: `<button onclick="const it = document.getElementById('said'); it.hidden = false; setTimeout(() => { it.hidden = true; }, 510)">Save</button><p id="said" class="said" hidden>The order was saved</p><script>addEventListener("resize", () => { const end = performance.now() + 60; while (performance.now() < end); })</script>`,
   },
   {
     name: "words-on-words-later",
@@ -159,11 +246,25 @@ export const bad: Page[] = [
     body: '<div class="plan"></div>',
   },
   {
+    name: "wide-by-a-little",
+    finds: "overflow",
+    says: /goes 2px past the window/,
+    css: ".plan { width: calc(100% + 25.6px); height: 40px; background: light-dark(#ddd, #444); }",
+    body: '<div class="plan"></div>',
+  },
+  {
     name: "wide-in-the-middle",
     finds: "overflow",
     says: /8\d\dpx/,
     css: "@media (min-width: 800px) and (max-width: 900px) { .plan { width: 1000px; } } .plan { height: 40px; background: light-dark(#ddd, #444); }",
     body: '<div class="plan"></div>',
+  },
+  {
+    name: "in-the-column-of-a-list",
+    finds: "squeezed",
+    says: /1040 to 1440px.*in a window of 400 has 220px/s,
+    css: `main { display: grid; grid-template-columns: 220px 1fr; } main > * { grid-column: 1; } input { width: 100%; } @media (max-width: 1000px) { main { display: block; } }`,
+    body: '<label>Item <input value="Rope"></label><label>Amount <input value="12"></label><label>Boat <input value="Skerry Light"></label>',
   },
   {
     name: "lonely",
@@ -206,6 +307,17 @@ export const bad: Page[] = [
     body: '<button class="plain">Save</button>',
   },
   {
+    name: "ring-lost-on-one-plane",
+    finds: "focus-style",
+    css: ".plain { border: 0; } .plain:focus-visible { outline: 3px solid #1a1a1a; } .light { background: #fff; } .night { background: #222; } .row { padding: 12px; }",
+    body: ["light", "night"]
+      .map(
+        (one) =>
+          `<section class="${one}"><div class="row"><button class="plain">Save</button></div></section>`,
+      )
+      .join(""),
+  },
+  {
     name: "ring-cut-off",
     finds: "focus-style",
     css: ".tight { width: max-content; overflow: hidden; } .tight button { border: 0; }",
@@ -216,6 +328,22 @@ export const bad: Page[] = [
     finds: "focus-covered",
     css: ".foot { position: sticky; bottom: 0; padding: 14px; background: var(--plane); border-top: 1px solid var(--soft); } .line { margin: 0 0 60px; }",
     body: `${Array.from({ length: 24 }, (_, at) => `<p class="line"><button>Order ${at + 1}</button></p>`).join("")}<div class="foot">24 orders</div>`,
+  },
+  {
+    name: "behind-the-bar-in-a-dialog",
+    finds: "focus-covered",
+    says: /after "Choose"/,
+    css: "dialog { height: 420px; padding: 0 20px; overflow: auto; background: var(--plane); color: var(--ink); } dialog .foot { position: sticky; bottom: 0; padding: 14px 0; background: var(--plane); } .line { margin: 0 0 40px; }",
+    body: `<button onclick="document.querySelector('dialog').showModal()">Choose</button>
+      <dialog aria-label="Crates">${Array.from({ length: 16 }, (_, at) => `<p class="line"><button>Crate ${at + 1}</button></p>`).join("")}<div class="foot">Sixteen crates</div></dialog>`,
+  },
+  {
+    name: "behind-the-foot-of-a-dialog",
+    finds: "focus-covered",
+    says: /after "Choose"/,
+    css: "dialog { height: 420px; padding: 0; overflow: hidden; background: var(--plane); color: var(--ink); } .all { height: 100%; padding: 0 20px; overflow: auto; } dialog .foot { position: absolute; inset: auto 0 0; padding: 20px; background: var(--plane); } .line { margin: 0 0 40px; }",
+    body: `<button onclick="document.querySelector('dialog').showModal()">Choose</button>
+      <dialog aria-label="Crates"><div class="all">${Array.from({ length: 16 }, (_, at) => `<p class="line"><button>Crate ${at + 1}</button></p>`).join("")}</div><div class="foot">Sixteen crates</div></dialog>`,
   },
   {
     name: "small",
@@ -244,8 +372,32 @@ export const bad: Page[] = [
   {
     name: "moves",
     finds: "shift",
+    says: /390 to 1440px/,
     css: ".come { height: 180px; background: light-dark(#eee, #333); }",
     body: `<div id="place"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("place").classList.add("come"), 300)</script>`,
+  },
+  {
+    name: "moves-when-the-font-comes",
+    finds: "shift",
+    says: /390 to 1440px/,
+    css: `${late} .long { width: 600px; max-width: 100%; font: 20px/1.6 Late, monospace; }`,
+    body: `<p class="long">${words}</p><p>Everything else</p>`,
+  },
+  {
+    // The font is no excuse for what comes after it.
+    name: "moves-although-the-font-is-there",
+    finds: "shift",
+    says: /390 to 1440px/,
+    css: `${late} .long { font: 20px/1.6 Late, monospace; }`,
+    body: `<link rel="preload" href="/late.woff2" as="font" type="font/woff2" crossorigin><div id="late"></div><p class="long">Everything else</p><script>fetch("/").finally(() => { document.getElementById("late").innerHTML = '<p style="height: 180px">What the server says</p>'; })</script>`,
+  },
+  {
+    // What comes long after the answer to a press is not part of it.
+    name: "moves-after-the-answer",
+    finds: "shift",
+    says: /after "Call"/,
+    css: "#slow { height: 180px; }",
+    body: `<button onclick="document.title = 'Called'; document.getElementById('said3').textContent = 'Calling the boat'; const until = performance.now() + 900; const ask = () => fetch('/').finally(() => { if (performance.now() < until) ask(); else document.getElementById('slow').hidden = false; }); ask()">Call</button><p id="said3">Nobody was called</p><div id="slow" hidden>Answered on channel 5</div><p>Everything else</p>`,
   },
   {
     name: "two-main",
@@ -268,6 +420,11 @@ export const good: Page[] = [
     body: '<div class="who">Hughes and Son, Skerrow</div><div class="lines">Three crates of rope and a box of tape for the boat in the yard</div><div class="fades">Hughes and Son, Skerrow</div>',
   },
   {
+    name: "wide-by-less-than-a-pixel",
+    css: ".plan { width: calc(100% + 24.4px); height: 40px; background: light-dark(#ddd, #444); }",
+    body: '<div class="plan"></div>',
+  },
+  {
     name: "scrolls-in-its-box",
     css: ".box { overflow-x: auto; } td { padding: 4px 20px; white-space: nowrap; }",
     body: `<div class="box" tabindex="0" role="region" aria-label="Orders"><table><tbody>${["Rope", "Tape", "Nails", "Paint"].map((one) => `<tr><td><a href="#${one}">${one}</a></td>${"<td>Twelve metres of it</td>".repeat(9)}</tr>`).join("")}</tbody></table></div>`,
@@ -278,6 +435,16 @@ export const good: Page[] = [
     body: `<button aria-haspopup="menu" aria-expanded="false" ${toggles("over")}>More</button>
       <div id="over" class="menu" role="menu" hidden><button role="menuitem">Export the list</button><button role="menuitem">Print the list</button></div>
       <p>Rope, tape and nails</p><p><button>Open the rope</button></p>`,
+  },
+  {
+    name: "signs-on-each-other",
+    css: ".people { display: flex; } .people i { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--plane); border-radius: 50%; background: light-dark(#dce8e6, #243331); font-style: normal; } .people i + i { margin-left: -8px; }",
+    body: '<div class="people"><i>AO</i><i>BF</i><i>TK</i></div>',
+  },
+  {
+    name: "bar-over-words",
+    css: ".foot { position: fixed; inset: auto 0 0; padding: 14px 24px; background: var(--plane); border-top: 1px solid var(--soft); } .line { margin: 0 0 13px; }",
+    body: `${Array.from({ length: 40 }, (_, at) => `<p class="line">${at + 1} metres of rope</p>`).join("")}<div class="foot">Forty lines</div>`,
   },
   {
     name: "sheet-over-list",
@@ -298,6 +465,18 @@ export const good: Page[] = [
     name: "scrolls-under-a-bar",
     css: ".top { position: sticky; top: 0; padding: 10px; background: var(--plane); } html { scroll-padding: 70px 0 90px; } .foot { position: sticky; bottom: 0; padding: 14px; background: var(--plane); } .line { margin: 0 0 60px; }",
     body: `<div class="top"><button>Filter</button></div>${Array.from({ length: 24 }, (_, at) => `<p class="line"><button>Order ${at + 1}</button></p>`).join("")}<div class="foot"><button>Save</button></div>`,
+  },
+  {
+    name: "menu-far-down",
+    css: ".menu { position: absolute; padding: 8px; background: var(--plane); border: 1px solid var(--soft); } .menu button { border: 0; } .more { margin-top: 1500px; }",
+    body: `<button class="more" aria-haspopup="menu" aria-expanded="false" ${toggles("down")}>More</button>
+      <div id="down" class="menu" role="menu" hidden><button role="menuitem">Export the list</button></div>`,
+  },
+  {
+    name: "scrolls-in-a-dialog",
+    css: "dialog { height: 420px; padding: 0 20px; overflow: auto; scroll-padding: 10px 0 80px; background: var(--plane); color: var(--ink); } dialog .foot { position: sticky; bottom: 0; padding: 14px 0; background: var(--plane); } .line { margin: 0 0 40px; }",
+    body: `<button onclick="document.querySelector('dialog').showModal()">Choose</button>
+      <dialog aria-label="Crates">${Array.from({ length: 16 }, (_, at) => `<p class="line"><button>Crate ${at + 1}</button></p>`).join("")}<div class="foot"><button>Take them</button></div></dialog>`,
   },
   {
     name: "scrolls-inside",
@@ -340,6 +519,21 @@ export const good: Page[] = [
     body: `<div class="figures">${[12, 8, 40, 3, 7, 21].map((one) => `<div>${one} sent</div>`).join("")}</div>`,
   },
   {
+    name: "card-in-the-middle",
+    css: "body { display: grid; place-items: center; min-height: 100vh; } main { width: min(100%, 320px); padding: 20px; border: 1px solid var(--soft); } input, .send { width: 100%; margin-bottom: 12px; }",
+    body: '<label>Email <input type="email"></label><label>Password <input type="password"></label><button class="send">Sign in</button>',
+  },
+  {
+    name: "narrow-form-at-the-edge",
+    css: "main { max-width: 480px; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } input { width: 100%; } @media (max-width: 600px) { .pair { grid-template-columns: 1fr; } }",
+    body: '<label>Street <input></label><div class="pair"><label>Code <input></label><label>Place <input></label><label>Door <input></label><label>Bell <input></label></div>',
+  },
+  {
+    name: "columns-over-the-window",
+    css: "main { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; } main > * { margin: 0; } @media (max-width: 1000px) { main { display: block; } }",
+    body: "<p>Three crates of rope for the boat</p><p>A box of tape for the boat</p><p>Twelve metres of rope for the yard</p><p>Six rolls of tape for the shed</p>",
+  },
+  {
     name: "tags-in-rows",
     css: ".tags { display: flex; flex-wrap: wrap; gap: 6px; width: 260px; } .tags span { padding: 2px 8px; border: 1px solid var(--soft); }",
     body: `<div class="tags">${["Rope 1", "Tape 22", "Nails 3", "Paint 41", "Glue 5"].map((one) => `<span>${one}</span>`).join("")}</div>`,
@@ -375,9 +569,57 @@ export const good: Page[] = [
     body: `<div id="later"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("later").textContent = "Twelve orders", 300)</script>`,
   },
   {
+    // A slow machine needs longer than half a second until it draws the answer to a press.
+    name: "slow-answer",
+    css: "#answer { height: 180px; }",
+    body: `<button onclick="const end = performance.now() + 700; while (performance.now() < end); document.getElementById('answer').hidden = false">Call</button><div id="answer" hidden>Answered on channel 5</div><p>Everything else</p>`,
+  },
+  {
+    name: "font-that-moves-nothing",
+    css: `${late} .long { width: 600px; max-width: 100%; height: 420px; overflow: auto; font: 20px/1.6 Late, monospace; }`,
+    body: `<p class="long" tabindex="0">${words}</p><p>Everything else</p>`,
+  },
+  {
+    // The styles recommend this line for the head of the document.
+    name: "font-that-is-asked-for-in-advance",
+    css: `${late} .long { width: 600px; max-width: 100%; font: 20px/1.6 Late, monospace; }`,
+    body: `<link rel="preload" href="/late.woff2" as="font" type="font/woff2" crossorigin><p class="long">${words}</p><p>Everything else</p>`,
+  },
+  {
+    name: "drawn-with-its-font",
+    css: `${late} .long { width: 600px; max-width: 100%; font: 20px/1.6 Late, monospace; }`,
+    body: `<div id="all" hidden><p class="long">${words}</p><p>Everything else</p></div><script>document.fonts.load("20px Late").then(() => { document.getElementById("all").hidden = false; })</script>`,
+  },
+  {
     name: "one-main",
     css: ".ledger-button { background: var(--plane); } .ledger-button[data-kind=main] { background: light-dark(#111, #eee); color: light-dark(#fff, #111); }",
     body: '<button class="ledger-button" data-kind="main">Add order</button> <button class="ledger-button">Export</button>',
+  },
+  {
+    name: "long-names-in-a-span-end-with-a-sign",
+    css: "table { width: 100%; table-layout: fixed; } td a { display: flex; } td span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+    body: `<table><tbody>${["Rope", "Tape", "Nails", "Paint", "Glue"].map((one) => `<tr><td><a href="#${one}"><span>${one}</span></a></td><td>12</td></tr>`).join("")}</tbody></table>`,
+  },
+  {
+    name: "title-of-a-list",
+    css: "h1 { white-space: nowrap; overflow: hidden; }",
+    body: '<ul><li><a href="#rope">Rope</a></li><li><a href="#tape">Tape</a></li></ul>',
+  },
+  {
+    name: "menu-that-scrolls-in-its-clip",
+    css: ".menu { position: absolute; top: 200px; width: 200px; max-height: 130px; overflow-y: auto; clip-path: inset(0); padding: 0; background: var(--plane); } .menu button { display: block; }",
+    body: `<button aria-haspopup="menu" aria-expanded="false" ${toggles("m2")}>Who</button><div class="menu" id="m2" role="menu" hidden>${["Rosa", "Hemi", "Viktor", "Chloe", "Ingrid"].map((one) => `<button role="menuitem">${one}</button>`).join("")}</div>`,
+  },
+  {
+    // While it leaves it goes past the window. Nobody has to read it there.
+    name: "message-that-leaves",
+    css: ".said { position: fixed; right: 16px; bottom: 16px; margin: 0; padding: 12px; background: var(--ink); color: var(--plane); transition: transform 0.2s; } .said.gone { transform: translateX(400px); }",
+    body: `<button onclick="const it = document.getElementById('said2'); it.hidden = false; setTimeout(() => { it.classList.add('gone'); setTimeout(() => { it.hidden = true; }, 5000); }, 510)">Call</button><div id="said2" class="said" hidden><p>Answered on channel 5</p></div><script>addEventListener("resize", () => { const end = performance.now() + 60; while (performance.now() < end); })</script>`,
+  },
+  {
+    name: "steps-with-their-own-words",
+    css: "ol { display: flex; flex-wrap: wrap; padding: 0; list-style: none; } li { width: 120px; height: 40px; overflow: hidden; }",
+    body: "<ol><li><b>Asked for</b></li><li><b>Bought</b></li><li><b>Packed</b></li><li><b>Received</b></li></ol>",
   },
   {
     name: "long-names-break",

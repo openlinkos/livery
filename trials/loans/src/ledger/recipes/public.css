@@ -1,0 +1,228 @@
+.ledger-public {
+  --page-edge: clamp(20px, 5vw, 72px);
+  min-height: 100dvh;
+  padding: 0 8px 8px;
+  background: var(--ground);
+}
+html:has(.ledger-public) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 66px;
+}
+.ledger-public-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 58px;
+  margin: 0 -8px;
+  padding: 0 16px;
+  background: color-mix(in oklab, var(--ground) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.ledger-public-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--weight-strong);
+}
+a.ledger-public-brand {
+  color: inherit;
+}
+.ledger-public-brand > :is(svg, img) {
+  width: 24px;
+  height: 24px;
+}
+.ledger-public-bar > nav {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.ledger-public-bar .ledger-function[aria-current] {
+  background: var(--under);
+}
+.ledger-public > main {
+  container: sheet / inline-size;
+  max-width: 1360px;
+  margin: 0 auto;
+  border-radius: var(--radius-4);
+  background: var(--page);
+  box-shadow: var(--shadow-page);
+}
+.ledger-public-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 24px 56px;
+  padding: clamp(40px, 7vw, 88px) var(--page-edge) clamp(32px, 4vw, 48px);
+  animation: ledger-rise var(--time-settle) var(--ease-out) both;
+}
+.ledger-public-kind {
+  margin-bottom: 14px;
+  color: var(--text-3);
+  font-size: var(--size-lead);
+}
+.ledger-public-head h1 {
+  font-size: var(--size-display);
+  line-height: 1.04;
+  letter-spacing: var(--track-display);
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ledger-public-head > div > .ledger-code + p {
+  max-width: 41.1em;
+  color: var(--text-3);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.ledger-public-head > div > p:not(.ledger-public-kind, .ledger-code + p) {
+  max-width: 38.5em;
+  color: var(--text-2);
+  font-size: var(--size-title);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ledger-public-head h1 + p {
+  margin-top: 22px;
+}
+.ledger-public-head .ledger-code + p {
+  margin-top: 12px;
+}
+.ledger-public-part {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.42fr) minmax(0, 1fr);
+  gap: 20px 56px;
+  padding: 36px var(--page-edge) 44px;
+  border-top: 1px solid var(--line);
+}
+.ledger-public-part[data-wide] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ledger-public-part > div {
+  min-width: 0;
+}
+.ledger-public-part > header > h2 {
+  font-size: var(--size-name);
+  font-weight: var(--weight-title);
+  line-height: 1.3;
+  letter-spacing: var(--track-name);
+}
+.ledger-public-part > header > p {
+  max-width: 41.1em;
+  margin-top: 6px;
+  color: var(--text-3);
+  line-height: var(--leading-open);
+  text-wrap: pretty;
+}
+/* What leads on from the part, such as the source of its numbers. */
+.ledger-public-part > div > p:last-child {
+  margin-top: 14px;
+}
+.ledger-public-part .ledger-table {
+  --page-edge: 0px;
+}
+.ledger-public-part .ledger-table thead > tr > * {
+  position: static;
+  background: none;
+}
+.ledger-public-part > div > .ledger-figures {
+  border-block: 1px solid var(--line);
+}
+.ledger-public-part > div > .ledger-figures > div:first-child {
+  padding-left: 0;
+}
+@container sheet (max-width: 640px) {
+  .ledger-public-part > div > .ledger-figures > div:nth-child(odd) {
+    padding-left: 0;
+  }
+}
+.ledger-public-part .ledger-band {
+  margin-top: 34px;
+}
+.ledger-public-part .ledger-facts[data-wide] > div:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.ledger-public-part .ledger-facts[data-wide] > div:last-child {
+  border-bottom: 0;
+}
+.ledger-public-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 6px;
+  color: var(--text-2);
+}
+.ledger-public-key > li::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: var(--radius-bar);
+  background: color-mix(in oklab, var(--light-day) var(--share), var(--light-night));
+  vertical-align: -1px;
+}
+.ledger-public-text {
+  display: grid;
+  gap: 14px;
+  max-width: 45.1em;
+  color: var(--text-2);
+  font-size: var(--size-lead);
+  line-height: var(--leading-open);
+}
+.ledger-public-text > .ledger-button {
+  justify-self: start;
+}
+.ledger-public-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px var(--page-edge) 14px;
+  color: var(--text-3);
+}
+@container sheet (max-width: 860px) {
+  .ledger-public-head,
+  .ledger-public-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .ledger-public-bar > :last-child:not(nav) {
+    margin-left: auto;
+  }
+  /* The parts of the page, or the pages of the site, get a row of their own. It scrolls like that of the frame, and has
+     room for the ring around a name as well. */
+  html:has(.ledger-public) {
+    scroll-padding-top: 12px;
+  }
+  .ledger-public-bar {
+    position: static;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    height: auto;
+    padding-block: 10px 6px;
+  }
+  .ledger-public-bar > nav {
+    order: 5;
+    flex: 1 1 100%;
+    margin: -4px -15px;
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ledger-public-part {
+    padding-block: 28px 32px;
+  }
+  .ledger-public-part .ledger-table tbody > tr:not(.ledger-row-detail) {
+    padding-inline: 0;
+  }
+  .ledger-public .ledger-band-bars {
+    height: 72px;
+  }
+}

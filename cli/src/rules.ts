@@ -4,6 +4,8 @@ export interface Rule {
   level: "error" | "look";
   what: string;
   fix: string;
+  /** It counts something on the page as a whole. A page of samples has every kind of button on purpose. */
+  ofPage?: boolean;
 }
 
 export const rules = {
@@ -44,8 +46,8 @@ export const rules = {
   },
   truncated: {
     level: "error",
-    what: "Words are cut off, and no ellipsis, no fading and no scrolling says so. At widths from 360 to 1440",
-    fix: "Let the words break into a second line, give them room, or cut them with `text-overflow: ellipsis` and show the whole text on the page of the object",
+    what: "Words are cut off or covered by something else, and no ellipsis, no fading and no scrolling says so. At widths from 360 to 1440",
+    fix: "Let words that are cut off break into a second line, or cut them with `text-overflow: ellipsis` and show the whole text on the page of the object. When something covers them, give it a place of its own beside them",
   },
   "long-name": {
     level: "error",
@@ -61,6 +63,11 @@ export const rules = {
     level: "error",
     what: "Something goes past the window. At widths from 360 to 1440",
     fix: "Let it become narrower or break into rows. A table that needs its width scrolls in a box of its own",
+  },
+  squeezed: {
+    level: "error",
+    what: "A page stands in less than half of a large window, and its fields and lines are narrower there than in a window of 400",
+    fix: "Give the page the whole width that is there, or a column as wide as its fields need. Often it stands in the column of a list that this page does not have",
   },
   "uneven-row": {
     level: "look",
@@ -109,6 +116,7 @@ export const rules = {
   },
   "main-action": {
     level: "error",
+    ofPage: true,
     what: "A page has more than one main action",
     fix: "Leave the one that people come for, and make the others plain buttons",
   },

@@ -36,31 +36,29 @@
   border-radius: var(--radius-3);
   box-shadow: 0 0 0 1px var(--line);
 }
+/* The lines between the numbers are the ground on which they lie, so that they hold however these break into rows. */
 .ledger-courses > [role="group"] {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding-bottom: 1px;
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+  background: var(--line);
+  overflow: clip;
 }
+/* None is narrower than its number. */
 .ledger-courses > [role="group"] > button {
   position: relative;
+  flex: 1 1 0;
   display: grid;
+  align-content: start;
   gap: 3px;
-  min-width: 0;
+  min-width: min-content;
   padding: 13px 18px;
   border: 0;
-  background: none;
+  background: var(--page);
   text-align: left;
   transition: background var(--time-touch) ease;
-}
-.ledger-courses > [role="group"] > button + button {
-  border-left: 1px solid var(--line);
-}
-.ledger-courses button:first-child {
-  border-top-left-radius: var(--radius-3);
-}
-.ledger-courses button:last-child {
-  border-top-right-radius: var(--radius-3);
 }
 .ledger-courses button:hover {
   background: var(--faint);
@@ -86,16 +84,15 @@
 .ledger-courses button[aria-current] > span {
   color: var(--text);
 }
+/* A unit that has no room beside its number stands under it. The amount before has a line of its own everywhere. */
 .ledger-courses button > strong {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
-  min-width: 0;
+  gap: 2px 6px;
   font-size: var(--size-number);
   line-height: 30px;
   letter-spacing: var(--track-number);
-  white-space: nowrap;
-  overflow: hidden;
 }
 .ledger-courses strong > small {
   color: var(--text-3);
@@ -105,14 +102,13 @@
   letter-spacing: 0;
 }
 .ledger-courses strong > em {
-  margin-left: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 1 0 100%;
   color: var(--text-3);
   font-size: var(--size-note);
   font-style: normal;
   font-weight: var(--weight-text);
   font-variant-numeric: tabular-nums;
+  line-height: 16px;
   letter-spacing: 0;
 }
 .ledger-courses-chart {
@@ -277,6 +273,14 @@
     border: 0;
   }
 }
+/* The name, the amount and the note have a line each as soon as one of them could go into another line. */
+@container sheet (max-width: 1080px) {
+  .ledger-overview > footer > a {
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 12px;
+  }
+}
 /* Five or six figures are two rows of three before they are three rows of two. */
 @container sheet (min-width: 640.02px) and (max-width: 1000px) {
   .ledger-overview > footer:has(> :nth-child(5)) {
@@ -288,21 +292,13 @@
   }
 }
 @container sheet (max-width: 640px) {
-  .ledger-courses > [role="group"] {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .ledger-courses [role="group"] > button {
+    flex-basis: calc(50% - 1px);
     padding: 11px 14px;
   }
-  .ledger-courses > [role="group"] > button:nth-child(odd) {
-    border-left: 0;
-  }
-  .ledger-courses > [role="group"] > button:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-  .ledger-courses button::after {
-    bottom: 0;
+  /* A unit such as "kilowatt hours" just has room here, or just has none. It stands under its number in any case. */
+  .ledger-courses strong > small[data-long] {
+    flex-basis: 100%;
   }
   .ledger-courses-chart {
     padding: 12px 14px 10px;
@@ -310,11 +306,6 @@
   .ledger-overview > footer {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ledger-overview > footer > a {
-    flex-direction: column;
-    gap: 2px;
-    padding-block: 12px;
   }
   .ledger-overview > footer > a:nth-child(n + 3) {
     border-top: 1px solid var(--line);

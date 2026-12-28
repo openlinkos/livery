@@ -35,6 +35,10 @@
   line-height: 0.93;
   text-wrap: balance;
 }
+/* The name of the first page is a link. What cuts off the letters while they come up would cut off its ring. */
+.docket-desk-name:has(:focus-visible) {
+  overflow: visible;
+}
 .docket-case-head h1[data-long] {
   font-size: var(--size-title);
 }

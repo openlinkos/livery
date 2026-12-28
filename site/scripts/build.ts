@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +28,37 @@ await build({ root, logLevel: "warn" });
 const manifest = JSON.parse(readFileSync(join(dist, ".vite/manifest.json"), "utf8")) as Manifest;
 rmSync(join(dist, ".vite"), { recursive: true });
 
+const client = manifest["src/client.tsx"];
+if (!client) throw new Error("The build has no client.");
+/** A chunk and all that it imports, in the order in which their styles apply. */
+const chunksOf = (key: string, seen = new Set<string>()): Manifest[string][] => {
+  const chunk = manifest[key];
+  if (!chunk || seen.has(key)) return [];
+  seen.add(key);
+  return [...(chunk.imports ?? []).flatMap((one) => chunksOf(one, seen)), chunk];
+};
+/** The letters of most languages of Europe. A browser asks for the others when it meets one. */
+const isFirstFont = (file: string) => /-latin-(?!ext)[^.]+\.woff2$/.test(file);
+const addressesOf = (files: string[]) => [...new Set(files)].map((one) => `/${one}`);
+const clients = chunksOf("src/client.tsx");
+/**
+ * The style sheet of the pages holds the first font. A page is drawn when its style sheet has come, so its first picture
+ * has the real letters and nothing moves afterwards. As a file of its own the font also took the one connection that is
+ * open, and the style sheet had to wait for another: three journeys to the server.
+ */
+const sheet = client.css?.[0];
+const letters = client.assets?.find(isFirstFont);
+if (!sheet || !letters) throw new Error("The build has no style sheet with a font.");
+const packed = readFileSync(join(dist, letters)).toString("base64");
+const styled = readFileSync(join(dist, sheet), "utf8").replace(
+  `url(/${letters})`,
+  `url(data:font/woff2;base64,${packed})`,
+);
+if (!styled.includes(packed)) throw new Error(`${sheet} does not load ${letters}.`);
+rmSync(join(dist, sheet));
+client.css = [`assets/client-${createHash("sha256").update(styled).digest("hex").slice(0, 8)}.css`];
+writeFileSync(join(dist, client.css[0] ?? ""), styled);
+
 const vite = await createServer({
   root,
   mode: "production",
@@ -38,6 +70,37 @@ const vite = await createServer({
 const { ids, manifestOf } = (await vite.ssrLoadModule(
   "/src/sources/styles.ts",
 )) as typeof import("../src/sources/styles.ts");
+
+/** What the example application loads in a style, one file after the other. A page that runs it names all of them. */
+const runs = Object.fromEntries(
+  ids.map((id) => {
+    const chunks = [
+      ...chunksOf("view.html"),
+      ...Object.keys(manifest)
+        .filter((key) => key.includes(`styles/${id}/`) && manifest[key]?.isDynamicEntry)
+        .flatMap((key) => chunksOf(key)),
+    ];
+    if (chunks.length < 2) throw new Error(`The build has no application in the style ${id}.`);
+    const fonts = chunks.flatMap((one) => one.assets ?? []).filter(isFirstFont);
+    return [id, addressesOf(chunks.flatMap((one) => [one.file, ...(one.css ?? [])]).concat(fonts))];
+  }),
+);
+/** The page of the application names the files of its style as well, so that it asks for all of them at once. */
+for (const [id, files] of Object.entries(runs)) {
+  const page = readFileSync(join(dist, "view.html"), "utf8");
+  const links = files.map((one) =>
+    one.endsWith(".css")
+      ? `<link rel="stylesheet" href="${one}">`
+      : one.endsWith(".js")
+        ? `<link rel="modulepreload" href="${one}">`
+        : `<link rel="preload" href="${one}" as="font" type="font/woff2" crossorigin>`,
+  );
+  const has = (link: string) => page.includes(/"\/assets[^"]+"/.exec(link)?.[0] ?? link);
+  write(
+    `view/${id}.html`,
+    page.replace("</head>", `${links.filter((one) => !has(one)).join("\n")}\n</head>`),
+  );
+}
 
 const server = await serveSite();
 try {
@@ -59,34 +122,7 @@ const { images } = (await vite.ssrLoadModule(
   "/src/sources/images.ts",
 )) as typeof import("../src/sources/images.ts");
 for (const { to, file } of images.values()) cpSync(file, join(dist, to));
-const client = manifest["src/client.tsx"];
-if (!client) throw new Error("The build has no client.");
-/** A chunk and all that it imports, in the order in which their styles apply. */
-const chunksOf = (key: string, seen = new Set<string>()): Manifest[string][] => {
-  const chunk = manifest[key];
-  if (!chunk || seen.has(key)) return [];
-  seen.add(key);
-  return [...(chunk.imports ?? []).flatMap((one) => chunksOf(one, seen)), chunk];
-};
-/** The letters of most languages of Europe. A browser asks for the others when it meets one. */
-const isFirstFont = (file: string) => /-latin-(?!ext)[^.]+\.woff2$/.test(file);
-const addressesOf = (files: string[]) => [...new Set(files)].map((one) => `/${one}`);
-const clients = chunksOf("src/client.tsx");
-/** What the example application loads in a style, one file after the other. A page that runs it names all of them. */
-const runs = Object.fromEntries(
-  ids.map((id) => {
-    const chunks = [
-      ...chunksOf("view.html"),
-      ...Object.keys(manifest)
-        .filter((key) => key.includes(`styles/${id}/`) && manifest[key]?.isDynamicEntry)
-        .flatMap((key) => chunksOf(key)),
-    ];
-    if (chunks.length < 2) throw new Error(`The build has no application in the style ${id}.`);
-    const fonts = chunks.flatMap((one) => one.assets ?? []).filter(isFirstFont);
-    return [id, addressesOf(chunks.flatMap((one) => [one.file, ...(one.css ?? [])]).concat(fonts))];
-  }),
-);
-const font = (clients.at(-1)?.assets ?? []).find(isFirstFont);
+const own = addressesOf(clients.flatMap((one) => [one.file, ...(one.css ?? [])]));
 const site = siteOf();
 for (const [address, page] of site.pages) {
   const file = fileOf(address);
@@ -94,8 +130,10 @@ for (const [address, page] of site.pages) {
     script: `/${client.file}`,
     imports: addressesOf(clients.map((one) => one.file).filter((one) => one !== client.file)),
     styles: addressesOf(clients.flatMap((one) => one.css ?? [])),
-    runs,
-    ...(font && { font: `/${font}` }),
+    // What the page has loaded by itself is not brought ahead.
+    runs: Object.fromEntries(
+      Object.entries(runs).map(([id, files]) => [id, files.filter((one) => !own.includes(one))]),
+    ),
     pictures: pictures.addresses,
   });
   write(`${file}.html`, html);

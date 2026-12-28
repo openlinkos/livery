@@ -83,7 +83,7 @@ describe("a keyboard", () => {
       "#content",
     );
     await page.keyboard.press("Enter");
-    const copy = page.getByRole("button", { name: "Copy the whole text" });
+    const copy = page.getByRole("button", { name: "Copy the text", exact: true });
     for (let step = 0; step < 6; step++) {
       await page.keyboard.press("Tab");
       if (await copy.evaluate((one) => one === document.activeElement)) break;

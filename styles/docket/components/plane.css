@@ -312,7 +312,7 @@
   line-height: var(--leading-name);
 }
 .docket-callout p {
-  max-width: 72ch;
+  max-width: 40.6em;
   margin-top: 3px;
 }
 
@@ -331,7 +331,7 @@
   background: var(--tone, var(--evidence));
 }
 .docket-empty > :is(h1, h2) {
-  max-width: 14ch;
+  max-width: 6.3em;
   font-size: var(--size-matter);
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
@@ -339,7 +339,7 @@
   line-height: var(--leading-large);
 }
 .docket-empty > p {
-  max-width: 52ch;
+  max-width: 29.3em;
   color: var(--text-2);
 }
 .docket-empty-sign {

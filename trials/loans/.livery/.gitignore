@@ -1,0 +1,8 @@
+*
+!/.gitignore
+!/livery.mjs
+!/lock.json
+!/project.json
+!/dropped.json
+!/record/
+!/record/*.json

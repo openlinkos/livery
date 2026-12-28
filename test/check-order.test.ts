@@ -1,0 +1,112 @@
+import { expect, it } from "vitest";
+import { openBrowser } from "../cli/src/browser.ts";
+import { explore } from "../cli/src/explore.ts";
+import { documentOf } from "./check/pages.ts";
+import { served } from "./check/served.ts";
+
+it("opens the same states in the same order, whichever page answers first", async () => {
+  const addresses = ["/", "/boats", "/crates/1", "/crates/2", "/crates/3", "/yard"];
+  const show = (words: string) =>
+    `const it = document.querySelector("dialog"); it.textContent = "${words}"; it.showModal()`;
+  const pageAt = (path: string) =>
+    documentOf({
+      name: path,
+      body: `<p>This is ${path}</p>
+        <button onclick='${show("What it weighs")}'>Weight</button>
+        <button onclick='${show(`Who moved ${path}`)}'>Who</button>
+        <dialog aria-label="More"></dialog>`,
+    }).replace(
+      "<main",
+      `<nav>${addresses.map((one) => `<a href="${one}">${one}</a>`).join(" ")}
+        <button onclick='${show("Everything there is")}'>All</button></nav><main`,
+    );
+  const browser = await openBrowser(process.cwd());
+  /** The names of what is looked at when the pages answer after these times. */
+  const stopsOf = (waits: number[]) =>
+    served(
+      (path) =>
+        new Promise<string>((done) =>
+          setTimeout(() => done(pageAt(path)), waits[addresses.indexOf(path)] ?? 0),
+        ),
+      async (url) => {
+        const stops: { name: string; order: number }[] = [];
+        const { notLooked, opened } = await explore({
+          browser,
+          url,
+          routes: [],
+          look: async ({ name, order }) => void stops.push({ name, order }),
+        });
+        expect(notLooked).toEqual([]);
+        const names = stops.sort((one, other) => one.order - other.order).map((one) => one.name);
+        expect(opened).toEqual(names);
+        return names;
+      },
+    );
+  try {
+    const first = await stopsOf([0, 0, 300, 600, 900, 1200]);
+    expect(first).toContain('/, after "All"');
+    expect(first.filter((one) => one.endsWith('"All"'))).toHaveLength(1);
+    expect(await stopsOf([0, 1200, 900, 600, 300, 0])).toEqual(first);
+    expect(await stopsOf([900, 0, 0, 0, 0, 0])).toEqual(first);
+  } finally {
+    await browser.close();
+  }
+}, 90_000);
+
+/** A dialog that goes as those of the usual libraries do: a frame after its animation has ended. */
+const closing = (
+  inHead: string,
+  end: string,
+) => `<!doctype html><html lang="en"><head><title>Days</title>
+  <script>${inHead}</script></head><body><main><h1>Days</h1><p id="day">No day</p><button id="open">Choose</button></main>
+  <script>
+    document.getElementById("open").onclick = () => {
+      const box = document.createElement("div");
+      box.setAttribute("role", "dialog");
+      box.innerHTML = "<p>Which day?</p><button>Monday</button>";
+      document.body.append(box);
+      box.querySelector("button").onclick = () => {
+        document.getElementById("day").textContent = "It is Monday";
+        ${end}
+      };
+    };
+  </script></body></html>`;
+const isGone = "() => requestAnimationFrame(() => box.remove())";
+
+it.each([
+  {
+    name: "whose frames come late, as on a machine with much to do",
+    page: closing(
+      "const real = requestAnimationFrame; const after = (left, work) => real((now) => (left ? after(left - 1, work) : work(now))); window.requestAnimationFrame = (work) => after(15, work);",
+      `requestAnimationFrame(${isGone})`,
+    ),
+  },
+  {
+    name: "that is taken away when its animation has ended",
+    page: closing(
+      "",
+      `box.animate({ opacity: [1, 0] }, 900).finished.then(() => setTimeout(${isGone}, 40))`,
+    ),
+  },
+])("waits for a dialog $name", async ({ page }) => {
+  const browser = await openBrowser(process.cwd());
+  try {
+    await served(
+      (path) => (path === "/" ? page : undefined),
+      async (url) => {
+        const { opened, notLooked } = await explore({
+          browser,
+          url,
+          routes: [],
+          look: async () => {},
+        });
+        expect(notLooked).toEqual([]);
+        expect(opened).toContain('/, after "Choose", "Monday"');
+        // A dialog that is still there would count as a new one, and be opened on a phone as well.
+        expect(opened).not.toContain('/, after "Choose", "Monday" on a phone');
+      },
+    );
+  } finally {
+    await browser.close();
+  }
+});

@@ -503,12 +503,19 @@ describe("Docket: its planes", () => {
           [["--field"], inks],
           [["--chosen"], ["--on-chosen"]],
         ];
+        /** A button in the field for files, in a row that is pointed at and in one with a tick. */
+        const within = ["--field", "--hover", "--press"].map((below): [string[], string[]] => [
+          [below, "--state-press", "--state-press-2"],
+          ["--text"],
+        ]);
         const found: string[] = [];
         for (const { name, ground, marks } of planes) {
           const place = document.createElement("div");
           for (const [key, value] of Object.entries(marks)) place.setAttribute(key, value);
           document.body.append(place);
-          for (const [over, read] of layers) {
+          // Files and rows are on the planes of a page and never on that of a state.
+          const all = Object.keys(marks).length ? layers : [...layers, ...within];
+          for (const [over, read] of all) {
             for (const ink of read) {
               const below = lightOf(place, [ground, ...over]);
               const above = lightOf(place, [ground, ...over, ink]);

@@ -1,5 +1,6 @@
 import { availableParallelism } from "node:os";
 import type { Browser, BrowserContext } from "playwright";
+import { held } from "./idle.ts";
 import type { Control, Seen } from "./measure.ts";
 import type { State, Step } from "./project.ts";
 import { Addresses } from "./routes.ts";
@@ -18,6 +19,10 @@ import {
 
 /** One thing to look at: a page, or what it shows after something was pressed. */
 export interface Stop {
+  /** The page belongs to one object, so its title is a name that somebody has given. */
+  isObject: boolean;
+  /** Its place among all of them. It is the same in every run, however long each page takes. */
+  order: number;
   name: string;
   /** Below the start of the application. */
   address: string;
@@ -53,9 +58,16 @@ export interface Wishes {
   phones?: boolean;
   /** Nothing is pressed. */
   still?: boolean;
+  /** Pages are opened as somebody sees them who comes for the first time from far away. */
+  firstVisit?: boolean;
   /** How many states are opened at most. */
   most?: number;
   look: (stop: Stop) => Promise<void>;
+  /**
+   * Reads something from each page while many are open. What it gives back is called when the page has its turn, in
+   * the same order in every run, before `look`.
+   */
+  read?: (opened: Opened, device: Device) => Promise<(stop: Stop) => void>;
   /** Called again and again while it works, with what is done and what waits. */
   tell?: (done: number, waiting: number) => void;
   /** Whether something is wrong with the way, such as a step with a name that two things have. */
@@ -67,11 +79,13 @@ export interface Explored {
   /** Where links lead, in the order in which they were found: first those of the frame. */
   linked: string[];
   states: number;
+  /** The name of every page and state that was looked at, in the order in which they were opened. */
+  opened: string[];
   notLooked: NotLooked[];
   /** Addresses that something led to when it was pressed. */
   reached: string[];
-  /** Opens an address once more, as whoever has signed in. */
-  enter: (address: string, device: Device) => Promise<Opened>;
+  /** Opens an address once more, as whoever has signed in. With `first` its fonts come late. */
+  enter: (address: string, device: Device, first?: boolean) => Promise<Opened>;
   /** An address without the names of objects. */
   shapeOf: (address: string) => string;
 }
@@ -84,14 +98,40 @@ interface Job {
   said?: State;
 }
 
+/** What a page shows when everything was pressed that leads to a state of it. */
+interface Reached {
+  opened: Opened;
+  /** Before anything was pressed. */
+  base: Seen;
+  /** Before the last thing was pressed. */
+  before: Seen;
+  after: Seen;
+  controls: Control[];
+  links: string[];
+  took?: (stop: Stop) => void;
+}
+
 /** How many controls that look the same are pressed: every tab, and of the heads of a table two. */
 const most: Record<Control["kind"], number> = { tab: 8, sort: 2, fold: 3, layer: 6, button: 5 };
-/** How many pages are open at once. */
-const workers = Math.min(8, Math.max(3, Math.floor(availableParallelism() / 2)));
+/** How many pages are open at once. A page waits most of its time, so there is one for every core, and at least six. */
+export const workers = Math.min(16, Math.max(6, availableParallelism()));
 /** An address that no application has, to see what it says then. */
 export const missing = "/no-such-address-0";
 /** Leaving is no state of the application, and neither is printing. */
 const leaves = /^(sign|log) ?out|^退出|^登出|^注销|^print|^打印/i;
+
+/** A page that never answers does not hold up the others. */
+async function within<Result>(work: Promise<Result>, words: string, most: number): Promise<Result> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, refuse) => {
+    timer = setTimeout(() => refuse(new Error(`it took longer than ${words}`)), most);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Opens every page that it can reach, and everything on them that a press opens. */
 export async function explore(wishes: Wishes): Promise<Explored> {
@@ -111,9 +151,11 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     pages: [],
     linked: [],
     states: 0,
+    opened: [],
     notLooked: [],
     reached: [],
-    enter: (address, device) => open(browser, origin + start + address, { device, storage }),
+    enter: (address, device, first = false) =>
+      open(browser, origin + start + address, { device, first, storage }),
     shapeOf: (address) => addresses.shapeOf(address).key,
   };
   const queue: Job[] = [];
@@ -123,6 +165,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   const linked = new Set<string>();
   const groups = new Map<string, number>();
   let left = 0;
+  /** States that wait for their turn. They count for the limit, so that it is reached at the same place each time. */
+  let coming = 0;
   let storage: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
   let lost = "";
   const isSkipped = (address: string) =>
@@ -130,8 +174,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       (one) => address === one || address.startsWith(`${one.replace(/\*$/, "")}`),
     );
   const { enter } = found;
-  const fail = (what: string, error: unknown) =>
-    found.notLooked.push({ what, why: (error as Error).message.split("\n")[0] ?? "" });
+  const failures: (NotLooked & { order: number })[] = [];
+  const fail = (what: string, error: unknown, order = -1) =>
+    failures.push({ what, why: (error as Error).message.split("\n")[0] ?? "", order });
+  const placeOf = (job: Job) => (job.device.phone ? `${job.name} on a phone` : job.name);
 
   const addPages = (all: string[]) => {
     if (wishes.only) return;
@@ -157,7 +203,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       if (taken >= most[one.kind]) continue;
       groups.set(group, taken + 1);
       pressed.add(key);
-      if (found.states + queue.filter((it) => it.chain.length > 0).length >= limit) {
+      if (found.states + coming >= limit) {
         left++;
         continue;
       }
@@ -168,107 +214,152 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         chain: [...job.chain, one],
       };
       queue.push(next);
+      coming++;
     }
   };
 
-  const work = async (job: Job) => {
-    const { device, address, chain, said } = job;
-    const place = device.phone ? `${job.name} on a phone` : job.name;
-    let opened: Opened;
-    try {
-      opened = await enter(address, device);
-    } catch (error) {
-      fail(place, error);
-      return;
-    }
+  /** Opens a page and presses what leads to the state. Many of these run at once, so it changes nothing out here. */
+  const reach = async (
+    { address, device, chain, said }: Job,
+    keep: (opened: Opened) => void,
+  ): Promise<Reached | undefined> => {
+    const isPage = chain.length === 0 && !said;
+    const opened = await enter(address, device, wishes.firstVisit === true && chain.length === 0);
+    keep(opened);
     const { page } = opened;
-    try {
-      const base = await ask(page, "seen");
+    const base = await ask(page, "seen");
+    let before = base;
+    if (!isPage) await opened.hold();
+    // What moves while the page comes was seen when it was opened by itself.
+    if (chain.length > 0) await ask(page, "shifts");
+    if (said)
+      for (const step of said.steps ?? []) {
+        const unsure = await take(page, step);
+        if (unsure && !device.phone) wishes.note?.(`${said.name}: ${unsure}`);
+      }
+    for (const [index, one] of chain.entries()) {
+      if (index === chain.length - 1) before = await ask(page, "seen");
+      if (await pressAgain(opened, one)) continue;
+      // On a phone some controls are elsewhere, and they are looked at there by themselves.
+      if (device.phone) return undefined;
+      throw new Error(`"${one.name}" was not there any more`);
+    }
+    await held(page);
+    return {
+      opened,
+      base,
+      before,
+      after: isPage ? base : await ask(page, "seen"),
+      controls: await ask(page, "controls"),
+      links: isPage ? (await ask(page, "links")).flatMap((one) => below(one) ?? []) : [],
+      ...(wishes.read && { took: await wishes.read(opened, device) }),
+    };
+  };
+
+  /** Decides whether this was seen before, and what comes after it. It waits for nothing, so it is done in order. */
+  const settle = (job: Job, reached: Reached): Omit<Stop, "order"> | undefined => {
+    const { device, address, chain, said } = job;
+    const { opened, base, before, after, controls, links } = reached;
+    const isObject = addresses.isObject(address);
+    const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
+    if (chain.length === 0 && !said) {
       const at = below(base.url) ?? address;
-      if (chain.length === 0 && !said) {
-        if (!base.words.trim()) throw new Error("the page is empty");
-        // An address that only the source names, and that no page belongs to.
-        if (address !== missing && lost && base.words === lost && !wishes.only)
-          if (!linked.has(address)) return;
-        const key = `${device.width} ${at} ${base.words}`;
-        if (at !== address && at !== "/" && shownWords.has(key)) return;
-        shownWords.add(key);
-        if (address === missing) lost = base.words;
-        const controls = await ask(page, "controls");
-        const links = (await ask(page, "links")).flatMap((one) => below(one) ?? []);
-        if (!device.phone && address !== missing) found.pages.push(address);
-        await look({
-          name: place,
-          address,
-          device,
-          opened,
-          kind: "page",
-          steps: [],
-          chain,
-          seen: base,
-        });
-        for (const one of links) linked.add(one);
-        addPages(links);
-        if (address === missing) return;
-        addControls(job, controls);
-        if (!device.phone && wishes.phones !== false) queue.push({ ...job, device: phone });
-        return;
-      }
-      await opened.hold();
-      let before = base;
-      if (said) {
-        for (const step of said.steps ?? []) {
-          const unsure = await take(page, step);
-          if (unsure && !device.phone) wishes.note?.(`${said.name}: ${unsure}`);
-        }
-      } else
-        for (const [index, one] of chain.entries()) {
-          if (index === chain.length - 1) before = await ask(page, "seen");
-          if (await pressAgain(opened, one)) continue;
-          // On a phone some controls are elsewhere, and they are looked at there by themselves.
-          if (device.phone) return;
-          throw new Error(`"${one.name}" was not there any more`);
-        }
-      const after = await ask(page, "seen");
-      const change = said ? "words" : changeOf(before, after);
-      if (change === "none") return;
-      if (change === "page") {
-        const to = below(after.url);
-        if (to) {
-          found.reached.push(to);
-          addPages([to]);
-        }
-        if (!wishes.only) return;
-      }
-      const key = `${device.width} ${after.url} ${after.layers.join()} ${after.words}`;
-      if (
-        shownWords.has(key) ||
-        (after.words === base.words && after.layers.join() === base.layers.join())
-      )
-        return;
+      if (!base.words.trim()) throw new Error("the page is empty");
+      // An address that only the source names, and that no page belongs to.
+      if (address !== missing && lost && base.words === lost && !wishes.only)
+        if (!linked.has(address)) return undefined;
+      const key = `${device.width} ${at} ${base.words}`;
+      if (at !== address && at !== "/" && shownWords.has(key)) return undefined;
       shownWords.add(key);
-      const controls = await ask(page, "controls");
-      found.states++;
-      const isLayer = after.layers.length > base.layers.length;
-      await look({
-        name: place,
-        address,
-        device,
-        opened,
-        kind: isLayer ? "layer" : "words",
-        steps: said ? (said.steps ?? []).map(wordsOf) : chain.map((one) => one.name),
-        chain,
-        seen: after,
-      });
-      if (said) return;
-      if (isLayer) {
+      if (address === missing) lost = base.words;
+      if (!device.phone && address !== missing) found.pages.push(address);
+      for (const one of links) linked.add(one);
+      addPages(links);
+      if (address !== missing) {
         addControls(job, controls);
         if (!device.phone && wishes.phones !== false) queue.push({ ...job, device: phone });
       }
-    } catch (error) {
-      fail(place, error);
+      return { ...stop, kind: "page", steps: [] };
+    }
+    const change = said ? "words" : changeOf(before, after);
+    if (change === "none") return undefined;
+    if (change === "page") {
+      const to = below(after.url);
+      if (to) {
+        found.reached.push(to);
+        addPages([to]);
+      }
+      if (!wishes.only) return undefined;
+    }
+    const layers = after.layers.join();
+    const key = `${device.width} ${after.url} ${layers} ${after.words}`;
+    if (shownWords.has(key) || (after.words === base.words && layers === base.layers.join()))
+      return undefined;
+    shownWords.add(key);
+    found.states++;
+    const isLayer = after.layers.length > base.layers.length;
+    if (isLayer && !said) {
+      addControls(job, controls);
+      if (!device.phone && wishes.phones !== false) {
+        queue.push({ ...job, device: phone });
+        coming++;
+      }
+    }
+    return {
+      ...stop,
+      kind: isLayer ? "layer" : "words",
+      steps: said ? (said.steps ?? []).map(wordsOf) : chain.map((one) => one.name),
+    };
+  };
+
+  /** The number of the next job. */
+  let next = 0;
+  /** The job before has been settled. */
+  let earlier: Promise<void> = Promise.resolve();
+  /** Pages are opened and looked at side by side. Between the two each waits for its turn. */
+  const work = async (job: Job) => {
+    const order = next++;
+    const turn = earlier;
+    let settled = () => {};
+    earlier = new Promise((done) => {
+      settled = done;
+    });
+    let opened: Opened | undefined;
+    let reached: Reached | undefined;
+    let failed: unknown;
+    let isOver = false;
+    try {
+      const all = reach(job, (one) => {
+        opened = one;
+        // It came when nobody waited for it any more.
+        if (isOver) void one.close().catch(() => undefined);
+      });
+      reached = await within(all, "one minute", 60_000).catch((error) => {
+        failed = error;
+        return undefined;
+      });
+      await turn;
+      let stop: Omit<Stop, "order"> | undefined;
+      try {
+        if (failed) throw failed;
+        stop = reached && settle(job, reached);
+        if (stop) {
+          found.opened.push(stop.name);
+          reached?.took?.({ ...stop, order });
+        }
+      } catch (error) {
+        fail(placeOf(job), error, order);
+      } finally {
+        if (job.chain.length > 0) coming--;
+        settled();
+      }
+      if (stop)
+        await within(look({ ...stop, order }), "two minutes", 120_000).catch((error) =>
+          fail(placeOf(job), error, order),
+        );
     } finally {
-      await opened.close().catch(() => undefined);
+      isOver = true;
+      await opened?.close().catch(() => undefined);
     }
   };
 
@@ -294,7 +385,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       chain: [],
     }).catch(() => undefined);
     // An application need not have a page for this.
-    found.notLooked = found.notLooked.filter((one) => !one.what.startsWith("an address"));
+    failures.length = 0;
     addresses.choose(wishes.first ?? []);
     for (const address of wishes.first ?? [])
       queue.push({ name: address, address, device: desktop, chain: [] });
@@ -309,15 +400,6 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   }
 
   let [active, done] = [0, 0];
-  /** A page that never answers does not hold up the others. */
-  const within = async (all: Promise<void>, job: Job) => {
-    let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<void>((_, refuse) => {
-      timer = setTimeout(() => refuse(new Error("it took longer than two minutes")), 120_000);
-    });
-    await Promise.race([all, late]).catch((error) => fail(job.name, error));
-    clearTimeout(timer);
-  };
   const worker = async () => {
     while (queue.length > 0 || active > 0) {
       const job = queue.shift();
@@ -327,7 +409,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       }
       active++;
       try {
-        await within(work(job), job);
+        await work(job);
       } finally {
         active--;
         done++;
@@ -336,6 +418,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }
   };
   await Promise.all(Array.from({ length: workers }, worker));
+  found.notLooked = failures
+    .sort((one, other) => one.order - other.order)
+    .map(({ what, why }) => ({ what, why }));
   if (left > 0)
     found.notLooked.push({
       what: `${left} more things that can be pressed`,

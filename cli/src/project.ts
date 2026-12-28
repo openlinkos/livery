@@ -63,6 +63,13 @@ export interface Exception {
   reason: string;
 }
 
+/** A page that shows parts of the interface side by side, and that nobody works on. */
+export interface Samples {
+  /** Its address below the start of the application. */
+  at: string;
+  reason: string;
+}
+
 export interface ProjectFile {
   /** Where the application runs, when it is running already. */
   url?: string;
@@ -74,6 +81,8 @@ export interface ProjectFile {
   /** The page on which one signs in, and what is filled in and pressed there. */
   signIn?: { at: string; steps: Step[] };
   exceptions?: Exception[];
+  /** Pages of samples. What holds for a page as a whole, such as one main action, does not hold there. */
+  samples?: Samples[];
   /** Which recipe a page is, by its address, when the command takes it for another. */
   kinds?: Record<string, string>;
 }

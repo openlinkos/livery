@@ -58,6 +58,8 @@ const StockWord = ({ item, dot }: { item: Stock; dot?: boolean }) => (
     dot={dot && stockStateOf(item) === "enough"}
   />
 );
+/** How much of an item goes in a day. */
+const usedUp = (item: Stock) => format.number(item.use, item.use < 10 ? 2 : 0);
 const Level = ({ item }: { item: Stock }) => (
   <Meter
     value={item.amount / item.capacity}
@@ -97,6 +99,16 @@ const columns: Column<Stock>[] = [
     align: "end",
     sort: (one) => one.amount,
     cell: (one) => `${format.number(one.amount)} ${one.unit}`,
+  },
+  {
+    key: "use",
+    label: words.use,
+    width: "9%",
+    align: "end",
+    from: "wide",
+    phone: "hide",
+    sort: (one) => one.use,
+    cell: (one) => usedUp(one),
   },
   { key: "lasts", label: words.columns.lasts, align: "end", sort: lastsOf, cell: lasts },
 ];
@@ -261,11 +273,7 @@ export function StockItemPage({ id }: { id: string }) {
           figures={[
             { label: words.columns.amount, value: format.number(item.amount), unit: item.unit },
             { label: words.columns.lasts, value: lasts(item) },
-            {
-              label: words.use,
-              value: format.number(item.use, item.use < 10 ? 2 : 0),
-              unit: item.unit,
-            },
+            { label: words.use, value: usedUp(item), unit: item.unit },
             { label: words.minimum, value: format.number(item.minimum), unit: item.unit },
           ]}
         />
@@ -296,6 +304,7 @@ const orderColumns: Column<Order>[] = [
   {
     key: "by",
     label: text.orders.columns.by,
+    width: "18%",
     from: "medium",
     phone: "hide",
     sort: (one) => personOf(one.by).name,
@@ -304,6 +313,7 @@ const orderColumns: Column<Order>[] = [
   {
     key: "items",
     label: text.orders.columns.items,
+    width: "8%",
     align: "end",
     from: "narrow",
     phone: "hide",
@@ -313,6 +323,7 @@ const orderColumns: Column<Order>[] = [
   {
     key: "weight",
     label: text.orders.columns.weight,
+    width: "11%",
     align: "end",
     sort: (one) => one.weight,
     cell: (one) => `${format.number(one.weight)} kg`,

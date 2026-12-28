@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page, Route } from "playwright";
 import { type Read, readPage } from "./census.ts";
-import { type Device, type Opened, settled } from "./visit.ts";
+import { type Device, type Opened, settled, watched } from "./visit.ts";
 
 /**
  * Finds which data can be read on which page. Every field of the data is changed once, in memory and only for one
@@ -227,23 +227,22 @@ export interface FactWishes {
   tell?: (done: number, waiting: number) => void;
 }
 
-/** Whether the page has changed within this time. */
-const quiet = (time: number) =>
-  new Promise<boolean>((done) => {
-    let moved = false;
-    const watch = new MutationObserver(() => {
-      moved = true;
-    });
-    watch.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-    setTimeout(() => {
-      watch.disconnect();
-      done(moved);
-    }, time);
-  });
+/** Does as many things at once as this, whoever asks for them. The others wait for a place. */
+function atMost(places: number) {
+  let left = places;
+  const waiting: (() => void)[] = [];
+  return async <Result>(work: () => Promise<Result>): Promise<Result> => {
+    if (left > 0) left--;
+    else await new Promise<void>((next) => waiting.push(next));
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else left++;
+    }
+  };
+}
 
 /** How many fields are changed together before each is looked at alone. */
 const few = 5;
@@ -300,6 +299,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   const scout = async (place: Place) => {
     const context = await contextOf(first);
     const page = await context.newPage();
+    await watched(page);
     const answers: Promise<void>[] = [];
     page.on("response", (answer) => {
       if (
@@ -388,35 +388,36 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     fields.map(({ name }) => [name, { name, words: [], looks: [] }]),
   );
 
-  const jobs = devices.flatMap((device) => pages.map((place) => ({ place, device })));
+  // Pages with the same shape after each other, because what one has shown need not be looked for again on the next.
+  const shapes = [...new Set(pages.map((one) => one.shape))].map((shape) =>
+    devices.flatMap((device) =>
+      pages.filter((one) => one.shape === shape).map((place) => ({ place, device })),
+    ),
+  );
+  const jobs = shapes.flat();
   let [done, waiting] = [0, jobs.length * 4];
+  const free = atMost(workers);
   const load = async (page: Page, place: Place): Promise<Read> => {
-    let open = 0;
-    page.on("request", () => open++);
-    page.on("requestfinished", () => open--);
-    page.on("requestfailed", () => open--);
+    await watched(page);
     await page.goto(url + place.address, { waitUntil: "load", timeout: 30_000 });
-    // Many pages are opened here, so this waits as short as it can: until nothing is asked for and nothing moves.
-    for (let calm = 0, tries = 0; calm < 2 && tries < 100; tries++) {
-      const moved = await page.evaluate(quiet, 60);
-      calm = moved || open > 0 ? 0 : calm + 1;
-    }
+    await settled(page);
     done++;
     wishes.tell?.(done, waiting - done);
     return page.evaluate(readPage);
   };
-  await inTurn(jobs, workers, async ({ place, device }) => {
+  const measure = async ({ place, device }: (typeof jobs)[number]) => {
     const at = placeOf(place, device);
-    const read = async (bends: typeof fields): Promise<Read> => {
-      const context = await contextOf(device);
-      try {
-        const page = await context.newPage();
-        await bending(page, bends);
-        return await load(page, place);
-      } finally {
-        await context.close();
-      }
-    };
+    const read = (bends: typeof fields): Promise<Read> =>
+      free(async () => {
+        const context = await contextOf(device);
+        try {
+          const page = await context.newPage();
+          await bending(page, bends);
+          return await load(page, place);
+        } finally {
+          await context.close();
+        }
+      });
     const note = (name: string, how: "words" | "looks") => {
       const fact = byName.get(name);
       if (fact && !fact[how].includes(at)) fact[how].push(at);
@@ -429,7 +430,17 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       const texts = fields.filter((one) => one.how === "words");
       const marked = (await read(texts)).words.join("\n");
       for (const one of texts) if (marked.includes(one.bend.mark)) note(one.name, "words");
-      const others = fields.filter((one) => one.how !== "words");
+      const isKnown = ({ name }: { name: string }, how: "words" | "looks", where = at) =>
+        byName.get(name)?.[how].includes(where) === true;
+      // Another object with a page of the same shape has said it already.
+      const others = fields.filter((one) => one.how !== "words" && !isKnown(one, "words"));
+      // What the page shows at another width it mostly shows at this one too, so these are looked at one by one.
+      const expected = others.filter((one) =>
+        devices.some((other) =>
+          (["words", "looks"] as const).some((how) => isKnown(one, how, placeOf(place, other))),
+        ),
+      );
+      const rest = others.filter((one) => !expected.includes(one));
       const changesOf = async (some: typeof fields) => {
         const other = await read(some);
         return {
@@ -438,22 +449,29 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         };
       };
       // One look with all of them changed says whether it is worth to go through them.
-      const any = await changesOf(others);
-      if (any.words || any.looks) {
+      const alone = async (one: (typeof fields)[number]) => {
+        const change = await changesOf([one]);
+        if (change.words) note(one.name, "words");
+        else if (change.looks) note(one.name, "looks");
+      };
+      waiting += expected.length;
+      const [any] = await Promise.all([
+        rest.length > 0 ? changesOf(rest) : undefined,
+        inTurn(expected, workers, alone),
+      ]);
+      if (any?.words || any?.looks) {
         // Then a few at a time, because most pages show few of them.
-        const some = Array.from({ length: Math.ceil(others.length / few) }, (_, at) =>
-          others.slice(at * few, (at + 1) * few),
+        const some = Array.from({ length: Math.ceil(rest.length / few) }, (_, at) =>
+          rest.slice(at * few, (at + 1) * few),
         );
         waiting += some.length;
-        await inTurn(some, 3, async (part) => {
+        await inTurn(some, workers, async (part) => {
           const together = await changesOf(part);
           if (!together.words && !together.looks) return;
-          if (part.length > 1) waiting += part.length;
-          for (const one of part) {
-            const change = part.length > 1 ? await changesOf([one]) : together;
-            if (change.words) note(one.name, "words");
-            else if (change.looks) note(one.name, "looks");
-          }
+          const [only] = part;
+          if (part.length === 1 && only) return note(only.name, together.words ? "words" : "looks");
+          waiting += part.length;
+          for (const one of part) await alone(one);
         });
       }
       if (!facts.measured.includes(at)) facts.measured.push(at);
@@ -463,6 +481,10 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         why: (error as Error).message.split("\n")[0] ?? "",
       });
     }
+  };
+  // More shapes than places to load in, so that nobody waits for the last read of one page.
+  await inTurn(shapes, 2 * workers, async (some) => {
+    for (const one of some) await measure(one);
   });
   facts.facts = [...byName.values()].map((one) => ({
     ...one,

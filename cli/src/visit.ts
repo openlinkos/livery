@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
+import { Loading, watch } from "./idle.ts";
 import { type Control, install, listen, type Measured, type Seen, type Tools } from "./measure.ts";
 import type { State, Step } from "./project.ts";
 
@@ -11,29 +12,45 @@ export interface Device {
 export const desktop: Device = { width: 1440, height: 900, phone: false };
 export const phone: Device = { width: 390, height: 844, phone: true };
 
-declare global {
-  interface Window {
-    __liveryWait?: number;
-  }
-}
-
-/** Makes answers of a server slower, so that what stands there before them is seen. */
-function slow(wait: number) {
-  window.__liveryWait = wait;
-  const real = window.fetch;
-  window.fetch = async (...words) => {
-    await new Promise((next) => setTimeout(next, window.__liveryWait));
-    return real(...words);
-  };
-  const { send } = XMLHttpRequest.prototype;
-  XMLHttpRequest.prototype.send = function (body) {
-    setTimeout(() => send.call(this, body), window.__liveryWait);
-  };
+/**
+ * A font of this machine is there before the first picture, and one from far away comes after it. So every font
+ * waits here until the page was drawn without it. What moves then moves for everybody who comes for the first time.
+ * A font that the document asks for in advance does not wait, because that is what a project can do about it.
+ */
+async function fontsLate(page: Page) {
+  const wasDrawn = () =>
+    page
+      .waitForFunction(
+        () => performance.getEntriesByName("first-contentful-paint").length > 0,
+        undefined,
+        { polling: 30, timeout: 1500 },
+      )
+      // A page that draws nothing without its font has nothing that could move.
+      .catch(() => undefined);
+  const isInAdvance = (url: string) =>
+    page
+      .evaluate(
+        (url) =>
+          [...document.querySelectorAll<HTMLLinkElement>("link[rel~=preload][as=font]")].some(
+            (one) => one.href === url,
+          ),
+        url,
+      )
+      .catch(() => false);
+  await page.route(/\.(woff2?|ttf|otf)(\?.*)?$/i, async (route) => {
+    if (!(await isInAdvance(route.request().url()))) {
+      await wasDrawn();
+      await new Promise((next) => setTimeout(next, 100));
+    }
+    await route.continue().catch(() => undefined);
+  });
 }
 
 export interface OpenOptions {
   device?: Device;
   mode?: Mode;
+  /** As somebody sees it who comes for the first time from far away: the fonts come after the words. */
+  first?: boolean;
   /** Kept from a first visit, so that whoever signed in stays signed in. */
   storage?: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
 }
@@ -53,7 +70,7 @@ export interface Opened {
 export async function open(
   browser: Browser,
   address: string,
-  { device = desktop, mode = "light", storage }: OpenOptions = {},
+  { device = desktop, mode = "light", first = false, storage }: OpenOptions = {},
 ): Promise<Opened> {
   const context = await browser.newContext({
     viewport: { width: device.width, height: device.height },
@@ -67,7 +84,9 @@ export async function open(
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.addInitScript(listen);
-  await page.addInitScript(slow, 250);
+  await watched(page, 250);
+  await page.addInitScript(install);
+  if (first) await fontsLate(page);
   let errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message.split("\n")[0] ?? "An error"));
   page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
@@ -95,7 +114,7 @@ export async function open(
     held: () => held,
     hold: async () => {
       await page.evaluate(() => {
-        window.__liveryWait = 0;
+        if (window.__liveryWatch) window.__liveryWatch.wait = 0;
       });
       await page.route("**/*", (route, request) => {
         const isRead =
@@ -131,41 +150,61 @@ export async function whileMoving<Result>(
   }
 }
 
-async function settledOnce(page: Page) {
-  await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
-  await page
-    .evaluate(async () => {
-      const quiet = new Promise<void>((done) => {
-        let timer = setTimeout(done, 200);
-        const watch = new MutationObserver(() => {
-          clearTimeout(timer);
-          timer = setTimeout(done, 200);
-        });
-        watch.observe(document.documentElement, {
-          childList: true,
-          subtree: true,
-          characterData: true,
-        });
-        setTimeout(done, 3000);
-      });
-      await Promise.all([document.fonts.ready, quiet]);
-    })
-    .catch(() => undefined);
-  await page.evaluate(install);
-  await page.evaluate(() => window.__livery?.still());
+const loadings = new WeakMap<Page, Loading>();
+/** Lets `settled` know what this page is still doing. Answers of a server come later by `wait`. */
+export async function watched(page: Page, wait = 0) {
+  await page.addInitScript(watch, wait);
+  loadings.set(page, new Loading(page));
 }
 
-/** Two pictures of the screen later, so that what was changed has been laid out and drawn. */
+/** Nobody waits longer than this for a page that never stands still. */
+const longest = 4000;
+
+async function settledOnce(page: Page) {
+  const loading = loadings.get(page);
+  // A page that was not opened here has nothing that watches it.
+  if (!loading)
+    await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
+  await page.evaluate(watch, 0);
+  await page.evaluate(install);
+  const end = Date.now() + longest;
+  while (Date.now() < end) {
+    if (loading && !(await loading.done(end - Date.now()))) loading.forget();
+    const quiet = loading?.quiet ?? 200;
+    await page.evaluate(
+      async (wishes) => {
+        // Many things are taken away only when their animation has ended, so it waits for what comes after that too.
+        for (let tries = 0; tries < 3; tries++) {
+          await window.__liveryWatch?.idle(wishes);
+          if (!window.__livery?.still()) return;
+        }
+      },
+      { quiet, frames: 3, most: Math.max(200, end - Date.now()) },
+    );
+    if (!loading || loading.isDone) return;
+  }
+}
+
+/** After the size of the window has changed: components that measure themselves draw themselves anew after that. */
+export const redrawn = (page: Page) =>
+  page.evaluate(async () => {
+    await window.__liveryWatch?.idle({ quiet: 0, frames: 2, most: 1000 });
+    window.__livery?.still();
+  });
+
+/** One frame later, so that what was changed has been laid out, and what measures itself has been told. */
 export const drawn = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<void>((done) => {
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const { port1, port2 } = new MessageChannel();
+          port1.onmessage = () => {
             window.__livery?.still();
             done();
-          }),
-        );
+          };
+          port2.postMessage(0);
+        });
       }),
   );
 
@@ -175,15 +214,19 @@ export async function ask<Name extends keyof Tools>(
   name: Name,
   ...words: Parameters<Tools[Name]>
 ): Promise<ReturnType<Tools[Name]>> {
-  // A step can have led to another document, in which nothing is installed yet.
+  const call = () =>
+    page.evaluate(
+      ([name, words]) => {
+        const work = window.__livery?.[name as keyof Tools] as (...words: unknown[]) => unknown;
+        return work ? { result: work(...(words as unknown[])) } : undefined;
+      },
+      [name, words] as const,
+    ) as Promise<{ result: ReturnType<Tools[Name]> } | undefined>;
+  const first = await call();
+  if (first) return first.result;
+  // A page that was opened by somebody else has no tools yet.
   await page.evaluate(install);
-  return page.evaluate(
-    ([name, words]) => {
-      const work = window.__livery?.[name as keyof Tools] as (...words: unknown[]) => unknown;
-      return work(...(words as unknown[]));
-    },
-    [name, words] as const,
-  ) as Promise<ReturnType<Tools[Name]>>;
+  return ((await call()) as { result: ReturnType<Tools[Name]> }).result;
 }
 
 const pressed = [

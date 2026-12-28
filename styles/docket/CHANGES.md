@@ -1,5 +1,36 @@
 # Changes of Docket
 
+## 1.2.2, 27 December 2026
+
+A project that uses 1.2.1 changes nothing in its pages. On a phone the names of the columns look a little different.
+
+Corrected, after `livery check` had begun to measure the ring of the focus and what is under the pointer on every ground, and to look at a page before and after its font comes:
+
+- The ring of the focus on the present function is that of the page, whose plane it has. It was the yellow of the frame, with 1.1:1 in light.
+- The rings of the sign at the top of the frame and of the link that skips the functions lie inside of them. They fell on the planes beside, where a part of them could not be seen.
+- The rings of a state in `Counts`, of a row in a `Ranking`, of the name on the first page and of a name in the menu of a public page are seen whole. They were cut off, or the next plane covered a part.
+- The chosen day of a calendar keeps its plane under the pointer. It had 1.5:1.
+- In dark, a button in the field for files or in a row of a list is darker than its ground, and darker still under the pointer. It was lighter, and its word had 4.0:1 under the pointer.
+- While a file is held over the field for files, the words in it have the ink of a state.
+- On a phone the names of the columns that sort a `List` or `Lines` stand in columns of one width, and a long name goes on in a second line inside its button. They were as wide as their words, so that "Weight" went into another line when Archivo came. The names begin over those of the rows, and the tick stands before them.
+- The font that stands in until Archivo has come has its spaces, digits and minus sign as wide as those of Archivo in every width that Docket uses.
+- A `Large` of up to eight letters, such as "21 Dec", is one line at every width. Between 768 and 1100 pixels it could be two.
+
+## 1.2.1, 27 December 2026
+
+A project that uses 1.2.0 changes nothing in its pages.
+
+Corrected, after the example had got longer units, names and numbers:
+
+- The head of the open amount in `Courses` goes on in a second line when it has no room for all of it. With `before` the names of the parts were cut off, also at 1440 pixels.
+- In a `List` the name of a column that is wider than the column breaks into two lines. It ran into the name beside it.
+- On a phone all names of the columns that sort a `List` are seen, on two lines when one is too short. The last ones lay past the edge of the window, and nothing said so.
+- The number of a `Poster` and of `PublicFigures` is drawn smaller when it is long, so that all of it is seen. A number of seven digits went past its plane.
+- A long unit in `Figures`, `Large`, `Poster` and `PublicFigures` stands under its number and breaks into lines. Words in place of a number, such as "Over a year", break as well.
+- The closed planes of `Courses` are never narrower than their number and the longest word of their name.
+- The bar of a `Meter` ends at the whole when the amount is larger.
+- The font that stands in until Archivo has come has digits as wide as those of Archivo. The unit beside a large number moved by up to 60 pixels when the real digits came.
+
 ## 1.2.0, 27 December 2026
 
 A project that uses 1.1.0 changes nothing in its pages.

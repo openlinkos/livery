@@ -1,0 +1,316 @@
+.ledger-overview {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.ledger-overview-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 27%);
+  gap: 0 calc(var(--page-edge) * 1.5);
+  padding: 0 var(--page-edge) var(--page-edge);
+}
+.ledger-overview-body > * {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-width: 0;
+}
+.ledger-overview-body > div {
+  grid-area: 1 / 1;
+}
+.ledger-overview-body > aside {
+  grid-area: 1 / 2;
+  padding-left: calc(var(--page-edge) * 1.5);
+  border-left: 1px solid var(--line);
+}
+.ledger-overview-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 28px calc(var(--page-edge) * 1.5);
+}
+
+/* ---- numbers over one chart */
+.ledger-courses {
+  min-width: 0;
+  border-radius: var(--radius-3);
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* The lines between the numbers are the ground on which they lie, so that they hold however these break into rows. */
+.ledger-courses > [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding-bottom: 1px;
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+  background: var(--line);
+  overflow: clip;
+}
+/* None is narrower than its number. */
+.ledger-courses > [role="group"] > button {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: min-content;
+  padding: 13px 18px;
+  border: 0;
+  background: var(--page);
+  text-align: left;
+  transition: background var(--time-touch) ease;
+}
+.ledger-courses button:hover {
+  background: var(--faint);
+}
+.ledger-courses button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--text);
+  transform: scaleX(0);
+  transition: transform var(--time-open) var(--ease-out);
+}
+.ledger-courses button[aria-current]::after {
+  transform: none;
+}
+.ledger-courses button:focus-visible {
+  outline-offset: -3px;
+}
+.ledger-courses button > span {
+  color: var(--text-3);
+}
+.ledger-courses button[aria-current] > span {
+  color: var(--text);
+}
+/* A unit that has no room beside its number stands under it. The amount before has a line of its own everywhere. */
+.ledger-courses button > strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  font-size: var(--size-number);
+  line-height: 30px;
+  letter-spacing: var(--track-number);
+}
+.ledger-courses strong > small {
+  color: var(--text-3);
+  font-size: var(--size-body);
+  font-weight: var(--weight-text);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.ledger-courses strong > em {
+  flex: 1 0 100%;
+  color: var(--text-3);
+  font-size: var(--size-note);
+  font-style: normal;
+  font-weight: var(--weight-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  letter-spacing: 0;
+}
+.ledger-courses-chart {
+  container: chart / inline-size;
+  padding: 14px 18px 12px;
+}
+
+/* ---- short lists */
+:is(.ledger-short, .ledger-ranking) > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: var(--weight-title);
+}
+:is(.ledger-short, .ledger-ranking) > h2 > small {
+  color: var(--text-3);
+  font-weight: var(--weight-text);
+}
+.ledger-ranking > h2 > small {
+  margin-left: auto;
+}
+.ledger-short > p {
+  color: var(--text-3);
+}
+:is(.ledger-short, .ledger-ranking) a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-1);
+  color: var(--text);
+  transition: background var(--time-touch) ease;
+}
+:is(.ledger-short, .ledger-ranking) a:hover {
+  background: var(--hover);
+}
+.ledger-short li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ledger-short li > a {
+  flex: 1;
+  min-width: 0;
+}
+.ledger-short li > a:not(:only-child) {
+  margin-right: 0;
+}
+.ledger-short li > .ledger-icon-button {
+  margin-right: -8px;
+}
+.ledger-short a > .ledger-icon {
+  color: var(--text-3);
+}
+.ledger-short a > .ledger-icon[data-tone="danger"] {
+  color: var(--danger);
+}
+.ledger-short a > .ledger-icon[data-tone="warning"] {
+  color: var(--warning);
+}
+.ledger-short a > span:not(.ledger-person) {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  line-height: 19px;
+}
+.ledger-short a > span > :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-short small {
+  color: var(--text-3);
+}
+.ledger-short small[data-tone="danger"] {
+  color: var(--danger);
+}
+.ledger-short time {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--size-note);
+}
+.ledger-ranking a {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(52px, auto);
+  min-height: 36px;
+}
+.ledger-ranking a > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-ranking a > i {
+  height: 6px;
+}
+.ledger-ranking a > i > i {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
+  background: var(--data-1);
+  transform-origin: 0 50%;
+  animation: ledger-fill var(--time-settle) var(--ease-out) both;
+}
+.ledger-ranking a[data-tone="warning"] > i > i {
+  background: var(--warning-mark);
+}
+.ledger-ranking a[data-tone="danger"] > i > i {
+  background: var(--danger-mark);
+}
+.ledger-ranking a > b {
+  font-weight: var(--weight-text);
+  text-align: right;
+  color: var(--text-2);
+}
+
+/* ---- the line at the foot */
+/* The figures stand in one row, or two and two, and never three and one. */
+.ledger-overview > footer {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+.ledger-overview > footer > a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  min-width: 0;
+  padding: 14px var(--page-edge);
+  color: var(--text-3);
+  transition: background var(--time-touch) ease;
+}
+.ledger-overview > footer > a + a {
+  box-shadow: -1px 0 0 var(--line);
+}
+.ledger-overview > footer > a:hover {
+  background: var(--hover);
+}
+.ledger-overview > footer > a:focus-visible {
+  outline-offset: -3px;
+}
+.ledger-overview > footer strong {
+  color: var(--text);
+  font-size: var(--size-lead);
+}
+
+@container sheet (max-width: 960px) {
+  .ledger-overview-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .ledger-overview-body > :is(div, aside) {
+    grid-area: auto;
+  }
+  .ledger-overview-body > aside {
+    padding: 0;
+    border: 0;
+  }
+}
+/* The name, the amount and the note have a line each as soon as one of them could go into another line. */
+@container sheet (max-width: 1080px) {
+  .ledger-overview > footer > a {
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 12px;
+  }
+}
+/* Five or six figures are two rows of three before they are three rows of two. */
+@container sheet (min-width: 640.02px) and (max-width: 1000px) {
+  .ledger-overview > footer:has(> :nth-child(5)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ledger-overview > footer:has(> :nth-child(5)) > a:nth-child(n + 4) {
+    border-top: 1px solid var(--line);
+  }
+}
+@container sheet (max-width: 640px) {
+  .ledger-courses [role="group"] > button {
+    flex-basis: calc(50% - 1px);
+    padding: 11px 14px;
+  }
+  /* A unit such as "kilowatt hours" just has room here, or just has none. It stands under its number in any case. */
+  .ledger-courses strong > small[data-long] {
+    flex-basis: 100%;
+  }
+  .ledger-courses-chart {
+    padding: 12px 14px 10px;
+  }
+  .ledger-overview > footer {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ledger-overview > footer > a:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .ledger-overview > footer > a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

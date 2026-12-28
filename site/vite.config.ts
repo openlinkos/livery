@@ -66,7 +66,8 @@ export default defineConfig({
   ssr: { noExternal: [/^@openlinkos\//] },
   build: {
     manifest: true,
-    // Nothing is written into the CSS or the page: the policy allows files of the site and nothing else.
+    // Nothing is written into the CSS or the page: the policy allows files of the site and nothing else. The one
+    // exception is the first font, which scripts/build.ts puts into the style sheet of the pages.
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,
     modulePreload: { polyfill: false },

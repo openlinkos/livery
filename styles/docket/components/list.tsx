@@ -509,11 +509,12 @@ export function Pagination({
   );
 }
 
-/** A number in a row that is read before the words around it. */
+/** A number in a row that is read before the words around it. Up to eight letters stay in one line. */
 export function Large({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return (
     <b
       className={join("docket-large", "docket-digits")}
+      data-short={(typeof children === "string" && children.length <= 8) || undefined}
       data-plane={tone && "state"}
       data-tone={tone}
     >

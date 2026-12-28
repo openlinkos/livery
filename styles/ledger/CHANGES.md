@@ -1,5 +1,32 @@
 # Changes of Ledger
 
+## 1.3.2, 27 December 2026
+
+A project that uses 1.3.1 changes nothing in its pages. On a phone the names of the columns look a little different.
+
+Corrected, after `livery check` had begun to measure what is under the pointer on every ground, and to look at a page before and after its font comes:
+
+- The chosen day of a calendar keeps its colour under the pointer. It had 1.1:1.
+- A function that gets the focus from the keyboard on a phone comes out of the end of the row that fades. Its name and its ring were half gone there.
+- On a phone the ring of the focus is seen whole on the names in the menu of a public page and on the head of the contents of a document. It was cut off at the top and at the side.
+- On a phone the names of the columns that sort a table stand in columns of one width, and a long name goes on in a second line. They were as wide as their words, so that one could go into another line when Geist came. The names begin over those of the rows, and the tick stands before them.
+- A unit of more than eight letters in `Courses`, such as "kilowatt hours", stands under its number on a phone in any case.
+- The figures at the foot of the overview have a line for the name, the amount and the note each, as soon as the window is narrower than 1100 pixels.
+- "At customs" and other names of ten letters have room for one line in eight counts at 360 pixels.
+- No width depends on the digit zero of the font any more. A line of text was up to a sixth longer in Geist than in the font that stands in until it has come.
+
+## 1.3.1, 27 December 2026
+
+A project that uses 1.3.0 changes nothing in its pages.
+
+Corrected, after an application with longer units and more columns to sort by had been checked:
+
+- On a phone each name in the head of a table is as wide as its words. The declared `width` of a column held there too, so that the names lay over each other and some could not be pressed. The head goes on in a second line when one is too short, and nothing in it has to be pushed sideways any more.
+- In `Courses` and `Figures` a unit that has no room beside its number stands under it. It was cut off: "thousand €" lost 2 pixels with four numbers between 680 and 1080 pixels.
+- `before` of `Courses` has a line of its own under the number, at every width. It was cut short in a narrow column.
+- A long number in `Courses` or `Figures` gets more room than the others, or a row of its own. It could be cut off.
+- On a phone the name of a state in `Counts` breaks into lines.
+
 ## 1.3.0, 27 December 2026
 
 A project that uses 1.2.0 changes nothing in its pages.

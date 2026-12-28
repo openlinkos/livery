@@ -1,25 +1,47 @@
-<!-- English: d283060cb6 -->
+<!-- English: 2a23636e68 -->
 
 # 在新项目中使用风格
 
-本文写给执行这项工作的 Agent。<https://livery.openlinkos.com/llms.txt> 列出了全部风格，每套风格的简短页面给出两行命令，在项目根目录运行。命令随后保存在项目里，用 `node .livery/livery.mjs` 运行，下文简写为 `livery`。`livery --help` 会列出它的全部功能。
+你要开始一个新项目，或者项目已经有数据和业务逻辑、还没有界面，希望按某套风格搭建页面。这项工作由 Agent 完成。本文说明你需要对它说什么，项目里会多出哪些文件，以及哪些事由你决定。
 
-1. **把风格复制到项目里。** `livery use <style>` 会把文件夹复制到 `src/<style>`，写入 `.livery/lock.json`，在 `.claude/skills` 和 `.agents/skills` 里放入三个供 Agent 使用的技能，并列出需要安装的包，按列出的版本安装。风格的示例应用不进入项目的界面，放在 `.livery/cache` 里供查阅。先把副本原样提交，再做任何改动，以后可以凭这次提交区分哪些是项目的改动。
-2. **阅读。** `RULES.md` 要通读，`style.json` 用来了解有哪些内容，`RATIONALE.md` 至少读“页面编排”和“操作方式”两节。`livery guide <recipe>` 会输出一个页面模板的属性、规则和示例应用里使用它的页面，`livery find "<需要的内容>"` 用来查找组件。示例应用先读入口文件，再为每个要用的模板读一个页面，从数据一直读到框架。
-3. **引入一次 `style.css`**，位置在应用的入口。如果风格需要接入路由，方法写在 `RULES.md` 里，没有路由的项目该怎么写也在那里。
-4. **为每个页面选择模板。** 列出应用的全部页面，写明各自采用哪个模板。没有合适的模板时用组件编排，并把原因写进第 8 步的说明。地址或对象不存在时，在框架里使用 `empty` 模板，并提供一个可以前往的链接。
-5. **先完成框架**，再用真实数据完成一个列表和它的详情、表单。在 1440 和 390 像素宽度、浅色和深色下都看过之后，再做其余页面。
-6. **区分风格没有规定的部分。** 文案、数据、地址和权限由项目决定。文案的语气参照设计依据。
-7. **检查。** 运行 `livery check`，直到它以 0 结束。它会打开应用的页面进行测量，也会检查源码。然后逐项完成[检查项](checks.md)。
-8. **看一下后来的 Agent 会读到什么。** `livery use` 已经把下面几行写进 `AGENTS.md` 的两个标记之间。项目还有其他要求时，写在标记的前面或后面：
+## 对 Agent 说的话
 
-   ```markdown
-   The interface is built in the Livery style <Style> <version>, in src/<style>.
-   - Before you change anything that is seen, use the skill `livery-build-ui`.
-   - To give the project another style, use the skill `livery-switch-style`.
-   - To judge how a page looks, use the skill `livery-review-ui`.
-   - Find a component: `node .livery/livery.mjs find "<what you need>"`
-   - When you are done: `node .livery/livery.mjs check`. It has to end with 0.
-   ```
+在项目里打开 Agent，告诉它风格页面的地址：
 
-复制到项目里的风格归项目所有。项目有不同需要时可以修改，改在变量或组件上，所有页面就会一起变化。每处改动旁边都要用注释写明项目为什么需要它，以后更新或替换风格的人要看这些注释。
+> 用 https://livery.openlinkos.com/ledger.md 搭建这个项目的界面。
+
+风格决定页面的外观和操作方式，但不知道你的页面做什么用。如果项目里还没有说明，请先写进 `AGENTS.md`：谁使用这个应用，他们来做什么，最常做的写在最前面。
+
+页面里有两行命令，由 Agent 运行，需要 Node 22。官方风格使用 React 编写。项目使用其他框架时，Agent 会参照源码和规则重新实现各个部分，工作量更大。
+
+## 项目里会多出的文件
+
+| 路径 | 内容 |
+| --- | --- |
+| `src/<style>` | 风格的副本，包括规则、变量、组件和页面模板，归项目所有 |
+| `.livery` | `livery` 命令，以及记录风格名称和版本的文件 |
+| `.claude/skills` 和 `.agents/skills` | 三个技能：搭建界面、更换风格、评价页面的外观 |
+| `AGENTS.md` | 下面这几行。以后的每个 Agent 都会读到，哪怕你只请它做一处小改动 |
+
+```markdown
+The interface is built in the Livery style <Style> <version>, in src/<style>.
+- Before you change anything that is seen, use the skill `livery-build-ui`.
+- To give the project another style, use the skill `livery-switch-style`.
+- To judge how a page looks, use the skill `livery-review-ui`.
+- Find a component: `node .livery/livery.mjs find "<what you need>"`
+- When you are done: `node .livery/livery.mjs check`. It has to end with 0.
+```
+
+具体步骤写在 [`livery-build-ui`](../skills/livery-build-ui/SKILL.md) 里，每条命令的作用见[命令说明](../cli/README.md)。
+
+## 由你决定的事
+
+- **文案、数据、地址和权限。** 风格不包含这些内容。文案的语气可以参照它的设计依据。
+- **项目需要而风格没有的功能。** Agent 会修改副本里的变量或组件，所有页面随之变化，并在旁边写明项目为什么需要。`livery changes` 会列出这些改动。
+- **什么时候升级到新版本。** `livery update` 引入新版本，同时保留项目的改动。
+
+## 完成标准
+
+`livery check` 以 0 结束。它会打开能到达的每个页面，从手机宽度测量到桌面宽度，浅色和深色都测，因此项目里要安装 Playwright。[检查项](checks.md)列出了它测量的内容。
+
+`livery look` 会把你的页面与风格示例的页面并排放在一起，Agent 对照截图回答命令提出的问题。这些截图保存在 `.livery/out`，请自己也看一遍。

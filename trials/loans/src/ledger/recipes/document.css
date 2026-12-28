@@ -1,0 +1,180 @@
+/* A page that is read and looked up: its neighbours at the left, one column of text, its headings at the right. */
+.ledger-document-sheet {
+  container: sheet / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  max-width: 1360px;
+  min-height: calc(100dvh - 130px);
+  margin: 0 auto;
+  border-radius: var(--radius-4);
+  background: var(--page);
+  box-shadow: var(--shadow-page);
+}
+.ledger-document-sheet[data-menu] {
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+.ledger-document-sheet[data-contents] {
+  grid-template-columns: minmax(0, 1fr) 216px;
+}
+.ledger-document-sheet[data-menu][data-contents] {
+  grid-template-columns: 252px minmax(0, 1fr) 216px;
+}
+.ledger-document {
+  --page-edge: clamp(20px, 3.6vw, 48px);
+}
+.ledger-document-menu {
+  position: sticky;
+  top: 58px;
+  align-self: stretch;
+  max-height: calc(100dvh - 58px);
+  padding: 28px 14px 28px 16px;
+  overflow-y: auto;
+}
+.ledger-document-menu > summary {
+  display: none;
+}
+/* The menu is open wherever there is room for it, whatever its element says. */
+.ledger-document-menu::details-content {
+  content-visibility: visible;
+}
+.ledger-document-menu > nav {
+  display: grid;
+  gap: 20px;
+}
+.ledger-document-menu p,
+.ledger-document-contents > p {
+  padding: 0 10px 4px;
+  color: var(--text-3);
+  font-weight: var(--weight-text);
+}
+.ledger-document-menu li > a {
+  display: block;
+  padding: 5px 10px;
+  border-radius: var(--radius-2);
+  color: var(--text-2);
+  line-height: 20px;
+  transition: background var(--time-touch) ease;
+}
+.ledger-document-menu li > a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.ledger-document-menu li > a[aria-current] {
+  background: var(--under);
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+.ledger-document-main {
+  align-self: stretch;
+  align-content: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  padding: 40px var(--page-edge) 56px;
+}
+.ledger-document-sheet[data-menu] > .ledger-document-main {
+  border-left: 1px solid var(--line);
+}
+.ledger-document-head {
+  max-width: 47.7em;
+}
+.ledger-document-head > h1 {
+  font-size: var(--size-number);
+  line-height: 1.25;
+  letter-spacing: var(--track-number);
+  overflow-wrap: anywhere;
+}
+.ledger-document-head > p {
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: var(--size-lead);
+  line-height: var(--leading-open);
+  text-wrap: pretty;
+}
+.ledger-document-contents {
+  position: sticky;
+  top: 58px;
+  max-height: calc(100dvh - 58px);
+  padding: 44px 16px 28px 0;
+  overflow-y: auto;
+}
+.ledger-document-contents li > a {
+  display: block;
+  padding: 3px 10px;
+  border-radius: var(--radius-1);
+  color: var(--text-3);
+  line-height: 20px;
+}
+.ledger-document-contents li > a:hover {
+  color: var(--text);
+}
+.ledger-document-turn {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.ledger-document-turn > a {
+  display: grid;
+  font-weight: var(--weight-strong);
+}
+.ledger-document-turn > a[rel="next"] {
+  margin-left: auto;
+  text-align: right;
+}
+.ledger-document-turn small {
+  color: var(--text-3);
+  font-weight: var(--weight-text);
+}
+@media (max-width: 1180px) {
+  .ledger-document-sheet[data-contents] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger-document-sheet[data-menu],
+  .ledger-document-sheet[data-menu][data-contents] {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+  .ledger-document-contents {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .ledger-document-sheet[data-menu],
+  .ledger-document-sheet[data-menu][data-contents] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger-document-menu {
+    position: static;
+    max-height: none;
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ledger-document-sheet[data-menu] > .ledger-document-main {
+    border-left: 0;
+  }
+  .ledger-document-menu > summary {
+    display: list-item;
+    padding: 11px var(--page-edge);
+    font-weight: var(--weight-strong);
+    cursor: pointer;
+  }
+  /* It goes from one side of the sheet to the other. */
+  .ledger-document-menu > summary:focus-visible {
+    outline-offset: -3px;
+  }
+  .ledger-document-menu:not([open])::details-content {
+    content-visibility: hidden;
+  }
+  .ledger-document-menu > nav {
+    padding: 4px calc(var(--page-edge) - 10px) 20px;
+  }
+  .ledger-document-menu li > a {
+    padding-block: 8px;
+  }
+  .ledger-document-main {
+    padding-block: 26px 40px;
+  }
+}

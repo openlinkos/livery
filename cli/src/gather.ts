@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, readPage, takeCensus } from "./census.ts";
-import { type Explored, explore, missing, type NotLooked as Open } from "./explore.ts";
+import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
 import { complaintsOf, fillIn } from "./fill.ts";
 import type { Control } from "./measure.ts";
@@ -117,8 +117,9 @@ export interface GatherWishes {
 
 export const devices: Device[] = [desktop, phone];
 const nothing: Facts = { facts: [], measured: [], notLooked: [] };
-/** How many pages are open at once where each is loaded again and again. */
-const workers = 4;
+
+/** How many pages are loaded at once one after the other. A server for development is not faster with more. */
+const loads = 4;
 
 /** Says every now and then how far it is, beside the report, so that nobody takes long work for a stuck one. */
 export function telling(what: string) {
@@ -544,7 +545,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       devices,
       enter: explored.enter,
       url: at.url,
-      workers,
+      workers: loads,
       tell: telling("Pages loaded with changed data"),
     });
     return gathered;

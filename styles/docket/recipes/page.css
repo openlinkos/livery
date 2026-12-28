@@ -132,21 +132,28 @@
   font-weight: var(--weight-name);
   font-stretch: var(--width-name);
 }
+.docket-poster {
+  container: docket-poster / inline-size;
+}
+/* A sign is less than half as wide as it is high. A unit that has no room beside the number stands under it. */
 .docket-poster > b {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.06em 0.12em;
   margin: 0.02em 0 0.06em -0.03em;
-  font-size: var(--size-poster);
+  font-size: min(var(--size-poster), 100cqi / (var(--signs) * 0.46));
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
   letter-spacing: var(--track-large);
   line-height: 0.8;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.docket-poster > b > span {
+  white-space: nowrap;
+}
 .docket-poster > b > small {
-  margin-left: 0.12em;
   font-size: var(--size-title);
-  vertical-align: top;
   line-height: 1;
 }
 
@@ -168,7 +175,7 @@
   background: var(--frame);
 }
 .docket-door-place > p {
-  max-width: 6ch;
+  max-width: 2.7em;
   font-size: var(--size-poster);
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
@@ -253,6 +260,10 @@
 .docket-public nav > a:hover {
   background-size: 100% 100%;
 }
+/* The row scrolls when it is long, and would cut off a ring around a name. */
+.docket-public nav > a:focus-visible {
+  outline-offset: -4px;
+}
 .docket-public h1 {
   overflow: clip;
   padding: 0 calc(var(--edge) - 0.04em);
@@ -287,7 +298,7 @@
   line-height: var(--leading-large);
 }
 .docket-public-part > div:first-child > p {
-  max-width: 60ch;
+  max-width: 33.8em;
   margin-top: 12px;
   color: var(--text-2);
 }
@@ -297,6 +308,7 @@
   margin: 0 calc(var(--edge) * -1) -48px;
 }
 .docket-public-figures > div {
+  container: docket-public-figure / inline-size;
   padding: 20px 20px 26px;
 }
 .docket-public-figures > div:first-child {
@@ -314,14 +326,19 @@
   column-gap: 4px;
   align-items: baseline;
   margin: 10px 0 6px;
-  font-size: var(--size-matter);
+  font-size: min(var(--size-matter), 100cqi / (var(--signs) * 0.46));
   font-weight: var(--weight-large);
   font-stretch: var(--width-large);
   letter-spacing: var(--track-large);
   line-height: 0.86;
+}
+.docket-public-figures b > i {
+  font-style: normal;
   white-space: nowrap;
 }
 .docket-public-figures b > small {
+  max-width: 100%;
+  line-height: 1;
   font-size: var(--size-number);
   letter-spacing: 0;
 }

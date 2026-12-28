@@ -77,7 +77,7 @@
   border-left: 1px solid var(--line);
 }
 .ledger-document-head {
-  max-width: 72ch;
+  max-width: 47.7em;
 }
 .ledger-document-head > h1 {
   font-size: var(--size-number);
@@ -160,6 +160,10 @@
     padding: 11px var(--page-edge);
     font-weight: var(--weight-strong);
     cursor: pointer;
+  }
+  /* It goes from one side of the sheet to the other. */
+  .ledger-document-menu > summary:focus-visible {
+    outline-offset: -3px;
   }
   .ledger-document-menu:not([open])::details-content {
     content-visibility: hidden;

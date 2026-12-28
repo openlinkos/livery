@@ -1,0 +1,323 @@
+{
+  "flows": [
+    {
+      "goal": "Add a courier",
+      "start": "/couriers/new",
+      "end": {
+        "at": "/couriers",
+        "reads": ["Trial of Name", "trial@example.org", "+44 20 7946 0123"]
+      },
+      "ways": [
+        {
+          "steps": [
+            {
+              "fill": "Name",
+              "with": "Trial of Name"
+            },
+            {
+              "fill": "E-mail",
+              "with": "trial@example.org"
+            },
+            {
+              "fill": "Telephone",
+              "with": "+44 20 7946 0123"
+            },
+            "Add courier"
+          ]
+        }
+      ]
+    },
+    {
+      "goal": "Write a condition report",
+      "start": "/loans/2026-018",
+      "end": {
+        "at": "/loans/2026-018",
+        "reads": ["Before departure", "Report on Barque Elisabeth"]
+      },
+      "ways": [
+        {
+          "steps": [
+            "Add report",
+            {
+              "press": "Occasion"
+            },
+            {
+              "press": "Before departure"
+            },
+            {
+              "fill": "Remark",
+              "with": "Trial of Remark"
+            },
+            "Add report"
+          ]
+        }
+      ]
+    },
+    {
+      "goal": "Enter a loan",
+      "start": "/loans/new",
+      "end": {
+        "at": "/loans",
+        "reads": ["Trial of Exhibition"]
+      },
+      "ways": [
+        {
+          "steps": [
+            {
+              "press": "Borrower"
+            },
+            {
+              "press": "Skerrow Lighthouse Museum Skerrow"
+            },
+            {
+              "fill": "Contact e-mail",
+              "with": "trial@example.org"
+            },
+            {
+              "fill": "Exhibition",
+              "with": "Trial of Exhibition"
+            },
+            {
+              "press": "First day"
+            },
+            {
+              "press": "Saturday, November 14th, 2026"
+            },
+            {
+              "press": "Last day"
+            },
+            {
+              "press": "Friday, November 20th, 2026"
+            },
+            {
+              "press": "Tea clipper Marigold in a bottle"
+            },
+            {
+              "fill": "Insured for",
+              "with": "100"
+            },
+            {
+              "fill": "Lowest humidity",
+              "with": "46"
+            },
+            {
+              "fill": "Highest humidity",
+              "with": "56"
+            },
+            {
+              "fill": "Lowest temperature",
+              "with": "19"
+            },
+            {
+              "fill": "Highest temperature",
+              "with": "22"
+            },
+            {
+              "fill": "Notes",
+              "with": "Trial of Notes"
+            },
+            {
+              "fill": "Insured for",
+              "with": "2400"
+            },
+            "Enter loan"
+          ]
+        },
+        {
+          "steps": [
+            {
+              "press": "Borrower"
+            },
+            {
+              "press": "Skerrow Lighthouse Museum Skerrow"
+            },
+            {
+              "fill": "Contact e-mail",
+              "with": "trial@example.org"
+            },
+            {
+              "fill": "Exhibition",
+              "with": "Trial of Exhibition"
+            },
+            {
+              "press": "First day"
+            },
+            {
+              "press": "14 Nov 2026"
+            },
+            {
+              "press": "Last day"
+            },
+            {
+              "press": "20 Nov 2026"
+            },
+            {
+              "press": "Tea clipper Marigold in a bottle"
+            },
+            {
+              "fill": "Insured for",
+              "with": "100"
+            },
+            {
+              "fill": "Lowest humidity",
+              "with": "46"
+            },
+            {
+              "fill": "Highest humidity",
+              "with": "56"
+            },
+            {
+              "fill": "Lowest temperature",
+              "with": "19"
+            },
+            {
+              "fill": "Highest temperature",
+              "with": "22"
+            },
+            {
+              "fill": "Notes",
+              "with": "Trial of Notes"
+            },
+            {
+              "fill": "Insured for",
+              "with": "2400"
+            },
+            "Enter loan"
+          ]
+        }
+      ]
+    },
+    {
+      "goal": "Change the settings",
+      "start": "/settings",
+      "end": {
+        "at": "/settings",
+        "reads": ["Settings saved"]
+      },
+      "ways": [
+        {
+          "steps": [
+            {
+              "fill": "Notice before it begins",
+              "with": "29"
+            },
+            {
+              "fill": "Longest loan",
+              "with": "13"
+            },
+            {
+              "fill": "Answer a request within",
+              "with": "15"
+            },
+            {
+              "fill": "Lowest humidity",
+              "with": "46"
+            },
+            {
+              "fill": "Highest humidity",
+              "with": "56"
+            },
+            {
+              "fill": "Lowest temperature",
+              "with": "19"
+            },
+            {
+              "fill": "Highest temperature",
+              "with": "22"
+            },
+            {
+              "fill": "Days before the end",
+              "with": "15"
+            },
+            "Save"
+          ]
+        }
+      ]
+    },
+    {
+      "goal": "Read for how much a loan is insured",
+      "start": "/loans",
+      "end": {
+        "at": "/loans/2026-018",
+        "reads": ["€71,000", "Skerrow Lighthouse Museum", "The ferry is booked for 15 October"]
+      },
+      "ways": [
+        {
+          "steps": ["Salt and Sail"]
+        }
+      ]
+    },
+    {
+      "goal": "Approve a request",
+      "start": "/loans/2026-046",
+      "end": {
+        "at": "/loans/2026-046",
+        "reads": ["Record packing"]
+      },
+      "ways": [
+        {
+          "steps": ["Approve"]
+        }
+      ]
+    },
+    {
+      "goal": "Approve two requests at once",
+      "start": "/loans",
+      "only": "desktop",
+      "end": {
+        "at": "/loans",
+        "reads": ["2 loans approved"]
+      },
+      "ways": [
+        {
+          "steps": ["Tick Mapping the Flats", "Tick Storm Warning", "Approve 2 requested"]
+        }
+      ]
+    },
+    {
+      "goal": "See only the late loans",
+      "start": "/loans",
+      "end": {
+        "at": "/loans?state=late",
+        "reads": ["Salt and Sail"]
+      },
+      "ways": [
+        {
+          "steps": ["Late"]
+        }
+      ]
+    },
+    {
+      "goal": "Find a loan by its borrower",
+      "start": "/loans",
+      "end": {
+        "at": "/loans",
+        "reads": ["Home from the Banks"],
+        "gone": ["Salt and Sail"]
+      },
+      "ways": [
+        {
+          "steps": [
+            {
+              "fill": "Search loans",
+              "with": "Ballyrone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "goal": "Open the loan that is late, from the overview",
+      "start": "/",
+      "end": {
+        "at": "/loans/2026-018",
+        "reads": ["Skerrow Lighthouse Museum"]
+      },
+      "ways": [
+        {
+          "steps": ["Salt and Sail"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "../components/link";
 import { useFit } from "../lib/fit";
 
@@ -89,11 +89,11 @@ export function PublicFigures({ figures }: PublicFiguresProps) {
   return (
     <dl className="docket-public-figures">
       {figures.map((figure) => (
-        <div key={figure.name}>
+        <div key={figure.name} style={{ "--signs": figure.value.length } as CSSProperties}>
           <dt>{figure.name}</dt>
           <dd>
             <b>
-              {figure.value}
+              <i>{figure.value}</i>
               {figure.unit && <small>{figure.unit}</small>}
             </b>
             {figure.with && <span>{figure.with}</span>}

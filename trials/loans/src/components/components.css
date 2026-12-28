@@ -1,0 +1,189 @@
+/* What this project adds. Every value comes from src/ledger/values/values.css, and no class begins with the
+   prefix of the style. */
+.loans-caret {
+  width: 14px;
+  height: 14px;
+  margin: 0 -4px 0 4px;
+  color: var(--text-3);
+  vertical-align: -2px;
+}
+.loans-none {
+  padding: 2px 18px 16px;
+  color: var(--text-3);
+}
+.loans-note {
+  max-width: 72ch;
+  color: var(--text-2);
+  line-height: var(--leading-open);
+}
+
+/* A finger needs more than the height of the words. */
+@media (pointer: coarse) {
+  .loans-mail {
+    display: inline-block;
+    margin-block: -9px;
+    padding-block: 9px;
+  }
+}
+
+/* ---- several of a long list */
+.loans-picker {
+  gap: 8px;
+}
+.loans-picker[data-invalid] > ul {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.loans-picker > ul {
+  height: 236px;
+  border-radius: var(--radius-2);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.loans-picker li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: var(--row);
+  padding: 5px 12px;
+}
+.loans-picker li + li {
+  border-top: 1px solid var(--line-faint);
+}
+.loans-picker li > small {
+  flex: none;
+  color: var(--text-3);
+}
+.loans-picker-taken {
+  display: grid;
+  padding-left: 26px;
+  color: var(--text-3);
+}
+.loans-picker-none {
+  color: var(--text-3);
+}
+
+/* ---- the course of a loan */
+.loans-passage {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.loans-passage > li {
+  --step: var(--text-3);
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 18px 10px 0 0;
+  color: var(--text-2);
+}
+.loans-passage > li::before,
+.loans-passage > li::after {
+  content: "";
+  position: absolute;
+}
+.loans-passage > li::after {
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line-strong);
+}
+.loans-passage > li:last-child::after {
+  display: none;
+}
+.loans-passage > li::before {
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--step);
+  box-shadow: 0 0 0 3px var(--page);
+}
+.loans-passage > li[data-at="done"]::after {
+  background: var(--step);
+}
+.loans-passage > li[data-at="now"] {
+  --step: var(--text);
+  color: var(--text);
+}
+.loans-passage > li[data-at="now"]::before {
+  box-shadow:
+    0 0 0 3px var(--page),
+    0 0 0 4.5px var(--text);
+}
+.loans-passage > li[data-at="next"]::before {
+  background: var(--page);
+  box-shadow:
+    0 0 0 3px var(--page),
+    inset 0 0 0 1.5px var(--text-4);
+}
+.loans-passage > li[data-at="wrong"] {
+  --step: var(--danger-mark);
+  color: var(--danger);
+}
+.loans-passage > li:is([data-at="done"], [data-at="next"]) > strong {
+  font-weight: var(--weight-text);
+}
+.loans-passage small {
+  color: var(--text-3);
+}
+.loans-passage > [data-at="wrong"] > small {
+  color: var(--danger);
+}
+@container sheet (max-width: 700px) {
+  .loans-passage {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+  .loans-passage > li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0 12px 22px;
+  }
+  .loans-passage > li:last-child {
+    padding-bottom: 0;
+  }
+  .loans-passage > li::before {
+    top: 6px;
+  }
+  .loans-passage > li::after {
+    top: 6px;
+    bottom: -6px;
+    left: 4px;
+    right: auto;
+    width: 1px;
+    height: auto;
+  }
+}
+
+/* A sentence in a table, cut at the end of its column. The whole of it unfolds under the row. */
+.loans-cut {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+/* The keys that are worth knowing, in the panel of the account. */
+.loans-keys {
+  padding: 6px 10px 8px;
+}
+.loans-keys > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.loans-keys dt {
+  order: 1;
+  color: var(--text-3);
+  font-weight: var(--weight-text);
+}
+.loans-keys dd {
+  color: var(--text-2);
+}

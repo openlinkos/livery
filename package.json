@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p cli/tsconfig.json --noEmit",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
-    "test": "pnpm run build && vitest run --project repository --project site",
+    "test": "pnpm run build && vitest run --project repository --project site --project speed",
     "press": "pnpm run build && vitest run --project press",
     "pictures": "pnpm run build && node preview/scripts/pictures.ts",
     "pair": "pnpm run build && node preview/scripts/pair.ts",
