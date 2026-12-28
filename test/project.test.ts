@@ -28,7 +28,7 @@ const project = (id: Id) => {
   });
   return (show: string, size: BrowserContextOptions, work: (page: Page) => Promise<void>) =>
     open(browser, { html, address: `/?show=${show}`, ...size }, async (page) => {
-      await page.getByRole("heading").first().waitFor();
+      await page.locator("h1:visible, [role=dialog]").first().waitFor();
       if (process.env.LIVERY_PICTURES)
         await page.screenshot({
           path: `${process.env.LIVERY_PICTURES}/${id}-${show}-${size.viewport?.width}.png`,
@@ -77,6 +77,14 @@ describe("Ledger in a project", { timeout: 6_000 }, () => {
       expect(await all.getAttribute("href")).toBe("/sessions");
     }));
 
+  it("tells the project what is typed in the search, for entries that come from a server", () =>
+    at("search", desk, async (page) => {
+      await page.getByRole("combobox").fill("frank");
+      // Enter takes the entry that is marked, also when it came after the letters.
+      await page.getByRole("option", { name: "db-frankfurt", selected: true }).waitFor();
+      expect(await page.getByRole("option").count()).toBe(1);
+    }));
+
   it("keeps every action of an object whole on a phone", () =>
     at("object", phone, async (page) => {
       const buttons = await page.locator(".ledger-object-actions").getByRole("button").all();
@@ -108,6 +116,23 @@ describe("Docket in a project", { timeout: 6_000 }, () => {
       expect(await functions.getByRole("link").allTextContents()).toEqual(["概览"]);
       const head = page.getByRole("navigation", { name: "个人资料" });
       expect(await head.getByRole("link").allTextContents()).toEqual(["通知方式"]);
+    }));
+
+  it("tells the project what is typed in the search, for entries that come from a server", () =>
+    at("search", desk, async (page) => {
+      await page.getByRole("combobox").fill("frank");
+      // Enter takes the entry that is marked, also when it came after the letters.
+      await page.getByRole("option", { name: "db-frankfurt", selected: true }).waitFor();
+      expect(await page.getByRole("option").count()).toBe(1);
+    }));
+
+  it("unfolds the line that the address asks for, and tells the page which are unfolded", () =>
+    at("records", desk, async (page) => {
+      await expect.poll(() => page.getByText("内容 39", { exact: true }).isVisible()).toBe(true);
+      const box = await page.getByText("内容 39", { exact: true }).boundingBox();
+      expect((box?.y ?? 9999) + (box?.height ?? 0)).toBeLessThanOrEqual(900);
+      await page.getByRole("button", { name: "第 38 条的内容" }).click();
+      await page.getByRole("heading", { name: "展开：39、38" }).waitFor();
     }));
 
   it("keeps every answer on a phone, with the main one in the lower right corner", () =>

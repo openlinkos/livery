@@ -1,12 +1,14 @@
 /**
  * What a project needs of Docket and the example application has no use for. `?show=` says which.
  */
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../styles/docket/style.css";
 import { Button, IconButton } from "../../styles/docket/components/button";
+import { CommandPalette } from "../../styles/docket/components/command-palette";
 import { Empty } from "../../styles/docket/components/empty";
 import { Foot, Turn } from "../../styles/docket/components/foot";
+import { Lines } from "../../styles/docket/components/lines";
 import { Plane, Planes } from "../../styles/docket/components/plane";
 import { connect } from "../../styles/docket/lib/route";
 import { DeskPage } from "../../styles/docket/recipes/desk-page";
@@ -48,8 +50,57 @@ const areas: FrameArea[] = [
 ];
 const place = (at: number, all: number) => `第 ${at} 个，共 ${all} 个`;
 
+/** A search whose entries come from a server, which is asked with what is typed. */
+function Search() {
+  const [typed, setTyped] = useState("");
+  const found = ["db-shanghai", "db-frankfurt"].filter((name) => typed && name.includes(typed));
+  return (
+    <CommandPalette
+      open
+      onClose={() => undefined}
+      onType={setTyped}
+      label="搜索"
+      placeholder="搜索主机"
+      empty="没有找到"
+      groups={[
+        {
+          heading: "主机",
+          entries: found.map((name) => ({ id: name, label: name, onChoose: () => undefined })),
+        },
+      ]}
+    />
+  );
+}
+
+/** A list of records of which the address unfolds one. */
+function Records() {
+  const [unfolded, setUnfolded] = useState(["39"]);
+  return (
+    <SinglePage title="通知记录">
+      <Planes>
+        <Plane title={`展开：${unfolded.join("、")}`}>
+          <Lines
+            label="通知记录"
+            columns={["渠道", "时间"]}
+            unfolded={unfolded}
+            onUnfold={setUnfolded}
+            rows={Array.from({ length: 40 }, (_, at) => ({
+              key: String(at),
+              name: `第 ${at} 条`,
+              cells: ["09:30"],
+              more: { label: `第 ${at} 条的内容`, content: `内容 ${at}` },
+            }))}
+          />
+        </Plane>
+      </Planes>
+    </SinglePage>
+  );
+}
+
 const pages: Record<string, () => ReactNode> = {
   account: () => <SinglePage title="个人资料">{null}</SinglePage>,
+  search: () => <Search />,
+  records: () => <Records />,
   /** A matter with more answers than a phone has room for in one row. */
   answers: () => (
     <main id="docket-page" className="docket-page" tabIndex={-1}>

@@ -17,6 +17,11 @@ export interface PaletteEntry {
 export interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
+  /**
+   * Is told what is typed, for entries that a server finds. What was typed has to stand in the name, the note or
+   * the `words` of such an entry. `empty` can say that the search still runs.
+   */
+  onType?: (typed: string) => void;
   label: string;
   placeholder: string;
   empty: string;
@@ -47,15 +52,20 @@ function rank(_id: string, typed: string, words: string[] = []): number {
 export function CommandPalette({
   open,
   onClose,
+  onType,
   label,
   placeholder,
   empty,
   groups,
 }: CommandPaletteProps) {
   const [typed, setTyped] = useState("");
+  const type = (next: string) => {
+    setTyped(next);
+    onType?.(next);
+  };
   const close = () => {
     onClose();
-    setTyped("");
+    type("");
   };
   return (
     <Base.Root open={open} onOpenChange={(next) => !next && close()}>
@@ -66,7 +76,7 @@ export function CommandPalette({
             <Command label={label} loop filter={rank}>
               <div className="ledger-palette-head">
                 <Search className="ledger-icon" aria-hidden />
-                <Command.Input value={typed} onValueChange={setTyped} placeholder={placeholder} />
+                <Command.Input value={typed} onValueChange={type} placeholder={placeholder} />
               </div>
               <Command.List label={label}>
                 <Command.Empty>{empty}</Command.Empty>

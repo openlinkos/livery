@@ -5,6 +5,7 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../styles/ledger/style.css";
 import { Button, ButtonLink } from "../../styles/ledger/components/button";
+import { CommandPalette } from "../../styles/ledger/components/command-palette";
 import { Empty, Panel } from "../../styles/ledger/components/record";
 import { connect } from "../../styles/ledger/lib/navigation";
 import { Frame, type FrameArea } from "../../styles/ledger/recipes/frame";
@@ -97,10 +98,33 @@ function Overview() {
   );
 }
 
+/** A search whose entries come from a server, which is asked with what is typed. */
+function Search() {
+  const [typed, setTyped] = useState("");
+  const found = ["db-shanghai", "db-frankfurt"].filter((name) => typed && name.includes(typed));
+  return (
+    <CommandPalette
+      open
+      onClose={() => undefined}
+      onType={setTyped}
+      label="搜索"
+      placeholder="搜索主机"
+      empty="没有找到"
+      groups={[
+        {
+          heading: "主机",
+          entries: found.map((name) => ({ id: name, label: name, onChoose: () => undefined })),
+        },
+      ]}
+    />
+  );
+}
+
 const pages: Record<string, () => ReactNode> = {
   frame: () => <SinglePage title="会话录像">{null}</SinglePage>,
   account: () => <SinglePage title="个人资料">{null}</SinglePage>,
   overview: () => <Overview />,
+  search: () => <Search />,
   /** An object with more actions than a phone has room for in one row, and a part that is empty. */
   object: () => (
     <ObjectPage
@@ -122,7 +146,13 @@ const pages: Record<string, () => ReactNode> = {
     </ObjectPage>
   ),
 };
-const at = { frame: "/sessions", account: "/account", overview: "/", object: "/machines" };
+const at = {
+  frame: "/sessions",
+  account: "/account",
+  overview: "/",
+  object: "/machines",
+  search: "/",
+};
 
 const show = asked.get("show") as keyof typeof at;
 document.documentElement.lang = "zh-CN";
