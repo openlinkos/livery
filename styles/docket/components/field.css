@@ -207,8 +207,16 @@ input[type="search"]::-webkit-search-cancel-button {
     linear-gradient(var(--good), var(--good)) 0 100% / 100% 0 no-repeat,
     var(--field);
   transition: background-size var(--time-open) var(--ease);
+  /* What is pressed in here stands on a ground of its own already. In dark a third light ground would come too near to
+     its light ink, so it grows darker under the pointer. */
+  --press-2: var(--state-press-2);
 }
+/* While a file is held over it, it is the plane of a state, and so is what is read on it. */
 .docket-files[data-over] {
+  --text: var(--on-state);
+  --text-2: var(--on-state-2);
+  --press: var(--state-press);
+  color: var(--text);
   background-size:
     100% 100%,
     auto;

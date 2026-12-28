@@ -142,6 +142,8 @@
 .docket-row {
   background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat var(--evidence);
   transition: background-size var(--time-open) var(--ease);
+  /* A row under the pointer or with a tick is filled already. A button in it grows darker in dark, as in a field. */
+  --press-2: var(--state-press-2);
 }
 .docket-list tbody:nth-of-type(even) .docket-row {
   background-color: var(--evidence-2);
@@ -584,6 +586,7 @@
   background: linear-gradient(var(--hover), var(--hover)) 0 0 / 0 100% no-repeat;
   cursor: pointer;
   transition: background-size var(--time-open) var(--ease);
+  --press-2: var(--state-press-2);
 }
 @media (hover: hover) {
   .docket-lines tbody tr[data-opens]:hover {
