@@ -30,14 +30,16 @@ it("opens the same states in the same order, whichever page answers first", asyn
         ),
       async (url) => {
         const stops: { name: string; order: number }[] = [];
-        const { notLooked } = await explore({
+        const { notLooked, opened } = await explore({
           browser,
           url,
           routes: [],
           look: async ({ name, order }) => void stops.push({ name, order }),
         });
         expect(notLooked).toEqual([]);
-        return stops.sort((one, other) => one.order - other.order).map((one) => one.name);
+        const names = stops.sort((one, other) => one.order - other.order).map((one) => one.name);
+        expect(opened).toEqual(names);
+        return names;
       },
     );
   try {

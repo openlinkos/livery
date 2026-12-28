@@ -79,6 +79,8 @@ export interface Explored {
   /** Where links lead, in the order in which they were found: first those of the frame. */
   linked: string[];
   states: number;
+  /** The name of every page and state that was looked at, in the order in which they were opened. */
+  opened: string[];
   notLooked: NotLooked[];
   /** Addresses that something led to when it was pressed. */
   reached: string[];
@@ -149,6 +151,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     pages: [],
     linked: [],
     states: 0,
+    opened: [],
     notLooked: [],
     reached: [],
     enter: (address, device, first = false) =>
@@ -340,7 +343,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       try {
         if (failed) throw failed;
         stop = reached && settle(job, reached);
-        if (stop) reached?.took?.({ ...stop, order });
+        if (stop) {
+          found.opened.push(stop.name);
+          reached?.took?.({ ...stop, order });
+        }
       } catch (error) {
         fail(placeOf(job), error, order);
       } finally {

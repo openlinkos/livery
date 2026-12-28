@@ -174,8 +174,8 @@ export function keepOpen(root: string, entries: Entry[], only?: string[]) {
   writeInto(root, openPath, [...new Set([...before, ...found])]);
 }
 
-/** Writes the pictures and the whole report into the folder that Git leaves out. */
-export function write(root: string, report: Report, pages: Finding[]) {
+/** Writes the pictures, the whole report and what was opened into the folder that Git leaves out. */
+export function write(root: string, report: Report, pages: Finding[], opened: string[]) {
   const folder = `${paths.out}/check`;
   rmSync(join(root, folder), { recursive: true, force: true });
   mkdirSync(join(root, folder), { recursive: true });
@@ -194,6 +194,7 @@ export function write(root: string, report: Report, pages: Finding[]) {
     writeFileSync(join(root, entry.picture), found.picture);
   }
   writeFileSync(join(root, folder, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(join(root, folder, "opened.txt"), `${opened.join("\n")}\n`);
 }
 
 const linesOf = (entry: Entry, number: number) => {

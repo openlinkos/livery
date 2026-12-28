@@ -98,7 +98,7 @@ export async function checkProject(
         notLooked,
       );
       writeIgnore(root);
-      write(root, report, pages);
+      write(root, report, pages, explored.opened);
       keepOpen(root, entries, only);
       return report;
     } finally {
