@@ -262,6 +262,24 @@
   width: 0.95em;
   height: 0.95em;
 }
+/*
+ * These languages can break after every sign. The line breaks after the name, and in the name only when it is longer
+ * than the line. The mark stands outside the line, so that no line breaks after it.
+ */
+.docket-name > b:lang(zh, ja, ko) {
+  position: relative;
+  text-wrap-style: balance;
+  word-break: keep-all;
+}
+.docket-name > b:lang(zh, ja, ko):has(> .docket-mark) {
+  text-indent: 1.35em;
+}
+.docket-name > b:lang(zh, ja, ko) > .docket-mark {
+  position: absolute;
+  top: 0.16em;
+  left: 0;
+  text-indent: 0;
+}
 .docket-name > b > small {
   margin-left: 10px;
   color: var(--text-2);

@@ -63,6 +63,10 @@ h3 {
   font-size: var(--size-body);
   font-weight: var(--weight-strong);
 }
+/* These languages can break after every sign, and a title would end in a line with a single one. */
+:where(h1, h2, h3, th, dt):lang(zh, ja, ko) {
+  text-wrap-style: balance;
+}
 small {
   font-size: var(--size-note);
 }
