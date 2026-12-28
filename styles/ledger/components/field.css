@@ -369,7 +369,8 @@
   font-variant-numeric: tabular-nums;
   transition: background var(--time-touch) ease;
 }
-.ledger-calendar .rdp-day_button:hover:not(:disabled) {
+/* The chosen day keeps its colour under the pointer, as everything that is chosen does. */
+.ledger-calendar .rdp-day:not(.rdp-selected) > .rdp-day_button:hover:not(:disabled) {
   background: var(--hover);
 }
 .ledger-calendar .rdp-day_button:disabled,
