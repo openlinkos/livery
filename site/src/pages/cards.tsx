@@ -68,19 +68,13 @@ export function StyleCards({
               ))}
             </dl>
             <div className="site-card-screens">
-              {small.map((screen) => {
-                const still = picture(style.id, screen.id, "small");
-                return (
-                  <a
-                    key={screen.id}
-                    href={`${address}?screen=${screen.id}`}
-                    className="site-screen"
-                  >
-                    <i>{image(still)}</i>
-                    <span>{screen.title}</span>
-                  </a>
-                );
-              })}
+              {/* All of them are one picture, and the style sheet moves it to the place of each. */}
+              {small.map((screen) => (
+                <a key={screen.id} href={`${address}?screen=${screen.id}`} className="site-screen">
+                  <i>{image(picture(style.id, "card", "sheet"))}</i>
+                  <span>{screen.title}</span>
+                </a>
+              ))}
             </div>
             <div className="site-card-actions">
               <ButtonLink kind="main" to={address}>

@@ -10,10 +10,12 @@ import { type Still, StillPicture } from "./still.tsx";
 
 export interface ShowcaseProps {
   style: { id: string; name: string };
-  shown: (Shown & { small?: Still })[];
+  shown: Shown[];
   size: "page" | "part";
   /** The first of them as pictures, until it runs. */
   stills?: { desktop: Still; phone?: Still };
+  /** The screens as small pictures in one file, each below the one before, and in which order. */
+  sheet?: Still & { screens: string[] };
   words: {
     screen: string;
     device: string;
@@ -41,7 +43,7 @@ const matches = (query: string) => inBrowser && window.matchMedia(query).matches
  * The example application in one style, or one of its components. The screen, the width and the mode are chosen around
  * it. It is one application that goes from screen to screen, so what is chosen is there at once.
  */
-export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
+export function Showcase({ style, shown, size, stills, sheet, words }: ShowcaseProps) {
   const place = useRef<HTMLDivElement>(null);
   const pictures = useRef<HTMLDivElement>(null);
   const apps = useRef<Apps | null>(null);
@@ -50,7 +52,7 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
   const [address, setAddress] = useState(
     () => (shown.find((one) => one.id === asked.get("screen")) ?? shown[0])?.address ?? "/",
   );
-  /** The application has come, and the pictures that are not in sight can come too. */
+  /** The application has come. */
   const [there, setThere] = useState(false);
   const [pressed, setPressed] = useState({ name: "", count: 0 });
   const [device, setDevice] = useState<Device>(() =>
@@ -59,6 +61,7 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
   const [mode, setMode] = useState<Mode>(() =>
     matches("(prefers-color-scheme: dark)") ? "dark" : "light",
   );
+  const small = useInMode(sheet, mode);
   const screen = shown.find((one) => one.address === address);
   const title = words.title
     .replace("{screen}", screen?.title ?? address)
@@ -144,7 +147,7 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
               className="site-screen"
               data-screen={one.id}
             >
-              <i>{one.small && <SmallPicture still={one.small} mode={mode} wanted={there} />}</i>
+              <i>{sheet && small && <SmallPicture sheet={sheet} src={small} screen={one.id} />}</i>
               <span>{one.title}</span>
             </Radio.Root>
           ))}
@@ -180,8 +183,8 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
         <div className="site-stage-still">
           {/* Until the application is there, a press is answered with the small picture of what was chosen. Behind the
               application nothing changes any more: nobody would see it, and the press would wait for it. */}
-          {!there && screen?.small && screen !== shown[0] && device === "desktop" ? (
-            <img src={screen.small[mode]} alt="" />
+          {!there && sheet && small && screen && screen !== shown[0] && device === "desktop" ? (
+            <SmallPicture sheet={sheet} src={small} screen={screen.id} />
           ) : (
             stills && <StillPicture {...stills} first />
           )}
@@ -204,35 +207,45 @@ export function Showcase({ style, shown, size, stills, words }: ShowcaseProps) {
   );
 }
 
+/** One screen of the sheet. It is an SVG, because the policy of the site refuses a style in the markup. */
+function SmallPicture({
+  sheet,
+  src,
+  screen,
+}: {
+  sheet: NonNullable<ShowcaseProps["sheet"]>;
+  src: string;
+  screen: string;
+}) {
+  const { width, height, screens } = sheet;
+  const one = height / screens.length;
+  return (
+    <svg viewBox={`0 ${one * screens.indexOf(screen)} ${width} ${one}`} aria-hidden="true">
+      <image href={src} width={width} height={height} />
+    </svg>
+  );
+}
+
 /**
- * The small pictures are in the mode in which the application is shown. Those outside the row are loaded once the
- * application is there, so that none is empty when the row is moved. One takes the place of the other when it can be
- * drawn, and is only asked for when the application has answered the press.
+ * The small pictures are in the mode in which the application is shown. The other sheet takes the place of this one when
+ * it can be drawn, and is only asked for when the application has answered the press.
  */
-function SmallPicture({ still, mode, wanted }: { still: Still; mode: Mode; wanted: boolean }) {
-  const [src, setSrc] = useState(still[mode]);
+function useInMode(sheet: Still | undefined, mode: Mode) {
+  const wanted = sheet?.[mode];
+  const [src, setSrc] = useState(wanted);
   useEffect(() => {
-    if (src === still[mode]) return;
+    if (!wanted || src === wanted) return;
     let left = false;
     const later = window.setTimeout(() => {
       const next = new Image();
-      next.src = still[mode];
-      const take = () => !left && setSrc(still[mode]);
+      next.src = wanted;
+      const take = () => !left && setSrc(wanted);
       next.decode().then(take, take);
     }, 120);
     return () => {
       left = true;
       window.clearTimeout(later);
     };
-  }, [src, still, mode]);
-  return (
-    <img
-      src={src}
-      width={still.width}
-      height={still.height}
-      alt=""
-      loading={wanted ? "eager" : "lazy"}
-      decoding="async"
-    />
-  );
+  }, [src, wanted]);
+  return src;
 }

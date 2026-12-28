@@ -50,7 +50,8 @@ jobs:
           path: site/pictures
           key: >-
             pictures-${{ hashFiles(
-              'pnpm-lock.yaml', 'styles/**', 'example/**', 'preview/src/**', 'site/scripts/pictures.ts') }}
+              'pnpm-lock.yaml', 'styles/**', 'example/**', 'preview/src/**', 'site/scripts/pictures.ts',
+              'site/src/sources/screens.ts') }}
           restore-keys: pictures-
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

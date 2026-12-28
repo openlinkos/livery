@@ -84,9 +84,10 @@ It tells the page its own address with `{ at: "/science" }`.
 
 ## How a page loads
 
-The server is far from many visitors and speaks HTTP/1.1. A browser has six connections to it, opening one takes three journeys, and each file takes at least one more. `scripts/build.ts` keeps the number of files small:
+The server is far from many visitors and speaks HTTP/1.1. A browser has six connections to it, opening one takes three journeys, and each file takes at least one more. `scripts/build.ts` and `scripts/pictures.ts` keep the number of files small:
 
 - The first font is in the style sheet of the pages. Both come over the connection that is already open, and the page is drawn in its own font from the start.
+- Small pictures that stand together are one file, a sheet with a screen below the other. `src/sources/screens.ts` says which.
 - The mark in the bar is part of the page.
 - Everything under `/assets/` has a hash in its name, is kept by the browser for a year, and is served as Brotli or gzip that the build has made.
 

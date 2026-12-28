@@ -8,6 +8,7 @@ import type { ShowcaseProps } from "../islands/showcase.tsx";
 import type { Shown, StyleSummary } from "../model.ts";
 import { type specification, specPath } from "../sources/links.ts";
 import { onGitHub, repository } from "../sources/repository.ts";
+import { sheets } from "../sources/screens.ts";
 import { useAround } from "./context.tsx";
 import { Island } from "./island.tsx";
 
@@ -204,13 +205,12 @@ export function Showing({
   const first = shown[0]?.id ?? "";
   const desktop = size === "page" ? picture(style.id, first, "desktop") : undefined;
   const phone = size === "page" ? picture(style.id, first, "phone") : undefined;
+  const sheet = shown.length > 1 ? picture(style.id, "screens", "sheet") : undefined;
   const props: ShowcaseProps = {
     style: { id: style.id, name: style.name },
-    shown: shown.map((one) => {
-      const small = shown.length > 1 ? picture(style.id, one.id, "small") : undefined;
-      return small ? { ...one, small } : one;
-    }),
+    shown,
     size,
+    ...(sheet && { sheet: { ...sheet, screens: sheets.screens } }),
     ...(desktop && { stills: { desktop, ...(phone && { phone }) } }),
     words: {
       ...rest,
