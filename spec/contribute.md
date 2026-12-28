@@ -47,7 +47,7 @@ pnpm dev                # shows it at http://127.0.0.1:4750/view/<name>/
 pnpm progress <name>    # what is there, what is missing, what comes next
 ```
 
-`pnpm progress` goes through [the layers of a style](layers.md). It names the sections, values and components that are missing, tries every capability whose page is drawn, and measures those pages. For a test that fails it says what was tried, what was expected and at which width, so that you need not read the tests. `--files` looks at the files alone and takes a second.
+`pnpm progress` goes through [the layers of a style](layers.md). It names the sections, values and components that are missing, tries every capability whose page is drawn, and measures those pages. For a test that fails it says what was tried, what was expected and at which width, so that you need not read the tests. It sees that a text is there, and not whether it is any good. `--files` looks at the files alone and takes a second.
 
 ## When a style is taken in
 

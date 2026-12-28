@@ -423,7 +423,7 @@ function print(items: Item[]) {
     lines.push(
       options.files
         ? "Nothing is missing in the files. Without --files the pages are opened and tried as well."
-        : "Nothing is open. What is left are the checks that this command does not do: pnpm test, pnpm press, pnpm check-styles, and other eyes than yours. spec/contribute.md says how to hand the style in.",
+        : "Nothing is open. This command sees that a text is there, and not whether it answers its question: hold each against spec/layers.md. Left are pnpm test, pnpm press, pnpm check-styles, and other eyes than yours. spec/contribute.md says how to hand the style in.",
     );
   } else {
     const step = open[0]?.step;
