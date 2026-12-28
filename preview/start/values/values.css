@@ -1,0 +1,20 @@
+/* Every value of __Name__, once. `light-dark()` holds the light value and then the dark one. Components and
+   recipes use the names; a colour, a size of text, a corner, a shadow, a time or a curve is written nowhere
+   else. A group begins with a comment in this form, and the site shows it: */
+:root {
+  color-scheme: light dark;
+
+  /* ---- surfaces: what stands behind and what stands in front */
+
+  /* ---- text: what is read, what goes with it, what names it, and what waits to be used */
+
+  /* ---- action: what is pressed, what is chosen, and what has the focus */
+
+  /* ---- states: how a thing stands */
+
+  /* ---- type: families, sizes, weights */
+
+  /* ---- shape and height: corners, controls and rows */
+
+  /* ---- movement: how long and along which curve */
+}

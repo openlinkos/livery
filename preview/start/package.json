@@ -1,0 +1,22 @@
+{
+  "name": "@openlinkos/livery-style-__name__",
+  "version": "0.1.0",
+  "private": true,
+  "description": "__Name__, a Livery style.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./style.css": "./style.css",
+    "./*": "./*"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@openlinkos/livery-example": "workspace:*"
+  }
+}

@@ -16,6 +16,8 @@
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
     "test": "pnpm run build && vitest run --project repository --project site --project speed",
+    "new-style": "node preview/scripts/new-style.ts",
+    "progress": "node preview/scripts/progress.ts",
     "press": "pnpm run build && vitest run --project press",
     "pictures": "pnpm run build && node preview/scripts/pictures.ts",
     "pair": "pnpm run build && node preview/scripts/pair.ts",
