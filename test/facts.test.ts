@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canOn, readPage, takeCensus } from "../cli/src/census.ts";
 import { compareAll } from "../cli/src/compare.ts";
 import { type Gathered, gather } from "../cli/src/gather.ts";
+import { differing } from "../cli/src/still.ts";
 import { type Recorded, summaryOf } from "../cli/src/summary.ts";
 import { type Look, station } from "./facts/app.ts";
 import { lendPlaywright } from "./record/app.ts";
@@ -309,6 +310,30 @@ describe("one page", () => {
     expect(forms.map((one) => one.title)).toEqual(["Add pump"]);
     const { words } = await page.evaluate(readPage, false);
     expect(words).toEqual(["Litres", "350", "Add"]);
+  });
+
+  it("sees that a number stands beside another word, and that rows have only changed places", async () => {
+    const wordsOf = async (html: string) => {
+      await page.setContent(`<main>${html}</main>`);
+      return page.evaluate(readPage, false);
+    };
+    const heads = (...all: [string, number][]) =>
+      all.map(([name, many]) => `<h2><span>${name}</span> <b>${many}</b></h2>`).join("");
+    const before = await wordsOf(heads(["Failed", 0], ["Running", 9]));
+    const after = await wordsOf(heads(["Failed", 9], ["Running", 0]));
+    expect(differing(before, after, "words")).toEqual([
+      "-Failed 0",
+      "-Running 9",
+      "+Failed 9",
+      "+Running 0",
+    ]);
+
+    const row = (name: string, many: number, state: string) =>
+      `<li><b>${many}</b> <a href="/${name}">${name}</a> <i>${state}</i></li>`;
+    const [north, south] = [row("North", 3, "runs"), row("South", 4, "rests")];
+    expect(differing(await wordsOf(north + south), await wordsOf(south + north), "words")).toEqual(
+      [],
+    );
   });
 
   it("does not show what stands in a table for those who listen", async () => {

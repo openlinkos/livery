@@ -245,19 +245,43 @@ export class Restless {
 }
 
 /**
+ * Each number with the word beside it, where nothing else stands in the part of the page that holds the two. In a row
+ * a number has more than one neighbour, and rows can change places.
+ */
+function numbersWithWords({ words, wordsAt }: Read): { piece: string; places: string[] }[] {
+  const isIn = (part: string, index: number) => `${wordsAt[index] ?? "none"}/`.startsWith(part);
+  return words.slice(1).flatMap((second, index) => {
+    const [first, from, to] = [words[index] ?? "", wordsAt[index] ?? "", wordsAt[index + 1] ?? ""];
+    if (/^\d+$/.test(first) === /^\d+$/.test(second)) return [];
+    const [one, other] = [from.split("/"), to.split("/")];
+    const at = one.findIndex((it, depth) => it !== other[depth]);
+    const part = `${one.slice(0, at < 0 ? one.length : at).join("/")}/`;
+    if (isIn(part, index - 1) || isIn(part, index + 2)) return [];
+    return [{ piece: `${first} ${second}`, places: [from, to] }];
+  });
+}
+
+/**
  * The pieces that one page has and the other has not, counted, with the way it goes: "-" for one that is gone and
- * "+" for a new one. Those at restless places are left out.
+ * "+" for a new one. Those at restless places are left out. When all the words are the same, a number can still
+ * stand beside another one: "Failed 0, Running 9" and "Failed 9, Running 0".
  */
 export function differing(one: Read, other: Read, kind: Kind, restless: Restless[] = []): string[] {
-  const left = new Map<string, number>();
-  for (const [read, by] of [
-    [one, 1],
-    [other, -1],
-  ] as const)
-    for (const [index, piece] of read[kind].entries())
-      if (!restless.some((it) => it.has(read[at[kind]][index] ?? "")))
-        left.set(piece, (left.get(piece) ?? 0) + by);
-  return [...left].flatMap(([piece, many]) =>
-    many === 0 ? [] : [`${many > 0 ? "-" : "+"}${piece}`],
+  const without = (of: (read: Read) => { piece: string; places: string[] }[]) => {
+    const left = new Map<string, number>();
+    for (const [read, by] of [
+      [one, 1],
+      [other, -1],
+    ] as const)
+      for (const { piece, places } of of(read))
+        if (!restless.some((it) => places.some((place) => it.has(place))))
+          left.set(piece, (left.get(piece) ?? 0) + by);
+    return [...left].flatMap(([piece, many]) =>
+      many === 0 ? [] : [`${many > 0 ? "-" : "+"}${piece}`],
+    );
+  };
+  const pieces = without((read) =>
+    read[kind].map((piece, index) => ({ piece, places: [read[at[kind]][index] ?? ""] })),
   );
+  return pieces.length > 0 || kind === "looks" ? pieces : without(numbersWithWords);
 }
