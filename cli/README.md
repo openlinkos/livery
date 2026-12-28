@@ -76,6 +76,12 @@ The record has three layers.
 
 A button is known by what happens when it is pressed. Its name may become another.
 
+A form is one form wherever it stands: in a dialog, in a part of the page that a button opens, or on a page of its own. `livery compare` says when it stands somewhere else now. A form that could be sent before is lost when its button lies outside of the window and nothing scrolls to it.
+
+Two things are not asked for one by one. Several filters of a list at once are there when each of them can be set. The search of a dialog that only leads to pages and commands is no field.
+
+When a flow cannot be done as it was, the report names what leads from its start to its end now, as far as a link does. Put that name into its steps when it stands for the same.
+
 To find out which page shows which field, the command changes one field of the data in the browser and looks at what is different on each page. It finds the data in the answers of a server in JSON, and in modules that a server for development hands out. The data on the server stays as it is. When the command finds no data, it compares the words of columns and terms and says so.
 
 What a form sends while it is filled in is kept apart from what its button sends. Some forms look at a file as soon as it is chosen, and have a button that looks at it again.
