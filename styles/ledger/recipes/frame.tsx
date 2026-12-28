@@ -1,6 +1,7 @@
 import { type LucideIcon, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import {
   type CSSProperties,
+  type FocusEvent,
   type ReactNode,
   useEffect,
   useLayoutEffect,
@@ -50,6 +51,12 @@ export interface FrameProps {
 }
 
 const foldKey = "ledger-menu";
+
+/** A name that gets the focus from the keyboard comes out of the end that fades. A browser leaves it there when it sees a part. */
+const bringIn = ({ target }: FocusEvent<HTMLElement>) => {
+  if (target.matches(":focus-visible"))
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+};
 
 /**
  * The frame of an application: the functions in words in the bar, the pages of the function in use at the
@@ -119,7 +126,7 @@ export function Frame({
         <Link to={brand.to} className="ledger-brand" aria-label={brand.name}>
           {brand.mark}
         </Link>
-        <nav className="ledger-functions" aria-label={words.functions}>
+        <nav className="ledger-functions" aria-label={words.functions} onFocus={bringIn}>
           <Glide className="ledger-functions-row">
             {areas.map((one, index) => {
               const count = one.pages.reduce((sum, other) => sum + (other.count ?? 0), 0);
@@ -167,6 +174,7 @@ export function Frame({
             key={area.key}
             className="ledger-pages"
             aria-label={area.label}
+            onFocus={bringIn}
             data-folded={folded || undefined}
             data-comes={area.key === firstArea.current ? undefined : ""}
           >

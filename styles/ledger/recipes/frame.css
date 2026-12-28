@@ -385,6 +385,13 @@
   inherits: false;
   initial-value: 0px;
 }
+/* What gets the focus stops beside the place that fades. */
+@media (max-width: 900px) {
+  .ledger-functions,
+  .ledger-pages {
+    scroll-padding-inline: 40px;
+  }
+}
 @supports (animation-timeline: scroll()) {
   @media (max-width: 900px) {
     .ledger-functions,

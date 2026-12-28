@@ -196,7 +196,8 @@ a.ledger-public-brand {
   .ledger-public-bar > :last-child:not(nav) {
     margin-left: auto;
   }
-  /* The parts of the page, or the pages of the site, get a row of their own. It scrolls like that of the frame. */
+  /* The parts of the page, or the pages of the site, get a row of their own. It scrolls like that of the frame, and has
+     room for the ring around a name as well. */
   html:has(.ledger-public) {
     scroll-padding-top: 12px;
   }
@@ -210,7 +211,8 @@ a.ledger-public-brand {
   .ledger-public-bar > nav {
     order: 5;
     flex: 1 1 100%;
-    margin: 0 -11px;
+    margin: -4px -15px;
+    padding: 4px;
     overflow-x: auto;
     scrollbar-width: none;
   }
