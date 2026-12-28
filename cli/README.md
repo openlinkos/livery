@@ -27,6 +27,12 @@ It starts the application, or takes the one at `--url`. It opens the addresses t
 
 The first line of the report says what was found and what was looked at. Each finding has the page and the state, the widths, the element, what was measured and what is required, the file and the line when they can be known, how to correct it, and a picture. What could not be opened is listed at the end, and the command then ends with 2.
 
+Two runs give the same report. Many pages are open at once, and what is pressed and which page speaks for a finding is decided in a fixed order, not by the page that answers first. Every font is held back until the page was drawn without it, so a page that moves then is always seen to move. On Linux letters are measured as on other systems, without fitting them to whole pixels.
+
+`livery check /orders` opens only this page and its states. `livery check --again` opens the pages on which something was found and not corrected since. Both are for the time while something is being corrected. Neither says that the whole application is in order.
+
+A page that shows samples of the interface side by side has every kind of button on purpose. The project names it with a reason under `samples` in `.livery/project.json`, and the rule for one main action does not count there. `livery guide states` describes it.
+
 It uses the Playwright of the project. The pages in [`test/check`](../test/check) have one planted mistake each, or look like one and have none. A test holds the command to both.
 
 ## livery switch

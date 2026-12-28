@@ -29,6 +29,40 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
+it("opens only the pages again on which something was found, until nothing is", async () => {
+  writeFileSync(join(root, ".livery/project.json"), "{}");
+  const cut = "p { width: 60px; overflow: hidden; white-space: nowrap; } .right p { width: auto; }";
+  const mended = new Set(["/yard"]);
+  const checkedAgain = (again: boolean, only?: string[]) =>
+    served(
+      (path) =>
+        ["/", "/yard", "/orders", "/boats"].includes(path)
+          ? documentOf({
+              name: mended.has(path) ? "right" : "wrong",
+              css: cut,
+              body: `<a href="/yard">Yard</a> <a href="/orders">Orders</a> <a href="/boats">Boats</a><p class="${path.slice(1)}">Twelve metres of rope</p>`,
+            })
+          : undefined,
+      (url) => checkProject(root, lock, { url, again, only }),
+    );
+  const foundOn = ({ entries }: { entries: { pages?: string[] }[] }) =>
+    [...new Set(entries.flatMap((one) => one.pages ?? []))].sort();
+  mended.add("/");
+  const all = await checkedAgain(false);
+  expect(all.verdict).toContain("Looked at the source, 4 pages");
+  expect(foundOn(all)).toEqual(["/boats", "/orders"]);
+  mended.add("/orders");
+  // A check of one page says nothing about the others.
+  expect((await checkedAgain(false, ["/orders"])).code).toBe(0);
+  const again = await checkedAgain(true);
+  expect(again.verdict).toContain("Looked at the source, 1 page");
+  expect(foundOn(again)).toEqual(["/boats"]);
+  mended.add("/boats");
+  expect((await checkedAgain(true)).verdict).toContain("No errors. Looked at the source, 1 page");
+  // Nothing is left, so it looks at everything.
+  expect((await checkedAgain(true)).verdict).toContain("Looked at the source, 4 pages");
+}, 90_000);
+
 /** What is found on two pages with two main actions each, when the project says this about itself. */
 const checked = (project: ProjectFile) => {
   writeFileSync(join(root, ".livery/project.json"), JSON.stringify(project));

@@ -27,10 +27,10 @@ The rules of the style itself: `livery guide rules`.
 
 1. Decide which recipe each page is. A page that fits none is composed from components.
 2. Run `livery guide <recipe>` once for each recipe that you need. More reading is rarely necessary.
-3. Build one page with the data of the project and check it: `livery check --page /its/address`. Then build the others.
+3. Build one page with the data of the project and check it: `livery check /its/address`. Then build the others.
 4. Try the data that breaks pages: no entry, one entry, very many, a name of 60 characters.
-5. Run `livery check` for the whole project. It starts the application, opens every page it can reach with the menus, dialogs and tabs on it, and measures them from 360 to 1440 pixels, in light and in dark. That takes some minutes.
-6. Correct each finding at the place that it names, then run it again. The work is done when it ends with 0.
+5. Run `livery check` for the whole project. It starts the application, opens every page it can reach with the menus, dialogs and tabs on it, and measures them from 360 to 1440 pixels, in light and in dark. That can take some minutes.
+6. Correct each finding at the place that it names. `livery check --again` opens only the pages on which something was found. When nothing is left there, run `livery check` for all pages once more. The work is done when that one ends with 0.
 7. Run `livery look` and answer its questions about each new page, as the skill `livery-review-ui` says.
 
 `livery check` ends with 1 when it found something. It ends with 2 when it could not look at something. That is not passed either: the report says what it was.

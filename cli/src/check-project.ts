@@ -5,7 +5,15 @@ import { type Explored, explore } from "./explore.ts";
 import { Inspector } from "./inspect.ts";
 import { Places } from "./places.ts";
 import { type Lock, paths, readProject, writeIgnore } from "./project.ts";
-import { entriesOf, type Report, reasonsOf, reportOf, write } from "./report.ts";
+import {
+  entriesOf,
+  keepOpen,
+  openPages,
+  type Report,
+  reasonsOf,
+  reportOf,
+  write,
+} from "./report.ts";
 import { routesOf } from "./routes.ts";
 import { styleAt } from "./styles.ts";
 
@@ -13,6 +21,8 @@ export interface CheckOptions {
   url?: string | undefined;
   /** Only these addresses. */
   only?: string[] | undefined;
+  /** Only the pages on which an earlier check found something, and the source. */
+  again?: boolean | undefined;
   /** The source alone, without a browser. */
   files?: boolean | undefined;
   most?: number | undefined;
@@ -35,15 +45,17 @@ function telling() {
 export async function checkProject(
   root: string,
   lock: Lock,
-  { url, only, files, most }: CheckOptions,
+  { url, only: named, again, files, most }: CheckOptions,
 ): Promise<Report> {
+  const open = again ? openPages(root) : [];
+  const only = open.length > 0 ? open : named;
   const project = readProject(root);
   const { manifest } = styleAt(join(root, lock.path));
   const noReason = reasonsOf(project).without.map((what) => ({
     what,
     why: `it has no reason in ${paths.project}, so it does not count`,
   }));
-  const inFiles = only ? [] : checkFiles(root, lock);
+  const inFiles = named ? [] : checkFiles(root, lock);
   if (files) return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, noReason);
   const unsure: string[] = [];
   let running: Awaited<ReturnType<typeof runningOf>> | undefined;
@@ -82,11 +94,12 @@ export async function checkProject(
       ];
       const report = reportOf(
         entries,
-        { files: !only, pages: { ...explored, how: running.how } },
+        { files: !named, again: open.length > 0, pages: { ...explored, how: running.how } },
         notLooked,
       );
       writeIgnore(root);
       write(root, report, pages);
+      keepOpen(root, entries, only);
       return report;
     } finally {
       await browser.close();
