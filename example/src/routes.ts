@@ -23,7 +23,7 @@ export const areas: Area[] = [
   },
   {
     key: "science",
-    label: "Science",
+    label: text.areas.science,
     pages: [
       { key: "experiments", path: "/experiments", label: text.experiments.title },
       { key: "samples", path: "/samples", label: text.samples.title },
@@ -39,7 +39,7 @@ export const areas: Area[] = [
   },
   {
     key: "supplies",
-    label: "Supplies",
+    label: text.areas.supplies,
     pages: [
       { key: "stock", path: "/stock", label: text.stock.title },
       { key: "orders", path: "/orders", label: text.orders.title },
@@ -47,7 +47,7 @@ export const areas: Area[] = [
   },
   {
     key: "people",
-    label: "People",
+    label: text.areas.people,
     upkeep: true,
     pages: [
       { key: "team", path: "/team", label: text.team.title },
@@ -56,7 +56,7 @@ export const areas: Area[] = [
   },
   {
     key: "settings",
-    label: "Settings",
+    label: text.areas.settings,
     upkeep: true,
     pages: [
       { key: "station", path: "/settings", label: text.settings.station.title },

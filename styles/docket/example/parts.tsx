@@ -69,6 +69,7 @@ import { Timeline } from "../components/timeline";
 import { toast } from "../components/toast";
 import { Tooltip } from "../components/tooltip";
 import type { Tone } from "../lib/tone";
+import { calendar } from "./calendar";
 import { experimentGroups, fieldSigns, groupOf, readingColumns } from "./kinds";
 
 /**
@@ -101,7 +102,7 @@ const some = experiments[0] as Experiment;
 const leads = people.slice(0, 6).map((one) => ({
   value: one.id,
   label: one.name,
-  note: one.team,
+  note: text.team.teams[one.team],
   lead: <Person short name={one.name} />,
 }));
 const addressOf = (one: Experiment) => `/experiments/${one.id}`;
@@ -187,6 +188,73 @@ const Row = ({ children }: { children: ReactNode }) => (
 const Grid = ({ children }: { children: ReactNode }) => (
   <div className="docket-parts-grid">{children}</div>
 );
+
+/** What is paused has no address here, as a record that is only changed has none. It opens its form in a dialog. */
+const isPaused = (one: Experiment) => one.state === "paused";
+const several = [...experiments.slice(0, 5), ...experiments.filter(isPaused)];
+function TableSample() {
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [only, setOnly] = useState<string | null>(null);
+  const [open, setOpen] = useState<Experiment | null>(null);
+  const [name, ...others] = columns as [Column<Experiment>, ...Column<Experiment>[]];
+  return (
+    <>
+      <List
+        label={words.title}
+        rows={several}
+        rowId={(one) => one.id}
+        groups={experimentGroups}
+        groupOf={(one) => one.state}
+        columns={[
+          {
+            ...name,
+            cell: (one) => (
+              <RowName
+                to={isPaused(one) ? undefined : addressOf(one)}
+                onOpen={() => setOpen(one)}
+                with={one.code}
+                note={one.reason ?? one.place}
+              >
+                {one.name}
+              </RowName>
+            ),
+          },
+          ...others,
+        ]}
+        to={(one) => (isPaused(one) ? undefined : addressOf(one))}
+        onOpen={setOpen}
+        only={only}
+        onOnly={setOnly}
+        ticked={{
+          ids: ticked,
+          onChange: setTicked,
+          label: (one) => one.name,
+          all: `${text.all} ${text.experiments.title.toLowerCase()}`,
+        }}
+      />
+      <Dialog
+        open={open !== null}
+        onClose={() => setOpen(null)}
+        title={open?.name ?? ""}
+        closeLabel={text.close}
+        onSubmit={() => setOpen(null)}
+        answers={
+          <Button kind="main" type="submit">
+            {text.save}
+          </Button>
+        }
+      >
+        <Held first={open?.reason ?? ""}>
+          {(value, set) => (
+            <Field label={text.experiments.states.paused}>
+              <TextField value={value} onChange={set} />
+            </Field>
+          )}
+        </Held>
+      </Dialog>
+    </>
+  );
+}
 
 const parts: Record<string, (alone: boolean) => ReactNode> = {
   link: () => (
@@ -392,12 +460,26 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       {(value, set) => (
         <Grid>
           <Field label={text.form.interval}>
-            <NumberField value={value} onChange={set} min={1} max={60} unit={text.form.minutes} />
+            <NumberField
+              value={value}
+              onChange={set}
+              min={1}
+              max={60}
+              unit={text.form.minutes}
+              steps={text.steps}
+            />
           </Field>
           <Held first={1200 as number | null}>
             {(sum, setSum) => (
               <Field label="Freight">
-                <NumberField value={sum} onChange={setSum} min={0} step={100} sign="€" />
+                <NumberField
+                  value={sum}
+                  onChange={setSum}
+                  min={0}
+                  step={100}
+                  sign="€"
+                  steps={text.steps}
+                />
               </Field>
             )}
           </Held>
@@ -442,6 +524,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
                 placeholder={text.form.startsPlaceholder}
                 today={new Date(now)}
                 from={new Date(now)}
+                locale={calendar}
               />
             </Field>
           </Grid>
@@ -642,33 +725,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
       )}
     </Held>
   ),
-  table: () => (
-    <Held first={[] as string[]}>
-      {(ticked, setTicked) => (
-        <Held first={null as string | null}>
-          {(only, setOnly) => (
-            <List
-              label={words.title}
-              rows={experiments.slice(0, 7)}
-              rowId={(one) => one.id}
-              groups={experimentGroups}
-              groupOf={(one) => one.state}
-              columns={columns}
-              to={addressOf}
-              only={only}
-              onOnly={setOnly}
-              ticked={{
-                ids: ticked,
-                onChange: setTicked,
-                label: (one) => one.name,
-                all: `${text.all} ${text.experiments.title.toLowerCase()}`,
-              }}
-            />
-          )}
-        </Held>
-      )}
-    </Held>
-  ),
+  table: () => <TableSample />,
   "bulk-bar": (alone) => (
     <Held first={3}>
       {(count, set) => {
@@ -956,16 +1013,32 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
         <div style={{ maxWidth: "var(--queue)" }}>
           <Queue
             label={words.title}
-            rows={experiments.slice(0, 7)}
+            rows={several}
             rowId={(one) => one.id}
             groups={experimentGroups}
             groupOf={(one) => one.state}
             // What is paused has no address here, to show a row that is only read.
-            to={(one) => (one.state === "paused" ? undefined : addressOf(one))}
+            to={(one) => (isPaused(one) ? undefined : addressOf(one))}
             current={current}
             name={(one) => one.name}
             brief={(one) => one.reason ?? one.place}
           />
+          {/* The page itself keeps which of these is open. */}
+          <Held first={leads[0]?.value ?? ""}>
+            {(person, setPerson) => (
+              <Queue
+                label={text.team.title}
+                rows={leads}
+                rowId={(one) => one.value}
+                groups={[{ key: "all", label: text.team.title, tone: "neutral" }]}
+                groupOf={() => "all"}
+                onOpen={(one) => setPerson(one.value)}
+                current={person}
+                name={(one) => one.label}
+                brief={(one) => one.note}
+              />
+            )}
+          </Held>
         </div>
       )}
     </Held>
@@ -981,13 +1054,13 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
           to: `/team/${one.id}`,
           note: one.role,
           lead: <Person short name={one.name} />,
-          cells: [one.team, one.callSign],
+          cells: [text.team.teams[one.team], one.callSign],
           more: {
             label: `${text.team.facts.training}, ${one.name}`,
             content: one.training.join(", "),
           },
         }))}
-        total={[words.selected, "", "4"]}
+        total={[text.all, "", "4"]}
       />
       {/* Long values in four columns, which a phone has no room for. */}
       <Lines
@@ -1061,7 +1134,7 @@ const parts: Record<string, (alone: boolean) => ReactNode> = {
           current={at}
           previousLabel={text.frame.previous}
           nextLabel={text.frame.next}
-          of={text.flights.of}
+          words={text.frame.place}
           onTurn={set}
         />
       )}

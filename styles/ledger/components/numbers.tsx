@@ -1,6 +1,7 @@
 import NumberFlow, { type Format } from "@number-flow/react";
 import { buildStyles } from "number-flow/csp";
 import { type ComponentRef, type ReactNode, useLayoutEffect, useRef } from "react";
+import { language } from "../lib/language";
 import type { Tone } from "./state";
 
 let digits: CSSStyleSheet | undefined;
@@ -26,7 +27,7 @@ export function Rolling({ value, format }: { value: number; format?: Format }) {
       ref={number}
       value={value}
       // A number is written in the language of the page and not of the browser.
-      locales={document.documentElement.lang || undefined}
+      locales={language()}
       format={format}
       className="ledger-rolling"
       willChange

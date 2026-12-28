@@ -76,8 +76,7 @@ const hourWords = (span: Span) => `${format.dateTime(span.from)}–${format.time
 const summary = (title: string, spans: Span[]) =>
   `${title}: ${spans.filter((span) => span.reading === "missing").length} ${words.without}`;
 
-export const everyWords = (every: number) =>
-  every < 60 ? `${every} min` : every < 1440 ? `${every / 60} h` : `${every / 1440} d`;
+export const everyWords = (every: number) => format.every(every);
 
 function ExperimentState_({ experiment, dot }: { experiment: Experiment; dot?: boolean }) {
   return (

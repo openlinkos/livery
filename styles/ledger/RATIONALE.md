@@ -34,7 +34,7 @@ A shop would choose the opposite of the first, because there the offer is the st
 
 ## 3. Page composition
 
-**Frame.** The functions of the application stand as words in a bar at the top, on the ground and without icons. Four to eight words are read faster than four to eight icons and need no explanation. The pages of the function in use stand at the left as a short menu; a function with one page has none, and the sheet takes the whole width. The other functions' pages are not shown, because nobody needs them while working in this one. A small red number at a word says that something there is wrong. Search and account are at the right end. The present place has a slightly darker ground, in the bar and in the menu, and the ground slides to the next one. The menu folds to its icons for a person who wants the room. On a phone the bar and the menu become two rows that scroll sideways. What is given up is that a page of another function takes two presses, or one search.
+**Frame.** The functions of the application stand as words in a bar at the top, on the ground and without icons. Four to eight words are read faster than four to eight icons and need no explanation. The pages of the function in use stand at the left as a short menu; a function with one page has none, and the sheet takes the whole width. In a function with more than about six pages the menu has parts with names, because a longer menu without them is read from the top each time. When the menu is folded, and in the row on a phone, a line stands in the place of a name. The other functions' pages are not shown, because nobody needs them while working in this one. Pages that something else leads to, such as those of the account, have their menu and no word in the bar, because a word there would say that they are part of the work. A small red number at a word says that something there is wrong. Search and account are at the right end. The present place has a slightly darker ground, in the bar and in the menu, and the ground slides to the next one. The menu folds to its icons for a person who wants the room. On a phone the bar and the menu become two rows that scroll sideways. What is given up is that a page of another function takes two presses, or one search.
 
 **Sheet.** All content lies on one sheet on a slightly darker ground. Lines divide it. A list runs from edge to edge of the sheet, and its first column stands under the title. Cards would give every part an edge and a distance of its own, and rows would be lost to them.
 
@@ -46,7 +46,7 @@ When there is little room, columns go in the order that each list declares. On a
 
 **Object.** It takes the place of the list, and the list stays as it was underneath, with its search, its filter and its scroll position. A panel beside the list was the alternative. It leaves about half of the sheet for the object, and two heartbeats, six figures and a chart need more. Beacon had such panels and removed them in favour of pages (Beacon). At the head stand the way back and, at the other end of that line, the way to the object above and below in the list. Then come the mark, the name with its state and its code, and the actions. A line of facts follows. Then comes one panel that says how the object stands: the last two days, the last ninety days, and up to six figures, in one frame because they answer one question. An object that goes through steps, such as an order from the request to the delivery, has them as a row of bars under its facts, each with its word and the day on which it was reached. The chart follows, then parts, then history. The action that removes the object is in the menu after the others.
 
-**Overview.** It answers what needs somebody. That list stands at the right behind a line, on a phone first. At the left are four numbers over one chart, and a press on a number draws how it came about. Two short rankings and a strip of present values close the page. No list that has its own page is repeated. Every line leads to where the thing can be seen to. Where one step answers it and can be taken back, such as ordering more of what runs out, that step stands at the end of the line as an icon.
+**Overview.** It answers what needs somebody. That list stands at the right behind a line, on a phone first. At the left are four numbers over one chart, and a press on a number draws how it came about. Two short rankings and a strip of present values close the page. No list that has its own page is repeated. Every line leads to where the thing can be seen to. A list that shows only its first entries says so in its last line, which leads to the others or shows them there. The agent that rebuilt a first product in Ledger had to add that line. Where one step answers it and can be taken back, such as ordering more of what runs out, that step stands at the end of the line as an icon.
 
 **Form.** A dialog over the list that it adds to, so that the list is there again when the form closes, at the same place and with the new row in it. Names stand above their fields, and short fields share a row. The buttons stay in view at the foot. It bears about twelve fields in up to three groups. A longer form is composed like settings. When something typed would be lost, the dialog asks first.
 
@@ -63,12 +63,13 @@ When there is little room, columns go in the order that each list declares. On a
 ## 4. Interaction
 
 - What can be pressed gets a ground one step darker under the pointer, a link gets darker itself, and a button shrinks a little while it is pressed.
-- A press anywhere in a row opens the object. The name is a link, so that it can be opened in another tab and read by a screen reader. A row that has no page of its own unfolds in place.
+- A press anywhere in a row opens the object. The name is a link, so that it can be opened in another tab and read by a screen reader. A row that has no page of its own unfolds in place, or opens the dialog in which it is changed. Its name is a button then, so that the keyboard reaches it.
 - The arrow keys go from name to name. On the page of an object `J` goes to the next one of the list and `K` to the one before. `/` goes to the search of the list, `⌘K` finds every page and object. `Escape` closes what lies on top.
 - Actions for one row stand at its end as faint icons and darken when the row is pointed at. Actions for ticked rows come up in a bar over the end of the list, so that a tick moves nothing.
 - With a mouse the value of a chart, a heartbeat or a band is seen while the pointer is over it. A tap shows the value there, and it stays until something else is pressed. A finger lies over what it touches, so the value can only be read when the finger is gone. A finger that is drawn along them reads one value after the other.
 - Something that can be taken back is done at once, and a message offers to undo it. Something that cannot be taken back is asked about once. The question names the object, and the button repeats the verb.
 - A form is checked when it is sent. The focus goes to the first field that is wrong, and from then on a message leaves as soon as its field is right. Nothing is called wrong while it is still being filled in.
+- A form in a dialog begins with the focus in its first field. Any other dialog has it at first as a whole, so that its title is read. In the close button the focus opened the hint of that button, and the first press of `Escape` closed the hint and not the dialog.
 - A button never appears where another one stood a moment before.
 
 ## 5. Type
@@ -77,7 +78,7 @@ One family, Geist, in seven sizes that each have a job: 12 for notes and the hea
 
 13.5 pixels is smaller than the usual 14. At the width of a name column it cuts fewer names, and these texts are names and not sentences. A public page is for reading and uses 15 and 17.
 
-There are three weights for text: 400, 500 for names, 560 for titles. Large numbers have 450, because 500 looks heavy at that size (taste). Numbers have figures of equal width wherever they stand above each other or change. Lines are 1.5 times as high as the text, and 1.65 times where sentences are read. Titles are set a little closer than the font comes, since it is drawn for small sizes. Geist Mono sets what is read letter by letter: codes, addresses, keys. Chinese and Japanese text uses the fonts of the system, which are drawn for small sizes. Until Geist has come, Arial or a font with its measures stands in, scaled to the length that the words have in Geist, so that a line breaks at the same place before and after.
+There are three weights for text: 400, 500 for names, 560 for titles. Large numbers have 450, because 500 looks heavy at that size (taste). Numbers have figures of equal width wherever they stand above each other or change. Lines are 1.5 times as high as the text, and 1.65 times where sentences are read. Titles are set a little closer than the font comes, since it is drawn for small sizes. Geist Mono sets what is read letter by letter: codes, addresses, keys. Chinese and Japanese text uses the fonts of the system, which are drawn for small sizes. A browser breaks such text between any two signs. Titles and the names of columns are divided evenly over their lines there, so that no sign stands alone on the last one. Until Geist has come, Arial or a font with its measures stands in, scaled to the length that the words have in Geist, so that a line breaks at the same place before and after.
 
 ## 6. Colour
 
@@ -141,6 +142,8 @@ With less movement asked for, all of this changes at once. Direction is then tol
 ## 11. Words
 
 Things have the names of the trade in which the application is used. A button is a verb, with its object where the page does not say it: "Pause", "Add experiment". A title is a name. An error says what happened, since when, and what can be done. A missing value is a dash and never a zero. Numbers have their unit, in a lighter ink. Nobody is praised, and nothing jokes. In the interface a sentence that explains the page is a sign that the page is not clear.
+
+All words belong to the application, and Ledger has none of its own. The first product that was rebuilt in Ledger has a Chinese interface, in which the bar over ticked rows said "1 selected". Words that nobody sees were in English as well: the buttons of a number, the head of the calendar, the region of the messages. A component now asks for every word it needs, and the type checker names what is missing.
 
 ## 12. Accessibility commitments
 
@@ -217,3 +220,5 @@ Exceptions, with their reasons:
 | 24 | The way to the object above and below stands at the head of the page | 3 | `components/record.tsx`, `recipes/object-page.tsx` |
 | 25 | The steps of an object are drawn with the bars of the heartbeat | 1 | `components/steps.tsx` |
 | 26 | A name is never cut in a list | 2 | `components/table.css` |
+| 27 | A long menu has parts with names | 2 | `recipes/frame.tsx` |
+| 28 | The application gives every word, and the language of the page decides order, numbers and marks | taste, within what section 11 asks | `lib/language.ts` |

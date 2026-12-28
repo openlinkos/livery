@@ -105,6 +105,7 @@ export function StationSettings() {
             min={1}
             max={24}
             unit={words.hours}
+            steps={text.steps}
           />
         </Field>
       </SettingsGroup>

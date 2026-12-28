@@ -61,8 +61,8 @@ const columns: Column<PersonRecord>[] = [
     label: words.columns.team,
     width: "130px",
     from: "wide",
-    sort: (one) => one.team,
-    cell: (one) => one.team,
+    sort: (one) => text.team.teams[one.team],
+    cell: (one) => text.team.teams[one.team],
   },
   {
     key: "call",
@@ -91,7 +91,7 @@ export function Team() {
     columns,
     groups: placeGroups,
     groupOf: (one) => one.whereabouts,
-    words: (one) => `${one.name} ${one.role} ${one.team} ${one.place}`,
+    words: (one) => `${one.name} ${one.role} ${words.teams[one.team]} ${one.place}`,
     name: (one) => one.name,
     brief: (one) => one.role,
   });
@@ -138,7 +138,7 @@ function PersonPage({ person, back, turn }: OpenProps & { person: PersonRecord }
       name={person.name}
       reason={person.role}
       facts={[
-        { name: words.columns.team, value: person.team },
+        { name: words.columns.team, value: words.teams[person.team] },
         ...(party
           ? [
               {
@@ -337,7 +337,7 @@ function PartyPage({ party, back, turn }: OpenProps & { party: Party }) {
         <Plane
           ground="evidence"
           title={partyWords.columns.checks}
-          with={`${text.forms.checkEvery.toLowerCase()} ${party.every} h`}
+          with={`${text.forms.checkEvery.toLowerCase()} ${format.hours(party.every)}`}
         >
           <Silhouette height={92} columns={checkColumns(party)} label={missedWords(party)} />
         </Plane>
@@ -352,7 +352,7 @@ function PartyPage({ party, back, turn }: OpenProps & { party: Party }) {
               to: `/team/${one.id}`,
               note: one.role,
               lead: <Person short name={one.name} />,
-              cells: [one.team, one.callSign],
+              cells: [text.team.teams[one.team], one.callSign],
             }))}
           />
         </Plane>

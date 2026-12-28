@@ -34,7 +34,7 @@ A shop would choose the opposite of the first, because there people compare befo
 
 ## 3. Page composition
 
-**Frame.** The functions stand in a column at the left edge, each a sign with its word below it and with the number of matters that wait. A bar runs along the foot. Column and bar are one dark surface in light and in dark, and hold everything that is the same on every page. The pages of a function are the words at the head of the page, all of them in the size of a title, the present one in full ink. They need no menu, and a title that is there anyway becomes the navigation. This holds up to about four pages with short names. On a phone the column becomes a row under the bar, within reach of the thumb.
+**Frame.** The functions stand in a column at the left edge, each a sign with its word below it and with the number of matters that wait. A bar runs along the foot. Column and bar are one dark surface in light and in dark, and hold everything that is the same on every page. The pages of a function are the words at the head of the page, all of them in the size of a title, the present one in full ink. They need no menu, and a title that is there anyway becomes the navigation. This holds up to about four pages with short names. Names that do not fit beside the title go on in a second line and are never broken. Pages that something else leads to, such as those of the account, have their names in the head and no sign in the column, because a sign there would say that work waits in them. On a phone the column becomes a row under the bar, within reach of the thumb.
 
 **Planes.** Everything on a page is a plane that touches the next one and ends where it begins. The planes fill the window, so that no ground is left over around them. There are no cards and no distances between parts. What was given up is the pause that empty room gives; the head of a page and the plane of the open matter provide it.
 
@@ -42,7 +42,7 @@ A shop would choose the opposite of the first, because there people compare befo
 
 **Matter.** The list draws together to a column of 336 pixels, still grouped, and the matter takes the rest. Its head is the slab of its state, now as wide as the page, with the name in the largest size and up to five facts. A matter that goes through steps, such as an order from the request to the delivery, has them as a row of planes under its head: a step that is done has its day, and the present one is the widest and has the plane of its state. Under it comes what the decision rests on: up to six figures, then a chart, then planes in pairs about single questions. The buttons are at the foot, beside the way to the next matter. On a phone the matter covers the list, and the way back is the first thing on it.
 
-**Desk.** The first page is the most pressing matter, already open, with its answers at the foot. Beside it stands the column of what waits, each with the one number that says how pressing it is. A press on one of them changes the matter and not the page. How things go besides stands under it, smaller: courses of the day, two rankings, who is in the field. When nothing waits, the plane of the matter says so.
+**Desk.** The first page is the most pressing matter, already open, with its answers at the foot. Beside it stands the column of what waits, each with the one number that says how pressing it is. A press on one of them changes the matter and not the page. How things go besides stands under it, smaller: courses of the day, two rankings, who is in the field. When nothing waits, the plane of the matter says so. Without evidence the words of a matter begin at the left edge as everywhere. Where no matter has facts or evidence, their plane is as high as its words and no higher. In the first product that was rebuilt in Docket, a short name stood in the right half of a red plane that was otherwise empty.
 
 **Form.** It opens where a matter would be, because it is a matter with blanks. The name is filled in at the size in which it will be read. The other fields stand in bands: the name of the part on one plane, its fields on the next. The buttons are where they always are.
 
@@ -54,11 +54,11 @@ A shop would choose the opposite of the first, because there people compare befo
 
 **Public page.** The same picture at the full width, with the name as wide as the window. It takes at most three quarters of the window, so that the first part can be seen to follow. The parts are planes with large titles. The name and the picture are the example's own. The recipe gives the place for them.
 
-**Empty, no match, loading, error.** The sign of what is missing is drawn so large that the plane cuts it off, in a tone just beside that of the ground, and one large sentence stands on it. An error does the same on the plane of what is wrong, and has its button there. While a list is loading, title, foot and rows have their places already.
+**Empty, no match, loading, error.** The sign of what is missing is drawn so large that the plane cuts it off, in a tone just beside that of the ground, and one large sentence stands on it. An error does the same on the plane of what is wrong, and has its button there. In a part of a page the words have the size of a number and the sign is whole, because the empty part must not be louder than the parts beside it that have something to say. While a list is loading, title, foot and rows have their places already.
 
 ## 4. Interaction
 
-- A press anywhere in a row opens it. The name is a link, so that it can be opened in another tab and read by a screen reader. A row without an address of its own is open at `?open=`, so that it can be sent to somebody.
+- A press anywhere in a row opens it. The name is a link, so that it can be opened in another tab and read by a screen reader. A row without an address of its own is open at `?open=`, so that it can be sent to somebody. A thing that is only changed in a dialog has no address. Its name is a button then, so that the keyboard reaches it.
 - `J` goes to the next matter and `K` to the one before, in the order of the list. They do nothing while something is typed. An answer can move the open matter to another group. The next one is still the one that followed it, so that a person can go through a group and decide each of its matters.
 - A press on the head of a group folds the others to strips of one line. They keep their word and their count, and a press on a strip opens that group in place of the first. Nothing disappears.
 - `/` goes to the search of a list, `⌘K` finds every page and matter, `Escape` closes what lies on top.
@@ -67,8 +67,9 @@ A shop would choose the opposite of the first, because there people compare befo
 - With a mouse the value of a chart or a silhouette is seen while the pointer is over it. A tap shows the value there, and it stays until something else is pressed. A finger lies over what it touches, so the value can only be read when the finger is gone. A finger that is drawn along a chart reads one value after the other.
 - On a phone the search takes the place of the answers while somebody types. The button of the filters stands before it and stays where it is, so that both can be used together.
 - What can be taken back is done at once, and a message above the foot offers to undo it. What cannot be taken back is asked about once. The question rises from the foot. The button that keeps everything stands where the hand already is, and the one that goes on is beside it, so that a second press by mistake does no harm.
+- A form in a dialog begins with the focus in its first field. Any other dialog has it at first as a whole, so that its title is read. In the close button the focus opened the hint of that button, and the first press of `Escape` closed the hint and not the dialog.
 - A form is checked when it is sent. The focus goes to the first field that is wrong, and a field that is wrong is a plane of that state.
-- The whole height of a control is one target. Nothing that is pressed is lower than 34 pixels, and what stands in the foot has 44.
+- The whole height of a control is one target. Nothing that is pressed is lower than 34 pixels, and what stands in the foot has 44. Where the answers have no room beside each other on a phone, the others stand in a row over the main one, which keeps its corner.
 
 ## 5. Type
 
@@ -88,7 +89,7 @@ Each step is at least a third larger than the one before, so that two of them ar
 
 Until Archivo has come, Arial or a font with its measures stands in, scaled for each of these widths and weights to the length that the words have in Archivo. A name then breaks at the same place before and after. In a font without that scaling the names were longer, one more of them had two lines, and the page under it moved by up to 59 pixels on a phone. Spaces, digits and the minus sign have a scale of their own, because they are wider or narrower in Archivo than its letters are. A width that text is to have is written in `em`. In `ch` it would be measured by the zero of the font and change with it.
 
-Archivo has no Chinese, Japanese or Korean. These come from the system and cannot become narrower, so a page in Chinese keeps the sizes and loses the change of width.
+Archivo has no Chinese, Japanese or Korean. These come from the system and cannot become narrower, so a page in Chinese keeps the sizes and loses the change of width. A browser breaks such text between any two signs, and at these sizes a name of four signs often broke. The names of pages, tabs and things therefore stay whole as long as they fit into a line, and a longer one is divided evenly.
 
 ## 6. Colour
 
@@ -169,6 +170,8 @@ A matter says what happened and since when, in one short sentence: "No power sin
 
 The large sentence of an empty page is a statement: "No samples". The sentence under it says what will be there.
 
+All words belong to the application, and Docket has none of its own. The first product that was rebuilt in Docket has an interface in two languages, and words that nobody sees stayed in English: the buttons of a number, the head of the calendar, the region of the messages. A component now asks for every word it needs, and the type checker names what is missing.
+
 ## 12. Accessibility commitments
 
 Kept, and checked by a script on every screen in both modes:
@@ -237,3 +240,4 @@ Exceptions, with their reasons:
 | 21 | The steps of a matter are planes, the present one the widest | 3 | `components/steps.tsx` |
 | 22 | A name is never cut in a list | 2 | `components/list.css` |
 | 23 | In dark, what is pressed on the plane of a state or over a page is darker than it | 3 | `values/values.css`, `values/planes.css` |
+| 24 | The application gives every word, and the language of the page decides order, numbers and marks | taste, within what section 11 asks | `lib/language.ts` |

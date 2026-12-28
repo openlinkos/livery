@@ -1,4 +1,5 @@
 import { day, now } from "../now.ts";
+import { told } from "./words.ts";
 
 export type Whereabouts = "station" | "field" | "travelling";
 
@@ -33,15 +34,15 @@ const person = (
 ): Person => ({
   id,
   name,
-  role,
+  role: told(role),
   team,
   whereabouts,
-  place,
+  place: told(place),
   arrived: at(arrived),
   leaves: at(leaves),
-  callSign,
+  callSign: told(callSign),
   room,
-  training,
+  training: told(training),
 });
 
 export const people: Person[] = [

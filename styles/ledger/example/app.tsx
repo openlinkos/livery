@@ -357,7 +357,7 @@ export function App() {
   return (
     // Without this Base UI writes style elements of its own into the page.
     <CSPProvider disableStyleElements>
-      <Toasts closeLabel={text.close}>
+      <Toasts label={text.messages} closeLabel={text.close}>
         <Screen />
       </Toasts>
     </CSPProvider>

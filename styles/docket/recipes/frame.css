@@ -163,9 +163,16 @@
   display: inline-block;
   animation: docket-come-up var(--time-move) var(--ease) both;
 }
+/* The names stay whole and go on in a second row. A row that is pushed sideways would hide the last page. */
 .docket-head > nav {
   display: flex;
-  gap: 26px;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  min-width: 0;
+}
+.docket-head > nav > * {
+  flex: none;
+  max-width: 100%;
 }
 .docket-head > nav > a {
   background: linear-gradient(var(--text), var(--text)) 0 100% / 0 5px no-repeat;
@@ -310,7 +317,7 @@
     gap: 8px 16px;
   }
   .docket-head > nav {
-    gap: 16px;
+    column-gap: 16px;
   }
   .docket-head > div {
     width: 100%;
@@ -319,5 +326,11 @@
 }
 /* The bar at the foot stays as well. What gets the focus, or is gone to by a link, stops over it. */
 :root:has(.docket-foot) {
-  scroll-padding-bottom: calc(var(--foot) + var(--tabs, 0px) + 16px);
+  scroll-padding-bottom: calc(var(--foot) + var(--foot-more, 0px) + var(--tabs, 0px) + 16px);
+}
+@media (max-width: 760px) {
+  /* Its second row of answers. */
+  :root:has(.docket-foot-answers > :nth-child(4)) {
+    --foot-more: 50px;
+  }
 }

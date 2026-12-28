@@ -5,6 +5,7 @@ import { Foot, Turn } from "../components/foot";
 import { Link } from "../components/link";
 import { Turning } from "../components/number";
 import { Slab } from "../components/slab";
+import { lettersOf } from "../lib/language";
 import type { Tone } from "../lib/tone";
 import { PageHead } from "./frame";
 
@@ -44,7 +45,8 @@ export interface DeskPageProps {
     nothing: string;
     previous: string;
     next: string;
-    of: string;
+    /** The open one among all that wait, such as "1 of 7". */
+    place: (place: number, all: number) => string;
   };
   /** How things go besides: Courses, and Planes with a Ranking or a list. */
   children?: ReactNode;
@@ -61,10 +63,12 @@ export function DeskPage({
   children,
 }: DeskPageProps) {
   const open = matters.find((matter) => matter.id === current) ?? matters[0];
+  // It is asked of all of them, so that what is below stays in its place from one to the next.
+  const short = matters.every((matter) => !matter.facts && !matter.evidence);
   return (
     <main id="docket-page" className="docket-page" data-docket-page tabIndex={-1}>
       <PageHead title={title} end={strip && <Strip facts={strip} />} />
-      <div className="docket-desk">
+      <div className="docket-desk" data-short={short || undefined}>
         {open ? (
           <Slab key={open.id} tone={open.tone} word={open.state} className="docket-desk-matter">
             <div>
@@ -122,7 +126,7 @@ export function DeskPage({
             current={open.id}
             previousLabel={words.previous}
             nextLabel={words.next}
-            of={words.of}
+            words={words.place}
             onTurn={onCurrent}
           />
         </Foot>
@@ -190,7 +194,7 @@ export function Courses({ courses, write, moment, tick, range }: CoursesProps) {
   return (
     <div
       className="docket-courses"
-      data-long={courses.some((one) => one.name.length > 14) || undefined}
+      data-long={courses.some((one) => lettersOf(one.name) > 14) || undefined}
     >
       {courses.map((course) => {
         const open = course.key === chosen;

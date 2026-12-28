@@ -75,6 +75,7 @@ import { toast } from "../components/toast";
 import { Tooltip } from "../components/tooltip";
 import { DocumentPage } from "../recipes/document-page";
 import { StationMark } from "./brand";
+import { calendar } from "./calendar";
 import { experimentTones, fieldKinds } from "./kinds";
 
 const kinds: { kind: ButtonKind; words: string }[] = [
@@ -271,10 +272,17 @@ function NumberFieldSample() {
   return (
     <Fields>
       <Field label="Interval">
-        <NumberField value={value} onChange={setValue} min={0} max={100} unit="hours" />
+        <NumberField
+          value={value}
+          onChange={setValue}
+          min={0}
+          max={100}
+          unit="hours"
+          steps={text.steps}
+        />
       </Field>
       <Field label="Freight">
-        <NumberField value={sum} onChange={setSum} min={0} step={100} sign="€" />
+        <NumberField value={sum} onChange={setSum} min={0} step={100} sign="€" steps={text.steps} />
       </Field>
     </Fields>
   );
@@ -309,6 +317,7 @@ function DateFieldSample() {
             write={(value) => format.longDate(value.getTime())}
             placeholder="Choose a day"
             today={new Date(now)}
+            locale={calendar}
           />
         </Field>
       </div>
@@ -439,7 +448,80 @@ function SliderSample() {
     </Fields>
   );
 }
+/** Rows without a page of their own. Each opens a dialog. */
+function RowsWithoutPage() {
+  const teams = Object.entries(text.team.teams).map(([key, name]) => ({
+    name,
+    members: people.filter((one) => one.team === key),
+  }));
+  const [open, setOpen] = useState<(typeof teams)[number] | null>(null);
+  const [ticked, setTicked] = useState<string[]>([]);
+  return (
+    <Panel flush>
+      <Table
+        label={text.team.columns.team}
+        rows={teams}
+        rowId={(one) => one.name}
+        columns={[
+          {
+            key: "name",
+            label: text.team.columns.team,
+            cell: (one) => <Name name={one.name} onOpen={() => setOpen(one)} />,
+          },
+          {
+            key: "members",
+            label: "People",
+            align: "end",
+            phone: "beside",
+            cell: (one) => one.members.length,
+          },
+          {
+            key: "share",
+            label: "Of all people",
+            width: "40%",
+            phone: "line",
+            // A drawing of the project's own, which needs the width of the row on a phone.
+            cell: (one) => (
+              <svg width="100%" height="8" aria-hidden="true">
+                <rect width="100%" height="8" rx="2" fill="var(--well)" />
+                <rect
+                  width={`${(100 * one.members.length) / people.length}%`}
+                  height="8"
+                  rx="2"
+                  fill="var(--data-1)"
+                />
+              </svg>
+            ),
+          },
+        ]}
+        onOpen={setOpen}
+        chosen={{
+          ids: ticked,
+          onChange: setTicked,
+          allLabel: "All teams",
+          label: (one) => one.name,
+        }}
+      />
+      <Dialog
+        open={open !== null}
+        onClose={() => setOpen(null)}
+        title={open?.name ?? ""}
+        closeLabel={text.close}
+      >
+        <People names={open?.members.map((one) => one.name) ?? []} />
+      </Dialog>
+    </Panel>
+  );
+}
 function TableSample() {
+  return (
+    <div className="ledger-parts-stack">
+      <ExperimentRows />
+      <RowsWithoutPage />
+    </div>
+  );
+}
+function ExperimentRows() {
   return (
     <Panel flush>
       <Table
@@ -491,7 +573,12 @@ function BulkBarSample() {
   return (
     <div className="ledger-parts-under">
       {count === 0 && <Button onClick={() => setCount(3)}>Tick three rows</Button>}
-      <BulkBar count={count} words="ticked" clearLabel="Clear" onClear={() => setCount(0)}>
+      <BulkBar
+        count={count}
+        words={(ticked) => `${ticked} ticked`}
+        clearLabel="Clear"
+        onClear={() => setCount(0)}
+      >
         <Button
           small
           icon={Pause}
@@ -770,6 +857,7 @@ function DialogSample({ alone }: { alone: boolean }) {
         open={open}
         onClose={close}
         title="Radio check"
+        closeLabel={text.close}
         note="Every party in the field is called at 10:00 and 20:00."
         foot={
           <Button kind="main" onClick={close}>

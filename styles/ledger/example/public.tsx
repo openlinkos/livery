@@ -28,7 +28,7 @@ import { experimentTones, fieldKinds, readingBeats } from "./kinds";
 
 const words = text.public;
 const today = Math.floor((now - Date.UTC(2026, 0, 1)) / day);
-const hours = (value: number) => (value === 24 ? words.allDay : `${format.number(value, 1)} h`);
+const hours = (value: number) => (value === 24 ? words.allDay : format.hours(value, 1));
 
 const columns: Column<Experiment>[] = [
   {
@@ -146,10 +146,7 @@ export function Public() {
           }))}
           ticks={Array.from({ length: 12 }, (_, month) => ({
             at: Math.round((Date.UTC(2026, month, 1) - Date.UTC(2026, 0, 1)) / day),
-            label: new Date(Date.UTC(2026, month, 1)).toLocaleString("en-GB", {
-              month: "short",
-              timeZone: "UTC",
-            }),
+            label: format.month(Date.UTC(2026, month, 1)),
           }))}
           now={{ at: today, label: format.date(now) }}
         />

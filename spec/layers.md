@@ -97,7 +97,7 @@ A complete style answers eight kinds of questions. This page says for each of th
 
 **Handed in.** The section "Words" of `RATIONALE.md`, and the rules in `RULES.md` that are about words.
 
-**Enough when** a person who writes a text for a project in this style finds an answer for each of these: a title, a button, a question before something is lost, an error, an empty page, a message that something was done, a state, a number with its unit, a time, a missing value, a name that is too long.
+**Enough when** a person who writes a text for a project in this style finds an answer for each of these: a title, a button, a question before something is lost, an error, an empty page, a message that something was done, a state, a number with its unit, a time, a missing value, a name that is too long. The style itself brings no words. Whoever uses it gives every one of them, also those that are only read aloud, so that an interface can be in any language: `settings.language`.
 
 **See it.** Section 11 of both rationales. The words of the example come from `example/` and are the same in every style.
 

@@ -1,5 +1,5 @@
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
-import { Fragment, type MouseEvent, type ReactNode, useId, useState } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { navigate } from "../lib/route";
 import { useTight } from "../lib/tight";
 import { IconButton } from "./button";
@@ -15,6 +15,8 @@ export interface LinesProps {
     name: string;
     /** The address that the name leads to. A press anywhere in the line goes there as well. */
     to?: string;
+    /** What a press anywhere in a line without an address does, such as opening a dialog. */
+    onOpen?: () => void;
     /** Under the name. */
     note?: ReactNode;
     /** Before the name, such as a person or a mark. */
@@ -28,6 +30,9 @@ export interface LinesProps {
   total?: ReactNode[];
   /** The names of the columns are only read aloud, when the title of the plane says what the values are. */
   hideColumns?: boolean;
+  /** The keys of the lines that are unfolded, when the page keeps them, for example in the address. */
+  unfolded?: string[];
+  onUnfold?: (keys: string[]) => void;
   /**
    * The columns that the lines can be put in order by, the present order, and what a press on the name of such
    * a column does. The page gives the lines in their order.
@@ -44,13 +49,43 @@ export interface LinesProps {
  * the columns have no room beside each other, the values of a line stand under its name, each with the name of
  * its column.
  */
-export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesProps) {
-  const [unfolded, setUnfolded] = useState<string[]>([]);
+export function Lines({
+  label,
+  columns,
+  rows,
+  total,
+  hideColumns,
+  unfolded: given,
+  onUnfold,
+  sort,
+}: LinesProps) {
+  const [own, setOwn] = useState<string[]>([]);
+  const unfolded = given ?? own;
   const id = useId();
   const table = useTight();
-  const press = (event: MouseEvent, to: string) => {
+  // The line that an address unfolds can stand further down than the window reaches.
+  const last = given?.at(-1);
+  useEffect(() => {
+    const place = rows.findIndex((row) => row.key === last);
+    if (last !== undefined && place >= 0)
+      document.getElementById(`${id}-${place}`)?.scrollIntoView({ block: "nearest" });
+  }, [last]);
+  const fold = (key: string) => {
+    const next = unfolded.includes(key)
+      ? unfolded.filter((other) => other !== key)
+      : [...unfolded, key];
+    setOwn(next);
+    onUnfold?.(next);
+  };
+  const press = (event: MouseEvent<HTMLElement>, { to, onOpen }: LinesProps["rows"][number]) => {
     if ((event.target as Element).closest("a, button, input, label")) return;
-    if (!window.getSelection()?.toString()) navigate(to);
+    if (window.getSelection()?.toString()) return;
+    if (to !== undefined) return navigate(to);
+    // A dialog gives the focus back to where it was, which is then the name of this line.
+    event.currentTarget
+      .querySelector<HTMLElement>(".docket-opener")
+      ?.focus({ preventScroll: true });
+    onOpen?.();
   };
   const turn = (column: string) => {
     if (!sort) return;
@@ -89,14 +124,15 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
       </thead>
       <tbody>
         {rows.map((row, place) => {
-          const { to, more } = row;
+          const { to, onOpen, more } = row;
+          const opens = to !== undefined || onOpen !== undefined;
           const isOpen = more !== undefined && unfolded.includes(row.key);
           return (
             <Fragment key={row.key}>
-              {/* The link in the first cell does the same for the keyboard. */}
+              {/* The name in the first cell does the same for the keyboard. */}
               <tr
-                data-opens={to ? true : undefined}
-                onClick={to ? (event) => press(event, to) : undefined}
+                data-opens={opens || undefined}
+                onClick={opens ? (event) => press(event, row) : undefined}
               >
                 <th scope="row">
                   <span>
@@ -108,13 +144,7 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
                         label={more.label}
                         aria-expanded={isOpen}
                         aria-controls={isOpen ? `${id}-${place}` : undefined}
-                        onClick={() =>
-                          setUnfolded(
-                            isOpen
-                              ? unfolded.filter((other) => other !== row.key)
-                              : [...unfolded, row.key],
-                          )
-                        }
+                        onClick={() => fold(row.key)}
                       />
                     )}
                     {row.lead}
@@ -123,6 +153,10 @@ export function Lines({ label, columns, rows, total, hideColumns, sort }: LinesP
                         <Link to={to} plain>
                           {row.name}
                         </Link>
+                      ) : onOpen ? (
+                        <button type="button" className="docket-opener" onClick={onOpen}>
+                          {row.name}
+                        </button>
                       ) : (
                         row.name
                       )}

@@ -1,5 +1,5 @@
 import { CaretLeftIcon } from "@phosphor-icons/react";
-import { hrefOf, navigate } from "../lib/route";
+import { hrefOf, press } from "../lib/route";
 
 export interface BackLinkProps {
   /** The list, as it was left. */
@@ -19,10 +19,10 @@ export function BackLink({ to, children, onLeave }: BackLinkProps) {
       data-kind="quiet"
       data-small
       onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!onLeave || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return press(event, to);
         event.preventDefault();
-        if (onLeave) onLeave();
-        else navigate(to);
+        onLeave();
       }}
     >
       <CaretLeftIcon weight="bold" className="docket-icon" aria-hidden />

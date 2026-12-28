@@ -22,6 +22,7 @@ import { Combobox, Select } from "../components/select";
 import { toast } from "../components/toast";
 import { navigate } from "../lib/navigation";
 import { FormDialog, FormGroup, FormRow } from "../recipes/form-dialog";
+import { calendar } from "./calendar";
 import { fieldKinds } from "./kinds";
 
 const words = text.form;
@@ -178,7 +179,7 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
               options={people.map((person) => ({
                 value: person.id,
                 label: person.name,
-                note: person.team,
+                note: text.team.teams[person.team],
                 lead: <Person name={person.name} short />,
               }))}
             />
@@ -195,6 +196,7 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
               placeholder={words.startsPlaceholder}
               today={new Date(now)}
               from={one ? undefined : new Date(now)}
+              locale={calendar}
             />
           </Field>
           <Field label={words.interval}>
@@ -204,6 +206,7 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
               min={1}
               max={1440}
               unit={words.minutes}
+              steps={text.steps}
             />
           </Field>
           <Field label={words.report}>
@@ -214,6 +217,7 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
               max={1440}
               step={5}
               unit={words.minutes}
+              steps={text.steps}
             />
           </Field>
         </FormRow>

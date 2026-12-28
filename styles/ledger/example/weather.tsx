@@ -1,4 +1,12 @@
-import { conditions, format, now, text, weather, windowOf } from "@openlinkos/livery-example";
+import {
+  airstrips,
+  conditions,
+  format,
+  now,
+  text,
+  weather,
+  windowOf,
+} from "@openlinkos/livery-example";
 import { LineChart } from "../components/charts";
 import { Heartbeat } from "../components/heartbeat";
 import { Figures } from "../components/numbers";
@@ -8,7 +16,6 @@ import { SinglePage } from "../recipes/single-page";
 import { windowBeatsOf, windowSummary } from "./flights";
 
 const words = text.weather;
-const places = ["Fulmar Station", "Borehole camp", "Cape Ansgar", "Plateau weather station"];
 
 export function Weather() {
   const write = (value: number) => format.number(value);
@@ -72,7 +79,7 @@ export function Weather() {
         </Panel>
       </div>
       <Panel title={text.flights.windowTitle} note={text.flights.next48} flush>
-        {places.map((place) => {
+        {airstrips.map((place) => {
           const spans = windowOf(place);
           return (
             <PanelRow

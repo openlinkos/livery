@@ -96,7 +96,7 @@ export function useRows<Row extends { id: string }>({
       current: `${page}/${id}`,
       previousLabel: text.frame.previous,
       nextLabel: text.frame.next,
-      of: text.flights.of,
+      words: text.frame.place,
     },
   };
 }

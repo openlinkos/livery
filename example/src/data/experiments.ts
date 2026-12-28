@@ -1,5 +1,6 @@
 import { format } from "../format.ts";
 import { day, hour, minute, now, seeded } from "../now.ts";
+import { told } from "./words.ts";
 
 export type Field =
   | "glaciology"
@@ -69,7 +70,7 @@ export interface Experiment {
 
 const ago = (length: number) => now - length;
 
-export const experiments: Experiment[] = [
+export const experiments: Experiment[] = told<Experiment[]>([
   {
     id: "seismometer-array",
     code: "SEI-01",
@@ -292,7 +293,7 @@ export const experiments: Experiment[] = [
     reason: "No darkness until February",
     started: ago(2650 * day),
   },
-];
+]);
 
 export const experimentOf = (id: string, among = experiments) => among.find((one) => one.id === id);
 
@@ -409,7 +410,7 @@ const measure = (title: string, unit: string, digits: number, ...courses: Course
   courses,
 });
 
-const measures: Record<string, Measure> = {
+const measures = told<Record<string, Measure>>({
   "firn-temperature": measure(
     "Temperature by depth",
     "°C",
@@ -496,10 +497,10 @@ const measures: Record<string, Measure> = {
     course("Chicks", 3840, 0, 300, 30),
   ),
   "all-sky-camera": measure("Sky brightness", "mag", 1, course("Zenith", 9.4, 2.8, -9, 0.2)),
-};
+});
 
 export const measureOf = (experiment: Experiment): Measure =>
-  measures[experiment.id] ?? measure("Values", "", 1, course(experiment.name, 10, 1, 0, 0.3));
+  measures[experiment.id] ?? measure(told("Values"), "", 1, course(experiment.name, 10, 1, 0, 0.3));
 
 /** The measured values of an experiment, and the stretches without any. */
 export function seriesOf(
@@ -562,10 +563,10 @@ export function instrumentsOf(experiment: Experiment): Instrument[] {
       };
     }),
     {
-      name: "Data logger",
+      name: told("Data logger"),
       place: experiment.place,
       state: stopped ? "stopped" : "recording",
-      value: stopped ? "–" : "4.1 GB free",
+      value: stopped ? "–" : told("4.1 GB free"),
       battery: stopped ? 11 : 97,
     },
   ];
@@ -573,7 +574,7 @@ export function instrumentsOf(experiment: Experiment): Instrument[] {
 
 export function notesOf(experiment: Experiment): Note[] {
   const first = experimentOf(experiment.id);
-  return [...(experiment.log ?? []), ...(first ? earlierNotesOf(first) : [])];
+  return [...(experiment.log ?? []), ...(first ? told(earlierNotesOf(first)) : [])];
 }
 function earlierNotesOf(experiment: Experiment): Note[] {
   if (experiment.state === "stopped") {

@@ -19,6 +19,7 @@ import { Combobox, Select } from "../components/select";
 import { toast } from "../components/toast";
 import { navigate } from "../lib/navigation";
 import { FormDialog, FormGroup, FormRow } from "../recipes/form-dialog";
+import { calendar } from "./calendar";
 import { signs } from "./kinds";
 
 function Control({
@@ -54,7 +55,7 @@ function Control({
         options={people.map((one) => ({
           value: one.id,
           label: one.name,
-          note: one.team,
+          note: text.team.teams[one.team],
           lead: <Person name={one.name} short />,
         }))}
       />
@@ -68,6 +69,7 @@ function Control({
         max={question.max}
         step={question.step}
         unit={question.unit}
+        steps={text.steps}
       />
     );
   if (question.kind === "day")
@@ -78,6 +80,7 @@ function Control({
         write={(day) => format.dayAndYear(day.getTime())}
         placeholder={text.form.startsPlaceholder}
         today={new Date(now)}
+        locale={calendar}
       />
     );
   if (question.kind === "notes") return <TextArea value={words} onChange={onChange} rows={2} />;

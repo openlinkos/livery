@@ -47,9 +47,16 @@
 .docket-desk-matter > div:not(.docket-desk-evidence) {
   align-self: end;
 }
-.docket-desk-matter > .docket-slab-state,
-.docket-desk-matter > .docket-facts {
+.docket-desk-matter > :not(.docket-desk-evidence) {
   grid-column: 1;
+}
+/* Without evidence the words have the whole width. */
+.docket-desk-matter:not(:has(> .docket-desk-evidence)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Where no matter has more than its words, the plane is as high as they are. */
+.docket-desk[data-short] {
+  grid-template-rows: minmax(204px, auto) 1fr;
 }
 .docket-desk-evidence {
   display: grid;
@@ -431,6 +438,9 @@
     gap: 16px;
     min-height: 268px;
     padding: 16px var(--edge) 20px;
+  }
+  .docket-desk[data-short] > .docket-desk-matter {
+    min-height: 0;
   }
   .docket-desk-matter > div:not(.docket-desk-evidence) {
     align-self: stretch;
