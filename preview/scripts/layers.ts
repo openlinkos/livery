@@ -204,7 +204,7 @@ export function filesOf(folder: string): Item[] {
     "style.json says what the style is and whom it is for",
     (["summary", "for", "notFor", "signature"] as const)
       .filter((key) => !style[key]?.length)
-      .map((key) => `\`${key}\` is empty. ${promised[key]?.description}`),
+      .map((key) => `\`${key}\` is empty`),
     { read: "spec/style.md#stylejson" },
   );
   const unanswered = Object.keys(decisions).filter(
@@ -349,7 +349,7 @@ export function filesOf(folder: string): Item[] {
       ...(promises.rows.selector && promises.rows.count ? [] : ["rows"]),
       ...(promises.mainAction ? [] : ["mainAction"]),
       ...(promises.longest ? [] : ["longest"]),
-    ].map((key) => `\`${key}\` is empty`),
+    ].map((key) => `\`${key}\` is empty. ${promised[key]?.description}`),
     { read: "spec/style.md#stylejson" },
   );
 
