@@ -21,7 +21,7 @@ const shape: Record<Range, { count: number; step: number }> = {
 
 const amounts = {
   readings: { unit: "", hourly: 402, share: 0.965, wave: 0.03, noise: 0.05, digits: 0 },
-  power: { unit: "kWh", hourly: 121, share: 0.38, wave: 0.2, noise: 0.14, digits: 0 },
+  power: { unit: "kilowatt hours", hourly: 121, share: 0.38, wave: 0.2, noise: 0.14, digits: 0 },
   water: { unit: "litres", hourly: 96, share: 0.74, wave: 0.55, noise: 0.25, digits: 0 },
   data: { unit: "GB", hourly: 0.86, share: 0.81, wave: 0.12, noise: 0.35, digits: 1 },
 } as const;
