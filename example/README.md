@@ -2,7 +2,7 @@
 
 Fulmar runs an invented research station in Antarctica. Every style of this repository draws it. Its data, its words and its addresses are here, and nothing in this folder says how anything looks.
 
-A style imports all of it from `@openlinkos/livery-example` and changes none of it. The data is held in memory, so a reload begins again. The time is always 14 November 2026, 10:24 UTC: use `now`, and not the clock of the computer.
+A style imports all of it from `@openlinkos/livery-example` and changes none of it, because every style shows the same. What your people need and the station does not name, such as what has changed since the last watch, is worked out in your own `example/` from what is there, such as the times. When that is not enough, propose the new data in the issue about your style. The data is held in memory, so a reload begins again. The time is always 14 November 2026, 10:24 UTC: use `now`, and not the clock of the computer.
 
 `pnpm new-style <name>` makes a style in which no page is drawn yet. It shows the questions, the data, the words and the tests of every address below. [Make a style](../spec/contribute.md) says how to go on from there.
 

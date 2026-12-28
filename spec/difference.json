@@ -185,7 +185,7 @@
         "outline": "Outlines that name kinds and actions",
         "solid-with-word": "Solid signs with a word",
         "marks-on-scale": "Marks on the scale",
-        "none": "None, words only",
+        "none": "Words only, apart from the one sign for each kind of record",
         "results-are-pictures": "The things themselves are the pictures"
       },
       "taken": {

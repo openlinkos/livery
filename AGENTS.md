@@ -34,7 +34,7 @@ A change is done when `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test
 - A style is free in its looks, its compositions and its components. Do not make two styles share code or structure, and do not add an interface between them.
 - When a page needs something that the style has not decided, decide it in the style: in the value, the component or the recipe, and in `RATIONALE.md` when it is a decision. A rule in `example/` of a style is for what the content of the station alone needs.
 - Styles are not made compatible with any other product, format or tool.
-- What the example needs from behaviour comes from Base UI, or from a library made for that one purpose. Do not write focus, position or keyboard handling by hand.
+- What the example needs from behaviour comes from Base UI, or from a library made for that one purpose. Do not write focus, position or keyboard handling by hand when one of them has it. Going through the names of a list with the arrow keys is in none of them, and each style has its own.
 - Plain CSS in cascade layers with custom properties. No Tailwind, and no style sheet written into the page while it runs: it has to work under `style-src 'self'`.
 - Look at other products to learn what they cover. Do not copy their code, their assets or their values.
 

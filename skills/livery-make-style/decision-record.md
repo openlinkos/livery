@@ -43,7 +43,7 @@ After the choice, add:
 
 ## Compare
 
-Build each first screen for the same page, `/experiments` with its frame. Take the data from the running example, and try it with no record, one, the usual eighteen and two hundred. Then take the pictures and count:
+Build each first screen for the same page, `/experiments` with its frame. Take the data from `example/src/index.ts`, which any script that runs in Node or Vite can import: `experiments` holds the records and `text` the words. Try it with no record, one, the usual eighteen and two hundred. Then take the pictures and count:
 
 ```sh
 cd skills/livery-make-style/scripts

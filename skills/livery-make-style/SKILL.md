@@ -9,7 +9,7 @@ These are the steps, for work in the Livery repository itself. Read [Make a styl
 
 `pnpm progress <name>` says what is open and in which of these steps it is done. Run it at the end of every step, and first of all when you go on with a style that somebody else began.
 
-**A person decides twice**: which direction, after step 3, and whether the first screen is right, after step 4. Decide everything else yourself and write it down. When there is nobody to ask, decide these two as well, write what you chose, why, and that no person has seen it, and go on. Only what is public waits for them: open no issue and no pull request before they agree.
+**A person decides twice**: which direction, after step 3, and whether the first screen is right, after step 4. Decide everything else yourself and write it down. When nobody answers, as in a task that is given once, decide these two as well, write what you chose, why, and that no person has seen it, and go on to the next step. Only what is public waits for them: open no issue and no pull request before they agree.
 
 ## 1. Begin the folder
 
@@ -33,7 +33,7 @@ The example is a research station in every style. Yours serves its own people wi
 
 ## 3. Directions
 
-1. Write what would come out if nobody thought, with [overused.md](overused.md), and give it up.
+1. Read [What people can do](../../spec/capabilities.md): every direction has room for the required lines. Write what would come out if nobody thought, with [overused.md](overused.md), and give it up.
 2. Find three different answers to the first task, before any colour, and write a [decision record](decision-record.md) for each.
 3. Build the first screen of each outside of the repository, and [compare them](decision-record.md#compare) with each other and with the official styles.
 

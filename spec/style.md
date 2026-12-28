@@ -91,6 +91,8 @@ Everything in the example that looks as if it could be pressed does something re
 | Known weaknesses and rejected alternatives | What the style does badly, what was tried or considered, what would reopen a decision |
 | Decision index | One line for each decision, with the principle it follows from and where it is in the source |
 
+`pnpm progress` finds two things by their form. A fact about people has `(observed)`, `(reported)` or `(assumed)` after it. A principle is a paragraph that begins with `**1. The principle.**` and has "Rules out" in it.
+
 State the decision, then the reason, then what was given up. A reason ends at a principle, and a principle at a fact about the people or their work. A decision of taste is allowed and is marked as taste. [How a reason is written](reasons.md) shows the difference with two examples.
 
 ## Rules

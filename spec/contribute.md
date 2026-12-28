@@ -12,7 +12,7 @@ Begin with three things, in this order:
 
 1. **People and their first task.** Who are they, and what do they do first when they come? Ledger is for finding what is wrong among many things, and Docket for taking one matter after the other. A style with another first task becomes another style by itself.
 2. **One concrete thing** that does this job well already. It can be a timetable, a gauge, the chart at the end of a hospital bed, a board in a workshop, a musical score. Look at how it is divided, what is large in it and how it shows what is wrong. Take one principle from it, and no picture.
-3. **The eighteen decisions** in [How styles differ](difference.md). At least nine have to be different from every official style, and four of them among the first eight.
+3. **The eighteen decisions** in [How styles differ](difference.md). At least nine have to be different from every official style, and four of them among the first eight. The required lines of [What people can do](capabilities.md) hold whatever you decide, so read them before you choose. In every style a list can be searched, narrowed, sorted, ticked and gone through with the keyboard, and each kind of record has a sign and a word.
 
 These two beginnings lead back to what is there already:
 
@@ -32,12 +32,12 @@ An issue is public, and so is a pull request. An agent shows the text to the per
 | Before you | Read |
 | --- | --- |
 | Begin | This page, [What a style is](style.md) for the files, [The layers of a style](layers.md) for what each part has to say |
-| Decide anything | [How styles differ](difference.md) and [How a reason is written](reasons.md) |
-| Draw a page | [Recipes](recipes.md) for the questions that it answers, [the example application](../example/README.md) for its data and words, [What people can do](capabilities.md) for what has to work on it |
+| Decide anything | [How styles differ](difference.md), [What people can do](capabilities.md) for what every style has to have room for, and [How a reason is written](reasons.md) |
+| Draw a page | [Recipes](recipes.md) for the questions that it answers, [the example application](../example/README.md) for its data and words, and `tested` in [`capabilities.json`](capabilities.json) for the names and roles that the tests look for on it |
 | Write a component | [Vocabulary](vocabulary.md) for its name |
 | Hand in | [Checks](checks.md) |
 
-Look at the pages of [Ledger](../styles/ledger) and [Docket](../styles/docket) with `pnpm dev`, and read their rationales. Leave their source closed until your own pages stand.
+Look at the pages of [Ledger](../styles/ledger) and [Docket](../styles/docket) with `pnpm dev`, and read their rationales. Leave their source closed until your own first screen stands. After that, open it for a single question, such as how the arrow keys go through a list. The format of `style.json` is in [the schema](style.schema.json).
 
 ## How far you are
 
@@ -48,6 +48,8 @@ pnpm progress <name>    # what is there, what is missing, what comes next
 ```
 
 `pnpm progress` goes through [the layers of a style](layers.md). It names the sections, values and components that are missing, tries every capability whose page is drawn, and measures those pages. For a test that fails it says what was tried, what was expected and at which width, so that you need not read the tests. It sees that a text is there, and not whether it is any good. `--files` looks at the files alone and takes a second.
+
+`pnpm typecheck` and `pnpm lint` pass at every step. `pnpm test` holds each style in the folder to everything, so it fails for yours until it is complete. Until then, what it says about the other styles still has to pass.
 
 ## When a style is taken in
 

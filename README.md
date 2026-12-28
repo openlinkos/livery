@@ -6,7 +6,7 @@ You look at the styles and choose one. Your agent reads the folder and builds yo
 
 ## See a style
 
-You need Node 26 and pnpm 12.
+You need Node 26 and pnpm 12. `npm install --global pnpm@12` installs pnpm.
 
 ```sh
 pnpm install
