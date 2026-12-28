@@ -89,7 +89,7 @@ jobs:
       - run: |
           docker run --detach --name site --read-only --tmpfs /tmp --publish 8080:8080 livery-site:candidate
           timeout 30 sh -c 'until curl --fail --silent http://127.0.0.1:8080/healthz; do sleep 1; done'
-      - run: pnpm exec vitest run --project site --maxWorkers=2
+      - run: pnpm exec vitest run --project site --project speed --maxWorkers=2
         env:
           LIVERY_SITE: http://127.0.0.1:8080
       - if: failure()

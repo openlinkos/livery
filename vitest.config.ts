@@ -20,7 +20,21 @@ export default defineConfig({
       },
       {
         // The built site: from this machine, or from the address in LIVERY_SITE.
-        test: { ...shared, name: "site", include: ["site/test/**/*.test.ts"] },
+        test: {
+          ...shared,
+          name: "site",
+          include: ["site/test/**/*.test.ts"],
+          exclude: ["site/test/speed.test.ts"],
+        },
+      },
+      {
+        // What a visitor of the site waits for. It is measured alone, after the other tests.
+        test: {
+          ...shared,
+          name: "speed",
+          include: ["site/test/speed.test.ts"],
+          sequence: { groupOrder: 1 },
+        },
       },
     ],
   },
