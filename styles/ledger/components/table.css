@@ -174,9 +174,11 @@
   gap: 8px;
   min-width: 0;
 }
+/* It is pressed above and below its words too, in a row of one line up to the ring that the row draws for it. */
 .ledger-name-link {
   min-width: 0;
-  padding: 0;
+  margin-block: -6px;
+  padding: 6px 0;
   border: 0;
   background: none;
   color: inherit;

@@ -27,6 +27,7 @@ Corrected:
 - On a phone the parts of an overview with little in it stand right under each other. They were spread over the height of the window.
 - A dialog without a form closes with one press of `Escape`. When it had been opened with the keyboard, the first press closed only the hint of the close button.
 - Titles and the names of columns in Chinese, Japanese and Korean are divided evenly when they take two lines. The last one could have a single sign.
+- The name in a row can be pressed over 31 pixels of its height. It was 19.
 - A screen reader hears the values of a chart with the marks of the language, and the field for files by the name of its action.
 
 ## 1.3.2, 27 December 2026
