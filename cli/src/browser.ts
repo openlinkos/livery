@@ -32,10 +32,7 @@ async function chromiumOf(root: string): Promise<BrowserType> {
  * Without this a browser on Linux fits every letter to whole pixels, and a line of text there is some pixels longer
  * or shorter than on another system. What goes past an edge would then depend on the machine.
  */
-const wholeLetters = ["--font-render-hinting=none"];
-/** Nobody watches, so a frame is drawn as soon as it is asked for, and not sixty times a second. */
-const noWaiting = ["--disable-frame-rate-limit", "--disable-gpu-vsync"];
-const args = [...wholeLetters, ...noWaiting];
+const args = ["--font-render-hinting=none"];
 
 /** The browser of Playwright, or the Chrome or Edge of this machine when that one was not downloaded. */
 export async function openBrowser(root: string): Promise<Browser> {

@@ -219,6 +219,14 @@ export const bad: Page[] = [
     body: '<div class="pair"><p>Late loans</p><p class="late">Reports</p></div>',
   },
   {
+    // The message goes before a slow machine has looked at all widths. The page makes every machine slow.
+    name: "cut-in-a-message-that-goes",
+    finds: "truncated",
+    says: /after "Save" {2}360 to 1440px/,
+    css: ".said { width: 60px; overflow: hidden; white-space: nowrap; }",
+    body: `<button onclick="const it = document.getElementById('said'); it.hidden = false; setTimeout(() => { it.hidden = true; }, 510)">Save</button><p id="said" class="said" hidden>The order was saved</p><script>addEventListener("resize", () => { const end = performance.now() + 60; while (performance.now() < end); })</script>`,
+  },
+  {
     name: "words-on-words-later",
     finds: "overlap",
     says: /after "Show the note"/,
@@ -587,6 +595,12 @@ export const good: Page[] = [
     name: "menu-that-scrolls-in-its-clip",
     css: ".menu { position: absolute; top: 200px; width: 200px; max-height: 130px; overflow-y: auto; clip-path: inset(0); padding: 0; background: var(--plane); } .menu button { display: block; }",
     body: `<button aria-haspopup="menu" aria-expanded="false" ${toggles("m2")}>Who</button><div class="menu" id="m2" role="menu" hidden>${["Rosa", "Hemi", "Viktor", "Chloe", "Ingrid"].map((one) => `<button role="menuitem">${one}</button>`).join("")}</div>`,
+  },
+  {
+    // While it leaves it goes past the window. Nobody has to read it there.
+    name: "message-that-leaves",
+    css: ".said { position: fixed; right: 16px; bottom: 16px; margin: 0; padding: 12px; background: var(--ink); color: var(--plane); transition: transform 0.2s; } .said.gone { transform: translateX(400px); }",
+    body: `<button onclick="const it = document.getElementById('said2'); it.hidden = false; setTimeout(() => { it.classList.add('gone'); setTimeout(() => { it.hidden = true; }, 5000); }, 510)">Call</button><div id="said2" class="said" hidden><p>Answered on channel 5</p></div><script>addEventListener("resize", () => { const end = performance.now() + 60; while (performance.now() < end); })</script>`,
   },
   {
     name: "steps-with-their-own-words",

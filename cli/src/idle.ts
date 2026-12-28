@@ -4,6 +4,11 @@ import type { Page } from "playwright";
 export interface Watch {
   /** How long an answer of the server is held back, so that what stands there before it is seen. */
   wait: number;
+  /**
+   * The page is being measured. What it wants to do by itself in more than half a second does not happen, such as
+   * a message that goes away. A slow machine would see something else than a fast one.
+   */
+  isHeld: boolean;
   /** Comes back when nothing is on its way, and nothing has changed for this time and for some frames. */
   idle: (wishes: { quiet: number; frames: number; most: number }) => Promise<void>;
 }
@@ -29,6 +34,7 @@ export function watch(wait: number) {
   };
   const self: Watch = {
     wait,
+    isHeld: false,
     idle: ({ quiet, frames, most }) =>
       new Promise((done) => {
         const start = performance.now();
@@ -101,6 +107,10 @@ export function watch(wait: number) {
       (time ?? 0) <= 500 &&
       depth < 4 &&
       performance.now() - asked < 1500;
+    if (typeof work === "function" && (time ?? 0) > 500)
+      return later(() => {
+        if (!self.isHeld) (work as (...words: unknown[]) => void)(...words);
+      }, time);
     if (!isOwn) return later(work, time, ...words);
     const level = depth + 1;
     const id = later(() => {
@@ -125,6 +135,12 @@ export function watch(wait: number) {
 
 /** Sockets with which a server for development tells that a file has changed. */
 const isHot = /hmr|hot|sockjs|livereload|[?&]token=/i;
+
+/** From now on the page stays as it is until something is done with it. */
+export const held = (page: Page) =>
+  page.evaluate(() => {
+    if (window.__liveryWatch) window.__liveryWatch.isHeld = true;
+  });
 
 /** Counts what a page is loading. Scripts and pictures are asked for by the browser, and the page does not know. */
 export class Loading {

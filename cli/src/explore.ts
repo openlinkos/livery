@@ -1,5 +1,6 @@
 import { availableParallelism } from "node:os";
 import type { Browser, BrowserContext } from "playwright";
+import { held } from "./idle.ts";
 import type { Control, Seen } from "./measure.ts";
 import type { State, Step } from "./project.ts";
 import { Addresses } from "./routes.ts";
@@ -240,6 +241,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       if (device.phone) return undefined;
       throw new Error(`"${one.name}" was not there any more`);
     }
+    await held(page);
     return {
       opened,
       base,
