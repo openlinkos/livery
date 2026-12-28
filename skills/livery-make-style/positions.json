@@ -1,0 +1,233 @@
+{
+  "about": "Where a style can stand in each of the eighteen decisions of spec/difference.md. A new style may take a position that is not here: add it with one line that says what it is. Two styles differ in a decision when they stand at different positions.",
+  "decisions": {
+    "work": {
+      "positions": {
+        "find": "Find what is wrong among many",
+        "decide": "Take one matter and decide it",
+        "follow": "See how far things got while one was away, and how long they stand still",
+        "read": "Read how things are as one account",
+        "handle": "Look at the things themselves and take them"
+      },
+      "taken": {
+        "ledger": "find",
+        "docket": "decide"
+      }
+    },
+    "shell": {
+      "positions": {
+        "top-words": "Words in a bar at the top",
+        "left-signs": "A column at the left edge",
+        "ruler": "A scale that the content is measured by, and no bar",
+        "margin": "The margins of a page, and no bar",
+        "near-edge": "The edge that is nearest to the person"
+      },
+      "taken": {
+        "ledger": "top-words",
+        "docket": "left-signs"
+      }
+    },
+    "main-action": {
+      "positions": {
+        "at-title": "Beside the title of the page",
+        "foot-corner": "At one fixed point of the window",
+        "in-line": "In the line of the thing that it changes",
+        "in-sentence": "At the end of the sentence that it answers",
+        "on-thing": "On the thing itself"
+      },
+      "taken": {
+        "ledger": "at-title",
+        "docket": "foot-corner"
+      }
+    },
+    "containment": {
+      "positions": {
+        "sheet": "One sheet on a ground",
+        "planes": "Planes that touch each other",
+        "axis": "One scale across the whole window",
+        "column-of-text": "One text between margins",
+        "loose-things": "Single things that lie on a surface"
+      },
+      "taken": {
+        "ledger": "sheet",
+        "docket": "planes"
+      }
+    },
+    "opening": {
+      "positions": {
+        "replace": "The object takes the place of its list",
+        "push-aside": "The list draws together at the side",
+        "grow-in-place": "The line grows where it stands",
+        "tell-longer": "The sentence is told at greater length",
+        "come-nearer": "The thing comes nearer and the rest stays behind it"
+      },
+      "taken": {
+        "ledger": "replace",
+        "docket": "push-aside"
+      }
+    },
+    "numbers": {
+      "positions": {
+        "filter": "A count filters the list",
+        "head-of-group": "A count is the head of its group",
+        "length": "A number is a length on the scale",
+        "in-words": "A number stands in a sentence",
+        "on-label": "A number says how much of a thing is there"
+      },
+      "taken": {
+        "ledger": "filter",
+        "docket": "head-of-group"
+      }
+    },
+    "state": {
+      "positions": {
+        "dot": "A dot with a word",
+        "plane": "The plane that a thing stands on",
+        "line-form": "The form of a line: full, dotted, hatched, empty",
+        "order-and-words": "The place in a text, and its words",
+        "distance": "How near a thing lies"
+      },
+      "taken": {
+        "ledger": "dot",
+        "docket": "plane"
+      }
+    },
+    "density": {
+      "positions": {
+        "many-rows": "More than twelve equal rows",
+        "few-large": "Few and large, one of them open",
+        "uneven-rows": "Rows of a height that follows how much there is to do",
+        "prose": "Paragraphs, long ones first",
+        "sizes-by-need": "Things of three sizes"
+      },
+      "taken": {
+        "ledger": "many-rows",
+        "docket": "few-large"
+      }
+    },
+    "hierarchy": {
+      "positions": {
+        "weight": "Weight and lightness of the ink",
+        "size": "Size of the letters",
+        "filled": "Filled blocks against drawn lines",
+        "order-and-length": "What comes first and is told longest",
+        "depth": "What lies in front"
+      },
+      "taken": {
+        "ledger": "weight",
+        "docket": "size"
+      }
+    },
+    "type": {
+      "positions": {
+        "neutral-sans": "A sans serif without a character of its own, with a monospaced companion",
+        "condensing-sans": "A sans serif that becomes narrower as it grows",
+        "wide-slanting": "A wide sans serif whose slant says something",
+        "text-serif": "A serif made for reading, with an italic",
+        "slab": "A slab serif, heavy in names"
+      },
+      "taken": {
+        "ledger": "neutral-sans",
+        "docket": "condensing-sans"
+      }
+    },
+    "hue": {
+      "positions": {
+        "state-and-kind": "State, kind and person",
+        "state-only": "State alone",
+        "identity": "Which thing it is, all over the application",
+        "one-hue": "One hue for everything, and one for what is new",
+        "content-brings-it": "The things bring their own colours"
+      },
+      "taken": {
+        "ledger": "state-and-kind",
+        "docket": "state-only"
+      }
+    },
+    "action-colour": {
+      "positions": {
+        "ink": "The ink of the text",
+        "reserved-bright": "One bright colour that nothing else has",
+        "colour-of-thing": "The colour of the thing that is acted on"
+      },
+      "taken": {
+        "ledger": "ink",
+        "docket": "reserved-bright"
+      }
+    },
+    "separation": {
+      "positions": {
+        "lines": "Thin lines",
+        "tone": "The tone of planes",
+        "position": "The place on a scale",
+        "white-space": "Space between paragraphs",
+        "shadow-and-scale": "Shadow, size and haze"
+      },
+      "taken": {
+        "ledger": "lines",
+        "docket": "tone"
+      }
+    },
+    "shape": {
+      "positions": {
+        "scaled-radii": "Corners that follow the size of the part",
+        "round-ends": "Round ends on controls, square or almost square everywhere else",
+        "nearly-square": "Small corners, the same everywhere",
+        "square": "No round corners"
+      },
+      "taken": {
+        "ledger": "scaled-radii",
+        "docket": "round-ends"
+      }
+    },
+    "icons": {
+      "positions": {
+        "outline": "Outlines that name kinds and actions",
+        "solid-with-word": "Solid signs with a word",
+        "marks-on-scale": "Marks on the scale",
+        "none": "None, words only",
+        "results-are-pictures": "The things themselves are the pictures"
+      },
+      "taken": {
+        "ledger": "outline",
+        "docket": "solid-with-word"
+      }
+    },
+    "motion": {
+      "positions": {
+        "direction-of-pages": "Pages move the way they lie",
+        "planes-stretch": "Planes stretch, cross and push",
+        "time-replays": "The time that one missed runs again",
+        "words-make-room": "Words make room for others",
+        "near-and-far": "Things come nearer and go away"
+      },
+      "taken": {
+        "ledger": "direction-of-pages",
+        "docket": "planes-stretch"
+      }
+    },
+    "touch": {
+      "positions": {
+        "one-step": "The ground of the control goes one step on",
+        "fill-runs-through": "A second tone runs through",
+        "marker": "It is marked as with a pen",
+        "lift": "It lifts from the surface"
+      },
+      "taken": {
+        "ledger": "one-step",
+        "docket": "fill-runs-through"
+      }
+    },
+    "voice": {
+      "positions": {
+        "terse": "Short facts in the words of the trade",
+        "full-short-sentences": "Whole short sentences",
+        "label-and-question": "A label for a thing, and a question on it"
+      },
+      "taken": {
+        "ledger": "terse",
+        "docket": "full-short-sentences"
+      }
+    }
+  }
+}
