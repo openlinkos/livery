@@ -489,7 +489,10 @@ export function takeCensus(known: string[]): Census {
 export interface Read {
   /** Every piece of text that can be seen. */
   words: string[];
-  /** What can be seen and is no text: signs, pictures, charts and the colours of things. */
+  /**
+   * What can be seen and is no text: signs, pictures, charts and the colours of things. A text for those who listen
+   * is here too, because it often says what such a sign or a chart shows.
+   */
   looks: string[];
   /** Where each of these stands: the elements around it, by their numbers. */
   wordsAt: string[];
@@ -532,8 +535,15 @@ export function readPage(isWhole: boolean): Read {
   );
   /** Texts for those who listen stand in something that is too small to be seen. */
   let clipped: Element | undefined;
+  const textsOf = (one: Element) =>
+    [...one.childNodes]
+      .filter((it) => it.nodeType === Node.TEXT_NODE)
+      .map((it) => (it.nodeValue ?? "").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+  const hear = (one: Element) => {
+    for (const text of textsOf(one)) add(one, "looks", `heard ${text}`);
+  };
   for (const one of document.querySelectorAll<HTMLElement>("body *")) {
-    if (clipped?.contains(one)) continue;
     if (!isWhole && under.some((it) => it.contains(one))) continue;
     if (
       one.matches("script, style, noscript, svg *, option") ||
@@ -541,18 +551,23 @@ export function readPage(isWhole: boolean): Read {
     )
       continue;
     if (!one.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    if (clipped?.contains(one)) {
+      hear(one);
+      continue;
+    }
     if (one.matches("[type=checkbox], [type=radio]"))
       add(one, "looks", (one as HTMLInputElement).checked ? "ticked" : "not ticked");
     const { backgroundColor, color, clipPath, overflow } = getComputedStyle(one);
     const isClipped = /inset\((50|100)%/.test(clipPath);
     if (isClipped || (isSmall(one) && overflow !== "visible")) clipped = one;
-    if (isClipped || isSmall(one)) continue;
+    if (isClipped || isSmall(one)) {
+      hear(one);
+      continue;
+    }
     let own = false;
-    for (const node of one.childNodes) {
-      const text = node.nodeType === Node.TEXT_NODE ? (node.nodeValue ?? "").trim() : "";
-      if (!text) continue;
+    for (const text of textsOf(one)) {
       own = true;
-      add(one, "words", text.replace(/\s+/g, " "));
+      add(one, "words", text);
     }
     if (one.matches("input, textarea, select")) {
       const field = one as HTMLInputElement;

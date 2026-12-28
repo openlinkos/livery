@@ -1,4 +1,5 @@
 import { mkdirSync, rmSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import type { ElementHandle, Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
@@ -132,6 +133,8 @@ export interface GatherWishes {
   first?: Record<string, string>;
   /** Names of buttons that send a form, from the interface before. */
   known?: string[];
+  /** What the interface before showed, and where. */
+  shown?: Facts;
   /** Only pages and what a press opens on them, for a plan. */
   few?: boolean;
   /** The components of the style of now, by the recipe that they draw. */
@@ -144,8 +147,8 @@ export interface GatherWishes {
 export const devices: Device[] = [desktop, phone];
 const nothing: Facts = { facts: [], measured: [], notLooked: [] };
 
-/** How many pages are loaded at once one after the other. A server for development is not faster with more. */
-const loads = 4;
+/** How many pages are loaded at once. A console with 12 of its pages took 103 seconds with 4 and 60 with 8. */
+const loads = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2)));
 
 /** Says every now and then how far it is, beside the report, so that nobody takes long work for a stuck one. */
 export function telling(what: string) {
@@ -672,6 +675,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       guard: explored.guard,
       url: at.url,
       workers: loads,
+      shown: wishes.shown,
       tell: telling("Pages loaded with changed data"),
     });
     return { ...gathered, held: explored.held() };

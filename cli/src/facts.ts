@@ -8,13 +8,13 @@ import {
   type How,
   idsIn,
   isData,
-  isLanguage,
   kindAt,
   type Leaf,
   leavesOf,
   nameOf,
   type Way,
   waysToChange,
+  withoutLanguage,
 } from "./data.ts";
 import type { Explored } from "./explore.ts";
 import { Answers, differing, type Kind, Restless, steady } from "./still.ts";
@@ -73,6 +73,8 @@ export interface FactWishes {
   /** The start of the application, such as http://localhost:3000. */
   url: string;
   workers: number;
+  /** What the interface before showed. Each of these fields is tried by itself, so that no loss is a mistake. */
+  shown?: Facts | undefined;
   tell?: (done: number, waiting: number) => void;
 }
 
@@ -327,9 +329,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         modules.push(...(await modulesOf(page, root, style)));
       },
     });
-    const given = [...answers.data, ...modules]
-      .map(({ path, value }): Given => ({ path, leaves: leavesOf(value) }))
-      .filter(({ leaves }) => !isLanguage(leaves));
+    const given = [...answers.data, ...modules].map(
+      ({ path, value }): Given => ({ path, leaves: withoutLanguage(leavesOf(value)) }),
+    );
     return seen && { answers, modules, given };
   };
 
@@ -350,8 +352,13 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     return known;
   };
   const givenAt = new Map<string, Set<string>>();
+  const wasShown = new Map<string, Set<string>>();
+  for (const { name, words, looks } of wishes.shown?.facts ?? [])
+    for (const spot of [...words, ...looks])
+      wasShown.set(spot, (wasShown.get(spot) ?? new Set()).add(name));
 
-  const measure = async (place: Place, device: Device) => {
+  /** Tries every field that the page is given, or only some of them. */
+  const measure = async (place: Place, device: Device, only?: string[]) => {
     const spot = placeOf(place, device);
     // So late in a minute that no other one begins while the page is loaded.
     const now = Math.min(Date.now(), Math.floor(Date.now() / 60_000) * 60_000 + 50_000);
@@ -388,7 +395,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     };
 
     // What is different without any change: whatever happens, and what follows from another luck.
-    const [base, same, other] = await Promise.all([again([]), again([]), again([], 2)]);
+    // One after the other, because two that begin at the same moment can have the same luck.
+    const base = await again([]);
+    const [same, other] = await Promise.all([again([]), again([], 2)]);
     const restless = { words: new Restless("words"), looks: new Restless("looks") };
     const chance = { words: new Restless("words"), looks: new Restless("looks") };
     for (const kind of ["words", "looks"] as const) {
@@ -415,7 +424,21 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     };
     const isDifferent = ({ pieces, around }: Changed) => pieces.length + around.length > 0;
 
-    const here = [...sources.keys()].map((name) => fields.get(name));
+    const here = [...sources.keys()]
+      .filter((name) => !only || only.includes(name))
+      .sort()
+      .map((name) => fields.get(name));
+    // Two fields can hide each other when both are changed alike, such as two moments of which the later one counts.
+    // So of those that are changed in the same ways every other one begins with the second way.
+    const alike = new Map<string, number>();
+    const sides = new Map(
+      here.map((one) => {
+        const ways = one.hows.join();
+        const at = alike.get(ways) ?? 0;
+        alike.set(ways, at + 1);
+        return [one, at % 2] as const;
+      }),
+    );
     const isRead = ({ name }: Field) => of(name).words.has(spot);
     const [read, looks, unsure] = [new Set<Field>(), new Set<Field>(), new Set<Field>()];
 
@@ -435,9 +458,13 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     /** A mark is found wherever it stands. Anything else can stand in a restless part without anybody knowing. */
     const isMarked = ({ hows }: Field) => hows[0] === "words";
     const isHidden = (field: Field) => !isMarked(field) && restless.words.isOpen;
+    const howOf = (field: Field, turn: number) => {
+      const isTurned = !isMarked(field) && field.hows.length > 1;
+      return field.hows[isTurned ? (turn + (sides.get(field) ?? 0)) % 2 : turn] as How;
+    };
     /** Changes one field alone, and once more when the page says something else, because that can be by chance. */
     const alone = async (field: Field, turn: number) => {
-      const how = field.hows[turn] as How;
+      const how = howOf(field, turn);
       const one = await again([{ field, how }]);
       if (isBroken(one, base)) {
         unsure.add(field);
@@ -472,7 +499,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       if (!only) return;
       if (some.length === 1) return alone(only, turn);
       waiting += 2;
-      const all = await again(some.map((field) => ({ field, how: field.hows[turn] as How })));
+      const all = await again(some.map((field) => ({ field, how: howOf(field, turn) })));
       const changes = [changeOf(all, "words"), changeOf(all, "looks")];
       if (!changes.some((one) => isDifferent(one) || one.isMaybe)) {
         for (const one of some) if (isHidden(one)) unsure.add(one);
@@ -481,13 +508,18 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       await inHalves(some, (half) => search(half, turn));
     };
     for (const turn of [0, 1]) {
-      const left = here.filter((one) => one.hows[turn] && !read.has(one) && !isRead(one));
+      const left = here
+        .filter((one) => one.hows[turn] && !read.has(one) && !isRead(one))
+        // Others stand together the second time.
+        .sort((one, two) => (turn === 0 ? 0 : (sides.get(one) ?? 0) - (sides.get(two) ?? 0)));
       // What the page shows at another width, or what most pages show, it mostly shows here too. These are looked at
       // one by one, and the others all at once, because most pages show few of them.
       const isExpected = ({ name }: Field) => {
         const { words, looks } = of(name);
         const isOnMost = facts.measured.length > 4 && words.size * 2 > facts.measured.length;
         return (
+          only !== undefined ||
+          wasShown.get(spot)?.has(name) ||
           isOnMost ||
           devices.some((it) => [words, looks].some((all) => all.has(placeOf(place, it))))
         );
@@ -516,11 +548,31 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   // More shapes than places to load in, so that nobody waits for the last look at one page.
   const failed = new Set<string>();
   await inTurn(shapes, 2 * workers, async (some) => {
-    for (const { place, device } of some)
+    /** What is shown at another width and was not found here. */
+    const missedAt = (place: Place, device: Device) => {
+      const spot = placeOf(place, device);
+      const others = devices.map((it) => placeOf(place, it)).filter((it) => it !== spot);
+      return [...(givenAt.get(spot) ?? [])].filter((name) => {
+        const { words, looks, unsure } = of(name);
+        return (
+          ![words, looks, unsure].some((all) => all.has(spot)) &&
+          others.some((it) => words.has(it) || looks.has(it))
+        );
+      });
+    };
+    // A width that comes later was asked for everything that an earlier one has shown.
+    const again = some.filter(({ device }) => device !== devices.at(-1));
+    for (const [at, { place, device }] of [...some, ...again].entries())
       try {
+        const missed = at < some.length ? undefined : missedAt(place, device);
+        if (missed?.length === 0) continue;
         // A machine with much to do can let one look take too long.
-        await measure(place, device).catch(() => measure(place, device));
+        await measure(place, device, missed).catch(() => measure(place, device, missed));
       } catch (error) {
+        if (at >= some.length) {
+          for (const one of missedAt(place, device)) of(one).unsure.add(placeOf(place, device));
+          continue;
+        }
         failed.add(placeOf(place, device));
         facts.notLooked.push({
           what: `the data on ${place.address} at ${device.width}`,

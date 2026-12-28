@@ -88,6 +88,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   const gathered = await gatheredHere(root, wishes, "after", {
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),
     known: record.submits.map((one) => one.button),
+    shown: record.facts,
   });
   const summary = summaryOf(gathered);
   const { done: walked, held } = await entered(root, wishes.url, (enter, below) =>

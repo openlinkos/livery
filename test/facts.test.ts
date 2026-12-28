@@ -65,14 +65,26 @@ describe("the data that a page shows", () => {
     expect(readOn(old, "pumps: seen")).toEqual(["/pumps/:one"]);
   });
 
-  it("is no word of the interface, and a box that is ticked shows it", () => {
-    expect(old.facts.facts.filter((one) => one.name.startsWith("words"))).toEqual([]);
-    const { looks } = old.facts.facts.find((one) => one.name === "settings: quiet") ?? {};
-    expect(looks).toEqual(["/settings 1440", "/settings 390"]);
+  it("is seen when it only counts beside another field", () => {
+    expect(readOn(old, "checks: at")).toEqual(["/checks"]);
+    expect(readOn(old, "checks: added")).toEqual(["/checks"]);
+  });
+
+  it("is no word of the interface, and is known as a sign when no word of it can be seen", () => {
+    const at = (name: string) => old.facts.facts.find((one) => one.name === name);
+    const settings = ["/settings 1440", "/settings 390"];
+    // Beside the words of the interface stands a list, and that is data.
+    expect(
+      old.facts.facts.map((one) => one.name).filter((one) => /words|language/.test(one)),
+    ).toEqual(["languages: code", "languages: label"]);
+    expect(at("languages: label")?.words).toEqual(settings);
+    // A box that is ticked, and a figure of which only those who listen get the number.
+    expect(at("settings: quiet")).toMatchObject({ words: [], looks: settings });
+    expect(at("settings: limit")).toMatchObject({ words: [], looks: settings });
   });
 
   it(
-    "is not shown to those who look when only those who listen get it, and is said once for the menu",
+    "is missed when only those who listen get it, and is said once for the menu",
     async () => {
       const now = await gathered({
         isNew: true,
@@ -82,7 +94,11 @@ describe("the data that a page shows", () => {
         ],
       });
       expect(compare(old, now).filter((one) => one.state !== "unseen")).toEqual([
-        { state: "gone", what: "gauges: limit cannot be read there", on: ["/gauges"] },
+        {
+          state: "gone",
+          what: "gauges: limit is only a sign, a colour or a text for those who listen now, without a word that can be seen",
+          on: ["/gauges"],
+        },
         {
           state: "elsewhere",
           what: "What stands around the pages, me: name and shift, cannot be read on some of them",

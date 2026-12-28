@@ -72,7 +72,7 @@ const facts = (all) => {
   const own = all.filter(([, , is = true]) => is).map(([label, value]) => \`<\${around}><\${first}>\${label}</\${first}> <\${second}>\${value}</\${second}></\${around}>\`);
   return "<" + tag + ">" + (by < 0 ? own.reverse() : own).join("") + "</" + tag + ">";
 };
-const labels = (await ask("/api/words")).words;
+const { words: labels, languages } = await ask("/api/words");
 const { me } = await ask("/api/me");
 const isOther = ["/code", "/lines", "/odd"].includes(at);
 if (has("keeper in the menu, on every other page") || !isOther)
@@ -103,11 +103,17 @@ if (at === "/") {
   main.innerHTML = "<h1>Gauges</h1>" + gauges.map((one) => "<h2>" + one.name + "</h2>" + facts([
     ["Level", one.level],
     ["Limit", one.limit, has("limit beside the level") && isSeen],
-  ])).join("") + (isSeen ? "" : '<div style="position:absolute;width:1px;height:1px;overflow:hidden"><table><tr>' + gauges.map((one) => "<td>" + one.limit + "</td>").join("") + "</tr></table></div>");
+  ])).join("") + (isSeen ? "" : '<div class=heard><table><tr>' + gauges.map((one) => "<td>" + one.limit + "</td>").join("") + "</tr></table></div>");
+} else if (at === "/checks") {
+  // Each of the two moments counts only beside the other. When both move on, the page is the same.
+  const { checks } = await ask("/api/checks");
+  main.innerHTML = "<h1>Checks</h1>" + facts(checks.map((one) => [one.name, one.at >= one.added ? "Checked" : "Not yet"]));
 } else if (at === "/settings") {
   // A box that is drawn by the browser, or by a sign before its label.
   const { settings } = await ask("/api/settings");
-  main.innerHTML = "<h1>Settings</h1><form><label class=box><input type=checkbox" + (settings.quiet ? " checked" : "") + "> Quiet at night</label></form>";
+  main.innerHTML = "<h1>Settings</h1><form><label class=box><input type=checkbox" + (settings.quiet ? " checked" : "") + "> Quiet at night</label></form><p>" + languages.map((one) => one.label).join(", ") + "</p>" +
+    // The figure rolls to its place, and says itself only to those who listen.
+    '<p class=figure data-to="' + settings.limit + '"><i>0 1 2 3 4 5 6 7 8 9</i><span class=heard>' + settings.limit + "</span></p>";
 } else if (at === "/odd") {
   // Nothing holds this number still. One fact stands in the same words with it, and another in lines that come and go.
   const { pumps } = await ask("/api/pumps");
@@ -121,7 +127,7 @@ if (at === "/") {
 `;
 
 const frame = (body: string) =>
-  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a></nav>${body}</html>`;
+  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" } .heard { position: absolute; width: 1px; height: 1px; overflow: hidden }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a> <a href="/checks">Checks</a></nav>${body}</html>`;
 
 /** The same station from a server that writes the pages: a table, and one number that is another one each time. */
 const written = ({ isNew = false, lost = [] }: Look, count: number) => {
@@ -165,10 +171,23 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
     if (path.startsWith("/api/pumps/"))
       return json({ pump: pumps.find((one) => path.endsWith(`/${one.id}`)) });
     if (path === "/api/me") return json({ me: { name: "Ida Holm", shift: "Early shift" } });
-    if (path === "/api/settings") return json({ settings: { quiet: true } });
+    if (path === "/api/settings") return json({ settings: { quiet: true, limit: 4 } });
+    if (path === "/api/checks")
+      return json({
+        checks: ["First check", "Second check"].map((name) => ({
+          name,
+          added: "2026-03-04T08:00:00Z",
+          at: "2026-03-04T08:00:00Z",
+        })),
+      });
     // The words of the interface come from the server too, and they are no data.
     if (path === "/api/words")
       return json({
+        languages: [
+          { code: "en", label: "English" },
+          { code: "da", label: "Danish" },
+        ],
+        language: "en",
         words: Object.fromEntries([
           ["pumps.title", "Pumps"],
           ...Array.from({ length: 120 }, (_, at) => [`other.${at}`, `Words ${at}`]),

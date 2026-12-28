@@ -11,6 +11,7 @@ import {
   type Summary,
   saidStill,
   shapeIn,
+  shapesIn,
   targetOf,
   widthIn,
 } from "./summary.ts";
@@ -52,8 +53,6 @@ const idOf = (layer: Layer, key: string) =>
   `${layer[0]}${BigInt(`0x${sha256(Buffer.from(key)).slice(0, 12)}`)
     .toString(36)
     .slice(0, 4)}`;
-
-const shapesIn = (spots: Spot[]) => [...new Set(spots.map(shapeIn))];
 
 /** "/orders and /invoices/:one at 390" */
 export function spotsText(spots: Spot[], most = 4): string {
@@ -600,7 +599,7 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
     const said = isMenu
       ? `What stands around the pages, ${name}, cannot be read ${first.state === "gone" ? "anywhere" : "on some of them"}`
       : first.onlySign
-        ? `${name} ${all.length > 1 ? "are" : "is"} only a sign or a colour now, without a word`
+        ? `${name} ${all.length > 1 ? "are" : "is"} only a sign, a colour or a text for those who listen now, without a word that can be seen`
         : first.wasSign
           ? `${name} ${all.length > 1 ? "were" : "was"} a sign, a colour or a part of a chart, and nothing shows ${all.length > 1 ? "them" : "it"} there now`
           : `${name} cannot be read there`;

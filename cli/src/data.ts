@@ -128,12 +128,15 @@ export function leavesOf(value: unknown): Leaf[] {
   return [...found.values()];
 }
 
-/** Whether an answer holds the words of the interface, by names such as "pumps.title". They are no data. */
-export const isLanguage = (leaves: Leaf[]) =>
-  leaves.some(
-    ({ way, values }) =>
-      way.at(-1) === "{}" && values.size >= 100 && [...values].every((one) => one.startsWith('"')),
-  );
+/**
+ * An answer without the words of the interface, by names such as "pumps.title", and what is said of them beside them.
+ * They are no data. A list that comes with them is.
+ */
+export function withoutLanguage(leaves: Leaf[]): Leaf[] {
+  const isWords = ({ way, values }: Leaf) =>
+    way.at(-1) === "{}" && values.size >= 100 && [...values].every((one) => one.startsWith('"'));
+  return leaves.some(isWords) ? leaves.filter(({ way }) => way.includes("[]")) : leaves;
+}
 
 /** The name by which the application itself finds a record. Another one would lead nowhere. */
 const isId = (name: string) => /^(id|key|slug|uuid|_id)$/i.test(name);

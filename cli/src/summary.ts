@@ -12,6 +12,7 @@ import { seenOn } from "./uses.ts";
 export type Spot = string;
 export const spotOf = (shape: string, width: number): Spot => `${shape} ${width}`;
 export const shapeIn = (spot: Spot) => spot.slice(0, spot.lastIndexOf(" "));
+export const shapesIn = (spots: Spot[]) => [...new Set(spots.map(shapeIn))];
 export const widthIn = (spot: Spot) => Number(spot.slice(spot.lastIndexOf(" ") + 1));
 
 export interface FieldKept {

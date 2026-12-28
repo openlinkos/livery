@@ -82,7 +82,11 @@ Two things are not asked for one by one. Several filters of a list at once are t
 
 When a flow cannot be done as it was, the report names what leads from its start to its end now, as far as a link does. Put that name into its steps when it stands for the same.
 
-To find out which page shows which field, the command changes one field of the data in the browser and looks at what is different on each page. It finds the data in the answers of a server in JSON, and in modules that a server for development hands out. The data on the server stays as it is. When the command finds no data, it compares the words of columns and terms and says so.
+To find out which page shows which field, the command opens a page and keeps the answers that the page gets. Then it opens the page again with the same answers, the same clock and the same random numbers, and with one field changed. What is different now comes from that field. What is different although nothing was changed is left out. Each field is changed in two ways, and a difference has to come twice. The command finds the data in the answers of a server in JSON, and in modules that a server for development hands out. The data on the server stays as it is.
+
+A field is "not compared" where nobody can tell whether the page shows it. That is so when a part of the page comes and goes by itself, and when the page breaks as soon as the field is changed. Such a field counts neither as there nor as lost. A page that gets no data is compared by the words of its columns and terms. When some of these words are gone and the same words stand elsewhere on the page, they are "not compared" too.
+
+A form can have a button that stays switched off without saying what is missing. The command then tries one thing after the other: it ticks a box, writes a simple name, takes another choice than the one that is there, and ticks a box beside the form. When the button still stays off, the form is "not compared", with the reason.
 
 What a form sends while it is filled in is kept apart from what its button sends. Some forms look at a file as soon as it is chosen, and have a button that looks at it again.
 
