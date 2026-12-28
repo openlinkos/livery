@@ -480,6 +480,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
       const byWhy = new Map<string, { why: string; isFollowed: boolean; own: Spot[] }>();
       for (const spot of gone) {
         const given = givenAt.get(spot);
+        const isFollowed = level === "words" && !isOwn(spot);
         const why = !measured.has(spot)
           ? "this page could not be opened now"
           : same?.unsure.includes(spot)
@@ -488,8 +489,9 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
               ? "no record on this page has it now. Compare with the same data"
               : isOwn(spot) && fact.kind === "other" && same?.words.includes(spot)
                 ? "it stood there as it is in the data. Now something else there follows from it, which can be the same in other words"
-                : "";
-        const isFollowed = level === "words" && !isOwn(spot);
+                : isFollowed && fact.kind === "number"
+                  ? "no number stood there. Something came with another amount, and that depends on how much there is in the data"
+                  : "";
         const key = `${isFollowed} ${why}`;
         const known = byWhy.get(key) ?? { why, isFollowed, own: [] };
         known.own.push(spot);

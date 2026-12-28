@@ -47,6 +47,8 @@ describe("the data that a page shows", () => {
   beforeAll(async () => {
     old = await gathered({});
   }, 3 * minutes);
+  const at = (name: string) => old.facts.facts.find((one) => one.name === name);
+  const settings = ["/settings 1440", "/settings 390"];
 
   it("is told from what the page changes by itself", () => {
     expect(readOn(old, "pumps: name")).toEqual(["/", "/code", "/lines", "/odd", "/pumps/:one"]);
@@ -74,8 +76,6 @@ describe("the data that a page shows", () => {
   });
 
   it("is no word of the interface, and is known as a sign when no word of it can be seen", () => {
-    const at = (name: string) => old.facts.facts.find((one) => one.name === name);
-    const settings = ["/settings 1440", "/settings 390"];
     // Beside the words of the interface stands a list, and that is data.
     expect(
       old.facts.facts.map((one) => one.name).filter((one) => /words|language/.test(one)),
@@ -146,6 +146,25 @@ describe("the data that a page shows", () => {
         ]),
       );
       expect(items.filter((one) => one.state !== "unseen")).toHaveLength(4);
+    },
+    3 * minutes,
+  );
+
+  it("is not read where only something else comes or goes with it", () => {
+    // The letters and digits around it are other ones each time. None of them says "person".
+    expect(at("me: kind")).toMatchObject({ words: ["/code 1440", "/code 390"], own: [] });
+    expect(at("settings: entries")).toMatchObject({ words: settings, own: [] });
+  });
+
+  it(
+    "is not compared when it is a number that only another amount would bring",
+    async () => {
+      const now = await gathered({ isNew: true, lost: ["the pages of a long log"] });
+      expect(compare(old, now)).toContainEqual({
+        state: "unseen",
+        what: "settings: entries",
+        on: ["/settings"],
+      });
     },
     3 * minutes,
   );

@@ -488,7 +488,12 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       return field.hows[isTurned ? (turn + (sides.get(field) ?? 0)) % 2 : turn] as How;
     };
     /** Whether the value itself has changed on the page, and not only something that is said because of it. */
-    const isSaid = ({ known }: Field, how: How, { read }: Look, { pieces, around }: Changed) => {
+    const isSaid = (
+      { known, mark }: Field,
+      how: How,
+      { read }: Look,
+      { pieces, around }: Changed,
+    ) => {
       const at = (one: Read) =>
         around.flatMap((it) => [restless.words.textAt(one, it), chance.words.textAt(one, it)]);
       const textsOf = (sign: string, one: Read) =>
@@ -497,7 +502,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           .toLowerCase();
       const [came, went] = [textsOf("+", read), textsOf("-", base.read)];
       if (how === "flip") return false;
-      if (how !== "next" && how !== "same") return /\d/.test(came) || /\d/.test(went);
+      if (how === "words") return came.includes(mark);
+      // A number that only comes with another amount has not stood there: "1 to 100 of 124" of a list with 90.
+      if (how !== "next" && how !== "same") return /\d/.test(went);
       const values = known.map((one) => String(JSON.parse(one)).toLowerCase());
       return [came, went].every((text) => values.some((one) => one && timesIn(text, one) > 0));
     };

@@ -12,6 +12,7 @@ export type Lost =
   | "keeper in the menu, on every other page"
   | "what a key says itself"
   | "where a spare key is"
+  | "the pages of a long log"
   | "litres beside the clock"
   | "litres in the odd lines"
   | "maker on the page of a pump";
@@ -96,7 +97,7 @@ if (at === "/") {
 } else if (at === "/code") {
   // Another code whenever somebody comes, letter by letter, and the time to the thousandth.
   const { pumps } = await ask("/api/pumps");
-  main.innerHTML = "<h1>Code</h1><p>" + letters().map((one) => "<span>" + one + "</span>").join("") + "</p><p>" + Math.random() + "</p><p>" + new Date().toISOString() + "</p>" +
+  main.innerHTML = "<h1>Code</h1>" + (me.kind === "person" ? "<p>Tell nobody</p>" : "") + "<p>" + letters().map((one) => "<span>" + one + "</span>").join("") + "</p><p>" + Math.random() + "</p><p>" + new Date().toISOString() + "</p>" +
     facts([["Pump", pumps[0].name], ["Litres", pumps[0].litres, has("litres beside the code")]]);
 } else if (at === "/gauges") {
   // The server measures anew for every answer.
@@ -128,6 +129,8 @@ if (at === "/") {
   const { settings } = await ask("/api/settings");
   main.innerHTML = "<h1>Settings</h1><form><label class=box><input type=checkbox" + (settings.quiet ? " checked" : "") + "> Quiet at night</label></form><p>" + languages.map((one) => one.label).join(", ") + "</p>" +
     // The figure rolls to its place, and says itself only to those who listen.
+    // With a longer log there would be pages to turn. No number stands there as it is.
+    (settings.entries > 100 && has("the pages of a long log") ? "<p>1 to 100 of " + settings.entries + "</p>" : "") +
     '<p class=figure data-to="' + settings.limit + '"><i>0 1 2 3 4 5 6 7 8 9</i><span class=heard>' + settings.limit + "</span></p>";
 } else if (at === "/odd") {
   // Nothing holds this number still. One fact stands in the same words with it, and another in lines that come and go.
@@ -185,8 +188,9 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
     if (path === "/api/pumps") return json({ pumps, total: pumps.length });
     if (path.startsWith("/api/pumps/"))
       return json({ pump: pumps.find((one) => path.endsWith(`/${one.id}`)) });
-    if (path === "/api/me") return json({ me: { name: "Ida Holm", shift: "Early shift" } });
-    if (path === "/api/settings") return json({ settings: { quiet: true, limit: 4 } });
+    if (path === "/api/me")
+      return json({ me: { name: "Ida Holm", shift: "Early shift", kind: "person" } });
+    if (path === "/api/settings") return json({ settings: { quiet: true, limit: 4, entries: 90 } });
     if (path === "/api/keys")
       return json({
         keys: [
