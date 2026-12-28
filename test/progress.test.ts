@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
 import { start } from "../preview/scripts/new-style.ts";
@@ -56,6 +56,18 @@ describe("pnpm progress", () => {
     expect(first[0]).toMatchObject({ step: 2, layer: "People and principles" });
     expect(said.of("60 capabilities can be tried")).toMatch(/^waits: the frame: frame\.reach, /);
     expect(said.of("Every address of the example is drawn (0 of")).toContain("/flights/FS-214");
+    // Whatever it says to read is there.
+    const read = [...new Set(said.items.flatMap((one) => (one.read ? [one.read] : [])))];
+    const lost = read.filter((one) => {
+      const [path = "", heading] = one.split("#");
+      const headings = existsSync(path) ? readFileSync(path, "utf8").match(/^#+ .+$/gm) : null;
+      const anchors = headings?.map((line) => line.replace(/^#+ /, "").toLowerCase());
+      return !(heading
+        ? anchors?.some((one) => one.replace(/[^\w\s-]/g, "").replaceAll(" ", "-") === heading)
+        : existsSync(path));
+    });
+    expect(read.length).toBeGreaterThan(5);
+    expect(lost).toEqual([]);
   });
 
   it("says of a style that is half done what is there, what is wrong and what is missing", {

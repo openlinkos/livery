@@ -386,6 +386,16 @@ async function measured(style: Style, drawn: Set<string>, say: Say) {
   }
 }
 
+const steps = "skills/livery-make-style/SKILL.md";
+/** What the skill calls a step. */
+function titleOf(step = 0) {
+  const title = new RegExp(`^## ${step}\\. (.+)$`, "m").exec(
+    readFileSync(join(root, steps), "utf8"),
+  )?.[1];
+  if (!title) throw new Error(`${steps} has no step ${step}.`);
+  return title;
+}
+
 function print(items: Item[]) {
   const lines: string[] = [
     `${style.name} ${style.version}, ${relative(root, folder as string)}`,
@@ -418,7 +428,7 @@ function print(items: Item[]) {
   } else {
     const step = open[0]?.step;
     const now = open.filter((one) => one.step === step);
-    lines.push(`Next: step ${step} of skills/livery-make-style/SKILL.md`);
+    lines.push(`Next: step ${step} of ${steps}, "${titleOf(step)}"`);
     for (const one of now.slice(0, 4))
       lines.push(`  ${one.what}${one.read ? ` -> ${one.read}` : ""}`);
     if (now.length > 4) lines.push(`  and ${now.length - 4} more of this step, listed above`);

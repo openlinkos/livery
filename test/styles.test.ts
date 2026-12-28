@@ -98,7 +98,9 @@ describe("the example application", () => {
 });
 
 describe("the documents", () => {
-  const documents = globSync("{*.md,spec/**/*.md,styles/*/*.md,cli/*.md,.github/**/*.md}");
+  const documents = globSync(
+    "{*.md,spec/**/*.md,styles/*/*.md,cli/*.md,.github/**/*.md,skills/**/*.md,example/*.md,test/half/*.md}",
+  );
 
   it("link to files that exist", () => {
     const lost = documents.flatMap((path) =>
@@ -108,6 +110,37 @@ describe("the documents", () => {
         .map((to) => `${path}: ${to}`),
     );
     expect(lost).toEqual([]);
+  });
+
+  it("link to headings that exist", () => {
+    /** The address of a heading as GitHub makes it. */
+    const anchors = (path: string) =>
+      [...read(path).matchAll(/^#+ (.+)$/gm)].map((match) =>
+        (match[1] ?? "")
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+          .replaceAll(" ", "-"),
+      );
+    const lost = documents.flatMap((path) =>
+      [...read(path).matchAll(/\]\((?!https?:|mailto:)([^)#]*)#([^)]+)\)/g)]
+        .map((match) => ({
+          to: match[1] ? new URL(match[1], `file:///${path}`).pathname.slice(1) : path,
+          heading: match[2] ?? "",
+        }))
+        .filter(({ to, heading }) => to.endsWith(".md") && !anchors(to).includes(heading))
+        .map(({ to, heading }) => `${path}: ${to}#${heading}`),
+    );
+    expect(lost).toEqual([]);
+  });
+
+  // `pnpm progress` names the step of the skill in which something is done.
+  it("have the steps that the command names", () => {
+    const steps = [...read("skills/livery-make-style/SKILL.md").matchAll(/^## (\d+)\. /gm)];
+    expect(steps.map((match) => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    const named = ["layers", "progress"].flatMap((file) =>
+      [...read(`preview/scripts/${file}.ts`).matchAll(/skills\/[\w/-]+\.md/g)].map((one) => one[0]),
+    );
+    expect(named.filter((path) => !existsSync(path))).toEqual([]);
   });
 
   it("name no person, no machine and no folder of a person", () => {
