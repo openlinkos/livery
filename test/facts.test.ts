@@ -65,6 +65,34 @@ describe("the data that a page shows", () => {
     expect(readOn(old, "pumps: seen")).toEqual(["/pumps/:one"]);
   });
 
+  it("is no word of the interface, and a box that is ticked shows it", () => {
+    expect(old.facts.facts.filter((one) => one.name.startsWith("words"))).toEqual([]);
+    const { looks } = old.facts.facts.find((one) => one.name === "settings: quiet") ?? {};
+    expect(looks).toEqual(["/settings 1440", "/settings 390"]);
+  });
+
+  it(
+    "is not shown to those who look when only those who listen get it, and is said once for the menu",
+    async () => {
+      const now = await gathered({
+        isNew: true,
+        lost: [
+          "limit for everybody but those who listen",
+          "keeper in the menu, on every other page",
+        ],
+      });
+      expect(compare(old, now).filter((one) => one.state !== "unseen")).toEqual([
+        { state: "gone", what: "gauges: limit cannot be read there", on: ["/gauges"] },
+        {
+          state: "elsewhere",
+          what: "What stands around the pages, me: name and shift, cannot be read on some of them",
+          on: ["/code", "/lines", "/odd"],
+        },
+      ]);
+    },
+    3 * minutes,
+  );
+
   it(
     "is all there in an interface that only looks different",
     async () => {

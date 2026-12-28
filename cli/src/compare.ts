@@ -1,4 +1,5 @@
 import { sha256 } from "./archive.ts";
+import { isAround } from "./facts.ts";
 import type { Submit } from "./gather.ts";
 import { list } from "./say.ts";
 import {
@@ -445,6 +446,8 @@ interface Missing {
   onlySign?: boolean;
   wasSign?: boolean;
   why?: string;
+  /** It stood around most pages. */
+  isAround?: boolean;
 }
 
 /** Which data stands on which page. Every page that has shown a field is asked for it. */
@@ -484,12 +487,15 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
       }
       const others = shapesIn(same?.words ?? []).filter((one) => !shapesIn(gone).includes(one));
       const was = shapesIn([...fact.words, ...fact.looks]);
-      const fresh = others.filter((one) => !was.includes(one));
+      const isMenu = isAround(fact, before.facts.measured);
+      // On a page that is new the menu has not moved.
+      const fresh = isMenu ? [] : others.filter((one) => !was.includes(one));
       for (const [why, own] of byWhy)
         missing.push({
           group,
           field,
           spots: own,
+          isAround: isMenu,
           ...(why
             ? { state: "unseen", now: [], why }
             : {
@@ -568,9 +574,10 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
   for (const one of missing) {
     // What nobody can tell of a page is one matter, whatever records it speaks of.
     const isUnseen = one.state === "unseen";
+    // The menu is one matter as well, on whichever pages it says less.
     const key = JSON.stringify([
       isUnseen && one.group !== "text" ? "" : one.group,
-      one.spots,
+      one.isAround && !isUnseen ? "around" : one.spots,
       one.state,
       one.onlySign,
       one.wasSign,
@@ -588,26 +595,30 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
         return group === "text" ? own : `${group}: ${own}`;
       })
       .join("; ");
-    const said = first.onlySign
-      ? `${name} ${all.length > 1 ? "are" : "is"} only a sign or a colour now, without a word`
-      : first.wasSign
-        ? `${name} ${all.length > 1 ? "were" : "was"} a sign, a colour or a part of a chart, and nothing shows ${all.length > 1 ? "them" : "it"} there now`
-        : `${name} cannot be read there`;
+    const isMenu = first.isAround && first.state !== "unseen";
+    const where = [...new Set(all.flatMap((one) => one.spots))].sort();
+    const said = isMenu
+      ? `What stands around the pages, ${name}, cannot be read ${first.state === "gone" ? "anywhere" : "on some of them"}`
+      : first.onlySign
+        ? `${name} ${all.length > 1 ? "are" : "is"} only a sign or a colour now, without a word`
+        : first.wasSign
+          ? `${name} ${all.length > 1 ? "were" : "was"} a sign, a colour or a part of a chart, and nothing shows ${all.length > 1 ? "them" : "it"} there now`
+          : `${name} cannot be read there`;
     const inAll = all.map((one) => one.now);
     const isOfRecord = first.why?.startsWith("nobody could tell when");
     add(
-      `fact ${first.group} ${fields.join()} ${first.spots.join()} ${first.wasSign ?? false}${isOfRecord ? " in the record" : ""}`,
+      `fact ${first.group} ${fields.join()} ${where.join()} ${first.wasSign ?? false}${isOfRecord ? " in the record" : ""}`,
       {
         ...(first.state !== "unseen" && {
           signs: all.flatMap((one) =>
-            first.spots.map(
+            one.spots.map(
               (spot) => `${first.wasSign ? "sign" : "fact"} ${one.group}: ${one.field} @ ${spot}`,
             ),
           ),
         }),
         state: first.state,
         what: first.state === "unseen" ? name : said,
-        where: first.spots,
+        where,
         now: (inAll[0] ?? []).filter((one) => inAll.every((it) => it.includes(one))),
         ...(first.why && { why: first.why }),
       },

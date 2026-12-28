@@ -8,6 +8,7 @@ import {
   type How,
   idsIn,
   isData,
+  isLanguage,
   kindAt,
   type Leaf,
   leavesOf,
@@ -326,9 +327,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         modules.push(...(await modulesOf(page, root, style)));
       },
     });
-    const given = [...answers.data, ...modules].map(
-      ({ path, value }): Given => ({ path, leaves: leavesOf(value) }),
-    );
+    const given = [...answers.data, ...modules]
+      .map(({ path, value }): Given => ({ path, leaves: leavesOf(value) }))
+      .filter(({ leaves }) => !isLanguage(leaves));
     return seen && { answers, modules, given };
   };
 
@@ -405,7 +406,8 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     const changeOf = ({ read }: Look, kind: Kind): Changed => {
       const [moving, drawn] = [restless[kind], chance[kind]];
       const pieces = differing(base.read, read, kind, [moving, drawn]);
-      const around = moving.brokenIn(read);
+      // Words that stay whatever is drawn have changed for a reason.
+      const around = [...moving.brokenIn(read), ...drawn.brokenIn(read)];
       const isMaybe =
         pieces.length + around.length === 0 &&
         differing(base.read, read, kind, [moving]).length > 0;
@@ -430,8 +432,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     };
     await findMarks(here.filter((one) => one.hows[0] === "words" && !isRead(one)));
 
-    /** Something may stand there without anybody knowing. A mark is found all the same. */
-    const isHidden = ({ hows }: Field) => hows[0] !== "words" && restless.words.isOpen;
+    /** A mark is found wherever it stands. Anything else can stand in a restless part without anybody knowing. */
+    const isMarked = ({ hows }: Field) => hows[0] === "words";
+    const isHidden = (field: Field) => !isMarked(field) && restless.words.isOpen;
     /** Changes one field alone, and once more when the page says something else, because that can be by chance. */
     const alone = async (field: Field, turn: number) => {
       const how = field.hows[turn] as How;
@@ -460,8 +463,8 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           else if (isDifferent(first) && isDifferent(second)) unsure.add(field);
         }
       }
-      if (!read.has(field) && (changeOf(one, "words").isMaybe || isHidden(field)))
-        unsure.add(field);
+      const isMaybe = !isMarked(field) && changeOf(one, "words").isMaybe;
+      if (!read.has(field) && (isMaybe || isHidden(field))) unsure.add(field);
     };
     /** Changes many at once. When nothing is different then, none of them is shown. */
     const search = async (some: Field[], turn: number): Promise<void> => {
@@ -580,6 +583,10 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
 }
 
 const placeOf = (place: Place, device: Device) => `${place.shape} ${device.width}`;
+
+/** A fact that stands on most pages belongs to what is around them, such as the name of who has signed in. */
+export const isAround = ({ words }: Fact, measured: string[]) =>
+  measured.length >= 6 && words.length * 2 > measured.length;
 
 /**
  * Pages of which the data says nothing, because none of it can be read there but what stands on most pages, such as

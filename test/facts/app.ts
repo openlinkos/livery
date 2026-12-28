@@ -8,6 +8,8 @@ export type Lost =
   | "name below the list"
   | "litres beside the code"
   | "limit beside the level"
+  | "limit for everybody but those who listen"
+  | "keeper in the menu, on every other page"
   | "litres beside the clock"
   | "litres in the odd lines"
   | "maker on the page of a pump";
@@ -70,10 +72,15 @@ const facts = (all) => {
   const own = all.filter(([, , is = true]) => is).map(([label, value]) => \`<\${around}><\${first}>\${label}</\${first}> <\${second}>\${value}</\${second}></\${around}>\`);
   return "<" + tag + ">" + (by < 0 ? own.reverse() : own).join("") + "</" + tag + ">";
 };
+const labels = (await ask("/api/words")).words;
+const { me } = await ask("/api/me");
+const isOther = ["/code", "/lines", "/odd"].includes(at);
+if (has("keeper in the menu, on every other page") || !isOther)
+  document.querySelector("nav").insertAdjacentHTML("beforeend", "<b>" + me.name + "</b> <b>" + me.shift + "</b>");
 const letters = () => [...crypto.getRandomValues(new Uint8Array(16))].map((one) => String.fromCharCode(97 + (one % 26)));
 if (at === "/") {
   const { pumps, total } = await ask("/api/pumps");
-  main.innerHTML = "<h1>Pumps</h1><p>" + total + " in all</p><ul>" + pumps.map((one) => \`<li><a href="/pumps/\${one.id}">\${one.name}</a>\${facts([
+  main.innerHTML = "<h1>" + labels["pumps.title"] + "</h1><p>" + total + " in all</p><ul>" + pumps.map((one) => \`<li><a href="/pumps/\${one.id}">\${one.name}</a>\${facts([
     ["State", one.state, has("state on the list")],
     ["Litres", one.litres],
     ["Valves", one.valves, has("valves on the list")],
@@ -92,10 +99,15 @@ if (at === "/") {
 } else if (at === "/gauges") {
   // The server measures anew for every answer.
   const { gauges } = await ask("/api/gauges");
+  const isSeen = has("limit for everybody but those who listen");
   main.innerHTML = "<h1>Gauges</h1>" + gauges.map((one) => "<h2>" + one.name + "</h2>" + facts([
     ["Level", one.level],
-    ["Limit", one.limit, has("limit beside the level")],
-  ])).join("");
+    ["Limit", one.limit, has("limit beside the level") && isSeen],
+  ])).join("") + (isSeen ? "" : '<div style="position:absolute;width:1px;height:1px;overflow:hidden"><table><tr>' + gauges.map((one) => "<td>" + one.limit + "</td>").join("") + "</tr></table></div>");
+} else if (at === "/settings") {
+  // A box that is drawn by the browser, or by a sign before its label.
+  const { settings } = await ask("/api/settings");
+  main.innerHTML = "<h1>Settings</h1><form><label class=box><input type=checkbox" + (settings.quiet ? " checked" : "") + "> Quiet at night</label></form>";
 } else if (at === "/odd") {
   // Nothing holds this number still. One fact stands in the same words with it, and another in lines that come and go.
   const { pumps } = await ask("/api/pumps");
@@ -109,7 +121,7 @@ if (at === "/") {
 `;
 
 const frame = (body: string) =>
-  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a></nav>${body}</html>`;
+  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a></nav>${body}</html>`;
 
 /** The same station from a server that writes the pages: a table, and one number that is another one each time. */
 const written = ({ isNew = false, lost = [] }: Look, count: number) => {
@@ -152,6 +164,16 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
     if (path === "/api/pumps") return json({ pumps, total: pumps.length });
     if (path.startsWith("/api/pumps/"))
       return json({ pump: pumps.find((one) => path.endsWith(`/${one.id}`)) });
+    if (path === "/api/me") return json({ me: { name: "Ida Holm", shift: "Early shift" } });
+    if (path === "/api/settings") return json({ settings: { quiet: true } });
+    // The words of the interface come from the server too, and they are no data.
+    if (path === "/api/words")
+      return json({
+        words: Object.fromEntries([
+          ["pumps.title", "Pumps"],
+          ...Array.from({ length: 120 }, (_, at) => [`other.${at}`, `Words ${at}`]),
+        ]),
+      });
     if (path === "/api/gauges")
       return json({
         gauges: ["Inner", "Outer"].map((one, at) => ({

@@ -128,6 +128,13 @@ export function leavesOf(value: unknown): Leaf[] {
   return [...found.values()];
 }
 
+/** Whether an answer holds the words of the interface, by names such as "pumps.title". They are no data. */
+export const isLanguage = (leaves: Leaf[]) =>
+  leaves.some(
+    ({ way, values }) =>
+      way.at(-1) === "{}" && values.size >= 100 && [...values].every((one) => one.startsWith('"')),
+  );
+
 /** The name by which the application itself finds a record. Another one would lead nowhere. */
 const isId = (name: string) => /^(id|key|slug|uuid|_id)$/i.test(name);
 

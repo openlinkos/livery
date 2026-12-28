@@ -530,7 +530,10 @@ export function readPage(isWhole: boolean): Read {
   const under = [...document.querySelectorAll("[aria-hidden=true], [inert]")].filter((one) =>
     one.matches("main, :has(main)"),
   );
+  /** Texts for those who listen stand in something that is too small to be seen. */
+  let clipped: Element | undefined;
   for (const one of document.querySelectorAll<HTMLElement>("body *")) {
+    if (clipped?.contains(one)) continue;
     if (!isWhole && under.some((it) => it.contains(one))) continue;
     if (
       one.matches("script, style, noscript, svg *, option") ||
@@ -538,9 +541,12 @@ export function readPage(isWhole: boolean): Read {
     )
       continue;
     if (!one.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-    if (isSmall(one)) continue;
-    const { backgroundColor, color, clipPath } = getComputedStyle(one);
-    if (/inset\((50|100)%/.test(clipPath)) continue;
+    if (one.matches("[type=checkbox], [type=radio]"))
+      add(one, "looks", (one as HTMLInputElement).checked ? "ticked" : "not ticked");
+    const { backgroundColor, color, clipPath, overflow } = getComputedStyle(one);
+    const isClipped = /inset\((50|100)%/.test(clipPath);
+    if (isClipped || (isSmall(one) && overflow !== "visible")) clipped = one;
+    if (isClipped || isSmall(one)) continue;
     let own = false;
     for (const node of one.childNodes) {
       const text = node.nodeType === Node.TEXT_NODE ? (node.nodeValue ?? "").trim() : "";
