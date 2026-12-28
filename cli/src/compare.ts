@@ -220,7 +220,12 @@ export function compareWiring(
       continue;
     }
     const moved = !shapesIn(form.on).some((one) => shapesIn(same.on).includes(one));
-    if (moved && form.title) differences.push(`${nameOf(form)} is on ${spotsText(same.on)} now`);
+    if (moved && form.title)
+      differences.push(
+        plain(form.title) === plain(same.title)
+          ? `${nameOf(form)} is on ${spotsText(same.on)} now`
+          : `${nameOf(form)} was not seen on ${list(shapesIn(form.on))}, and one with its fields is on ${spotsText(same.on)}`,
+      );
     if (form.over !== same.over && form.title)
       differences.push(
         `"${form.title}" ${same.over ? "lies over a page now" : "stands in a page now and lay over one"}`,

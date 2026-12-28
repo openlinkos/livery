@@ -109,6 +109,30 @@ it("does not call something lost on a page where not everything was pressed", ()
   ]);
 });
 
+it("says that a form was not seen where it was, when only its fields are somewhere else", () => {
+  const form = (title: string, page: string) => ({
+    title,
+    button: "",
+    on: [`${page} 1440`],
+    over: false,
+    focus: "",
+    fields: ["By person", "By kind"].map((label) => ({ label, kind: "choice", required: false })),
+  });
+  const summary = (...forms: unknown[]) =>
+    ({ pages: [], links: {}, shapes: {}, submits: [], forms }) as unknown as Summary;
+  const differences = (now: unknown) => {
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    compareWiring(summary(form("Changes", "/changes")), summary(now), result);
+    return result.differences;
+  };
+  expect(differences(form("Changes", "/log"))).toEqual([
+    'the form "Changes" is on /log at 1440 now',
+  ]);
+  expect(differences(form("Filter", "/commands"))).toEqual([
+    'the form "Changes" was not seen on /changes, and one with its fields is on /commands at 1440',
+  ]);
+});
+
 it("takes two filters at once for there when each of them can be set", () => {
   const summary = (links: Summary["links"]) =>
     ({ pages: ["/log"], links, shapes: {}, forms: [], submits: [] }) as unknown as Summary;
