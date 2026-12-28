@@ -6,6 +6,7 @@ import type { Gathered, Noughts, Order, Submit } from "./gather.ts";
 import type { Held } from "./held.ts";
 import type { Inventory } from "./inventory.ts";
 import type { PageCount } from "./page.ts";
+import { timesIn } from "./say.ts";
 import { seenOn } from "./uses.ts";
 
 /** A page without the names of objects, and the width: "/orders/:one 1440". */
@@ -204,25 +205,6 @@ export function namesOf({ places }: Gathered): Inventory {
     questions: [],
     faults: [],
   };
-}
-
-/** Letters, digits and what belongs to a number. */
-const isPart = (one: string | undefined) => one !== undefined && /[\p{L}\p{N}]/u.test(one);
-
-/** How often a text holds these words, and not only a part of a longer one: "120" is not in "1200". */
-export function timesIn(text: string, words: string): number {
-  let times = 0;
-  for (let at = text.indexOf(words); at >= 0; at = text.indexOf(words, at + words.length)) {
-    const [before, after] = [text[at - 1], text[at + words.length]];
-    // A long value was cut off when it was written down.
-    const isCut = words.length >= 40;
-    if (
-      !(isPart(before) && isPart(words[0])) &&
-      (isCut || !(isPart(after) && isPart(words.at(-1))))
-    )
-      times++;
-  }
-  return times;
 }
 
 /** What became of the values of a column or of a term, on a page whose data is not known. */

@@ -228,6 +228,11 @@ export class Restless {
     return false;
   }
 
+  /** What stands at one of these places. */
+  textAt(read: Read, place: string): string {
+    return this.places.has(place) ? (piecesAt(read, this.kind).get(place) ?? "") : "";
+  }
+
   /** The restless places at which also the words have changed that always stay. */
   brokenIn(read: Read): string[] {
     if (this.places.size === 0) return [];

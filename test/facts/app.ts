@@ -10,6 +10,7 @@ export type Lost =
   | "limit beside the level"
   | "limit for everybody but those who listen"
   | "keeper in the menu, on every other page"
+  | "what a key says itself"
   | "litres beside the clock"
   | "litres in the odd lines"
   | "maker on the page of a pump";
@@ -108,6 +109,18 @@ if (at === "/") {
   // Each of the two moments counts only beside the other. When both move on, the page is the same.
   const { checks } = await ask("/api/checks");
   main.innerHTML = "<h1>Checks</h1>" + facts(checks.map((one) => [one.name, one.at >= one.added ? "Checked" : "Not yet"]));
+} else if (at === "/keys") {
+  // Something follows from each field, whether the field itself stands there or not.
+  const { keys } = await ask("/api/keys");
+  const isSaid = has("what a key says itself");
+  main.innerHTML = "<h1>Keys</h1>" + keys.map((one) => facts([
+    ["Owner", one.owner, isSaid],
+    ["Turns", one.turns, isSaid],
+    ["Metal", one.metal, isSaid],
+    ["Known", ["Ida Holm", "Jon Berg"].includes(one.owner) ? "Yes" : "No"],
+    ["Wear", one.turns === 12 ? "Fine" : "Worn"],
+    ["Colour", { brass: "Yellow", steel: "Grey" }[one.metal]],
+  ])).join("");
 } else if (at === "/settings") {
   // A box that is drawn by the browser, or by a sign before its label.
   const { settings } = await ask("/api/settings");
@@ -127,7 +140,7 @@ if (at === "/") {
 `;
 
 const frame = (body: string) =>
-  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" } .heard { position: absolute; width: 1px; height: 1px; overflow: hidden }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a> <a href="/checks">Checks</a></nav>${body}</html>`;
+  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" } .heard { position: absolute; width: 1px; height: 1px; overflow: hidden }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a> <a href="/checks">Checks</a> <a href="/keys">Keys</a></nav>${body}</html>`;
 
 /** The same station from a server that writes the pages: a table, and one number that is another one each time. */
 const written = ({ isNew = false, lost = [] }: Look, count: number) => {
@@ -172,6 +185,13 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
       return json({ pump: pumps.find((one) => path.endsWith(`/${one.id}`)) });
     if (path === "/api/me") return json({ me: { name: "Ida Holm", shift: "Early shift" } });
     if (path === "/api/settings") return json({ settings: { quiet: true, limit: 4 } });
+    if (path === "/api/keys")
+      return json({
+        keys: [
+          { owner: "Ida Holm", turns: 12, metal: "brass" },
+          { owner: "Jon Berg", turns: 12, metal: "steel" },
+        ],
+      });
     if (path === "/api/checks")
       return json({
         checks: ["First check", "Second check"].map((name) => ({

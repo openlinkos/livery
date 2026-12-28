@@ -468,9 +468,12 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
       ["words", fact.words],
       ["looks", fact.looks],
     ] as const) {
-      const gone = spots.filter(
-        (spot) => !same?.words.includes(spot) && !(level === "looks" && same?.looks.includes(spot)),
-      );
+      /** Where the value itself could be read, something that follows from it does not stand in for it. */
+      const isOwn = (spot: Spot) => level === "words" && fact.own.includes(spot);
+      const gone = spots.filter((spot) => {
+        if (isOwn(spot)) return !same?.own.includes(spot);
+        return !same?.words.includes(spot) && !(level === "looks" && same?.looks.includes(spot));
+      });
       there.facts += spots.length - gone.length;
       const byWhy = new Map<string, Spot[]>();
       for (const spot of gone) {
@@ -481,10 +484,13 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
             ? "the page is another one each time, or breaks when this is changed"
             : given?.groups.has(group) && !given.names.has(fact.name)
               ? "no record on this page has it now. Compare with the same data"
-              : "";
+              : isOwn(spot) && fact.kind === "other" && same?.words.includes(spot)
+                ? "it stood there as it is in the data. Now something else there follows from it, which can be the same in other words"
+                : "";
         byWhy.set(why, [...(byWhy.get(why) ?? []), spot]);
       }
-      const others = shapesIn(same?.words ?? []).filter((one) => !shapesIn(gone).includes(one));
+      const now = (gone.some(isOwn) ? same?.own : same?.words) ?? [];
+      const others = shapesIn(now).filter((one) => !shapesIn(gone).includes(one));
       const was = shapesIn([...fact.words, ...fact.looks]);
       const isMenu = isAround(fact, before.facts.measured);
       // On a page that is new the menu has not moved.

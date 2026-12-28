@@ -17,6 +17,7 @@ import {
   withoutLanguage,
 } from "./data.ts";
 import type { Explored } from "./explore.ts";
+import { timesIn } from "./say.ts";
 import { Answers, differing, type Kind, Restless, steady } from "./still.ts";
 import { type Device, settled, watched } from "./visit.ts";
 
@@ -41,7 +42,12 @@ export interface Place {
 export interface Fact {
   /** Such as `loans: title`. */
   name: string;
+  /** A free text and a number can only be read as they are. A state can have other words on a page than in the data. */
+  kind: "text" | "number" | "other";
+  /** Where words follow from it. */
   words: string[];
+  /** Those of them where it can be read itself. Elsewhere only something else is said that depends on it. */
+  own: string[];
   looks: string[];
   /** Nobody can tell there, because the page is another one each time, or breaks when the field is changed. */
   unsure: string[];
@@ -345,9 +351,14 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   fields.learn(scouted);
   fields.in(scouted);
 
-  const found = new Map<string, Record<"words" | "looks" | "unsure", Set<string>>>();
+  const found = new Map<string, Record<"words" | "own" | "looks" | "unsure", Set<string>>>();
   const of = (name: string) => {
-    const known = found.get(name) ?? { words: new Set(), looks: new Set(), unsure: new Set() };
+    const known = found.get(name) ?? {
+      words: new Set(),
+      own: new Set(),
+      looks: new Set(),
+      unsure: new Set(),
+    };
     found.set(name, known);
     return known;
   };
@@ -396,8 +407,17 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
 
     // What is different without any change: whatever happens, and what follows from another luck.
     // One after the other, because two that begin at the same moment can have the same luck.
-    const base = await again([]);
+    let base = await again([]);
     const [same, other] = await Promise.all([again([]), again([], 2)]);
+    const isAlike = (one: Look, two: Look) =>
+      (["words", "looks"] as const).every(
+        (kind) => differing(one.read, two.read, kind).length === 0,
+      );
+    if (!isAlike(base, same)) {
+      // On a machine with much to do the first look can have come too early. Three others that are alike say so.
+      const more = [await again([]), await again([])];
+      if (more.every((one) => isAlike(one, same))) base = same;
+    }
     const restless = { words: new Restless("words"), looks: new Restless("looks") };
     const chance = { words: new Restless("words"), looks: new Restless("looks") };
     for (const kind of ["words", "looks"] as const) {
@@ -439,8 +459,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         return [one, at % 2] as const;
       }),
     );
-    const isRead = ({ name }: Field) => of(name).words.has(spot);
     const [read, looks, unsure] = [new Set<Field>(), new Set<Field>(), new Set<Field>()];
+    /** Those that can be read themselves. Another page of the same shape can have shown it already. */
+    const own = new Set<Field>(here.filter(({ name }) => of(name).own.has(spot)));
 
     // All free texts at once: each has a mark of its own.
     const findMarks = async (some: Field[]): Promise<void> => {
@@ -451,9 +472,13 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         return;
       }
       const text = marked.read.words.join("\n").toLowerCase();
-      for (const one of some) if (text.includes(one.mark)) read.add(one);
+      for (const one of some)
+        if (text.includes(one.mark)) {
+          read.add(one);
+          own.add(one);
+        }
     };
-    await findMarks(here.filter((one) => one.hows[0] === "words" && !isRead(one)));
+    await findMarks(here.filter((one) => one.hows[0] === "words" && !own.has(one)));
 
     /** A mark is found wherever it stands. Anything else can stand in a restless part without anybody knowing. */
     const isMarked = ({ hows }: Field) => hows[0] === "words";
@@ -461,6 +486,20 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     const howOf = (field: Field, turn: number) => {
       const isTurned = !isMarked(field) && field.hows.length > 1;
       return field.hows[isTurned ? (turn + (sides.get(field) ?? 0)) % 2 : turn] as How;
+    };
+    /** Whether the value itself has changed on the page, and not only something that is said because of it. */
+    const isSaid = ({ known }: Field, how: How, { read }: Look, { pieces, around }: Changed) => {
+      const at = (one: Read) =>
+        around.flatMap((it) => [restless.words.textAt(one, it), chance.words.textAt(one, it)]);
+      const textsOf = (sign: string, one: Read) =>
+        [...pieces.filter((it) => it.startsWith(sign)).map((it) => it.slice(1)), ...at(one)]
+          .join("\n")
+          .toLowerCase();
+      const [came, went] = [textsOf("+", read), textsOf("-", base.read)];
+      if (how === "flip") return false;
+      if (how !== "next" && how !== "same") return /\d/.test(came) || /\d/.test(went);
+      const values = known.map((one) => String(JSON.parse(one)).toLowerCase());
+      return [came, went].every((text) => values.some((one) => one && timesIn(text, one) > 0));
     };
     /** Changes one field alone, and once more when the page says something else, because that can be by chance. */
     const alone = async (field: Field, turn: number) => {
@@ -486,8 +525,10 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           const isBoth = (["pieces", "around"] as const).some((it) =>
             first[it].some((piece) => second[it].includes(piece)),
           );
-          if (isBoth) into.add(field);
-          else if (isDifferent(first) && isDifferent(second)) unsure.add(field);
+          if (isBoth) {
+            into.add(field);
+            if (kind === "words" && isSaid(field, how, one, first)) own.add(field);
+          } else if (isDifferent(first) && isDifferent(second)) unsure.add(field);
         }
       }
       const isMaybe = !isMarked(field) && changeOf(one, "words").isMaybe;
@@ -509,7 +550,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     };
     for (const turn of [0, 1]) {
       const left = here
-        .filter((one) => one.hows[turn] && !read.has(one) && !isRead(one))
+        .filter((one) => one.hows[turn] && !own.has(one))
         // Others stand together the second time.
         .sort((one, two) => (turn === 0 ? 0 : (sides.get(one) ?? 0) - (sides.get(two) ?? 0)));
       // What the page shows at another width, or what most pages show, it mostly shows here too. These are looked at
@@ -535,6 +576,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       ]);
     }
     for (const one of read) of(one.name).words.add(spot);
+    for (const one of own) of(one.name).own.add(spot);
     for (const one of looks) of(one.name).looks.add(spot);
     for (const one of unsure) of(one.name).unsure.add(spot);
   };
@@ -585,10 +627,13 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
 
   const names = fields.all.sort();
   facts.facts = names.map((name) => {
-    const { words, looks, unsure } = of(name);
+    const { words, own, looks, unsure } = of(name);
+    const [how] = fields.get(name).hows;
     return {
       name,
+      kind: how === "words" ? "text" : how === "more" ? "number" : "other",
       words: [...words].sort(),
+      own: [...own].sort(),
       looks: [...looks].filter((at) => !words.has(at)).sort(),
       unsure: [...unsure].filter((at) => !words.has(at)).sort(),
     };

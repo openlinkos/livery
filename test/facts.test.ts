@@ -36,7 +36,8 @@ const compare = (before: Gathered, after: Gathered) => {
       state: one.state,
       what: one.what,
       on: [...new Set(one.where.map((it) => it.split(" ")[0]))],
-    }));
+    }))
+    .sort((one, other) => one.what.localeCompare(other.what));
 };
 
 describe("the data that a page shows", () => {
@@ -143,6 +144,19 @@ describe("the data that a page shows", () => {
         ]),
       );
       expect(items.filter((one) => one.state !== "unseen")).toHaveLength(4);
+    },
+    3 * minutes,
+  );
+
+  it(
+    "is not there when only something that follows from it is",
+    async () => {
+      const now = await gathered({ isNew: true, lost: ["what a key says itself"] });
+      expect(compare(old, now).filter((one) => one.on.includes("/keys"))).toEqual([
+        // The colour can be another way to say the metal, or not. Nobody but a person knows that.
+        { state: "unseen", what: "keys: metal", on: ["/keys"] },
+        { state: "gone", what: "keys: owner and turns cannot be read there", on: ["/keys"] },
+      ]);
     },
     3 * minutes,
   );
