@@ -220,12 +220,14 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     keep: (opened: Opened) => void,
   ): Promise<Reached | undefined> => {
     const isPage = chain.length === 0 && !said;
-    const opened = await enter(address, device, wishes.firstVisit === true && isPage);
+    const opened = await enter(address, device, wishes.firstVisit === true && chain.length === 0);
     keep(opened);
     const { page } = opened;
     const base = await ask(page, "seen");
     let before = base;
     if (!isPage) await opened.hold();
+    // What moves while the page comes was seen when it was opened by itself.
+    if (chain.length > 0) await ask(page, "shifts");
     if (said)
       for (const step of said.steps ?? []) {
         const unsure = await take(page, step);

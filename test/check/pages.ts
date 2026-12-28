@@ -376,6 +376,14 @@ export const bad: Page[] = [
     body: `<p class="long">${words}</p><p>Everything else</p>`,
   },
   {
+    // The font is no excuse for what comes after it.
+    name: "moves-although-the-font-is-there",
+    finds: "shift",
+    says: /390 to 1440px/,
+    css: `${late} .long { font: 20px/1.6 Late, monospace; }`,
+    body: `<link rel="preload" href="/late.woff2" as="font" type="font/woff2" crossorigin><div id="late"></div><p class="long">Everything else</p><script>fetch("/").finally(() => { document.getElementById("late").innerHTML = '<p style="height: 180px">What the server says</p>'; })</script>`,
+  },
+  {
     name: "two-main",
     finds: "main-action",
     css: ".ledger-button { background: light-dark(#111, #eee); color: light-dark(#fff, #111); }",
@@ -550,6 +558,12 @@ export const good: Page[] = [
     body: `<p class="long" tabindex="0">${words}</p><p>Everything else</p>`,
   },
   {
+    // The styles recommend this line for the head of the document.
+    name: "font-that-is-asked-for-in-advance",
+    css: `${late} .long { width: 600px; max-width: 100%; font: 20px/1.6 Late, monospace; }`,
+    body: `<link rel="preload" href="/late.woff2" as="font" type="font/woff2" crossorigin><p class="long">${words}</p><p>Everything else</p>`,
+  },
+  {
     name: "drawn-with-its-font",
     css: `${late} .long { width: 600px; max-width: 100%; font: 20px/1.6 Late, monospace; }`,
     body: `<div id="all" hidden><p class="long">${words}</p><p>Everything else</p></div><script>document.fonts.load("20px Late").then(() => { document.getElementById("all").hidden = false; })</script>`,
@@ -576,7 +590,7 @@ export const good: Page[] = [
   },
   {
     name: "steps-with-their-own-words",
-    css: "ol { display: flex; padding: 0; list-style: none; } li { width: 90px; height: 40px; overflow: hidden; }",
+    css: "ol { display: flex; flex-wrap: wrap; padding: 0; list-style: none; } li { width: 120px; height: 40px; overflow: hidden; }",
     body: "<ol><li><b>Asked for</b></li><li><b>Bought</b></li><li><b>Packed</b></li><li><b>Received</b></li></ol>",
   },
   {

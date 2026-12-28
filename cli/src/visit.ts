@@ -15,6 +15,7 @@ export const phone: Device = { width: 390, height: 844, phone: true };
 /**
  * A font of this machine is there before the first picture, and one from far away comes after it. So every font
  * waits here until the page was drawn without it. What moves then moves for everybody who comes for the first time.
+ * A font that the document asks for in advance does not wait, because that is what a project can do about it.
  */
 async function fontsLate(page: Page) {
   const wasDrawn = () =>
@@ -26,9 +27,21 @@ async function fontsLate(page: Page) {
       )
       // A page that draws nothing without its font has nothing that could move.
       .catch(() => undefined);
+  const isInAdvance = (url: string) =>
+    page
+      .evaluate(
+        (url) =>
+          [...document.querySelectorAll<HTMLLinkElement>("link[rel~=preload][as=font]")].some(
+            (one) => one.href === url,
+          ),
+        url,
+      )
+      .catch(() => false);
   await page.route(/\.(woff2?|ttf|otf)(\?.*)?$/i, async (route) => {
-    await wasDrawn();
-    await new Promise((next) => setTimeout(next, 100));
+    if (!(await isInAdvance(route.request().url()))) {
+      await wasDrawn();
+      await new Promise((next) => setTimeout(next, 100));
+    }
     await route.continue().catch(() => undefined);
   });
 }

@@ -136,6 +136,15 @@ export function listen() {
   let done = Number.NEGATIVE_INFINITY;
   for (const name of ["pointerdown", "keydown", "input"])
     window.addEventListener(name, () => (done = performance.now()), { capture: true });
+  /** A font that the document asks for in advance has just come. A project cannot do more about it. */
+  const isOfFont = (time: number) => {
+    const early = [...document.querySelectorAll<HTMLLinkElement>("link[rel~=preload][as=font]")];
+    return early.some(({ href }) =>
+      (performance.getEntriesByName(href) as PerformanceResourceTiming[]).some(
+        (one) => time >= one.responseEnd && time - one.responseEnd < 200,
+      ),
+    );
+  };
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & {
@@ -144,6 +153,7 @@ export function listen() {
       })[]) {
         // What moves within half a second after that is the answer to it.
         if (entry.startTime >= done && entry.startTime - done < 500) continue;
+        if (isOfFont(entry.startTime)) continue;
         // Something that was not there before has not moved.
         const moved = (entry.sources ?? []).filter(
           (one) => one.previousRect.width > 0 && one.currentRect.width > 0,
