@@ -56,5 +56,5 @@ An earlier line goes before a later one.
 | Changing the style and checking the result | No project that we could follow. We learn from our own products and [trials](trials/README.md) |
 | How a style is found and comes into a project | The idea of [shadcn/ui](https://ui.shadcn.com), without its protocol |
 | What makes a style complete | The guides to [components](https://carbondesignsystem.com/components/overview/components/) and [charts](https://carbondesignsystem.com/data-visualization/getting-started/) of Carbon, the [scenario patterns](https://primer.style/product/scenario-patterns/) of Primer, one for each action, the [page templates](https://shopify.dev/docs/api/app-home/latest/patterns) of Polaris, and the way Material [writes down its reasoning](https://m3.material.io/styles/color/system/how-the-system-works) |
-| How a new style begins | With the drawing of one concrete thing. A style that changes only colours and fonts is not accepted |
+| How a new style begins | From one concrete thing: a printed piece, an instrument, a timetable, a place where people work. A style that changes only colours and fonts is not accepted |
 | How the project moves on | [Beacon](https://github.com/openlinkos/beacon), which publishes its goals and an ordered list of what is left. The list of Livery is in [AGENTS.md](AGENTS.md#what-is-left-in-order) |
