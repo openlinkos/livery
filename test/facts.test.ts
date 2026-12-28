@@ -151,11 +151,20 @@ describe("the data that a page shows", () => {
   it(
     "is not there when only something that follows from it is",
     async () => {
-      const now = await gathered({ isNew: true, lost: ["what a key says itself"] });
+      const now = await gathered({
+        isNew: true,
+        lost: ["what a key says itself", "where a spare key is"],
+      });
       expect(compare(old, now).filter((one) => one.on.includes("/keys"))).toEqual([
         // The colour can be another way to say the metal, or not. Nobody but a person knows that.
         { state: "unseen", what: "keys: metal", on: ["/keys"] },
         { state: "gone", what: "keys: owner and turns cannot be read there", on: ["/keys"] },
+        // Nobody has ever read "true" there.
+        {
+          state: "gone",
+          what: "What the page says because of keys: spare is not there any more",
+          on: ["/keys"],
+        },
       ]);
     },
     3 * minutes,

@@ -444,6 +444,8 @@ interface Missing {
   state: State;
   onlySign?: boolean;
   wasSign?: boolean;
+  /** Nobody has read the value itself there, only something that the page said because of it. */
+  isFollowed?: boolean;
   why?: string;
   /** It stood around most pages. */
   isAround?: boolean;
@@ -475,7 +477,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
         return !same?.words.includes(spot) && !(level === "looks" && same?.looks.includes(spot));
       });
       there.facts += spots.length - gone.length;
-      const byWhy = new Map<string, Spot[]>();
+      const byWhy = new Map<string, { why: string; isFollowed: boolean; own: Spot[] }>();
       for (const spot of gone) {
         const given = givenAt.get(spot);
         const why = !measured.has(spot)
@@ -487,7 +489,11 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
               : isOwn(spot) && fact.kind === "other" && same?.words.includes(spot)
                 ? "it stood there as it is in the data. Now something else there follows from it, which can be the same in other words"
                 : "";
-        byWhy.set(why, [...(byWhy.get(why) ?? []), spot]);
+        const isFollowed = level === "words" && !isOwn(spot);
+        const key = `${isFollowed} ${why}`;
+        const known = byWhy.get(key) ?? { why, isFollowed, own: [] };
+        known.own.push(spot);
+        byWhy.set(key, known);
       }
       const now = (gone.some(isOwn) ? same?.own : same?.words) ?? [];
       const others = shapesIn(now).filter((one) => !shapesIn(gone).includes(one));
@@ -495,7 +501,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
       const isMenu = isAround(fact, before.facts.measured);
       // On a page that is new the menu has not moved.
       const fresh = isMenu ? [] : others.filter((one) => !was.includes(one));
-      for (const [why, own] of byWhy)
+      for (const { why, isFollowed, own } of byWhy.values())
         missing.push({
           group,
           field,
@@ -508,6 +514,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
                 now: fresh.length > 0 ? fresh : others,
                 onlySign: level === "words" && own.every((one) => same?.looks.includes(one)),
                 wasSign: level === "looks",
+                isFollowed,
               }),
         });
     }
@@ -586,6 +593,7 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
       one.state,
       one.onlySign,
       one.wasSign,
+      one.isFollowed,
       one.why,
       one.state === "elsewhere" ? "" : one.now,
     ]);
@@ -603,16 +611,18 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
     const isMenu = first.isAround && first.state !== "unseen";
     const where = [...new Set(all.flatMap((one) => one.spots))].sort();
     const said = isMenu
-      ? `What stands around the pages, ${name}, cannot be read ${first.state === "gone" ? "anywhere" : "on some of them"}`
+      ? `What stands around the pages${first.isFollowed ? ` because of ${name} is not there` : `, ${name}, cannot be read`} ${first.state === "gone" ? "anywhere" : "on some of them"}`
       : first.onlySign
         ? `${name} ${all.length > 1 ? "are" : "is"} only a sign, a colour or a text for those who listen now, without a word that can be seen`
         : first.wasSign
           ? `${name} ${all.length > 1 ? "were" : "was"} a sign, a colour or a part of a chart, and nothing shows ${all.length > 1 ? "them" : "it"} there now`
-          : `${name} cannot be read there`;
+          : first.isFollowed
+            ? `What the page says because of ${name} is not there any more`
+            : `${name} cannot be read there`;
     const inAll = all.map((one) => one.now);
     const isOfRecord = first.why?.startsWith("nobody could tell when");
     add(
-      `fact ${first.group} ${fields.join()} ${where.join()} ${first.wasSign ?? false}${isOfRecord ? " in the record" : ""}`,
+      `fact ${first.group} ${fields.join()} ${where.join()} ${first.wasSign ?? false}${first.isFollowed ? " followed" : ""}${isOfRecord ? " in the record" : ""}`,
       {
         ...(first.state !== "unseen" && {
           signs: all.flatMap((one) =>

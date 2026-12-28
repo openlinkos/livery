@@ -11,6 +11,7 @@ export type Lost =
   | "limit for everybody but those who listen"
   | "keeper in the menu, on every other page"
   | "what a key says itself"
+  | "where a spare key is"
   | "litres beside the clock"
   | "litres in the odd lines"
   | "maker on the page of a pump";
@@ -120,6 +121,7 @@ if (at === "/") {
     ["Known", ["Ida Holm", "Jon Berg"].includes(one.owner) ? "Yes" : "No"],
     ["Wear", one.turns === 12 ? "Fine" : "Worn"],
     ["Colour", { brass: "Yellow", steel: "Grey" }[one.metal]],
+    ["Place", one.spare ? "In the drawer" : "In use", has("where a spare key is")],
   ])).join("");
 } else if (at === "/settings") {
   // A box that is drawn by the browser, or by a sign before its label.
@@ -188,8 +190,8 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
     if (path === "/api/keys")
       return json({
         keys: [
-          { owner: "Ida Holm", turns: 12, metal: "brass" },
-          { owner: "Jon Berg", turns: 12, metal: "steel" },
+          { owner: "Ida Holm", turns: 12, metal: "brass", spare: true },
+          { owner: "Jon Berg", turns: 12, metal: "steel", spare: false },
         ],
       });
     if (path === "/api/checks")
