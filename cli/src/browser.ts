@@ -32,10 +32,21 @@ async function chromiumOf(root: string): Promise<BrowserType> {
  * Without this a browser on Linux fits every letter to whole pixels, and a line of text there is some pixels longer
  * or shorter than on another system. What goes past an edge would then depend on the machine.
  */
-const args = ["--font-render-hinting=none"];
+const wholeLetters = ["--font-render-hinting=none"];
+/**
+ * A frame is drawn as soon as it is asked for, and not sixty times a second. One page is ready a third sooner. With
+ * many pages at once the processor is the limit, and the frames that nobody needs take a quarter of it.
+ */
+const manyFrames = ["--disable-frame-rate-limit", "--disable-gpu-vsync"];
+/** So many pages leave the processor time to spare. */
+const few = 3;
 
 /** The browser of Playwright, or the Chrome or Edge of this machine when that one was not downloaded. */
-export async function openBrowser(root: string): Promise<Browser> {
+export async function openBrowser(
+  root: string,
+  pages = Number.POSITIVE_INFINITY,
+): Promise<Browser> {
+  const args = pages <= few ? [...wholeLetters, ...manyFrames] : wholeLetters;
   const chromium = await chromiumOf(root);
   let first: Error | undefined;
   for (const channel of [undefined, "chrome", "msedge"])

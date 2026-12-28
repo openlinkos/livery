@@ -60,7 +60,7 @@ export async function checkProject(
   const unsure: string[] = [];
   let running: Awaited<ReturnType<typeof runningOf>> | undefined;
   try {
-    const browser = await openBrowser(root);
+    const browser = await openBrowser(root, only?.length);
     try {
       running = await runningOf(root, url, project);
       const places = new Places(root, lock, lock.source);
