@@ -1,0 +1,923 @@
+{
+  "about": "The tour office of Marram, a dance company of fourteen people that nobody else has heard of. Ines Duarte, the tour manager, hands the preparation of every town to agents. Names, places, prices and rules are invented.",
+  "person": { "name": "Ines Duarte", "role": "Tour manager" },
+  "day": "2027-03-09",
+  "now": "14:20",
+  "left": "12:48",
+  "atOnce": 4,
+  "currency": "EUR",
+  "places": [
+    { "id": "spring", "name": "Spring tour", "volume": "usual" },
+    { "id": "summer", "name": "Summer festival", "volume": "one" },
+    { "id": "autumn", "name": "Autumn tour", "volume": "none" },
+    { "id": "all", "name": "Every tour", "volume": "extreme" }
+  ],
+  "moments": [
+    {
+      "id": "started",
+      "at": "11:03",
+      "work": "freight",
+      "state": "working",
+      "shows": "One minute old. There is a plan and no result."
+    },
+    {
+      "id": "running",
+      "at": "13:35",
+      "work": "freight",
+      "state": "working",
+      "shows": "Three quotes have come and are being compared."
+    },
+    {
+      "id": "waiting",
+      "at": "14:20",
+      "work": "freight",
+      "state": "approval",
+      "shows": "It wants to pay and has waited for 31 minutes."
+    },
+    {
+      "id": "interrupted",
+      "at": "12:32",
+      "work": "posters",
+      "state": "stopped",
+      "shows": "The person stopped it a minute ago. What was made is kept."
+    },
+    {
+      "id": "failed",
+      "at": "13:07",
+      "work": "tickets",
+      "state": "failed",
+      "shows": "A payment was refused twice. The seats are held for two hours."
+    },
+    {
+      "id": "done",
+      "at": "14:20",
+      "work": "carnet",
+      "state": "ready",
+      "shows": "The result is there, with two values that were estimated."
+    }
+  ],
+  "works": [
+    {
+      "id": "freight",
+      "name": "Freight to Lyon",
+      "asked": "Find a truck for the set from Porto to Lyon. It has to be there by the evening of 22 March, for not more than €5,000.",
+      "plan": [
+        "Read the packing list",
+        "Ask five carriers",
+        "Compare the quotes",
+        "Pay the deposit",
+        "Send the papers to the driver"
+      ],
+      "course": [
+        {
+          "from": "11:02",
+          "state": "working",
+          "step": 0,
+          "now": "Reading the packing list",
+          "then": "It read the packing list: 14 cases, 2.1 tonnes.",
+          "acts": 6
+        },
+        {
+          "from": "11:09",
+          "state": "working",
+          "step": 1,
+          "now": "Writing to five carriers",
+          "then": "It asked five carriers for a truck on 20 March.",
+          "acts": 11
+        },
+        {
+          "from": "11:21",
+          "state": "outside",
+          "step": 1,
+          "now": "Waiting for five carriers",
+          "then": "Three of the five answered."
+        },
+        {
+          "from": "13:28",
+          "state": "working",
+          "step": 2,
+          "now": "Comparing three quotes",
+          "then": "It compared price, date and insurance. Transportes Lima costs €440 less than the next one and is there in time.",
+          "acts": 9
+        },
+        { "from": "13:49", "state": "approval", "step": 3, "now": "Wants to pay €1,254" }
+      ],
+      "question": {
+        "text": "Book Transportes Lima for €4,180?",
+        "because": "It is the cheapest of three and arrives on 21 March.",
+        "means": [
+          "€1,254 leaves the tour account now.",
+          "The deposit is lost if you cancel.",
+          "The truck is held until 18:00."
+        ],
+        "until": "18:00",
+        "choices": [
+          {
+            "id": "pay",
+            "label": "Pay €1,254",
+            "main": true,
+            "said": "Book Transportes Lima.",
+            "spends": 1254,
+            "course": [
+              {
+                "for": 2,
+                "state": "working",
+                "step": 3,
+                "now": "Paying the deposit",
+                "then": "It paid the deposit of €1,254.",
+                "acts": 3
+              },
+              {
+                "for": 4,
+                "state": "working",
+                "step": 4,
+                "now": "Sending the papers to the driver",
+                "then": "It sent the packing list and both addresses to the driver.",
+                "acts": 5
+              },
+              { "state": "ready", "now": "Truck booked for 20 March, 07:00" }
+            ]
+          },
+          {
+            "id": "other",
+            "label": "Rhône Fret, €4,620",
+            "said": "Take Rhône Fret instead.",
+            "spends": 1386,
+            "course": [
+              {
+                "for": 3,
+                "state": "working",
+                "step": 3,
+                "now": "Booking Rhône Fret",
+                "then": "It booked Rhône Fret and paid €1,386.",
+                "acts": 4
+              },
+              {
+                "for": 4,
+                "state": "working",
+                "step": 4,
+                "now": "Sending the papers to the driver",
+                "then": "It sent the packing list and both addresses to the driver.",
+                "acts": 5
+              },
+              { "state": "ready", "now": "Truck booked for 19 March, 06:00" }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "kind": "quotes",
+        "name": "Three quotes",
+        "rows": [
+          {
+            "carrier": "Transportes Lima",
+            "price": 4180,
+            "leaves": "20 March",
+            "arrives": "21 March",
+            "covers": 60000,
+            "best": true
+          },
+          {
+            "carrier": "Rhône Fret",
+            "price": 4620,
+            "leaves": "19 March",
+            "arrives": "20 March",
+            "covers": 80000
+          },
+          {
+            "carrier": "Douro Cargo",
+            "price": 4890,
+            "leaves": "20 March",
+            "arrives": "22 March",
+            "covers": 40000
+          }
+        ]
+      },
+      "sources": ["Packing list, 2 March", "Five e-mails", "Three quotes as PDF"],
+      "cost": 1.12
+    },
+    {
+      "id": "permits",
+      "name": "Work permits for Leeds",
+      "asked": "Get the papers that the fourteen of us need to perform in Leeds on 14 April.",
+      "plan": [
+        "Read the rules",
+        "Fill in a form for each person",
+        "Get the letter of the theatre",
+        "Check the forms",
+        "Send them off"
+      ],
+      "course": [
+        {
+          "from": "10:15",
+          "state": "working",
+          "step": 0,
+          "now": "Reading the rules for visiting performers",
+          "then": "It read the rules: one form for each person and one letter from the theatre.",
+          "acts": 14
+        },
+        {
+          "from": "10:41",
+          "state": "working",
+          "step": 1,
+          "now": "Filling in the forms",
+          "then": "It filled in 13 of 14 forms from the passports on file.",
+          "acts": 41
+        },
+        {
+          "from": "11:34",
+          "state": "outside",
+          "step": 2,
+          "now": "Waiting for the letter of the theatre",
+          "then": "The theatre in Leeds sent its letter."
+        },
+        {
+          "from": "13:50",
+          "state": "working",
+          "step": 3,
+          "now": "Checking the forms against the letter",
+          "then": "It checked the 13 forms against the letter.",
+          "acts": 13
+        },
+        { "from": "14:02", "state": "asks", "step": 3, "now": "Asks which passport Tomás uses" }
+      ],
+      "question": {
+        "text": "Which passport does Tomás use?",
+        "because": "He has two on file, and the form takes one.",
+        "means": [
+          "The Portuguese one runs out on 2 May, 18 days after the show.",
+          "The Brazilian one is good until 2031."
+        ],
+        "choices": [
+          {
+            "id": "pt",
+            "label": "The Portuguese one",
+            "main": true,
+            "said": "The Portuguese one.",
+            "course": [
+              {
+                "for": 3,
+                "state": "working",
+                "step": 3,
+                "now": "Filling in the last form",
+                "then": "It filled in the form for Tomás with the Portuguese passport.",
+                "acts": 4
+              },
+              {
+                "for": 5,
+                "state": "working",
+                "step": 4,
+                "now": "Sending 14 forms off",
+                "then": "It sent all 14 forms off.",
+                "acts": 14
+              },
+              { "state": "ready", "now": "14 forms sent, answer by 23 March" }
+            ]
+          },
+          {
+            "id": "br",
+            "label": "The Brazilian one",
+            "said": "The Brazilian one.",
+            "course": [
+              {
+                "for": 3,
+                "state": "working",
+                "step": 3,
+                "now": "Filling in the last form",
+                "then": "It filled in the form for Tomás with the Brazilian passport.",
+                "acts": 4
+              },
+              {
+                "for": 5,
+                "state": "working",
+                "step": 4,
+                "now": "Sending 14 forms off",
+                "then": "It sent all 14 forms off.",
+                "acts": 14
+              },
+              { "state": "ready", "now": "14 forms sent, answer by 23 March" }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "kind": "people",
+        "name": "Fourteen forms",
+        "rows": [
+          { "name": "Ines Duarte", "done": true },
+          { "name": "Amal Rahimi", "done": true },
+          { "name": "Bo Lindqvist", "done": true },
+          { "name": "Carla Pires", "done": true },
+          { "name": "Dario Conti", "done": true },
+          { "name": "Edda Vik", "done": true },
+          { "name": "Femi Adeyemi", "done": true },
+          { "name": "Greta Baum", "done": true },
+          { "name": "Hana Mori", "done": true },
+          { "name": "Iker Sáez", "done": true },
+          { "name": "Joana Melo", "done": true },
+          { "name": "Kofi Mensah", "done": true },
+          { "name": "Lena Falk", "done": true },
+          { "name": "Tomás Rocha", "done": false }
+        ]
+      },
+      "sources": [
+        "Rules for visiting performers",
+        "14 passports on file",
+        "Letter from Weir Street Theatre"
+      ],
+      "cost": 2.36
+    },
+    {
+      "id": "tickets",
+      "name": "Train to Ghent",
+      "asked": "Fourteen seats from Lyon to Ghent on 29 March, together if possible, and there before three.",
+      "plan": ["Look for the trains", "Hold the seats", "Buy the tickets"],
+      "course": [
+        {
+          "from": "12:20",
+          "state": "working",
+          "step": 0,
+          "now": "Looking for 14 seats together",
+          "then": "It found 14 seats in one carriage, leaving at 08:04, for €1,106.",
+          "acts": 17
+        },
+        {
+          "from": "12:41",
+          "state": "working",
+          "step": 1,
+          "now": "Holding the seats",
+          "then": "The railway holds the seats until 15:06.",
+          "acts": 4
+        },
+        {
+          "from": "12:55",
+          "state": "working",
+          "step": 2,
+          "now": "Buying the tickets",
+          "then": "The railway refused the company card twice.",
+          "acts": 6
+        },
+        { "from": "13:06", "state": "failed", "step": 2, "now": "The card was refused twice" }
+      ],
+      "question": {
+        "text": "Which card should pay €1,106?",
+        "because": "The railway refused the company card at 13:01 and at 13:06.",
+        "means": [
+          "The seats are held until 15:06.",
+          "After that, 14 seats together are not certain."
+        ],
+        "until": "15:06",
+        "choices": [
+          {
+            "id": "card",
+            "label": "Use the tour card",
+            "main": true,
+            "said": "Use the tour card.",
+            "spends": 1106,
+            "course": [
+              {
+                "for": 3,
+                "state": "working",
+                "step": 2,
+                "now": "Buying the tickets with the tour card",
+                "then": "It bought 14 tickets with the tour card for €1,106.",
+                "acts": 5
+              },
+              { "state": "ready", "now": "14 seats, 08:04 on 29 March" }
+            ]
+          },
+          {
+            "id": "again",
+            "label": "Try the same card again",
+            "said": "Try the same card again.",
+            "course": [
+              {
+                "for": 3,
+                "state": "working",
+                "step": 2,
+                "now": "Trying the company card again",
+                "then": "The railway refused the company card a third time.",
+                "acts": 3
+              },
+              { "state": "failed", "step": 2, "now": "The card was refused three times" }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "kind": "journey",
+        "name": "Lyon to Ghent",
+        "rows": [
+          { "at": "08:04", "place": "Lyon" },
+          { "at": "10:02", "place": "Paris", "note": "50 minutes to change" },
+          { "at": "10:52", "place": "Paris" },
+          { "at": "12:14", "place": "Brussels", "note": "18 minutes to change" },
+          { "at": "13:02", "place": "Ghent" }
+        ],
+        "seats": { "carriage": 14, "from": 41, "to": 54 }
+      },
+      "sources": ["Timetable for 29 March", "Reply of the payment page"],
+      "cost": 0.58
+    },
+    {
+      "id": "carnet",
+      "name": "Customs list for the set",
+      "asked": "Make the customs list for the truck to Leeds from the stage manager's inventory.",
+      "plan": ["Read the inventory", "Describe each thing", "Add up values and weights"],
+      "course": [
+        {
+          "from": "10:48",
+          "state": "working",
+          "step": 0,
+          "now": "Reading the inventory",
+          "then": "It read the inventory of 3 March.",
+          "acts": 5
+        },
+        {
+          "from": "11:20",
+          "state": "working",
+          "step": 1,
+          "now": "Describing 212 things",
+          "then": "It described 212 things in the words that customs use.",
+          "acts": 60
+        },
+        {
+          "from": "12:52",
+          "state": "working",
+          "step": 2,
+          "now": "Adding up values and weights",
+          "then": "It added up €38,400 and 2,104 kg.",
+          "acts": 12
+        },
+        { "from": "13:31", "state": "ready", "now": "212 things, two values estimated" }
+      ],
+      "result": {
+        "kind": "table",
+        "name": "Customs list",
+        "doubt": "Two values are estimates: the salt floor and the wind machine.",
+        "rows": [
+          { "no": 1, "what": "Dance floor, black, 12 rolls", "kg": 420, "value": 5200 },
+          { "no": 2, "what": "Salt floor, 9 trays", "kg": 380, "value": 2400, "doubt": true },
+          { "no": 3, "what": "Wind machine", "kg": 64, "value": 1900, "doubt": true },
+          { "no": 4, "what": "Lamps on stands, 18", "kg": 230, "value": 8100 },
+          { "no": 5, "what": "Costumes, 4 rails", "kg": 96, "value": 6300 },
+          { "no": 6, "what": "Loudspeakers, 6", "kg": 270, "value": 7400 },
+          { "no": 7, "what": "Cable, 14 boxes", "kg": 310, "value": 2900 }
+        ],
+        "total": { "things": 212, "kg": 2104, "value": 38400 }
+      },
+      "sources": ["Inventory, 3 March", "Customs tariff", "Invoices since 2021"],
+      "cost": 3.05
+    },
+    {
+      "id": "surtitles",
+      "name": "Surtitles in French",
+      "asked": "Translate the surtitles of Salt into French. Two short lines at most, as on the last tour.",
+      "plan": [
+        "Read the English lines",
+        "Translate act one",
+        "Translate act two",
+        "Check the length of each line"
+      ],
+      "course": [
+        {
+          "from": "12:30",
+          "state": "working",
+          "step": 0,
+          "now": "Reading 340 lines",
+          "then": "It read 340 lines and the notes of the last tour.",
+          "acts": 8
+        },
+        {
+          "from": "12:44",
+          "state": "working",
+          "step": 1,
+          "now": "Translating act one",
+          "then": "It translated the 148 lines of act one.",
+          "acts": 38
+        },
+        {
+          "from": "13:41",
+          "state": "working",
+          "step": 2,
+          "now": "Translating act two",
+          "then": "It translated the 192 lines of act two.",
+          "acts": 50,
+          "count": { "from": 148, "to": 340, "unit": "lines" }
+        },
+        {
+          "from": "15:23",
+          "state": "working",
+          "step": 3,
+          "now": "Checking the length of each line",
+          "then": "It shortened 11 lines that were too long.",
+          "acts": 11
+        },
+        { "from": "15:34", "state": "ready", "now": "340 lines, 11 shortened" }
+      ],
+      "said": [{ "at": "12:46", "text": "Say tu and not vous in the second scene." }],
+      "result": {
+        "kind": "lines",
+        "name": "Salt, in French",
+        "rows": [
+          { "en": "You left the window open.", "to": "Tu as laissé la fenêtre ouverte." },
+          { "en": "The sea came in.", "to": "La mer est entrée." },
+          { "en": "It took the chairs first,", "to": "Elle a pris les chaises d'abord," },
+          { "en": "then the names of things.", "to": "puis le nom des choses." },
+          { "en": "I kept one word for you.", "to": "J'ai gardé un mot pour toi." },
+          { "en": "It tastes of salt.", "to": "Il a un goût de sel." },
+          { "en": "Say it before it dries.", "to": "Dis-le avant qu'il ne sèche." },
+          { "en": "Say it with your feet.", "to": "Dis-le avec les pieds." }
+        ]
+      },
+      "sources": ["Salt, surtitles in English", "Notes of the last tour"],
+      "cost": 1.87
+    },
+    {
+      "id": "lights",
+      "name": "Light plan for Ghent",
+      "asked": "Fit the light plan to the smaller stage in Ghent. The last scene has to look the same.",
+      "plan": ["Read both stage plans", "Place the lamps", "Check the last scene", "Draw the plan"],
+      "course": [
+        {
+          "from": "12:39",
+          "state": "working",
+          "step": 0,
+          "now": "Reading both stage plans",
+          "then": "It read both plans. Ghent has 31 points for 46 lamps.",
+          "acts": 7
+        },
+        {
+          "from": "13:12",
+          "state": "working",
+          "step": 1,
+          "now": "Placing 46 lamps on 31 points",
+          "then": "It placed 44 of 46 lamps.",
+          "acts": 46,
+          "count": { "from": 0, "to": 44, "unit": "lamps" }
+        },
+        { "from": "14:32", "state": "asks", "step": 1, "now": "Asks which two lamps to leave out" }
+      ],
+      "question": {
+        "text": "Which two lamps can stay away?",
+        "because": "Two lamps have no point left in Ghent.",
+        "means": [
+          "Without the side light, the duet gets flatter.",
+          "Without the back light, the last scene looks different."
+        ],
+        "choices": [
+          {
+            "id": "side",
+            "label": "The side light",
+            "main": true,
+            "said": "Leave out the side light.",
+            "course": [
+              {
+                "for": 5,
+                "state": "working",
+                "step": 2,
+                "now": "Checking the last scene",
+                "then": "It checked the last scene: it looks the same.",
+                "acts": 8
+              },
+              {
+                "for": 4,
+                "state": "working",
+                "step": 3,
+                "now": "Drawing the plan",
+                "then": "It drew the plan with 44 lamps.",
+                "acts": 4
+              },
+              { "state": "ready", "now": "Plan with 44 lamps" }
+            ]
+          },
+          {
+            "id": "back",
+            "label": "The back light",
+            "said": "Leave out the back light.",
+            "course": [
+              {
+                "for": 5,
+                "state": "working",
+                "step": 2,
+                "now": "Checking the last scene",
+                "then": "It checked the last scene: it is darker at the back.",
+                "acts": 8
+              },
+              {
+                "for": 4,
+                "state": "working",
+                "step": 3,
+                "now": "Drawing the plan",
+                "then": "It drew the plan with 44 lamps.",
+                "acts": 4
+              },
+              { "state": "ready", "now": "Plan with 44 lamps" }
+            ]
+          }
+        ]
+      },
+      "result": { "kind": "plan", "name": "Zaal Zuid, Ghent", "lamps": 46, "points": 31 },
+      "sources": ["Stage plan of Porto", "Stage plan of Zaal Zuid"],
+      "cost": 1.4
+    },
+    {
+      "id": "critics",
+      "name": "Critics in Hamburg",
+      "asked": "Find the critics in Hamburg who write about dance, with an address for each.",
+      "plan": ["Read papers and sites", "Find an address for each", "Make the list"],
+      "after": "carnet",
+      "course": [
+        { "from": "12:46", "state": "queued", "now": "Starts after Customs list for the set" },
+        {
+          "from": "13:31",
+          "state": "working",
+          "step": 0,
+          "now": "Reading 60 papers and sites",
+          "then": "It read 60 papers and sites and found 17 people.",
+          "acts": 60,
+          "count": { "from": 0, "to": 60, "unit": "papers" }
+        },
+        {
+          "from": "14:49",
+          "state": "working",
+          "step": 1,
+          "now": "Finding an address for each",
+          "then": "It found an address for 15 of the 17.",
+          "acts": 17
+        },
+        { "from": "15:02", "state": "ready", "now": "17 critics, 15 with an address" }
+      ],
+      "result": {
+        "kind": "list",
+        "name": "Who writes about dance",
+        "rows": [
+          { "name": "Wiebke Harms", "of": "Elbblatt" },
+          { "name": "Jonas Pohl", "of": "Hafen Radio" },
+          { "name": "Merve Aksoy", "of": "Tanz im Norden" },
+          { "name": "Till Brandt", "of": "Der Speicher" },
+          { "name": "Oda Reimers", "of": "Nordlicht" },
+          { "name": "Ruth Claasen", "of": "Elbblatt" }
+        ]
+      },
+      "sources": ["60 papers and sites"],
+      "cost": 0.94
+    },
+    {
+      "id": "rooms",
+      "name": "Rooms in Lyon",
+      "asked": "Nine quiet rooms near the theatre from 22 to 25 March, for less than €120 a night.",
+      "plan": ["Look for hotels", "Ask four of them", "Have the rooms confirmed"],
+      "course": [
+        {
+          "from": "09:40",
+          "state": "working",
+          "step": 0,
+          "now": "Looking at 31 hotels",
+          "then": "It looked at 31 hotels and kept four.",
+          "acts": 31
+        },
+        {
+          "from": "10:06",
+          "state": "working",
+          "step": 1,
+          "now": "Writing to four hotels",
+          "then": "It wrote to four hotels.",
+          "acts": 4
+        },
+        {
+          "from": "10:14",
+          "state": "outside",
+          "step": 1,
+          "now": "Waiting for four hotels",
+          "then": "Two answered. Hôtel des Tanneurs has nine rooms at €104."
+        },
+        {
+          "from": "12:52",
+          "state": "working",
+          "step": 2,
+          "now": "Asking Hôtel des Tanneurs to confirm",
+          "then": "It asked Hôtel des Tanneurs to confirm nine rooms.",
+          "acts": 3
+        },
+        {
+          "from": "13:04",
+          "state": "outside",
+          "step": 2,
+          "now": "Waiting for Hôtel des Tanneurs",
+          "then": "Hôtel des Tanneurs confirmed nine rooms."
+        },
+        { "from": "14:26", "state": "ready", "now": "Nine rooms confirmed at €104" }
+      ],
+      "result": {
+        "kind": "rooms",
+        "name": "Hôtel des Tanneurs",
+        "rows": [
+          { "room": "201", "who": "Ines" },
+          { "room": "202", "who": "Amal, Edda" },
+          { "room": "203", "who": "Bo, Kofi" },
+          { "room": "204", "who": "Carla, Joana" },
+          { "room": "301", "who": "Dario, Iker" },
+          { "room": "302", "who": "Greta, Lena" },
+          { "room": "303", "who": "Hana" },
+          { "room": "304", "who": "Femi" },
+          { "room": "305", "who": "Tomás" }
+        ]
+      },
+      "sources": ["31 hotels", "Two answers"],
+      "cost": 0.77
+    },
+    {
+      "id": "daysheet",
+      "name": "Day sheet for Porto",
+      "asked": "Write the day sheet for 19 March: who has to be where, and when.",
+      "plan": ["Collect the times", "Write the sheet"],
+      "after": "freight",
+      "course": [{ "from": "11:40", "state": "queued", "now": "Starts after Freight to Lyon" }],
+      "next": [
+        {
+          "for": 6,
+          "state": "working",
+          "step": 0,
+          "now": "Collecting the times",
+          "then": "It collected the times of the crew, the truck and the theatre.",
+          "acts": 9
+        },
+        {
+          "for": 6,
+          "state": "working",
+          "step": 1,
+          "now": "Writing the sheet",
+          "then": "It wrote the day sheet.",
+          "acts": 3
+        },
+        { "state": "ready", "now": "Day sheet for 19 March" }
+      ],
+      "result": {
+        "kind": "day",
+        "name": "Friday 19 March",
+        "rows": [
+          { "at": "09:00", "what": "Crew at the theatre" },
+          { "at": "11:30", "what": "Floor laid" },
+          { "at": "14:00", "what": "Lights set" },
+          { "at": "16:00", "what": "Company on stage" },
+          { "at": "19:30", "what": "Doors" },
+          { "at": "20:00", "what": "Salt" }
+        ]
+      },
+      "sources": [],
+      "cost": 0
+    },
+    {
+      "id": "posters",
+      "name": "Posters for Aarhus",
+      "asked": "Set the poster of Salt in Danish, in the three sizes that the theatre wants.",
+      "plan": ["Set the text", "Make three sizes", "Check the proofs"],
+      "course": [
+        {
+          "from": "10:30",
+          "state": "working",
+          "step": 0,
+          "now": "Setting the text in Danish",
+          "then": "It set the text in Danish.",
+          "acts": 12
+        },
+        {
+          "from": "11:48",
+          "state": "working",
+          "step": 1,
+          "now": "Making three sizes",
+          "then": "It made one of three sizes.",
+          "acts": 9
+        },
+        { "from": "12:31", "state": "stopped", "step": 1, "now": "You stopped it" }
+      ],
+      "said": [{ "at": "12:31", "text": "Stop. That is the old logo." }],
+      "result": {
+        "kind": "poster",
+        "name": "Salt",
+        "place": "Pakhus 4, Aarhus",
+        "date": "8. april",
+        "sizes": ["A1", "A2", "A3"],
+        "made": 1
+      },
+      "sources": ["Poster of Porto", "Text from Pakhus 4"],
+      "cost": 1.21
+    },
+    {
+      "id": "notes",
+      "name": "Programme notes for Hamburg",
+      "asked": "Shorten the programme notes to one page, in German.",
+      "plan": ["Shorten the text", "Translate it"],
+      "course": [
+        {
+          "from": "09:12",
+          "state": "working",
+          "step": 0,
+          "now": "Shortening the text",
+          "then": "It shortened the text from 900 to 320 words.",
+          "acts": 6
+        },
+        {
+          "from": "09:50",
+          "state": "working",
+          "step": 1,
+          "now": "Translating it",
+          "then": "It translated the text into German.",
+          "acts": 5
+        },
+        { "from": "10:35", "state": "ready", "now": "One page in German" },
+        { "from": "10:52", "state": "taken", "now": "You took it at 10:52" }
+      ],
+      "result": {
+        "kind": "text",
+        "name": "Salz",
+        "rows": [
+          "Vierzehn Menschen räumen ein Haus aus, in das die See gekommen ist. Sie tragen, was bleibt, und sie tanzen, was fehlt.",
+          "Marram arbeitet seit neun Jahren an Orten am Wasser. Für Salz hat die Gruppe einen Winter auf einer Insel verbracht, auf der im Januar niemand sonst wohnt."
+        ]
+      },
+      "sources": ["Programme of Porto"],
+      "cost": 0.32
+    }
+  ],
+  "one": {
+    "id": "avignon",
+    "name": "Contract for Avignon",
+    "asked": "Read the contract of the festival and tell me what differs from last year.",
+    "plan": ["Read both contracts", "List what differs", "Say what it costs us"],
+    "course": [
+      {
+        "from": "14:18",
+        "state": "working",
+        "step": 0,
+        "now": "Reading both contracts",
+        "then": "It read both contracts, 26 pages.",
+        "acts": 9
+      },
+      {
+        "from": "14:26",
+        "state": "working",
+        "step": 1,
+        "now": "Listing what differs",
+        "then": "It listed seven differences.",
+        "acts": 7
+      },
+      { "from": "14:37", "state": "ready", "now": "Seven differences, two about money" }
+    ],
+    "result": {
+      "kind": "text",
+      "name": "What differs",
+      "rows": [
+        "The fee is paid 60 days after the last show and no longer 30.",
+        "The festival may film the whole evening. Last year it was three minutes."
+      ]
+    },
+    "sources": ["Contract 2026", "Contract 2027"],
+    "cost": 0.09
+  },
+  "many": [
+    ["Insurance for the truck", "approval", "13:12", "Wants to sign for €310"],
+    [
+      "Contract with the crew of the old harbour theatre in Esbjerg",
+      "asks",
+      "13:55",
+      "Asks who signs for the company"
+    ],
+    ["Hotel in Hamburg", "failed", "12:15", "The site did not answer"],
+    ["Visa for Femi", "asks", "11:20", "Asks for a photograph"],
+    ["Rehearsal room in Ghent", "ready", "11:05", "Room 3, from 10:00 to 14:00"],
+    ["Photographs of the dress rehearsal", "ready", "10:40", "36 of 812 chosen"],
+    ["Physiotherapist in Lyon", "ready", "13:20", "Two who have time on 23 March"],
+    ["Royalties for the music", "working", "13:02", "Adding up nine shows"],
+    ["Programme for Lyon", "working", "13:26", "Translating it into French"],
+    ["Truck from Hamburg to Aarhus", "working", "13:40", "Writing to four carriers"],
+    ["Allergies and meals in Aarhus", "working", "14:01", "Reading 14 answers"],
+    ["Stage plan of Leeds", "working", "13:15", "Drawing it from photographs"],
+    ["Ferry to Harwich", "outside", "10:22", "Waiting for the ferry line"],
+    ["Fire certificate for the curtain", "outside", "09:30", "Waiting for the laboratory"],
+    ["Bank guarantee for customs", "outside", "11:48", "Waiting for the bank"],
+    ["Sound check times in Hamburg", "outside", "12:05", "Waiting for Kesselhaus Nord"],
+    ["Press photos for Ghent", "queued", "12:10", "Starts when one of four is done"],
+    ["Subtitles for the trailer", "queued", "12:11", "Starts when one of four is done"],
+    ["Newsletter for April", "queued", "12:12", "Starts when one of four is done"],
+    ["Taxi list for Leeds", "queued", "12:30", "Starts when one of four is done"],
+    ["Laundry in Aarhus", "queued", "13:58", "Starts when one of four is done"],
+    ["Guest list for Porto", "stopped", "11:10", "You stopped it"],
+    ["School show in Ghent", "stopped", "10:05", "You stopped it"],
+    ["Budget for spring", "taken", "09:05", "You took it at 09:41"],
+    ["Travel days of the crew", "taken", "09:06", "You took it at 09:44"],
+    ["Invoice for Porto", "taken", "09:08", "You took it at 09:44"],
+    ["Biographies in English", "taken", "09:15", "You took it at 09:58"],
+    ["Biographies in Danish", "taken", "09:16", "You took it at 09:58"],
+    ["Technical rider, short", "taken", "09:20", "You took it at 10:01"],
+    ["Rooms in Porto", "taken", "09:22", "You took it at 10:03"],
+    ["Rooms in Ghent", "taken", "09:25", "You took it at 10:20"],
+    ["Seats for the board", "taken", "09:31", "You took it at 10:21"],
+    ["Prices of dance floor", "taken", "09:42", "You took it at 10:49"],
+    ["Weather in Porto", "taken", "09:55", "You took it at 10:50"],
+    ["Wind machine, spare parts", "taken", "10:02", "You took it at 11:12"],
+    ["Interview questions", "taken", "10:12", "You took it at 11:13"],
+    ["Thank-you letters", "taken", "10:20", "You took it at 11:40"]
+  ]
+}
