@@ -114,8 +114,13 @@ export function Figures({ figures }: { figures: FigureProps[] }) {
           <dt>{figure.label}</dt>
           <dd>
             <span className="ledger-digits">
-              {figure.value}
-              {figure.unit && figure.value !== "–" && <small> {figure.unit}</small>}
+              <span>{figure.value}</span>
+              {figure.unit && figure.value !== "–" && (
+                <>
+                  {" "}
+                  <small>{figure.unit}</small>
+                </>
+              )}
             </span>
             {figure.note && <em>{figure.note}</em>}
           </dd>

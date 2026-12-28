@@ -119,6 +119,7 @@ export function Overview() {
               label: words.figures[one.key],
               value: one.total,
               unit: one.unit,
+              before: `${format.number(one.before, one.key === "data" ? 1 : 0)} ${words.before}`,
             }))}
           >
             {course && (
