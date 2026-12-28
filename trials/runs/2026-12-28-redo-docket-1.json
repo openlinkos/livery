@@ -39,9 +39,7 @@
     "other": [
       {
         "path": "tests/e2e/frame.spec.ts",
-        "gone": [
-          "expect(page.getByRole(\"link\", { name: \"Objects\" })).toBeFocused()"
-        ],
+        "gone": ["expect(page.getByRole(\"link\", { name: \"Objects\" })).toBeFocused()"],
         "now": [
           "expect(page.getByRole(\"heading\", { name: \"Harbour plan of Vlierhaven\" })).toBeFocused()",
           "expect(page.getByRole(\"link\", { name: \"Objects\" }).last()).toBeFocused()"
@@ -133,70 +131,49 @@
       {
         "id": "f2c4h",
         "what": "Fold the side menu away, so that the page has more room",
-        "where": [
-          "/couriers",
-          "/loans",
-          "/loans/:one"
-        ],
+        "where": ["/couriers", "/loans", "/loans/:one"],
         "named": true
       },
       {
         "id": "f2oc6",
         "what": "Read more about a record without leaving the list",
-        "where": [
-          "/loans/:one"
-        ],
+        "where": ["/loans/:one"],
         "named": true
       },
       {
         "id": "f2r0n",
         "what": "Put a small table of the record in the order of a column",
-        "where": [
-          "/objects/:one"
-        ],
+        "where": ["/objects/:one"],
         "named": true
       },
       {
         "id": "f1r4u",
         "what": "Put the records of all states in one order, such as by date",
-        "where": [
-          "/loans",
-          "/objects"
-        ],
+        "where": ["/loans", "/objects"],
         "named": true
       },
       {
         "id": "f1287",
         "what": "How many there are of \"Lending\"",
-        "where": [
-          "/loans/:one",
-          "/objects/:one"
-        ],
+        "where": ["/loans/:one", "/objects/:one"],
         "named": true
       },
       {
         "id": "f1p3q",
         "what": "How many there are of \"Couriers\"",
-        "where": [
-          "/"
-        ],
+        "where": ["/"],
         "named": true
       },
       {
         "id": "f24jb",
         "what": "How many there are of \"Loans\"",
-        "where": [
-          "/loans",
-          "/loans/:one"
-        ],
+        "where": ["/loans", "/loans/:one"],
         "named": true
       },
       {
         "id": "fzx5o",
         "what": "How many there are of \"Filters\"",
-        "where": [
-          "/loans"
-        ],
+        "where": ["/loans"],
         "named": true
       }
     ],
