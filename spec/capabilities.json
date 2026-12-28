@@ -474,6 +474,14 @@
       "tested": "It changes the field “Name” and presses “Undo” or “Cancel”: the field has its old name again."
     },
     {
+      "id": "settings.language",
+      "what": "Read the whole interface in another language, also after a reload.",
+      "widths": [1440, 390],
+      "required": true,
+      "at": ["/settings", "/experiments"],
+      "tested": "It chooses “中文” in the `combobox` “Language” and saves. The first heading is then in Chinese, and `lang` of the document is `zh-CN`. After a reload the list of experiments is in Chinese too, with its heads and its button. `test/language.test.ts` reads every page in Chinese and looks for English words and for labels that break."
+    },
+    {
       "id": "sign-in.wrong",
       "what": "Be told that the address or the password is wrong, and try again.",
       "widths": [1440, 390],

@@ -267,6 +267,7 @@
     "form.files": "has",
     "settings.save": "has",
     "settings.undo": "has",
+    "settings.language": "has",
     "sign-in.wrong": "has",
     "sign-in.enter": "has",
     "public.read": "has"
