@@ -90,7 +90,7 @@ export async function checkProject(
       const notLooked = [
         ...explored.notLooked,
         ...noReason,
-        ...unsure.map((one) => ({ what: "a state of project.json", why: one })),
+        ...unsure.sort().map((one) => ({ what: "a state of project.json", why: one })),
       ];
       const report = reportOf(
         entries,
