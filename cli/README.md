@@ -76,7 +76,7 @@ The record has three layers.
 
 A button is known by what happens when it is pressed. Its name may become another.
 
-A form is one form wherever it stands: in a dialog, in a part of the page that a button opens, or on a page of its own. `livery compare` says when it stands somewhere else now. A form that could be sent before is lost when its button lies outside of the window and nothing scrolls to it.
+A form is one form wherever it stands: in a dialog, in a part of the page that a button opens, or on a page of its own. `livery compare` says when it stands somewhere else now. A form that could be sent before is lost when no pointer gets to its button any more, because it is cut off, covered or outside of the window.
 
 Two things are not asked for one by one. Several filters of a list at once are there when each of them can be set. The search of a dialog that only leads to pages and commands is no field.
 

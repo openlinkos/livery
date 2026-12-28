@@ -1230,7 +1230,7 @@ export function install() {
     return parts.join(" > ");
   };
 
-  const rows = "tbody tr, li, [role=row], [role=listitem]";
+  const inList = "tbody tr, li, [role=row], [role=listitem]";
   const topLayer = () => {
     const open = [
       ...document.querySelectorAll<HTMLElement>(
@@ -1274,7 +1274,7 @@ export function install() {
           key: `${looks} ${plain}`,
           group: looks,
           around: !top && Boolean(main) && !main?.contains(one),
-          inRow: Boolean(one.closest(rows)),
+          inRow: Boolean(one.closest(inList)),
           kind,
         },
       ];
@@ -1295,7 +1295,7 @@ export function install() {
       ...document.querySelectorAll(
         "input, select, textarea, [contenteditable=true], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=spinbutton]",
       ),
-    ].filter((one) => isShown(one) && !isKnown(one) && !isMore(one.closest(rows)));
+    ].filter((one) => isShown(one) && !isKnown(one) && !isMore(one.closest(inList)));
     const roots = new Set<Element>();
     for (const one of fields) {
       let root = one;
@@ -1367,12 +1367,12 @@ export function install() {
   };
 
   const hoverable: Tools["hoverable"] = () => {
-    const lines = `${rows}, [role=option], [role=menuitem]`;
+    const rows = "tbody tr, li, [role=row], [role=option], [role=menuitem]";
     const from: ParentNode = topLayer() ?? document;
     return inPlace(() => {
       const found = new Map<string, number>();
       const tries = new Map<string, number>();
-      for (const one of from.querySelectorAll<HTMLElement>(`${pressable}, ${lines}`)) {
+      for (const one of from.querySelectorAll<HTMLElement>(`${pressable}, ${rows}`)) {
         if (!isShown(one) || isOff(one)) continue;
         const key = looksOf(one);
         const tried = tries.get(key) ?? 0;

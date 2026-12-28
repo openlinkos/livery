@@ -97,7 +97,7 @@ export interface Submit {
   /** Why it could not be sent. */
   why?: string;
   /** Its button is there, and nobody gets to it with a pointer. */
-  outside?: boolean;
+  outOfReach?: boolean;
   /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
   unproven?: string;
 }
@@ -266,15 +266,20 @@ export interface SubmitWishes {
   isDead?: boolean;
 }
 
-/** Whether something is there and no part of it can be brought into the window. */
-const isOutside = async (place: Locator) => {
+/** Whether a pointer gets to no part of something, wherever the page is scrolled. */
+const isOutOfReach = async (place: Locator) => {
   const timeout = 1000;
   await place.scrollIntoViewIfNeeded({ timeout }).catch(() => undefined);
-  const isOut = (one: Element) => {
-    const { left, top, right, bottom } = one.getBoundingClientRect();
-    return right <= 0 || bottom <= 0 || left >= innerWidth || top >= innerHeight;
+  const isHidden = (one: Element) => {
+    const { left, top, width, height } = one.getBoundingClientRect();
+    const parts = [0.5, 0.1, 0.9];
+    return !parts.some((x) =>
+      parts.some((y) =>
+        one.contains(document.elementFromPoint(left + width * x, top + height * y)),
+      ),
+    );
   };
-  return place.evaluate(isOut, undefined, { timeout }).catch(() => false);
+  return place.evaluate(isHidden, undefined, { timeout }).catch(() => false);
 };
 
 /** Fills a form in and sends it, and says what came of it. Nothing leaves for a server. */
@@ -295,20 +300,15 @@ export async function trySubmit(
       }
     );
   };
-  let outside = false;
+  /** It was so before anything was filled in. After that a list of choices can lie over it for a while. */
+  let isUnreachable = false;
   const press = async (page: Page) => {
     const now = await formOn(page);
     if (!now?.form.submit) return "its button was not there any more";
     const place = page.locator(now.form.submit.path);
     if (await place.isDisabled()) return `"${now.form.submit.name}" stays switched off`;
     if (isDead) await deaden(page, now.form.submit.path);
-    try {
-      await pressAt(place, 4000);
-    } catch (error) {
-      outside = await isOutside(place);
-      if (outside) return "its button lies outside of the window, and nothing scrolls to it";
-      throw error;
-    }
+    await pressAt(place, 4000);
     return undefined;
   };
 
@@ -320,6 +320,9 @@ export async function trySubmit(
       if (!(await press(page))) asks.push(...Object.keys(await complaintsOf(page)));
     } catch {
       // It is tried again with something in it.
+      const now = await formOn(page).catch(() => undefined);
+      const button = now?.form.submit?.path;
+      isUnreachable = button !== undefined && (await isOutOfReach(page.locator(button)));
     } finally {
       await close();
     }
@@ -379,7 +382,6 @@ export async function trySubmit(
       why = open.map(([label, words]) => `${label}: ${words || "it is not accepted"}`).join("; ");
     if (why) {
       submit.why = filled.failed.length > 0 ? `${why} (${filled.failed.join("; ")})` : why;
-      if (outside) submit.outside = true;
       return submit;
     }
     const text = await wordsOn(page);
@@ -406,6 +408,10 @@ export async function trySubmit(
     return submit;
   } catch (error) {
     submit.why = (error as Error).message.split("\n")[0] ?? "";
+    if (isUnreachable) {
+      submit.why = "no pointer gets to it, because it is cut off, covered or outside of the window";
+      submit.outOfReach = true;
+    }
     return submit;
   } finally {
     await opened.close();

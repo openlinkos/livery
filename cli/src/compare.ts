@@ -316,7 +316,7 @@ export function compareWiring(
       });
       continue;
     }
-    if (now?.outside) {
+    if (now?.outOfReach) {
       add(key, {
         state: "gone",
         what: `${name} cannot be pressed any more: ${now.why}`,
