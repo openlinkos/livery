@@ -1,6 +1,6 @@
 {
   "name": "@openlinkos/livery-style-docket",
-  "version": "1.2.2",
+  "version": "2.0.0",
   "private": true,
   "description": "Docket, an official Livery style for people who take one matter after another and decide it.",
   "license": "MIT",

@@ -1,5 +1,40 @@
 # Changes of Docket
 
+## 2.0.0, 28 December 2026
+
+A project that uses 1.2.2 changes its pages at the places below. A page in English looks as before, apart from the first page and the empty parts under "Look". The console of a real product was redone in Docket, with an interface in Chinese and English and a router of its own. What it lacked is here.
+
+To change in the pages, where the type checker names each place:
+
+- Docket has no words of its own any more. Where a component said something in English when the project gave it nothing, it now asks for the words: `closeLabel` of `Dialog`, `closeLabel` and `label` of `Toasts`, `steps` of `NumberField`, `locale` of `DateField`, for which `react-day-picker/locale` has `enGB`, `enUS` and others.
+- `words` of `BulkBar` is a function that writes the whole phrase: `words={(count) => `${count} selected`}` in place of `words="selected"`.
+- `Turn` takes `words` in place of `of`: `words={(place, all) => `${place} of ${all}`}`. In the `words` of a `DeskPage` it is `place`, also in place of `of`.
+- Set `lang` on `<html>` to the language of the interface. The order of names, the form of numbers and the marks between words follow it. The order of names followed the browser before.
+
+New parts:
+
+- `go` of `connect` can return a promise, as `router.navigate` of React Router and of TanStack Router does. Planes then cross and the focus goes along as with a router that draws at once. `movesItself: true` leaves the movement to the router. When the router stays where it is, nothing moves.
+- `Link` takes `target="_blank"`. It leaves an address with its protocol to the browser, and so do `Button` and `BackLink`.
+- `List`, `RowName`, `Queue` and the rows of `Lines` take `onOpen` for a thing without an address, such as a rule that is changed in a dialog. The whole row can be pressed, the name is a button, and the arrow keys of a `List` go over it. `to` can give no address for a single row.
+- A function of the `Frame` takes `unlisted` when something else leads to it, such as the account.
+- `Lines` takes `unfolded` and `onUnfold`, so that the page can keep in its address which lines are unfolded.
+- `CommandPalette` takes `onType`, for entries that a server finds.
+- Rules 2, 11, 27 and 37, and "Set up", have changed with these parts.
+
+Look:
+
+- An `Empty` inside a `Plane` or a `Band` has the size of a part and not that of a page: 180 pixels, a sentence of 32 pixels, and a sign that is seen whole.
+- On the first page a matter without evidence has its words at the left edge. They stood in the right half when it had no facts either. Where no matter has facts or evidence, the plane is as high as its words.
+
+Corrected:
+
+- Names of pages, of tabs and of things in Chinese, Japanese and Korean stay whole and go on in a second line as a whole. They broke between any two signs in a narrow window. Titles that take two lines are divided evenly.
+- On a phone four and more answers in the bar at the foot take a second row over the main action. They went past the window.
+- On a phone a `List` with ticks and without a column that sorts keeps its head. It was gone, and with it the tick for all rows.
+- A dialog without a form closes with one press of `Escape`. When it had been opened with the keyboard, the first press closed only the hint of the close button. A form in a dialog begins in its first field.
+- A `Large` or a `Poster` in Chinese counts a sign as two letters, so that it keeps to its plane.
+- A screen reader hears the values of a chart with the marks of the language, and the field for files by the name of its action.
+
 ## 1.2.2, 27 December 2026
 
 A project that uses 1.2.1 changes nothing in its pages. On a phone the names of the columns look a little different.

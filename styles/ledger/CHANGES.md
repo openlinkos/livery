@@ -1,5 +1,33 @@
 # Changes of Ledger
 
+## 2.0.0, 28 December 2026
+
+A project that uses 1.3.2 changes its pages at the places below. Its look stays as it is. The console of a real product was redone in Ledger, with an interface in Chinese and English and a router of its own. What it lacked is here.
+
+To change in the pages, where the type checker names each place:
+
+- Ledger has no words of its own any more. Where a component said something in English when the project gave it nothing, it now asks for the words: `closeLabel` of `Dialog`, `closeLabel` and `label` of `Toasts`, `steps` of `NumberField`, `locale` of `DateField`, for which `react-day-picker/locale` has `enGB`, `enUS` and others.
+- `words` of `BulkBar` is a function that writes the whole phrase: `words={(count) => `${count} selected`}` in place of `words="selected"`.
+- Set `lang` on `<html>` to the language of the interface. The order of names, the form of numbers and the marks between words follow it. The order of names followed the browser before.
+
+New parts:
+
+- `go` of `connect` can return a promise, as `router.navigate` of React Router and of TanStack Router does. Pages then move and the focus goes along as with a router that draws at once. `movesItself: true` leaves the movement to the router. When the router stays where it is, nothing moves.
+- `Link` leaves an address with its protocol, a `target` and a `download` to the browser.
+- `Table` and `Name` take `onOpen` for an object without an address, such as a rule that is changed in a dialog. The whole row can be pressed, the name is a button, and the arrow keys go over it. `open` can give no address for a single row.
+- A column takes `phone: "line"`, for a drawing of the project that is as wide as the row on a phone.
+- A page in the menu of the `Frame` takes `part`, the name of the part that it begins. A function takes `unlisted` when something else leads to it, such as the account.
+- `ShortList` and `Ranking` take `rest`, the way to the entries that they do not show.
+- `CommandPalette` takes `onType`, for entries that a server finds.
+- Rules 10, 14 and 16, and "Set up", have changed with these parts.
+
+Corrected:
+
+- On a phone the head of a table with ticks and without a column that sorts was a tick without a name. It has the name of the first column now.
+- A dialog without a form closes with one press of `Escape`. When it had been opened with the keyboard, the first press closed only the hint of the close button.
+- Titles and the names of columns in Chinese, Japanese and Korean are divided evenly when they take two lines. The last one could have a single sign.
+- A screen reader hears the values of a chart with the marks of the language, and the field for files by the name of its action.
+
 ## 1.3.2, 27 December 2026
 
 A project that uses 1.3.1 changes nothing in its pages. On a phone the names of the columns look a little different.
