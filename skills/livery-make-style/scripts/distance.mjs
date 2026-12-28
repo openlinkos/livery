@@ -4,7 +4,7 @@
 //
 // The folder holds `<name>.json` for each direction, as decision-record.md describes it, and the pictures
 // `<name>-light.png` and `<name>-dark.png` of its first screen at 1440 by 900. Official styles need only the
-// pictures: where they stand is written in positions.json.
+// pictures: where they stand is written in spec/difference.json.
 //
 // The numbers of a picture describe it and prove nothing. Whether two styles can be told apart is seen in
 // thumbnails.png.
@@ -18,7 +18,7 @@ if (!folder) throw new Error("Name the folder with the records and the pictures.
 mkdirSync(out, { recursive: true });
 
 const { decisions } = JSON.parse(
-  readFileSync(new URL("../positions.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../../spec/difference.json", import.meta.url), "utf8"),
 );
 const all = Object.keys(decisions);
 /** The first eight decide what an application is like. */
@@ -39,7 +39,7 @@ const positions = Object.fromEntries(
 for (const name of names)
   for (const id of all)
     if (!decisions[id].positions[positions[name][id]])
-      console.log(`${name}: "${positions[name][id]}" is no position of ${id} in positions.json`);
+      console.log(`${name}: "${positions[name][id]}" is no position of ${id} in spec/difference.json`);
 
 const picture = (name, mode) =>
   `data:image/png;base64,${readFileSync(join(folder, `${name}-${mode}.png`)).toString("base64")}`;
