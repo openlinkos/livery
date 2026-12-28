@@ -54,16 +54,19 @@ export function watch(wait: number) {
           if (isQuiet || now - start > most) done();
           else next();
         };
-        // A page that nobody sees draws no frames.
+        // On a machine with much to do a frame takes long, and what the page does in it is still to come. A page that
+        // nobody sees draws none at all, and there the clock has to do.
+        let isDrawn = true;
         const next = () => {
           let isOver = false;
-          const once = () => {
+          const once = (hasFrame: boolean) => {
             if (isOver) return;
             isOver = true;
+            isDrawn = hasFrame;
             look();
           };
-          requestAnimationFrame(() => later(once, 0));
-          later(once, 100);
+          requestAnimationFrame(() => later(() => once(true), 0));
+          later(() => once(false), isDrawn ? 1000 : 100);
         };
         next();
       }),

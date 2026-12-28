@@ -173,8 +173,11 @@ async function settledOnce(page: Page) {
     const quiet = loading?.quiet ?? 200;
     await page.evaluate(
       async (wishes) => {
-        await window.__liveryWatch?.idle(wishes);
-        window.__livery?.still();
+        // Many things are taken away only when their animation has ended, so it waits for what comes after that too.
+        for (let tries = 0; tries < 3; tries++) {
+          await window.__liveryWatch?.idle(wishes);
+          if (!window.__livery?.still()) return;
+        }
       },
       { quiet, frames: 3, most: Math.max(200, end - Date.now()) },
     );

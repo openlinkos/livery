@@ -52,3 +52,61 @@ it("opens the same states in the same order, whichever page answers first", asyn
     await browser.close();
   }
 }, 90_000);
+
+/** A dialog that goes as those of the usual libraries do: a frame after its animation has ended. */
+const closing = (
+  inHead: string,
+  end: string,
+) => `<!doctype html><html lang="en"><head><title>Days</title>
+  <script>${inHead}</script></head><body><main><h1>Days</h1><p id="day">No day</p><button id="open">Choose</button></main>
+  <script>
+    document.getElementById("open").onclick = () => {
+      const box = document.createElement("div");
+      box.setAttribute("role", "dialog");
+      box.innerHTML = "<p>Which day?</p><button>Monday</button>";
+      document.body.append(box);
+      box.querySelector("button").onclick = () => {
+        document.getElementById("day").textContent = "It is Monday";
+        ${end}
+      };
+    };
+  </script></body></html>`;
+const isGone = "() => requestAnimationFrame(() => box.remove())";
+
+it.each([
+  {
+    name: "whose frames come late, as on a machine with much to do",
+    page: closing(
+      "const real = requestAnimationFrame; const after = (left, work) => real((now) => (left ? after(left - 1, work) : work(now))); window.requestAnimationFrame = (work) => after(15, work);",
+      `requestAnimationFrame(${isGone})`,
+    ),
+  },
+  {
+    name: "that is taken away when its animation has ended",
+    page: closing(
+      "",
+      `box.animate({ opacity: [1, 0] }, 900).finished.then(() => setTimeout(${isGone}, 40))`,
+    ),
+  },
+])("waits for a dialog $name", async ({ page }) => {
+  const browser = await openBrowser(process.cwd());
+  try {
+    await served(
+      (path) => (path === "/" ? page : undefined),
+      async (url) => {
+        const { opened, notLooked } = await explore({
+          browser,
+          url,
+          routes: [],
+          look: async () => {},
+        });
+        expect(notLooked).toEqual([]);
+        expect(opened).toContain('/, after "Choose", "Monday"');
+        // A dialog that is still there would count as a new one, and be opened on a phone as well.
+        expect(opened).not.toContain('/, after "Choose", "Monday" on a phone');
+      },
+    );
+  } finally {
+    await browser.close();
+  }
+});

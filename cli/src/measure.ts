@@ -111,7 +111,8 @@ export interface Tools {
     words: string;
   };
   shifts: () => Measured[];
-  still: () => void;
+  /** Ends every animation that ends by itself, and says whether there was one. */
+  still: () => boolean;
   links: () => string[];
   describe: (ref: number, rule: string, measured: string, required: string) => Measured;
   /** Where its first line stands when nothing lies over it. Scrolls to it when it is outside of the window. */
@@ -1598,9 +1599,16 @@ export function install() {
       ];
     },
     still: () => {
-      for (const one of document.getAnimations())
-        if (one.effect?.getTiming().iterations !== Infinity && one.timeline === document.timeline)
-          one.finish();
+      const all = document
+        .getAnimations()
+        .filter(
+          (one) =>
+            one.playState !== "finished" &&
+            one.effect?.getTiming().iterations !== Infinity &&
+            one.timeline === document.timeline,
+        );
+      for (const one of all) one.finish();
+      return all.length > 0;
     },
     links: () => [
       ...new Set(
