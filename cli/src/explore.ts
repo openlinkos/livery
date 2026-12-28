@@ -411,7 +411,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     for (const address of wishes.first ?? [])
       queue.push({ name: address, address, device: desktop, chain: [] });
     addPages(["/"]);
-    addPages(wishes.routes);
+    // Not all that looks like an address in the source is one, and each costs a page that has to be opened.
+    addPages(wishes.routes.slice(0, 80));
   }
   for (const said of wishes.states ?? []) {
     if (wishes.only && !wishes.only.includes(said.at)) continue;

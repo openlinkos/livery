@@ -82,6 +82,8 @@ export interface Submit {
   title: string;
   address: string;
   shape: string;
+  /** Of the window in which it was sent. */
+  width: number;
   chain: Control[];
   button: string;
   labels: string[];
@@ -263,10 +265,11 @@ export interface SubmitWishes {
 /** Fills a form in and sends it, and says what came of it. Nothing leaves for a server. */
 export async function trySubmit(
   enter: Explored["enter"],
-  place: Pick<Place, "address" | "chain" | "shape">,
+  place: Pick<Place, "address" | "chain" | "shape" | "width">,
   at: number,
   { known, shapeOf, isDead = false }: SubmitWishes,
 ): Promise<Submit | undefined> {
+  const device = place.width === phone.width ? phone : desktop;
   const formOn = async (page: Page) => {
     const census = await page.evaluate(takeCensus, known);
     const form = census.forms[at];
@@ -290,7 +293,7 @@ export async function trySubmit(
   const asks: string[] = [];
   // Empty first: then it says what it asks for.
   if (!isDead) {
-    const { page, close } = await reopen(enter, place, desktop);
+    const { page, close } = await reopen(enter, place, device);
     try {
       if (!(await press(page))) asks.push(...Object.keys(await complaintsOf(page)));
     } catch {
@@ -300,7 +303,7 @@ export async function trySubmit(
     }
   }
 
-  const opened = await reopen(enter, place, desktop);
+  const opened = await reopen(enter, place, device);
   const { page } = opened;
   const found = await formOn(page);
   if (!found?.form.submit) {
@@ -312,6 +315,7 @@ export async function trySubmit(
     title: form.title,
     address: place.address,
     shape: place.shape,
+    width: device.width,
     chain: place.chain,
     button: form.submit?.name ?? "",
     labels,
@@ -558,8 +562,9 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     if (wishes.few) return { ...gathered, held: explored.held() };
 
     const seen = new Set<string>();
-    const forms = places
-      .filter((one) => one.width === desktop.width)
+    // On a phone only those that were not found in the large window.
+    const forms = [...places]
+      .sort((one, other) => other.width - one.width)
       .flatMap((one) => one.census.forms.map((form, at) => ({ one, form, at })))
       .filter(({ one, form }) => {
         const key = `${one.shape} ${form.title} ${form.submit?.name}`;

@@ -66,6 +66,7 @@ export function readRecord(root: string): Recorded {
       effect.typing ??= { sends: [], keeps: [] };
       effect.moves ??= effect.goes !== shape;
     }
+  for (const one of record.submits) one.width ??= desktop.width;
   return record;
 }
 
@@ -327,7 +328,7 @@ async function prove(
     const { title, button, shape } = submit;
     const place = gathered.places.find(
       (one) =>
-        one.width === desktop.width &&
+        one.width === submit.width &&
         one.address === submit.address &&
         one.chain.map((it) => it.key).join() === submit.chain.map((it) => it.key).join(),
     );
@@ -346,7 +347,8 @@ async function prove(
         return isNoticed(
           { ...gathered, submits },
           ({ what, where }) =>
-            what.startsWith(`"${button}" of "${title}" `) && where.includes(`${shape} 1440`),
+            what.startsWith(`"${button}" of "${title}" `) &&
+            where.includes(`${shape} ${submit.width}`),
         );
       },
     );

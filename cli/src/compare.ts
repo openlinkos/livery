@@ -199,11 +199,10 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     );
     const now =
       all.find((one) => sameButton(one.button)) ??
-      all.find((one) => plain(one.button) === plain(same?.button ?? "")) ??
-      all[0];
+      all.find((one) => plain(one.button) === plain(same?.button ?? ""));
     const key = `submit ${submit.shape} ${submit.title} ${submit.button}`;
     const name = `"${submit.button}" of "${submit.title}"`;
-    const where = [`${submit.shape} 1440`];
+    const where = [`${submit.shape} ${submit.width}`];
     if (!submit.effect || doubtOf(submit)) {
       add(key, {
         state: "unseen",
@@ -216,13 +215,15 @@ export function compareWiring(before: Summary, after: Summary, result: Compared)
     }
     // Then it was said above that the form is gone.
     if (form && !same) continue;
-    if (!form && !now) {
+    if (!now && (!form || same?.button)) {
       add(key, {
         state: "unseen",
         what: `What ${name} does`,
         where,
         now: [],
-        why: "the form has no field by which it could be found again. Try it by hand",
+        why: form
+          ? "the form is there, and could not be sent now. Try it by hand"
+          : "the form has no field by which it could be found again. Try it by hand",
       });
       continue;
     }

@@ -184,7 +184,8 @@ export const devicesOf = ({ only }: Flow): Device[] =>
 
 /** Flows from the forms that could be sent. An agent adds the others, because it knows what people come for. */
 export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places">): FlowsFile {
-  const flows = submits.flatMap(({ title, address, shape, chain, steps, said, effect }): Flow[] => {
+  const flows = submits.flatMap((submit): Flow[] => {
+    const { title, address, shape, width, chain, steps, said, effect } = submit;
     if (!effect) return [];
     const { sends, keeps, goes } = effect;
     const plain = sends.map((one) => one.split(" with ")[0] ?? one);
@@ -202,7 +203,13 @@ export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places"
     // One is still on the same page, so this would be true without the last step too.
     if (Object.keys(end).length < 2 && goes === shape) return [];
     return [
-      { goal: title, start: address, steps: [...chain.map((one) => one.name), ...steps], end },
+      {
+        goal: title,
+        start: address,
+        steps: [...chain.map((one) => one.name), ...steps],
+        end,
+        ...(width === phone.width && { only: "phone" as const }),
+      },
     ];
   });
   const isUsed = new Set<string>();

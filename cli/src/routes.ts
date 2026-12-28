@@ -24,7 +24,7 @@ export function routesOf(root: string, source: string[], without: string[]): str
       if (!/^\/(api|assets|static|public|src|node_modules|fonts|images)(\/|$)/.test(address))
         found.add(address);
   }
-  return [...found].sort((one, other) => one.length - other.length).slice(0, 80);
+  return [...found].sort((one, other) => one.length - other.length);
 }
 
 /** What an address is made of, without the names of objects and the values of a query. */
@@ -47,6 +47,13 @@ export class Addresses {
     this.routes = new Set(routes);
   }
 
+  /** Whether the source names it. An application that stands below a base, such as /app, leaves that out there. */
+  private isNamed(path: string): boolean {
+    for (let rest = path; rest; rest = rest.replace(/^\/[^/]*/, ""))
+      if (this.routes.has(rest)) return true;
+    return false;
+  }
+
   /** All the links of a page at once, so that a list of objects is seen as one. */
   choose(links: string[]): string[] {
     const all = links.map((one) => (one === "/" ? one : one.replace(/\/(?=\?|$)/, "")));
@@ -54,7 +61,7 @@ export class Addresses {
       const path = one.split("?")[0] ?? "/";
       const parent = path.replace(/\/[^/]*$/, "") || "/";
       const known = this.children.get(parent) ?? new Set();
-      if (path !== "/" && !this.routes.has(path)) known.add(path);
+      if (path !== "/" && !this.isNamed(path)) known.add(path);
       this.children.set(parent, known);
     }
     return all.filter((one) => {
@@ -71,7 +78,7 @@ export class Addresses {
   /** Whether it stands below another page, and the source does not name it. */
   isObject(address: string): boolean {
     const path = address.split(/[?#]/)[0] ?? "/";
-    return /^\/[^/]+\/./.test(path) && !this.routes.has(path);
+    return /^\/[^/]+\/./.test(path) && !this.isNamed(path);
   }
 
   shapeOf(address: string): { key: string; most: number } {
@@ -85,7 +92,7 @@ export class Addresses {
         const own = parts.slice(0, at + 1).join("/");
         const looks = /\d/.test(part) && part.length > 2;
         const isOne =
-          !this.routes.has(own) &&
+          !this.isNamed(own) &&
           (looks || (this.children.get(parent)?.size ?? 0) > 3) &&
           parent !== "/";
         isObject ||= isOne;
