@@ -79,7 +79,8 @@ For another style in a project that has an interface:
                                  After a change it opens only the pages again on which a changed file has an effect,
                                  and says so
       <address>…                 Only these pages with their states, such as /orders, whatever has changed
-      --found <id> --why <text>  The answer to one of these: where it is now, or how you tried it
+      --found <id> --why <text>  The answer to one of these: where it is now, or how you tried it. The id of a group
+                                 answers for everything in it
       --drop <id> --why <text>   Or: it is left out, and why. The next change of style reads it
       --again                    Opens all pages again. Do this once at the end, when nothing is open any more
       --most <number>            How many states are opened at most. Without it: 3000

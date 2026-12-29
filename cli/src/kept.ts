@@ -39,6 +39,12 @@ interface Kept {
   gathered: Gathered;
 }
 
+/** The source of now, and which of its files ran on which kind of page. */
+export interface Ran {
+  files: Record<string, string>;
+  ran: Seen["ran"];
+}
+
 /** Which kinds of pages were opened by this run. */
 export interface Run {
   /** Opened by this run. */
@@ -133,7 +139,7 @@ export async function gatheredHere(
     work,
     ...more
   }: Pick<GatherWishes, "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "work"> = {},
-): Promise<{ gathered: Gathered; run: Run }> {
+): Promise<{ gathered: Gathered; run: Run; source: Ran }> {
   const { folders, source } = stylesOf(root);
   const files = filesOf(root, source);
   const beside = besideOf(root);
@@ -208,11 +214,19 @@ export async function gatheredHere(
     if (now.length === 0) {
       const same: Kept = { ...kept, files, beside, waiting };
       if (affected.files.length > 0) keep(same);
-      return { gathered, run: runOf(same, [], { files: affected.files }) };
+      return {
+        gathered,
+        run: runOf(same, [], { files: affected.files }),
+        source: { files, ran: kept.seen.ran },
+      };
     }
     if (!isAll) earlier = { gathered, shapes: now };
   } else if (kept && keyOf([kept.files, kept.beside]) === key)
-    return { gathered: kept.gathered, run: runOf(kept, [], { files: [] }) };
+    return {
+      gathered: kept.gathered,
+      run: runOf(kept, [], { files: [] }),
+      source: { files, ran: kept.seen.ran },
+    };
 
   const trace = as === "after" ? new Trace(Object.keys(files)) : undefined;
   /** Nobody wants to wait for a comparison of pages that are those of before the last change. */
@@ -274,5 +288,6 @@ export async function gatheredHere(
       files: affected?.files ?? [],
       ...(affected?.all && { all: affected.all }),
     }),
+    source: { files, ran: now.seen.ran },
   };
 }

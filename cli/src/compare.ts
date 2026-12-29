@@ -1,7 +1,8 @@
 import { sha256 } from "./archive.ts";
 import { isAround } from "./facts.ts";
 import type { Submit } from "./gather.ts";
-import { list } from "./say.ts";
+import type { Cause } from "./groups.ts";
+import { list, short } from "./say.ts";
 import {
   type FieldKept,
   type FormKept,
@@ -40,6 +41,8 @@ export interface Item {
   needs?: string;
   /** What shows that it is there, so that a later change can find it again. See `isThere`. */
   signs?: string[];
+  /** Why it is not there, as far as a rule can tell it. See `groupsOf`. */
+  cause?: Cause;
 }
 
 export interface Compared {
@@ -179,6 +182,22 @@ function asBoxes({ fields }: FormKept, field: FieldKept): boolean {
   );
 }
 
+const quoted = (words: string) => `"${short(words, 60)}"`;
+
+/** The choices of a form, those that it had before as well when there are any. */
+function choicesOf(before: FormKept, { fields }: FormKept): string[] {
+  const all = fields.filter((one) => one.kind === "choice").map((one) => one.label);
+  const same = all.filter((one) => fieldIn(before.fields, one, "choice")?.kind === "choice");
+  return same.length > 0 ? same : all;
+}
+
+/** What an address is without the names in it: "/api/trips/:one/film". The version of a server is no name. */
+const kindOf = (target: string) =>
+  target
+    .split("/")
+    .map((one) => (/\d/.test(one) && !/^v\d+$/.test(one) ? ":one" : one))
+    .join("/");
+
 const nameOf = ({ title, on }: FormKept) =>
   title ? `the form "${title}"` : `the fields on ${shapesIn(on)[0]}`;
 
@@ -197,7 +216,12 @@ export function compareWiring(
     on.length > 0 ? shapesIn(on).some((one) => unpressed.includes(one)) : unpressed.length > 0;
   const cut = "Not everything on its page was pressed now. --most opens more, see below";
   const add = (key: string, item: Omit<Item, "id" | "layer">) =>
-    items.push({ id: idOf("wiring", key), layer: "wiring", ...item });
+    items.push({
+      id: idOf("wiring", key),
+      layer: "wiring",
+      ...item,
+      ...(item.state === "unseen" && causeOfUnseen(item)),
+    });
 
   // Links: something has to lead there still, whatever it is.
   const known = [...new Set(Object.values(after.shapes))];
@@ -276,6 +300,22 @@ export function compareWiring(
       ([one]) =>
         /^https?:/.test(one) && before.links[one]?.on.some((it) => on.includes(it)) === true,
     );
+  const spots = new Set(Object.values(before.links).flatMap((one) => one.on)).size;
+  const kindsBefore = new Set(Object.keys(before.links).map(kindOf));
+  /** Links with one cause: they stood around the pages, only what follows the question mark is gone, or they are of one kind. */
+  const causeOfLink = (target: string, on: Spot[]): Cause | undefined => {
+    const [path = "", query] = target.split("?");
+    if (spots >= 6 && on.length * 2 > spots) return { kind: "around", of: "", name: target };
+    if (query && on.length === 0 && (pages.has(path) || leads.has(path)))
+      return { kind: "query", of: "", name: target, on: path };
+    if (query || !target.startsWith("/")) return undefined;
+    const beside = target.replace(/[^/]+$/, ":one");
+    return {
+      kind: "links",
+      of: beside.length > "/:one".length && kindsBefore.has(beside) ? beside : kindOf(target),
+      name: target,
+    };
+  };
   for (const [target, { name, on }] of Object.entries(before.links)) {
     if (leads.has(target) || isTogether(target, on) || isLikeThat(target, on)) {
       there.wiring++;
@@ -306,17 +346,39 @@ export function compareWiring(
       });
       continue;
     }
+    const cause = causeOfLink(target, on);
     add(`link ${target}`, {
       signs: [`link ${target}`],
       state: "gone",
       what: `Nothing leads to ${target} any more${name ? ` (it was "${name}")` : ""}`,
       where: on,
       now: [],
+      ...(cause && { cause }),
     });
   }
 
   // Forms: the form is found by its fields, because its title and its place can be others.
   const unseen = new Set<FormKept>();
+  /**
+   * The form of before is not there, and another one that was there before as well is the most like it. Whatever is
+   * missing in that one says only that the form itself was not found.
+   */
+  const isTakenFor = (form: FormKept, same: FormKept) =>
+    plain(form.title) !== plain(same.title) &&
+    before.forms.some(
+      (one) =>
+        one !== form &&
+        plain(one.title) === plain(same.title) &&
+        shapesIn(one.on).some((it) => shapesIn(same.on).includes(it)),
+    );
+  const notFound = (form: FormKept, name: string, same: FormKept): Cause => ({
+    kind: "form",
+    of: `${form.title} ${shapesIn(form.on).join()}`,
+    name,
+    form: form.title,
+    on: shapesIn(form.on)[0] ?? "",
+    like: same.title,
+  });
   for (const form of before.forms) {
     const same = matchOf(form, after.forms);
     const key = `${form.title} ${shapesIn(form.on).join()}`;
@@ -360,9 +422,27 @@ export function compareWiring(
         `"${form.title}" opens with the focus in "${same.focus}" and not in "${form.focus}"`,
       );
     /** The form as it was sent now. One that says nothing when something is missing can still want it. */
-    const isSilent = after.submits.some(
-      (one) => one.silent && one.title === same.title && shapesIn(same.on).includes(one.shape),
+    const sent = after.submits.filter(
+      (one) => one.title === same.title && shapesIn(same.on).includes(one.shape),
     );
+    const isSilent = sent.some((one) => one.silent);
+    /** What came of the form while this field was empty. Nothing when nobody has tried that. */
+    const whenEmpty = (label: string): Cause["empty"] => {
+      const own = sent.filter(
+        (one) => plain(one.button) === plain(same.button) && one.empty?.labels.includes(label),
+      );
+      return own.some((one) => one.empty?.isSent)
+        ? "sent"
+        : own.length > 0 || isSilent
+          ? "held"
+          : undefined;
+    };
+    /** Where the form is now. */
+    const on =
+      shapesIn(form.on).find((one) => shapesIn(same.on).includes(one)) ??
+      shapesIn(same.on)[0] ??
+      "";
+    const inForm = (label: string) => ({ name: quoted(label), form: form.title, on });
     const isKnown = (field: FieldKept) => fieldIn(form.fields, field.label) !== undefined;
     for (const field of form.fields) {
       const now = fieldIn(same.fields, field.label, field.kind) ?? renamedIn(form, same, field);
@@ -390,6 +470,14 @@ export function compareWiring(
           what: `The field "${field.label}" is not in ${nameOf(form)} any more${others.length > 0 ? `. New there: ${list(others.map((one) => `"${one.label}"`))}` : ""}`,
           where: form.on,
           now: [],
+          cause: isTakenFor(form, same)
+            ? notFound(form, quoted(field.label), same)
+            : {
+                kind: "fields",
+                of: key,
+                ...inForm(field.label),
+                choices: choicesOf(form, same),
+              },
         });
         continue;
       }
@@ -399,17 +487,37 @@ export function compareWiring(
           what: `The field "${field.label}" of ${nameOf(form)} took ${kinds[field.kind]} and takes ${kinds[now.kind]} now`,
           where: form.on,
           now: [],
+          cause: {
+            kind: "takes",
+            of: `took ${kinds[field.kind]} and take ${kinds[now.kind]} now`,
+            ...inForm(field.label),
+          },
         });
-      else if (field.required && !now.required)
+      else if (field.required && !now.required) {
+        const empty = whenEmpty(now.label);
+        const had = `The field "${field.label}" of ${nameOf(form)} had to be filled in`;
+        const isUnmarked = `${had} and is not marked as required any more`;
         add(`${fieldKey} required`, {
           state: "gone",
-          what: isSilent
-            ? `Nothing says any more that the field "${field.label}" of ${nameOf(form)} has to be filled in`
-            : `The field "${field.label}" of ${nameOf(form)} had to be filled in and can be left empty now`,
+          // Only a form that went out with nothing in the field shows that it can be left empty.
+          what:
+            empty === "sent"
+              ? `${had}, and the form is sent without it now`
+              : isSilent
+                ? `Nothing says any more that the field "${field.label}" of ${nameOf(form)} has to be filled in`
+                : empty === "held"
+                  ? `${isUnmarked}. The form did not go out while it was empty`
+                  : `${isUnmarked}. Whether the form still refuses it was not seen`,
           where: form.on,
           now: [],
+          cause: {
+            kind: "required",
+            of: empty === "sent" ? "sent" : "mark",
+            ...inForm(field.label),
+            ...(empty && { empty }),
+          },
         });
-      else there.wiring++;
+      } else there.wiring++;
     }
   }
 
@@ -522,7 +630,29 @@ export function compareWiring(
         .map((one) => `does not keep "${one}" in the browser any more while the form is filled in`),
     ];
     if (lost.length === 0 && !isAnything(now)) lost.push("does nothing that can be seen any more");
-    if (lost.length > 0) add(key, { state: "gone", what: `${name} ${list(lost)}`, where, now: [] });
+    const isNothing = sends.length === 0 && typing.sends.length === 0;
+    const said =
+      isNothing && now.effect.says.length > 0
+        ? list(now.effect.says.map((one) => `"${short(one, 80)}"`))
+        : undefined;
+    if (lost.length > 0)
+      add(key, {
+        state: "gone",
+        what: `${name} ${list(lost)}${said ? `. Nothing went out, and the page said ${said}` : ""}`,
+        where,
+        now: [],
+        cause:
+          form && same && isTakenFor(form, same)
+            ? notFound(form, `what ${quoted(submit.button)} sends`, same)
+            : {
+                kind: "sends",
+                of: `${name} ${list(lost)}`,
+                name: submit.shape,
+                form: submit.title,
+                on: submit.shape,
+                ...(said && { said }),
+              },
+      });
     else there.wiring++;
     if (submit.effect.goes !== now.effect.goes)
       differences.push(
@@ -530,6 +660,10 @@ export function compareWiring(
       );
   }
 }
+
+/** Things that could not be compared for one reason are looked at in one way. */
+const causeOfUnseen = ({ why, what }: Pick<Item, "why" | "what">): { cause?: Cause } =>
+  why ? { cause: { kind: "unseen", of: why, name: what } } : {};
 
 /** Why the record does not say what a button does. Nothing when it does. */
 export const doubtOf = (submit: Omit<Submit, "chain">): string | undefined =>
@@ -564,7 +698,25 @@ const kinds: Record<FieldKept["kind"], string> = {
   file: "a file",
 };
 
-export function compareFlows(before: Recorded, after: Recorded["flows"], result: Compared) {
+/** A flow as it was tried now, with the address at which it begins. */
+type Tried = Recorded["flows"][number] & { start?: string };
+
+/** A button that no pointer gets to is one thing for all flows of a page, and the same end at both widths is one too. */
+function causeOfFlow({ goal, width, why = "", start }: Tried): Cause | undefined {
+  if (/^step \d+: .* no pointer gets to it/.test(why) && start)
+    return {
+      kind: "covered",
+      of: `${start} ${width}`,
+      name: String(width),
+      form: goal,
+      on: start,
+    };
+  return why
+    ? { kind: "stops", of: `${goal} ${why}`, name: String(width), form: goal, on: start ?? "" }
+    : undefined;
+}
+
+export function compareFlows(before: Recorded, after: Tried[], result: Compared) {
   for (const flow of before.flows) {
     const now = after.find((one) => one.goal === flow.goal && one.width === flow.width);
     if (now && !now.why) {
@@ -588,6 +740,7 @@ export function compareFlows(before: Recorded, after: Recorded["flows"], result:
       });
       continue;
     }
+    const cause = now && causeOfFlow(now);
     result.items.push({
       id,
       layer: "flows",
@@ -595,6 +748,7 @@ export function compareFlows(before: Recorded, after: Recorded["flows"], result:
       what: `"${flow.goal}" cannot be done at ${flow.width}: ${now?.why ?? "it was not tried"}`,
       where: [],
       now: [],
+      ...(cause && { cause }),
     });
   }
 }
@@ -749,8 +903,17 @@ function missingWords(before: Summary, after: Summary, there: Compared["there"])
 
 export function compareFacts(before: Summary, after: Summary, result: Compared) {
   const { there, items } = result;
-  const add = (key: string, item: Omit<Item, "id" | "layer">) =>
-    items.push({ id: idOf("facts", key), layer: "facts", ...item });
+  /** What is gone from one page is brought back there, and what stood around all of them in one place as well. */
+  const causeOf = (item: Omit<Item, "id" | "layer">, isAround: boolean): { cause?: Cause } => {
+    if (item.state === "unseen") return causeOfUnseen(item);
+    if (isAround) return { cause: { kind: "around", of: "", name: item.what } };
+    const [shape = "", another] = shapesIn(item.where);
+    return shape && !another
+      ? { cause: { kind: "page", of: shape, name: item.what, on: shape } }
+      : {};
+  };
+  const add = (key: string, item: Omit<Item, "id" | "layer">, isAround = false) =>
+    items.push({ id: idOf("facts", key), layer: "facts", ...item, ...causeOf(item, isAround) });
   const measured = new Set(after.facts.measured);
 
   // An earlier version took everything on a page that changes by itself for data.
@@ -833,6 +996,7 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
         now: (inAll[0] ?? []).filter((one) => inAll.every((it) => it.includes(one))),
         ...(first.why && { why: first.why }),
       },
+      isMenu,
     );
   }
 
@@ -845,15 +1009,19 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
     const isMeasured = gone.some((one) => measured.has(one));
     // At another width it is still there. That can be meant so, and still somebody has to say it.
     const others = shapesIn(own).filter((one) => !shapesIn(gone).includes(one));
-    add(`can ${id}`, {
-      signs: gone.map((spot) => `can ${id} @ ${spot}`),
-      state: isMeasured ? (others.length > 0 ? "elsewhere" : "gone") : "unseen",
-      what: whatOf(id).replace(/\.$/, ""),
-      where: gone,
-      now: others,
-      needs: id,
-      ...(!isMeasured && { why: "this page could not be opened now" }),
-    });
+    add(
+      `can ${id}`,
+      {
+        signs: gone.map((spot) => `can ${id} @ ${spot}`),
+        state: isMeasured ? (others.length > 0 ? "elsewhere" : "gone") : "unseen",
+        what: whatOf(id).replace(/\.$/, ""),
+        where: gone,
+        now: others,
+        needs: id,
+        ...(!isMeasured && { why: "this page could not be opened now" }),
+      },
+      id.startsWith("frame."),
+    );
   }
 
   // Counts, and whether they are said when they are nought.
@@ -932,7 +1100,7 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
 export function compareAll(
   before: Recorded,
   after: Summary,
-  flows: Recorded["flows"],
+  flows: Tried[],
   unpressed: string[] = [],
 ): Compared {
   const result: Compared = {

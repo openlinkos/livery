@@ -223,6 +223,43 @@ describe("livery record and livery compare", () => {
     8 * minutes,
   );
 
+  it(
+    "puts together what has one cause, takes one answer for it, and says when it is finished",
+    async () => {
+      writeApp(root, { isNew: true, lost: ["mark"] });
+      const { words, code } = await livery("compare");
+      expect(code).toBe(1);
+      const items = itemsNow().filter((one) => /had to be filled in/.test(one.what));
+      expect(items.map((one) => one.what).sort()).toEqual(
+        ["Contact", "Customer", "Weight"].map(
+          (one) =>
+            `The field "${one}" of the form "Add order" had to be filled in, and the form is sent without it now`,
+        ),
+      );
+      const head = /^1\. (g\w+) {2}3 fields had to be filled in, and their form is sent without/m;
+      const group = head.exec(words)?.[1] ?? "";
+      expect(group, words).not.toBe("");
+      expect(words).toMatch(
+        /3 in "Add order" on \/orders\/new: .* Most likely in src\/app\.js:\d+/,
+      );
+      expect(words).toContain("Not finished: 1 group is open.");
+      expect(words.trim().split("\n").at(-1)).toContain("livery.mjs compare /orders/new");
+      const all = read(".livery/out/open.txt");
+      for (const { id } of items) expect(all).toContain(`  ${id}  `);
+
+      const why = "The order is sent without them, and the office asks";
+      const { words: left } = await livery("compare", "--found", group, "--why", why);
+      expect(left).toContain("3 found by hand");
+      expect(left).not.toContain(group);
+      const answers = JSON.parse(read(".livery/record/answers.json"));
+      expect(Object.keys(answers)).toEqual(expect.arrayContaining(items.map((one) => one.id)));
+      expect((await livery("compare", "--found", group, "--why", why)).words).toContain(
+        "asked about any more",
+      );
+    },
+    8 * minutes,
+  );
+
   it("does not compare with a record or with an end that somebody has changed", async () => {
     const file = readFlows();
     const [first, ...others] = file.flows;
