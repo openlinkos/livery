@@ -286,6 +286,8 @@ export function takeCensus(known: string[]): Census {
   /** The same without what can be a step inside of a form, such as "Add a row". */
   const keeps = /^(save|send|submit|update|publish|apply|保存|提交|发送|发布|应用)/i;
   const isKnown = (one: Element) => known.includes(labelOf(one));
+  /** A choice is often a button too. It sends nothing, although its name can begin with "Sign in" or "Next". */
+  const isChoice = (one: Element) => one.matches("[role=combobox]");
   /** The place in which somebody looks for a page or a command: a dialog with its list, and nothing to fill in or send. */
   const isPalette = (one: Element) => {
     if (one.closest("[cmdk-root]")) return true;
@@ -411,13 +413,14 @@ export function takeCensus(known: string[]): Census {
     const inForm = [
       ...form.querySelectorAll<HTMLButtonElement>("button, input[type=submit]"),
       ...(form.id ? document.querySelectorAll<HTMLButtonElement>(`button[form="${form.id}"]`) : []),
-    ].filter((one) => isShown(one) && !isOfAnother(one));
+    ].filter((one) => isShown(one) && !isOfAnother(one) && !isChoice(one));
     // A form can have a button that sends it with a script of its own, and none that the browser knows as such.
     const own = form.matches("form") ? inForm.filter((one) => one.type === "submit") : [];
     const isOnly = form.matches("form") && own.length === 0 && formElements.length === 1;
     // It can also stand below the form, where a style has a place for what is done on a page.
     const beside = (isOnly ? all("button", over ?? document) : []).filter(
-      (one) => !inForm.includes(one as HTMLButtonElement) && !one.closest("nav, form"),
+      (one) =>
+        !inForm.includes(one as HTMLButtonElement) && !isChoice(one) && !one.closest("nav, form"),
     );
     const saysSo = (all: HTMLElement[]) =>
       all.filter((one) => (form.matches("form") ? keeps : sends).test(labelOf(one)));

@@ -92,6 +92,30 @@ function requestIn(sends: string[], one: string): string | undefined {
 const sendsAll = (sends: string[], before: string[]) =>
   before.length > 0 && before.every((one) => sends.includes(one) || requestIn(sends, one));
 
+/**
+ * A form with what the other width shows of it. A phone can have only one of the filters on the page and the others
+ * behind a button, so the form has another button there, or none. Two forms that one width shows together are two.
+ */
+function wholeOf(one: FormKept, all: FormKept[]): FormKept {
+  const rest = all.filter(
+    (other) =>
+      plain(one.title) !== "" &&
+      plain(other.title) === plain(one.title) &&
+      shapesIn(other.on).some((it) => shapesIn(one.on).includes(it)) &&
+      !other.on.some((it) => one.on.includes(it)),
+  );
+  if (rest.length === 0) return one;
+  // "To" can be the last day in one part and a choice in the other.
+  const has = (field: FieldKept) =>
+    one.fields.some((it) => it.kind === field.kind && isSameLabel(it.label, field.label));
+  const more = rest.flatMap((other) => other.fields.filter((it) => !has(it)));
+  return {
+    ...one,
+    on: [...one.on, ...rest.flatMap((other) => other.on)],
+    fields: [...one.fields, ...more],
+  };
+}
+
 function matchOf(one: FormKept, all: FormKept[]): FormKept | undefined {
   const isIn = (other: FormKept) => shapesIn(one.on).some((it) => shapesIn(other.on).includes(it));
   // Every object of a kind has the same form, and its title is what tells one from the other.
@@ -104,6 +128,7 @@ function matchOf(one: FormKept, all: FormKept[]): FormKept | undefined {
     plain(one.button) === plain(other.button) &&
     isIn(other);
   const [best] = all
+    .map((it) => wholeOf(it, all))
     .map((other) => ({ other, points: likeness(one, other) }))
     .sort(
       (a, b) =>
@@ -121,8 +146,9 @@ function isSameLabel(one: string, other: string): boolean {
 }
 /** The words of a label, in whatever order they stand: "Ada Lovelace, ada" and "ada · Ada Lovelace" name one person. */
 const inOrder = (label: string) => plain(label).split(" ").sort().join(" ");
-/** The field with this label. One whose label is the same to the letter comes first. */
-const fieldIn = (all: FieldKept[], label: string) =>
+/** The field with this label. One whose label is the same to the letter comes first, and of these one of this kind. */
+const fieldIn = (all: FieldKept[], label: string, kind?: FieldKept["kind"]) =>
+  all.find((one) => plain(one.label) === plain(label) && one.kind === kind) ??
   all.find((one) => plain(one.label) === plain(label)) ??
   all.find((one) => isSameLabel(one.label, label)) ??
   all.find((one) => plain(label).includes(" ") && inOrder(one.label) === inOrder(label));
@@ -343,7 +369,7 @@ export function compareWiring(
     );
     const isKnown = (field: FieldKept) => fieldIn(form.fields, field.label) !== undefined;
     for (const field of form.fields) {
-      const now = fieldIn(same.fields, field.label) ?? renamedIn(form, same, field);
+      const now = fieldIn(same.fields, field.label, field.kind) ?? renamedIn(form, same, field);
       const fieldKey = `field ${key} ${field.label}`;
       if (!now && isCut(form.on)) {
         add(fieldKey, {
