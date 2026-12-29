@@ -151,7 +151,11 @@ export function pagesOf(
         ...(isDrawn
           ? wide
               .filter(
-                (it) => it !== one && pathOf(it.shape) === path && it.recipe && it.recipe !== own,
+                (it, at) =>
+                  pathOf(it.shape) === path &&
+                  it.recipe &&
+                  it.recipe !== own &&
+                  wide.findIndex((other) => other.shape === it.shape) === at,
               )
               .map((it) => plan(it.shape, it.recipe, []))
           : []),

@@ -12,17 +12,17 @@ export const rules = {
   "old-sheet": {
     level: "error",
     what: "After a change of style: a style sheet of the project still has rules of the interface before, whatever values they were given since. Without its history in Git nobody can say",
-    fix: "Compose the pages that it draws anew, each from a recipe, and remove it: `livery guide <recipe>`",
+    fix: "Write each page that uses it anew from a recipe, and remove it with the last one: `livery guide <recipe>`",
   },
   "old-component": {
     level: "error",
     what: "After a change of style: a component of the interface before is used and draws itself, and the style has a part that does the same",
-    fix: "Take the part of the style in the pages, and remove the component: `livery guide <part>`",
+    fix: "Use the part of the style in the pages, and remove the component: `livery guide <part>`",
   },
   "changed-style": {
     level: "look",
     what: "After a change of style: a file of the style is not as it was copied",
-    fix: "`livery changes` shows the lines. Take back what was changed so that an old page fits. For any other change give the reason under `exceptions` in .livery/project.json",
+    fix: "`livery changes` shows the lines. Undo what was only changed for an old page. For any other change give the reason under `exceptions` in .livery/project.json",
   },
   "raw-value": {
     level: "error",

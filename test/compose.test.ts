@@ -98,6 +98,7 @@ describe("the pages of a plan", () => {
     const drawn = [
       page("/loans", { recipe: "list" }),
       page("/loans?new", { recipe: "form" }),
+      page("/loans?new", { recipe: "form" }),
       page("/loans?state", { recipe: "list" }),
       page("/desk", {}),
     ];
