@@ -118,6 +118,11 @@ export interface Submit {
    * Its button could be pressed while something was missing. Then nothing happened, and nothing said what is missing.
    */
   silent?: boolean;
+  /**
+   * The fields in which nothing stood when the button was pressed the first times, and whether the form went out all
+   * the same. A field that has something in it from the start is not here, and nor is one that the form has named.
+   */
+  empty?: { labels: string[]; isSent: boolean };
   /** Its button is there, and nobody gets to it with a pointer. */
   outOfReach?: boolean;
   /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
@@ -455,7 +460,32 @@ export async function trySubmit(
     return undefined;
   };
 
+  /** Its fields in which nothing stands. What is chosen in a list of its own cannot be read here. */
+  const emptyOn = async (page: Page) => {
+    const { fields } = await page.evaluate(takeCensus, known);
+    const all = fields.filter((one) => one.form === at);
+    // Of two with one label nobody could say which one is meant.
+    const own = all.filter(
+      ({ label, kind }) =>
+        !["yes-no", "choices", "file"].includes(kind) &&
+        all.filter((one) => one.label === label).length === 1,
+    );
+    return page.evaluate(
+      (all) =>
+        all
+          .filter(({ path }) => {
+            const place = document.querySelector(path);
+            return place?.matches("input:not([type=radio]), select, textarea")
+              ? (place as HTMLInputElement).value === ""
+              : false;
+          })
+          .map(({ label }) => label),
+      own.map(({ label, path }) => ({ label, path })),
+    );
+  };
+
   const asks: string[] = [];
+  let whenEmpty: Submit["empty"];
   /** The button cannot be pressed as long as something is missing, and nothing is said about it. */
   let isOffAtFirst = false;
   let isSilent = false;
@@ -471,6 +501,9 @@ export async function trySubmit(
       // What is there already can be saved as it is, and then nothing has to happen.
       const isNew =
         name && !(await page.locator(name.path).evaluate((one) => (one as HTMLInputElement).value));
+      let labels = await emptyOn(page);
+      // What goes out while it is filled in has nothing to do with the button.
+      let isKnown = sends.length === 0;
       const why = await press(page);
       if (!why) {
         let complaints = await complaintsOf(page);
@@ -485,9 +518,19 @@ export async function trySubmit(
           asks.push(...fresh);
           if (fresh.length === 0 || sends.length > 0 || page.url() !== url) break;
           await fillIn(page, at, { known, complaints });
-          if (await press(page)) break;
+          labels = await emptyOn(page);
+          isKnown &&= sends.length === 0;
+          if (await press(page)) {
+            isKnown = false;
+            break;
+          }
           complaints = await complaintsOf(page);
         }
+        const isSent =
+          sends.length > 0 || page.url() !== url || (await formOn(page))?.form === undefined;
+        // As long as it names a field, that one holds it, and nobody knows of the others.
+        if (isKnown && (isSent || Object.keys(complaints).length === 0))
+          whenEmpty = { labels, isSent };
       }
       isOffAtFirst = why?.endsWith(isOff) ?? false;
     } catch {
@@ -517,6 +560,7 @@ export async function trySubmit(
     button: form.submit?.name ?? "",
     labels,
     asks: asks.filter((one) => labels.includes(one)),
+    ...(whenEmpty && { empty: whenEmpty }),
     steps: [],
     said: [],
   };
