@@ -251,6 +251,50 @@ class Fields {
   }
 }
 
+/**
+ * In which of some looks each of these is changed: in exactly half of them, and no two in the same half. So what only
+ * one of them does to a page can be told from what two do together, although many are changed at once: "either of the
+ * two" is seen in more than half of the looks, and "both" in fewer.
+ */
+export function halvesFor(many: number): { looks: number; halves: Set<number>[] } {
+  /** Every half of the first `looks` numbers that has the nought in it, which is every second one. */
+  const halvesOf = (looks: number) => {
+    const found: number[][] = [];
+    const add = (some: number[], from: number) => {
+      if (some.length === looks / 2) found.push(some);
+      else for (let at = from; at < looks; at++) add([...some, at], at + 1);
+    };
+    add([0], 1);
+    return found;
+  };
+  let looks = 4;
+  while (halvesOf(looks).length * 2 < many) looks += 2;
+  // Those that stand beside each other are nearly the same half. Far apart, no two looks have nearly the same changes.
+  const all = halvesOf(looks);
+  let step = Math.round(all.length * 0.38) || 1;
+  const divides = (one: number, other: number): number =>
+    other === 0 ? one : divides(other, one % other);
+  while (divides(all.length, step) > 1) step++;
+  const halves = all.flatMap((_, at) => {
+    const half = all[(at * step) % all.length] as number[];
+    return [
+      new Set(half),
+      // What is changed in no look of the first is changed in all of the second, so each look has as many.
+      new Set(Array.from({ length: looks }, (_, at) => at).filter((at) => !half.includes(at))),
+    ];
+  });
+  return { looks, halves: halves.slice(0, many) };
+}
+
+/** Single words and numbers that one page has more often than the other, with the way it goes. */
+function wordsIn(pieces: string[]): string[] {
+  const left = new Map<string, number>();
+  for (const piece of pieces)
+    for (const [word] of piece.slice(1).matchAll(/\d[\d.,:]*|\p{L}+/gu))
+      left.set(word, (left.get(word) ?? 0) + (piece.startsWith("+") ? 1 : -1));
+  return [...left].flatMap(([word, by]) => (by === 0 ? [] : [`${by > 0 ? "+" : "-"}${word}`]));
+}
+
 interface Look {
   read: Read;
   /** What the page reports as broken. */
@@ -288,7 +332,6 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     return context;
   };
 
-  let [done, waiting] = [0, pages.length * (1 + devices.length * 8)];
   const free = atMost(workers);
   interface LookWishes {
     before?: (page: Page) => Promise<unknown>;
@@ -316,8 +359,6 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         await after?.(page);
         return { read: await page.evaluate(readPage, false), errors };
       } finally {
-        done++;
-        wishes.tell?.(done, waiting - done);
         await context.close();
       }
     });
@@ -546,7 +587,6 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       const [only] = some;
       if (!only) return;
       if (some.length === 1) return alone(only, turn);
-      waiting += 2;
       const all = await again(some.map((field) => ({ field, how: howOf(field, turn) })));
       const changes = [changeOf(all, "words"), changeOf(all, "looks")];
       if (!changes.some((one) => isDifferent(one) || one.isMaybe)) {
@@ -555,13 +595,80 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       }
       await inHalves(some, (half) => search(half, turn));
     };
+    /**
+     * Changes each of these in half of some looks, and takes what is different in just these looks for its work. That
+     * is four looks or more in which it has to be there, and as many in which it must not. It gives back those of
+     * which nothing was found, or not enough.
+     */
+    const atOnce = async (some: Field[], turn: number): Promise<Field[]> => {
+      if (some.length < 3) return some;
+      const { looks: many, halves } = halvesFor(some.length);
+      const seen = await Promise.all(
+        Array.from({ length: many }, (_, look) =>
+          again(
+            some
+              .filter((_, at) => halves[at]?.has(look))
+              .map((field) => ({ field, how: howOf(field, turn) })),
+          ),
+        ),
+      );
+      if (seen.some((one) => isBroken(one, base))) return some;
+      /** In which looks each piece is another one. */
+      const whenOf = (piecesOf: (one: Look) => string[]) => {
+        const when = new Map<string, number[]>();
+        for (const [look, one] of seen.entries())
+          for (const piece of piecesOf(one)) when.set(piece, [...(when.get(piece) ?? []), look]);
+        return [...when];
+      };
+      const piecesIn = (one: Look) => {
+        const { pieces, around } = changeOf(one, "words");
+        return [...pieces, ...around.map((it) => `~${it}`)];
+      };
+      const words = whenOf(piecesIn);
+      const single = whenOf((one) => wordsIn(changeOf(one, "words").pieces));
+      const signs = whenOf((one) => {
+        const { pieces, around } = changeOf(one, "looks");
+        return [...pieces, ...around];
+      });
+      return some.filter((field, at) => {
+        const half = halves[at] ?? new Set();
+        const how = howOf(field, turn);
+        const isOwn = ([, when]: [string, number[]]) =>
+          when.length === half.size && when.every((it) => half.has(it));
+        const ownOf = (all: [string, number[]][]) => all.filter(isOwn).map(([piece]) => piece);
+        const pieces = ownOf(words);
+        const change = {
+          pieces: pieces.filter((it) => !it.startsWith("~")),
+          around: pieces.filter((it) => it.startsWith("~")).map((it) => it.slice(1)),
+          isMaybe: false,
+        };
+        const said = ownOf(single);
+        if (pieces.length + said.length > 0) read.add(field);
+        else if (ownOf(signs).length > 0) looks.add(field);
+        const example = seen[[...half][0] ?? 0] as Look;
+        if (
+          read.has(field) &&
+          (isSaid(field, how, example, change) ||
+            isSaid(field, how, example, { pieces: said, around: [], isMaybe: false }))
+        )
+          own.add(field);
+        if (own.has(field)) return false;
+        // Something is there only in some of its looks, because another change has hidden it in the others.
+        const isPartly = words.some(
+          ([, when]) => when.length < half.size && when.every((it) => half.has(it)),
+        );
+        // The page says something else because of it, and not yet for certain that it says the value itself.
+        const isUnsaid = read.has(field) && how !== "flip" && (turn === 1 || !field.hows[1]);
+        return isPartly || isUnsaid || !(read.has(field) || looks.has(field));
+      });
+    };
     for (const turn of [0, 1]) {
       const left = here
         .filter((one) => one.hows[turn] && !own.has(one))
         // Others stand together the second time.
         .sort((one, two) => (turn === 0 ? 0 : (sides.get(one) ?? 0) - (sides.get(two) ?? 0)));
-      // What the page shows at another width, or what most pages show, it mostly shows here too. These are looked at
-      // one by one, and the others all at once, because most pages show few of them.
+      // What the page shows at another width, or what most pages show, it mostly shows here too. Before it is called
+      // missing it is looked for by itself.
       const isExpected = ({ name }: Field) => {
         const { words, looks } = of(name);
         const isOnMost = facts.measured.length > 4 && words.size * 2 > facts.measured.length;
@@ -572,14 +679,22 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           devices.some((it) => [words, looks].some((all) => all.has(placeOf(place, it))))
         );
       };
-      const expected = left.filter(isExpected);
-      waiting += expected.length * 2;
+      // Nobody can tell on a page whose parts come and go what belongs to what.
+      const isOrderly = !restless.words.isOpen && !chance.words.isOpen;
+      // The second time only for those that have done something, and for those that should have.
+      const some =
+        turn === 0
+          ? left
+          : left.filter((one) => read.has(one) || looks.has(one) || isExpected(one));
+      const open = new Set(isOrderly ? await atOnce(some, turn) : some);
+      const rest = left.filter((one) => open.has(one) || !some.includes(one));
+      const alones = rest.filter((one) => read.has(one) || looks.has(one) || isExpected(one));
       await Promise.all([
         search(
-          left.filter((one) => !isExpected(one)),
+          rest.filter((one) => !alones.includes(one)),
           turn,
         ),
-        inTurn(expected, workers, (one) => alone(one, turn)),
+        inTurn(alones, workers, (one) => alone(one, turn)),
       ]);
     }
     for (const one of read) of(one.name).words.add(spot);
@@ -596,6 +711,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   );
   // More shapes than places to load in, so that nobody waits for the last look at one page.
   const failed = new Set<string>();
+  let [done, waiting] = [0, pages.length * devices.length];
   await inTurn(shapes, 2 * workers, async (some) => {
     /** What is shown at another width and was not found here. */
     const missedAt = (place: Place, device: Device) => {
@@ -617,6 +733,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         if (missed?.length === 0) continue;
         // A machine with much to do can let one look take too long.
         await measure(place, device, missed).catch(() => measure(place, device, missed));
+        if (at < some.length) wishes.tell?.(++done, --waiting);
       } catch (error) {
         if (at >= some.length) {
           for (const one of missedAt(place, device)) of(one).unsure.add(placeOf(place, device));
