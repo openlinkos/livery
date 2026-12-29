@@ -113,7 +113,9 @@ function forExisting(
         `See which recipe each page becomes, what has to be gone at the end, and what ${manifest.name} cannot do that this project does: ${self} switch ${lock.style} --plan`,
       [
         "Make the record of what the interface does now. Change nothing else until it says that the record is locked, because afterwards nothing can show what was lost:",
-        `${self} record`,
+        `${self} record --url <address>`,
+        "The address is that of a built version. With a server for development this command and compare take much longer. Use one only when the data stands in the source.",
+        `Build with source maps and do not minify, such as with vite build --sourcemap --minify false. Otherwise compare cannot tell which files a page uses, and opens every page after each change. More: ${self} guide states`,
         "It takes ten minutes or more for a large product. Read the skills and the guides of the recipes meanwhile.",
         `When the project has no Playwright: ${browserLine(root)}`,
       ],
@@ -123,9 +125,13 @@ function forExisting(
         "Compose every page anew from a recipe, one by one as the plan lists them. Shared components with the new style inside are not enough: the pages would keep their old composition.",
         `Remove ${lock.old ?? "every style sheet and component of the old interface"}, and the packages that only it needed, until nothing is left.`,
       ],
-      `Compare with the record, and answer what it asks: ${self} compare`,
+      [
+        `Build again, compare with the record, and answer what it asks: ${self} compare --url <address>`,
+        "After a change do the same again. It opens only the pages on which a changed file has an effect.",
+      ],
       `Check until it ends with 0: ${self} check`,
       `Look at every page: ${self} look`,
+      `Before you say that the change is done, build again and compare every page: ${self} compare --again --url <address>`,
     ]),
     sharedNames(root, lock, both),
     isLegacy &&
