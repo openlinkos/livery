@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
+import { fontsIn } from "../preview/scripts/fonts.ts";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
 import { start } from "../preview/scripts/new-style.ts";
 import { codesIn, releaseIn, rowsIn, under, wrongReleases } from "../preview/src/documents.ts";
@@ -160,6 +161,19 @@ it("takes no corners for an answer, and says that they are missing when nothing 
   writeFileSync(`${folder}/style.json`, JSON.stringify(style, null, 2));
   expect(promised()).not.toContain("`radii`");
   expect(promised()).toContain("`sizes` is empty");
+});
+
+it("finds the fonts of a style in whichever file of values/ they stand, or none", () => {
+  const folder = begin("letters");
+  expect(fontsIn(folder)).toBe("");
+  cpSync("styles/ledger/fonts", `${folder}/fonts`, { recursive: true });
+  const values = readFileSync(`${folder}/values/values.css`, "utf8");
+  const font = "@font-face { font-family: Own; src: url('../fonts/geist-latin.woff2'); }";
+  writeFileSync(`${folder}/values/values.css`, `${font}\n${values}`);
+  expect(fontsIn(folder)).toMatch(
+    /^@font-face \{ font-family: Own; src: url\("data:font\/woff2;base64,[\w+/=]+"\); \}$/,
+  );
+  expect(fontsIn("styles/ledger")).not.toContain("../fonts");
 });
 
 describe("the layers", () => {

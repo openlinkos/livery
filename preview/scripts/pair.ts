@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { screens } from "@openlinkos/livery-example";
 import type { Page } from "playwright";
+import { fontsIn } from "./fonts.ts";
 import { type Mode, settled, withPreview } from "./serve.ts";
 
 /**
@@ -34,12 +36,8 @@ const read = (style: string) =>
   JSON.parse(readFileSync(file(`${style}/style.json`), "utf8")).values as Record<string, string>;
 const [ours, theirs] = [read(made), read(other)];
 
-/** The rules of the fonts, with the files in them, because the other style does not serve them. */
-const fonts = readFileSync(file(`${made}/values/fonts.css`), "utf8").replace(
-  /url\("\.\.\/(fonts\/[^"]+)"\)/g,
-  (_, path: string) =>
-    `url("data:font/woff2;base64,${readFileSync(file(`${made}/${path}`)).toString("base64")}")`,
-);
+/** The other style does not serve the fonts of the new one. */
+const fonts = fontsIn(fileURLToPath(file(made)));
 
 /** The declarations that give the names of the other style what the same jobs have in the new one. */
 async function exchanged(page: Page): Promise<string> {
