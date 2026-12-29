@@ -127,7 +127,7 @@ const documents: Record<string, string[]> = {
     "Known weaknesses and rejected alternatives",
     "Decision index",
   ],
-  "RULES.md": ["Signature", "Rules", "Avoid"],
+  "RULES.md": ["Signature", "Set up", "Rules", "Avoid"],
   "CHANGES.md": [],
   "AUDIT.md": [],
   "LICENSES.md": [],

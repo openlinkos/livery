@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { rules } from "../cli/src/rules.ts";
 import { fontsIn } from "../preview/scripts/fonts.ts";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
 import { start } from "../preview/scripts/new-style.ts";
@@ -225,6 +226,18 @@ it("names what a style takes from outside of its folder, and not the libraries t
     "values/fonts.css:3 ../../docket/values/values.css",
   ]);
 });
+it("sends people for the loading of the font to a place that speaks of it", () => {
+  expect(rules.shift.fix).toContain('"Set up" in the RULES.md of the style');
+  const setUp = (folder: string) => under(readFileSync(`${folder}/RULES.md`, "utf8"), "Set up");
+  for (const id of ["ledger", "docket"])
+    expect(setUp(`styles/${id}`)).toContain("Load the font before the first page is drawn");
+  const folder = begin("place");
+  expect(setUp(folder)).toContain("how the font is loaded before the first page is drawn");
+  expect(progress(folder, "--files").of("RULES.md: signature")).toContain(
+    '"Set up" is not written yet',
+  );
+});
+
 
 describe("the layers", () => {
   const document = readFileSync("spec/layers.md", "utf8");

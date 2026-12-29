@@ -112,7 +112,7 @@ export const rules = {
   shift: {
     level: "error",
     what: "Something in sight moves when the content or the font has come",
-    fix: "Draw what is on its way with the height of what comes: the recipe `loading`. When a page asks for its parts one after the other, show it as loading until those that stand above others are there. Load the font before the page is drawn: `livery guide start`",
+    fix: 'Draw what is on its way with the height of what comes: the recipe `loading`. When a page asks for its parts one after the other, show it as loading until those that stand above others are there. Load the font before the page is drawn. "Set up" in the RULES.md of the style says how, and `livery guide start` prints it in a project',
   },
   "main-action": {
     level: "error",

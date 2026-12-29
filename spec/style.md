@@ -98,11 +98,12 @@ State the decision, then the reason, then what was given up. A reason ends at a 
 
 ## Rules
 
-`RULES.md` is what an agent keeps at hand while it works. It has three parts:
+`RULES.md` is what an agent keeps at hand while it works. It has four parts:
 
 1. **Signature.** One sentence without colour words that says how the style is recognised.
-2. **Rules.** Numbered, each with MUST or MUST NOT, its reason, and a wrong and a right example where the wrong one is likely.
-3. **Avoid.** What an agent tends to add and the style does not have.
+2. **Set up.** What a project does once before its first page: what it imports and connects, how the font is loaded so that the words do not change after the first page is drawn, and what is left to the project. `livery guide start` prints it.
+3. **Rules.** Numbered, each with MUST or MUST NOT, its reason, and a wrong and a right example where the wrong one is likely.
+4. **Avoid.** What an agent tends to add and the style does not have.
 
 Rules are numbered for good. A rule that is dropped leaves its number unused, so that a reference to a rule stays true.
 

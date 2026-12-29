@@ -432,9 +432,10 @@ export function filesOf(folder: string): Item[] {
   say(
     "Content and words",
     8,
-    "RULES.md: signature, rules, what to avoid",
+    "RULES.md: signature, set up, rules, what to avoid",
     [
       ...(wordsIn(under(rules, "Signature")) < 6 ? ['"Signature" is not written yet'] : []),
+      ...(wordsIn(under(rules, "Set up")) < 6 ? ['"Set up" is not written yet'] : []),
       ...(/^\d+\. .*\bMUST\b/m.test(under(rules, "Rules"))
         ? []
         : ['"Rules" has no numbered rule with MUST or MUST NOT']),
