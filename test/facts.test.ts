@@ -151,6 +151,27 @@ describe("the data that a page shows", () => {
     3 * minutes,
   );
 
+  it("has moved only to a page that is known to have shown it nowhere before", () => {
+    /** As if the page of a pump did not show the name, or had not been opened at all. */
+    const without = (page: string, isOpened: boolean): Gathered => {
+      const all = structuredClone(old);
+      const isElse = (spot: string) => spot.split(" ")[0] !== page;
+      if (!isOpened) all.facts.measured = all.facts.measured.filter(isElse);
+      for (const one of all.facts.facts)
+        if (!isOpened || one.name === "pumps: name")
+          for (const kind of ["words", "own", "looks", "unsure"] as const)
+            one[kind] = one[kind].filter(isElse);
+      return all;
+    };
+    const saidOf = (before: Gathered) =>
+      compare(before, without("/", true))
+        .filter((one) => one.what === "pumps: name cannot be read there")
+        .map((one) => one.state);
+    expect(saidOf(without("/pumps/:one", true))).toEqual(["moved"]);
+    // It can have stood there all the time. Whoever takes that for a move is not asked about the loss.
+    expect(saidOf(without("/pumps/:one", false))).toEqual(["elsewhere"]);
+  });
+
   it("is not read where only something else comes or goes with it", () => {
     // The letters and digits around it are other ones each time. None of them says "person".
     expect(at("me: kind")).toMatchObject({ words: ["/code 1440", "/code 390"], own: [] });

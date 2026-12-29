@@ -19,8 +19,8 @@ import { whatOf } from "./uses.ts";
 
 export type Layer = "wiring" | "flows" | "facts";
 /**
- * `gone`: it is nowhere. `elsewhere`: other pages show it, and did so before. `moved`: a page shows it that did not
- * before. `unseen`: it could not be compared, which is not the same as being there.
+ * `gone`: it is nowhere. `elsewhere`: other pages show it, and did so before or were not opened before. `moved`: a page
+ * shows it that was opened before and did not. `unseen`: it could not be compared, which is not the same as being there.
  */
 export type State = "gone" | "elsewhere" | "moved" | "unseen";
 
@@ -455,6 +455,7 @@ interface Missing {
 function missingFacts(before: Summary, after: Summary, there: Compared["there"]): Missing[] {
   const missing: Missing[] = [];
   const measured = new Set(after.facts.measured);
+  const opened = shapesIn(before.facts.measured);
   const byName = new Map(after.facts.facts.map((one) => [one.name, one]));
   /** The fields that a page was given now, and of which records. */
   const givenAt = new Map(
@@ -502,7 +503,9 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
       const was = shapesIn([...fact.words, ...fact.looks]);
       const isMenu = isAround(fact, before.facts.measured);
       // On a page that is new the menu has not moved.
-      const fresh = isMenu ? [] : others.filter((one) => !was.includes(one));
+      const fresh = isMenu
+        ? []
+        : others.filter((one) => opened.includes(one) && !was.includes(one));
       for (const { why, isFollowed, own } of byWhy.values())
         missing.push({
           group,
@@ -537,6 +540,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
 /** The same for pages whose data is not known, by the words of their columns and terms. */
 function missingWords(before: Summary, after: Summary, there: Compared["there"]): Missing[] {
   const missing = new Map<string, Missing>();
+  const opened = shapesIn(Object.keys(before.words));
   for (const { label, on, state, now, why } of saidStill(before, after)) {
     if (state === "there") {
       there.facts++;
@@ -544,7 +548,7 @@ function missingWords(before: Summary, after: Summary, there: Compared["there"])
     }
     const was = shapesIn(before.values.filter((it) => it.label === label).map((it) => it.on));
     const others = shapesIn(now).filter((it) => it !== shapeIn(on));
-    const fresh = others.filter((it) => !was.includes(it));
+    const fresh = others.filter((it) => opened.includes(it) && !was.includes(it));
     const reason = after.words[on] ? why : "this page could not be opened now";
     const one: Omit<Missing, "spots"> = {
       group: "text",
