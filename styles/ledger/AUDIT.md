@@ -1,6 +1,6 @@
 # Ledger: what the checks found
 
-Version 2.0.1, 28 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test`, `pnpm audit-styles` or `pnpm check-styles`. "Agent" means the agent that made the style, looking at pictures. It judged its own work, and no person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0 and 1.1.0, and those of check 4 of version 1.2.0. The searches by an agent in checks 17 and 19 are of version 1.3.2. What is new since then was looked at in pictures, and these checks were not repeated.
+Version 2.0.2, 29 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test`, `pnpm audit-styles` or `pnpm check-styles`. "Agent" means the agent that made the style, looking at pictures. It judged its own work, and no person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0 and 1.1.0, and those of check 4 of version 1.2.0. The searches by an agent in checks 17 and 19 are of version 1.3.2. What is new since then was looked at in pictures, and these checks were not repeated.
 
 ## Reasons
 
