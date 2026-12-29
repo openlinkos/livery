@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { join } from "../lib/join";
 import { ownName } from "../lib/name";
+import { useRequired } from "../lib/required";
 
 export interface Option {
   value: string;
@@ -27,6 +28,7 @@ export interface SelectProps {
 export function Select({ options, value, onChange, placeholder, small, label }: SelectProps) {
   return (
     <Base.Root
+      required={useRequired()}
       items={options}
       value={value}
       onValueChange={(next) => next !== null && onChange(next)}
@@ -93,6 +95,7 @@ export function Combobox({
   const chosen = options.find((option) => option.value === value) ?? null;
   return (
     <BaseCombobox.Root
+      required={useRequired()}
       items={options}
       value={chosen}
       onValueChange={(next: Option | null) => onChange(next?.value ?? null)}

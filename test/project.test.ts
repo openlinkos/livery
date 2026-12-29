@@ -103,7 +103,8 @@ const needs = (at: ReturnType<typeof project>) => {
       // `livery compare` reads it in this way.
       const { fields } = await page.evaluate(takeCensus, []);
       const marked = Object.fromEntries(fields.map(({ label, required }) => [label, required]));
-      for (const label of [...needed, "验证码"]) expect(marked, label).toHaveProperty(label, true);
+      for (const label of [...needed, "验证码", "日期"])
+        expect(marked, label).toHaveProperty(label, true);
       expect(marked).toHaveProperty("备注", false);
     }));
 
@@ -112,7 +113,7 @@ const needs = (at: ReturnType<typeof project>) => {
       // Spaces are nothing.
       await page.getByRole("textbox", { name: "名称" }).fill("  ");
       await send(page);
-      const missing = [...needed, "验证码"].map((label) => `请填写${label}。`);
+      const missing = [...needed, "验证码", "日期", "附件"].map((label) => `请填写${label}。`);
       await expect.poll(() => said(page)).toEqual(missing);
       await expect
         .poll(() => page.getByRole("textbox", { name: "名称" }).evaluate(isFocused))
@@ -142,6 +143,21 @@ const needs = (at: ReturnType<typeof project>) => {
         );
       await fill("验证码", () =>
         page.getByRole("textbox", { name: "验证码" }).pressSequentially("12"),
+      );
+      await send(page);
+      const day = page.getByRole("button", { name: /^日期/ });
+      await expect.poll(() => day.evaluate(isFocused)).toBe(true);
+      await fill("日期", async () => {
+        await day.click();
+        await page.getByRole("gridcell").getByRole("button").nth(10).click();
+      });
+      await send(page);
+      const choose = page.locator("button", { hasText: "选择文件" });
+      await expect.poll(() => choose.evaluate(isFocused)).toBe(true);
+      await fill("附件", () =>
+        page
+          .locator("input[type=file]")
+          .setInputFiles({ name: "1.txt", mimeType: "text/plain", buffer: Buffer.from("1") }),
       );
       await send(page);
       await page.getByRole("heading", { name: "已保存" }).waitFor();

@@ -10,9 +10,10 @@ import {
   MinusIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef } from "react";
+import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { join } from "../lib/join";
 import { ownName } from "../lib/name";
+import { emptyIn, goToFirst, isEmpty, Required, useRequired } from "../lib/required";
 import { Kbd } from "./kbd";
 
 export interface FieldProps {
@@ -26,25 +27,60 @@ export interface FieldProps {
   group?: boolean;
   /** The name is read aloud and not shown, because the row of a settings page names the field. */
   hideLabel?: boolean;
+  /**
+   * The field has to be filled in. This is the sentence that it says when the form is sent without it, such as "Enter
+   * a name.", and the form does not go off then. Every control of a style knows it from here, so `required` on the
+   * control itself is not needed.
+   */
+  required?: string | false;
   className?: string;
   /** One control. Where there are two, each has a name of its own: its `aria-label` or its `label`. */
   children: ReactNode;
 }
 
 /** A control with its name over it, and under it the help or what is wrong. */
-export function Field({ label, help, error, group, hideLabel, className, children }: FieldProps) {
+export function Field({
+  label,
+  help,
+  error,
+  required,
+  group,
+  hideLabel,
+  className,
+  children,
+}: FieldProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const [missing, setMissing] = useState(false);
+  // A new value draws the field anew, whatever its control is made of.
+  useEffect(() => {
+    if (missing && emptyIn(root.current).length === 0) setMissing(false);
+  });
+  const wrong = error || (missing && required);
   return (
-    <Base.Root invalid={error ? true : undefined} className={join("docket-field", className)}>
+    <Base.Root
+      ref={root}
+      invalid={wrong ? true : undefined}
+      className={join("docket-field", className)}
+      data-required={required ? "" : undefined}
+      onInvalid={(event) => {
+        const control = event.target as HTMLInputElement;
+        if (!required || !isEmpty(control)) return;
+        // The browser would say it in its own words.
+        event.preventDefault();
+        setMissing(true);
+        goToFirst(control);
+      }}
+    >
       <Base.Label
         className={hideLabel ? "docket-unseen" : "docket-field-name"}
         {...(group ? { nativeLabel: false, render: <span /> } : {})}
       >
         {label}
       </Base.Label>
-      {children}
-      {error ? (
+      <Required value={Boolean(required)}>{children}</Required>
+      {wrong ? (
         <Base.Error match className="docket-field-wrong">
-          {error}
+          {wrong}
         </Base.Error>
       ) : (
         help && <Base.Description className="docket-field-help">{help}</Base.Description>
@@ -68,10 +104,12 @@ export interface TextFieldProps extends NativeInput {
 }
 
 export function TextField({ value, onChange, code, matter, ...rest }: TextFieldProps) {
+  const required = useRequired() || rest.required;
   return (
     <Input
       {...ownName(rest["aria-label"])}
       {...rest}
+      required={required}
       value={value}
       onValueChange={(next) => onChange(String(next))}
       className="docket-input"
@@ -92,6 +130,7 @@ export interface TextAreaProps {
 export function TextArea({ value, onChange, rows = 3, placeholder }: TextAreaProps) {
   return (
     <Base.Control
+      required={useRequired()}
       value={value}
       onValueChange={(next) => onChange(String(next))}
       placeholder={placeholder}
@@ -130,6 +169,7 @@ export function NumberField({
 }: NumberFieldProps) {
   return (
     <BaseNumber.Root
+      required={useRequired()}
       value={value}
       onValueChange={(next) => onChange(next)}
       min={min}
@@ -164,12 +204,14 @@ export interface PasswordFieldProps extends NativeInput {
 }
 
 export function PasswordField({ value, onChange, showLabel, id, ...rest }: PasswordFieldProps) {
+  const required = useRequired() || rest.required;
   return (
     <BasePassword.Root id={id}>
       <BasePassword.Group className="docket-group">
         <BasePassword.Input
           {...ownName(rest["aria-label"])}
           {...rest}
+          required={required}
           value={value}
           onValueChange={(next) => onChange(String(next))}
         />
@@ -200,6 +242,7 @@ export interface CodeFieldProps {
 export function CodeField({ length = 6, value, onChange, onComplete, place }: CodeFieldProps) {
   return (
     <OTPField.Root
+      required={useRequired()}
       length={length}
       value={value}
       onValueChange={(next) => onChange(next)}

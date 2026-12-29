@@ -53,8 +53,6 @@ const valuesOf = (one: Experiment): typeof empty => ({
   call: one.call ?? true,
 });
 
-type Wrong = Partial<Record<"name" | "code" | "lead", string>>;
-
 /** Adds an experiment at /experiments/new, and changes one at /experiments/firn-temperature/edit. */
 export function ExperimentForm() {
   const { path } = useAddress();
@@ -79,12 +77,10 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
     <Key extends keyof typeof empty>(key: Key) =>
     (value: (typeof empty)[Key]) =>
       setValues((before) => ({ ...before, [key]: value }));
-  const wrong: Wrong = {};
-  if (!values.name.trim()) wrong.name = words.needName;
+  const wrong: { code?: string } = {};
   if (!/^[A-Z]{3}-\d{2}$/.test(values.code)) wrong.code = words.needCode;
   else if (experiments.some((other) => other.code === values.code && other.id !== one?.id))
     wrong.code = words.usedCode;
-  if (!values.lead) wrong.lead = words.needLead;
   const shown = checked ? wrong : {};
   const leave = (to: string) => {
     setValues({});
@@ -130,7 +126,7 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
       }}
     >
       <FormGroup>
-        <Field label={words.name} error={shown.name}>
+        <Field label={words.name} required={words.needName}>
           <TextField
             value={values.name}
             onChange={set("name")}
@@ -149,7 +145,12 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
               }))}
             />
           </Field>
-          <Field label={words.code} help={words.codeHelp} error={shown.code}>
+          <Field
+            label={words.code}
+            help={words.codeHelp}
+            error={shown.code}
+            required={words.needCode}
+          >
             <TextField
               code
               value={values.code}
@@ -169,7 +170,7 @@ function Filled({ open, one }: { open: boolean; one?: Experiment }) {
               }))}
             />
           </Field>
-          <Field label={words.lead} error={shown.lead}>
+          <Field label={words.lead} required={words.needLead}>
             <Combobox
               value={values.lead}
               onChange={set("lead")}

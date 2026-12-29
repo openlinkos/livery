@@ -71,12 +71,10 @@ export function ExperimentForm({
     <Key extends keyof typeof empty>(key: Key) =>
     (value: (typeof empty)[Key]) =>
       setValues((before) => ({ ...before, [key]: value }));
-  const wrong: Partial<Record<"name" | "code" | "lead", string>> = {};
-  if (!values.name.trim()) wrong.name = words.needName;
+  const wrong: { code?: string } = {};
   if (!/^[A-Z]{3}-\d{2}$/.test(values.code)) wrong.code = words.needCode;
   else if (experiments.some((other) => other.code === values.code && other.id !== one?.id))
     wrong.code = words.usedCode;
-  if (!values.lead) wrong.lead = words.needLead;
   const shown = checked ? wrong : {};
   const back = one ? `/experiments/${one.id}` : list.to;
   const leave = () =>
@@ -114,7 +112,7 @@ export function ExperimentForm({
           return true;
         }}
         name={
-          <Field label={words.name} error={shown.name}>
+          <Field label={words.name} required={words.needName}>
             <TextField
               matter
               value={values.name}
@@ -128,7 +126,12 @@ export function ExperimentForm({
       >
         <Band title={words.about}>
           <FormRow>
-            <Field label={words.code} help={words.codeHelp} error={shown.code}>
+            <Field
+              label={words.code}
+              help={words.codeHelp}
+              error={shown.code}
+              required={words.needCode}
+            >
               <TextField
                 code
                 value={values.code}
@@ -159,7 +162,7 @@ export function ExperimentForm({
                 }))}
               />
             </Field>
-            <Field label={words.lead} error={shown.lead}>
+            <Field label={words.lead} required={words.needLead}>
               <Combobox
                 value={values.lead}
                 onChange={set("lead")}

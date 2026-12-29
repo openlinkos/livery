@@ -117,6 +117,8 @@ export function RecordForm({ form, back }: { form: Form; back: string }) {
       label={question.label}
       help={question.help}
       error={wrong[question.key]}
+      // What is wrong when nothing is there.
+      required={form.wrongIn({ ...answers, [question.key]: null })[question.key]}
       group={question.kind === "choice" || question.kind === "day"}
       hideLabel={hideLabel}
     >

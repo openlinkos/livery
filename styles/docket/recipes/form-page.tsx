@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
 import { BackLink } from "../components/back-link";
 import { Button } from "../components/button";
 import { Foot } from "../components/foot";
+import { isFilledIn } from "../lib/required";
 
 export interface FormPageProps {
   /** The title of the page. */
@@ -17,7 +18,7 @@ export interface FormPageProps {
   children: ReactNode;
   /**
    * Says whether everything was right. If not, the focus goes to the first field that is wrong. It may wait
-   * for a server, and then `busy` is set for that time.
+   * for a server, and then `busy` is set for that time. It is not called while a Field with `required` is empty.
    */
   onSubmit: () => boolean | Promise<boolean>;
   /** The words of the main action: the verb and the thing. */
@@ -71,6 +72,7 @@ export function FormPage({
       ?.focus({ preventScroll: true });
   }, []);
   const send = async () => {
+    if (!isFilledIn(form.current)) return;
     if (await onSubmit()) return;
     requestAnimationFrame(() =>
       form.current

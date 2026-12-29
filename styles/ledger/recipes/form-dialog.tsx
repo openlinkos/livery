@@ -8,7 +8,10 @@ export interface FormDialogProps {
   /** Something was entered that closing would lose. */
   changed: boolean;
   onClose: () => void;
-  /** Checks the fields and sends them. It says whether they were in order. */
+  /**
+   * Checks the fields and sends them. It says whether they were in order. It is not called while a Field with
+   * `required` is empty.
+   */
   onSubmit: () => boolean;
   busy?: boolean;
   submit: string;

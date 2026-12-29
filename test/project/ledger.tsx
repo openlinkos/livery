@@ -7,6 +7,7 @@ import "../../styles/ledger/style.css";
 import { Button, ButtonLink } from "../../styles/ledger/components/button";
 import { RadioGroup, SegmentedControl } from "../../styles/ledger/components/choice";
 import { CommandPalette } from "../../styles/ledger/components/command-palette";
+import { DateField } from "../../styles/ledger/components/date-field";
 import { Dialog } from "../../styles/ledger/components/dialog";
 import {
   CodeField,
@@ -16,6 +17,7 @@ import {
   TextArea,
   TextField,
 } from "../../styles/ledger/components/field";
+import { FileField } from "../../styles/ledger/components/file-field";
 import { Figures } from "../../styles/ledger/components/numbers";
 import { Person } from "../../styles/ledger/components/person";
 import { Empty, Facts, Panel } from "../../styles/ledger/components/record";
@@ -212,6 +214,8 @@ function Needed() {
     onChange: (value: string | null) => setValues((all) => ({ ...all, [label]: value ?? "" })),
   });
   const minutes = same("分钟");
+  const [day, setDay] = useState(first ? new Date(0) : null);
+  const [files, setFiles] = useState(first ? [new File(["1"], "1.txt")] : []);
   const need = (label: string, control: ReactNode) => (
     <Field label={label} required={`请填写${label}。`}>
       {control}
@@ -257,6 +261,26 @@ function Needed() {
       {need(
         "验证码",
         <CodeField length={2} place={(index) => `第 ${index} 位`} {...same("验证码")} />,
+      )}
+      {need(
+        "日期",
+        <DateField
+          value={day}
+          onChange={setDay}
+          write={(value) => value.toISOString().slice(0, 10)}
+          placeholder="选择日期"
+          locale={undefined}
+        />,
+      )}
+      {need(
+        "附件",
+        <FileField
+          files={files}
+          onChange={setFiles}
+          action="选择文件"
+          drop="或拖到这里"
+          removeLabel={(name) => `移除 ${name}`}
+        />,
       )}
       <Field label="备注">
         <TextField {...same("备注")} />

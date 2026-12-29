@@ -146,6 +146,8 @@ function Filled({ form, open }: { form: Form; open: boolean }) {
                 label={question.label}
                 help={question.help}
                 error={wrong[question.key]}
+                // What is wrong when nothing is there.
+                required={form.wrongIn({ ...answers, [question.key]: null })[question.key]}
                 group={question.kind === "choice" || question.kind === "day"}
                 hideLabel={row.length === 1 && question.label === part.title}
               >

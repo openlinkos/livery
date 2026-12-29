@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Button } from "../components/button";
 import { Foot } from "../components/foot";
+import { isFilledIn } from "../lib/required";
 import { PageHead } from "./frame";
 
 export interface SettingsPageProps {
@@ -9,6 +10,7 @@ export interface SettingsPageProps {
   children: ReactNode;
   /** Something was changed and is not saved yet. */
   changed: boolean;
+  /** It is not called while a Field with `required` is empty. */
   onSave: () => void;
   /** Takes back what was changed since the last save. */
   onUndo: () => void;
@@ -24,15 +26,20 @@ export function SettingsPage({
   onUndo,
   words,
 }: SettingsPageProps) {
+  const page = useRef<HTMLElement>(null);
   return (
-    <main id="docket-page" className="docket-page" data-docket-page tabIndex={-1}>
+    <main ref={page} id="docket-page" className="docket-page" data-docket-page tabIndex={-1}>
       <PageHead title={title} />
       <div className="docket-settings">{children}</div>
       <Foot
         answers={
           <>
             {changed && <Button onClick={onUndo}>{words.undo}</Button>}
-            <Button kind="main" disabled={!changed} onClick={onSave}>
+            <Button
+              kind="main"
+              disabled={!changed}
+              onClick={() => isFilledIn(page.current) && onSave()}
+            >
               {changed ? words.save : words.saved}
             </Button>
           </>

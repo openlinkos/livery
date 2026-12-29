@@ -3,6 +3,7 @@ import { Dialog as Base } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { type FormEvent, type ReactNode, useRef } from "react";
 import { join } from "../lib/join";
+import { isFilledIn } from "../lib/required";
 import { Button, IconButton } from "./button";
 
 export interface DialogProps {
@@ -16,7 +17,10 @@ export interface DialogProps {
   wide?: boolean;
   /** The name of the close button. */
   closeLabel: string;
-  /** With this the dialog is a form: it opens with the focus in its first field, and Enter sends it. */
+  /**
+   * With this the dialog is a form: it opens with the focus in its first field, and Enter sends it. It is not called
+   * while a Field with `required` is empty.
+   */
   onSubmit?: () => void;
   children: ReactNode;
 }
@@ -49,9 +53,9 @@ export function Dialog({
       {foot && <footer className="ledger-dialog-foot">{foot}</footer>}
     </>
   );
-  const send = (event: FormEvent) => {
+  const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSubmit?.();
+    if (isFilledIn(event.currentTarget)) onSubmit?.();
   };
   return (
     <Base.Root open={open} onOpenChange={(next) => !next && onClose()}>

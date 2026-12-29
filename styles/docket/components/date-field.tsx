@@ -3,6 +3,7 @@ import { Popover } from "@base-ui/react/popover";
 import { CalendarDotsIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { type ComponentProps, useState } from "react";
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
+import { StandIn } from "../lib/required";
 
 export interface DateFieldProps {
   value: Date | null;
@@ -49,6 +50,7 @@ export function DateField({
           </Popover.Trigger>
         )}
       />
+      <StandIn filled={value !== null} />
       <Popover.Portal>
         <Popover.Positioner className="docket-layer" align="start" sideOffset={6}>
           <Popover.Popup

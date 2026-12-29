@@ -1,12 +1,14 @@
 import type { FormEvent, ReactNode } from "react";
 import { Button } from "../components/button";
 import { Callout } from "../components/record";
+import { isFilledIn } from "../lib/required";
 
 export interface SignInPageProps {
   brand: { name: string; mark: ReactNode };
   title: string;
   /** What was wrong with the last try. */
   error?: string;
+  /** It is not called while a Field with `required` is empty. */
   onSubmit: () => void;
   submit: string;
   busy?: boolean;
@@ -29,9 +31,9 @@ export function SignInPage({
   foot,
   children,
 }: SignInPageProps) {
-  const send = (event: FormEvent) => {
+  const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSubmit();
+    if (isFilledIn(event.currentTarget)) onSubmit();
   };
   return (
     <main className="ledger-door">

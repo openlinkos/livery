@@ -1,6 +1,7 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog as Base } from "@base-ui/react/dialog";
 import { type FormEvent, type ReactNode, useRef } from "react";
+import { isFilledIn } from "../lib/required";
 import { CloseSign } from "../lib/sign";
 import { Button, IconButton } from "./button";
 
@@ -15,7 +16,10 @@ export interface DialogProps {
   answers?: ReactNode;
   /** The name of the close button. */
   closeLabel: string;
-  /** With this the dialog is a form, and Enter in a field sends it. */
+  /**
+   * With this the dialog is a form, and Enter in a field sends it. It is not called while a Field with `required` is
+   * empty.
+   */
   onSubmit?: () => void;
   children: ReactNode;
 }
@@ -68,9 +72,9 @@ export function Dialog({
             {onSubmit ? (
               <form
                 noValidate
-                onSubmit={(event: FormEvent) => {
+                onSubmit={(event: FormEvent<HTMLFormElement>) => {
                   event.preventDefault();
-                  onSubmit();
+                  if (isFilledIn(event.currentTarget)) onSubmit();
                 }}
               >
                 {inside}
