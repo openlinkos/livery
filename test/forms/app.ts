@@ -64,15 +64,20 @@ const forms: Record<string, { html: string; isReady: string; beside?: string }> 
 
 /** Pages that nothing leads to. A test names them. */
 const others: Record<string, string> = {
-  // What is asked for depends on the kind, and the kinds stand in a list that opens.
+  // What is asked for depends on the kind, and the kinds stand in a list that opens. It takes a moment to go away.
   "/item": `<form aria-label="New item"><label>Name <input name="name"></label>
 <span id="kind">Kind</span> <button type="button" role="combobox" aria-labelledby="kind" aria-expanded="false" aria-controls="kinds">Password</button>
 <div role="listbox" id="kinds" hidden>${["Password", "Card", "Note"].map((one) => `<div role="option">${one}</div>`).join("")}</div>
 <div id="more"><label>Word <input name="word"></label></div>
 <label>Folder <select name="folder"><option>Home</option><option>Work</option></select></label><button>Add</button></form><script>
 const [kind, list, more] = ["[role=combobox]", "#kinds", "#more"].map((one) => document.querySelector(one));
-const open = (is) => { list.hidden = !is; kind.setAttribute("aria-expanded", is); };
-kind.addEventListener("click", () => open(list.hidden));
+const open = (is) => {
+  if (is) list.hidden = false;
+  else setTimeout(() => { list.hidden = true; }, 200);
+  list.style.pointerEvents = is ? "" : "none";
+  kind.setAttribute("aria-expanded", is);
+};
+kind.addEventListener("click", () => open(kind.getAttribute("aria-expanded") !== "true"));
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") open(false); });
 list.addEventListener("click", (event) => {
   kind.textContent = event.target.textContent;
@@ -110,8 +115,11 @@ document.querySelector("#save").addEventListener("click", async () => {
   document.querySelector("[role=status]").textContent = "It was saved";
 });
 </script>`,
+  // It sends whoever is signed in further.
+  "/gate": `<p>A moment</p><script>history.replaceState(null, "", "/log"); document.querySelector("p").textContent = "You are in";</script>`,
   // Buttons that lead somewhere with a script.
-  "/help": `<button id="book">Handbook</button><button id="file">Take it along</button><p>Help</p><script>
+  "/help": `<button id="book">Handbook</button><button id="file">Take it along</button><button id="gate">Go in</button><p>Help</p><script>
+document.querySelector("#gate").addEventListener("click", () => location.assign("/gate"));
 document.querySelector("#book").addEventListener("click", () => window.open("https://handbook.example.org/start", "_blank", "noopener"));
 document.querySelector("#file").addEventListener("click", () => {
   const link = Object.assign(document.createElement("a"), { href: "/api/help/file", download: "help.txt" });

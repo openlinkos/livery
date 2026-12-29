@@ -328,6 +328,10 @@ function likeIn(sent: Sent[], button: string, labels: string[]): Map<string, str
   return best && valuesIn(best.steps);
 }
 
+/** Whether something was not there yet, and not refused. */
+export const isLate = (why: string | undefined) =>
+  why !== undefined && /timeout|was not there any more/i.test(why);
+
 /** Whether a pointer gets to no part of something, wherever the page is scrolled. */
 const isOutOfReach = async (place: Locator) => {
   const timeout = 1000;
@@ -728,11 +732,15 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         // A phone has the same choices as the large window.
         if (wishes.few || device.phone) return;
         const at = isObject ? address.replace(/[^/]*$/, ":one") : (address.split("?")[0] ?? "");
-        const isFirst = (key: string, isInForm: boolean) => {
-          const own = isInForm ? key : `${at} ${key}`;
-          return !chosen.has(own) && Boolean(chosen.add(own));
-        };
-        for (const { option, census, url } of await choicesOf(page, known, settled, isFirst)) {
+        const keyOf = (key: string, isInForm: boolean) => (isInForm ? key : `${at} ${key}`);
+        const options = await choicesOf(
+          page,
+          known,
+          settled,
+          (...one) => !chosen.has(keyOf(...one)) && Boolean(chosen.add(keyOf(...one))),
+          (...one) => chosen.delete(keyOf(...one)),
+        );
+        for (const { option, census, url } of options) {
           const { pathname, search } = new URL(url);
           if (below(pathname + search) !== below(address)) chosenTo.push(below(pathname + search));
           const control: Control = {
@@ -833,14 +841,22 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         seen.add(key);
         return true;
       });
-    await inTurn(forms, workers, async ({ one, form, at }) => {
+    /** On a machine with much to do something can come too late. Alone it has all the time that it needs. */
+    const again: typeof forms = [];
+    await inTurn(forms, workers, async (it) => {
+      const submit = await trySubmit(explored.enter, it.one, it.at, { sent, shapeOf }).catch(
+        () => "late" as const,
+      );
+      if (submit === "late" || isLate(submit?.why)) again.push(it);
+      else if (submit) gathered.submits.push(submit);
+    });
+    for (const { one, form, at } of again)
       try {
         const submit = await trySubmit(explored.enter, one, at, { sent, shapeOf });
         if (submit) gathered.submits.push(submit);
       } catch (error) {
         fail(`what "${form.title}" sends`, error);
       }
-    });
     // Which one was ready first is not the same in every run.
     const placeOf = (one: Submit) => [one.shape, one.address, one.title, one.button].join(" ");
     gathered.submits.sort((one, other) => placeOf(one).localeCompare(placeOf(other)));

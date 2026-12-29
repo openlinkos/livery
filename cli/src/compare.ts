@@ -208,10 +208,12 @@ export function compareWiring(
   const underOtherName = (target: string) => {
     const [path] = target.split("?");
     const values = askedBefore.get(target) ?? [];
+    const many = target.split("&").length;
     return [...askedNow].find(
       ([one, own]) =>
         one !== target &&
         one.split("?")[0] === path &&
+        one.split("&").length === many &&
         leads.has(one) &&
         values.some((it) => it.length > 2 && own.includes(it)),
     )?.[0];

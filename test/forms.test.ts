@@ -131,4 +131,6 @@ it("finds the button of a form that works with a script of its own, and where a 
   const { links } = summaryOf(gathered);
   expect(Object.keys(links)).toContain("https://handbook.example.org/start");
   expect(Object.keys(links)).toContain("/api/help/file");
+  // An address that sends on at once is where the button leads as well.
+  expect(Object.keys(links)).toContain("/gate");
 }, 180_000);

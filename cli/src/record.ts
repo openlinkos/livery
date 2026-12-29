@@ -26,6 +26,7 @@ import {
   type Gathered,
   type GatherWishes,
   gather,
+  isLate,
   type Part,
   type Place,
   reopen,
@@ -358,7 +359,8 @@ async function prove(
   }
 
   const shapeOf = (address: string) => gathered.shapes[address] ?? address;
-  await inTurn(gathered.submits.filter(isAnything), workers, async (submit) => {
+  /** Tries it with a button that does nothing. Nothing is said when that came too late and can be tried again. */
+  const withDead = async (submit: Submit, isLast: boolean) => {
     const { title, button, shape } = submit;
     const place = gathered.places.find(
       (one) =>
@@ -375,9 +377,13 @@ async function prove(
       named === -1
         ? place?.census.forms.findIndex((one, at) => isOfTitle[at] && !one.submit)
         : named;
+    let isTooLate = false;
     await attempt(
       `"${button}" of "${title}" did nothing`,
-      (why) => unsure.set(submit, why),
+      (why) => {
+        isTooLate = !isLast && isLate(why);
+        if (!isTooLate) unsure.set(submit, why);
+      },
       async () => {
         if (!place || at === undefined || at < 0) return "its form was not found again";
         const dead = await trySubmit(enter, place, at, { sent: [], shapeOf, isDead: true });
@@ -392,7 +398,13 @@ async function prove(
         );
       },
     );
+    return isTooLate;
+  };
+  const late: Submit[] = [];
+  await inTurn(gathered.submits.filter(isAnything), workers, async (submit) => {
+    if (await withDead(submit, false)) late.push(submit);
   });
+  for (const submit of late) await withDead(submit, true);
   const isOfForm = (one: string) => Number(one.endsWith(" did nothing"));
   proof.sort((one, other) => isOfForm(one) - isOfForm(other) || one.localeCompare(other));
   return { proof, unproven, unsure };

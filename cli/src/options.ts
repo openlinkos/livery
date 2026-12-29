@@ -11,19 +11,31 @@ export interface Option {
 }
 
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
-/** An application answers within a moment, or something lies over the field. */
-const timeout = 2000;
+/** An application answers within a moment, or something lies over the field. With much to do a machine needs longer. */
+const timeout = 4000;
 /** What can be chosen in an open list. */
 const shown = "[role=option]:visible:not([aria-disabled=true]):not([data-disabled])";
 
 const isNative = (place: Locator) => place.evaluate((one) => one.matches("select"));
+
+/** A list goes away with an animation, and as long as that takes its options are there and cannot be chosen. */
+const gone = (page: Page) =>
+  page
+    .locator(shown)
+    .first()
+    .waitFor({ state: "hidden", timeout: 1500 })
+    .catch(() => undefined);
+async function close(page: Page) {
+  await page.keyboard.press("Escape");
+  await gone(page);
+}
 
 async function opened(page: Page, place: Locator): Promise<Locator> {
   const options = page.locator(shown);
   if ((await options.count()) === 0) await place.click({ timeout });
   await options
     .first()
-    .waitFor({ timeout: 1500 })
+    .waitFor({ timeout: 2500 })
     .catch(() => undefined);
   return options;
 }
@@ -37,7 +49,7 @@ async function namesOf(page: Page, place: Locator): Promise<string[]> {
         .map((it) => it.text.replace(/\s+/g, " ").trim()),
     );
   const names = (await (await opened(page, place)).allInnerTexts()).map(plain);
-  await page.keyboard.press("Escape");
+  await close(page);
   return names;
 }
 
@@ -58,10 +70,11 @@ export async function takeOption(page: Page, { path, name }: Option): Promise<bo
   const options = await opened(page, place);
   const at = (await options.allInnerTexts()).map(plain).indexOf(name);
   if (at < 0) {
-    await page.keyboard.press("Escape");
+    await close(page);
     return false;
   }
   await options.nth(at).click({ timeout });
+  await gone(page);
   return true;
 }
 
@@ -80,13 +93,14 @@ const most = 24;
  * that was not there before. A form for a card has other fields than one for a password, and a page that lays its kinds
  * into one choice has all of them as much as one with a button for each.
  *
- * `isFirst` says whether a choice was not gone through elsewhere already.
+ * `isFirst` says whether a choice was not gone through elsewhere already, and `notDone` that this one could not be.
  */
 export async function choicesOf(
   page: Page,
   known: string[],
   settled: (page: Page) => Promise<void>,
   isFirst: (key: string, isInForm: boolean) => boolean,
+  notDone: (key: string, isInForm: boolean) => void = () => undefined,
 ): Promise<Chosen[]> {
   const first: Census = await page.evaluate(takeCensus, known);
   const partsOf = ({ forms, fields, links }: Census) => [
@@ -113,14 +127,24 @@ export async function choicesOf(
   const language = await languageOf();
   const seen = new Set([...partsOf(first), namesIn(start)]);
   const found: Chosen[] = [];
+  const layers = () =>
+    page.locator("[role=dialog]:visible, [role=alertdialog]:visible, dialog[open]").count();
+  const over = await layers();
+  /** An option can open something that lies over the next choice. */
+  const uncovered = async () => {
+    if ((await layers()) > over) {
+      await page.keyboard.press("Escape");
+      await settled(page);
+    }
+  };
   for (const field of first.fields) {
     if (field.kind !== "choice") continue;
     const place = page.locator(field.path).first();
+    const form = first.forms[field.form];
+    const key = [form?.title, form?.submit?.name, field.label].join("\n");
     try {
       // What stands as buttons beside each other is pressed like every other button.
       if (!(await place.evaluate((one) => one.matches("select, [role=combobox]")))) continue;
-      const form = first.forms[field.form];
-      const key = [form?.title, form?.submit?.name, field.label].join("\n");
       if (!isFirst(key, form !== undefined)) continue;
       const stood = await place.evaluate((one) =>
         one.matches("select")
@@ -148,11 +172,13 @@ export async function choicesOf(
         if (has.every((one) => seen.has(one))) continue;
         for (const one of has) seen.add(one);
         found.push({ option: option(name), census, url });
+        await uncovered();
       }
       const back = names.find((one) => one === plain(stood));
       if (back && (await takeOption(page, option(back)))) await settled(page);
     } catch {
       // Something lies over it, or it has gone with what was chosen before.
+      notDone(key, form !== undefined);
       await page.keyboard.press("Escape").catch(() => undefined);
     }
   }

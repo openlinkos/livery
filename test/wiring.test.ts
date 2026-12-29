@@ -215,6 +215,12 @@ it("finds what an address showed when its value has another name, and the links 
     differences: ["What /boats?view showed is at /boats?group now"],
   });
   expect(compare(before, after("ready")).lost).toHaveLength(1);
+  // One that asks for more shows less than that.
+  const more = summary(by("/boats?group&quay"), {
+    ...at("/boats?view=late"),
+    ...at("/boats?group=late&quay=north"),
+  });
+  expect(compare(before, more).lost).toHaveLength(1);
   // The file of each object has an address of its own, and it is the same file for all of them.
   const objects = { "/boats/n-17": "/boats/:one", "/boats/n-18": "/boats/:one" };
   expect(targetOf("/api/boats/n-17/file", objects, [])).toBe("/api/boats/:one/file");

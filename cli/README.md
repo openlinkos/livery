@@ -74,7 +74,7 @@ The record has three layers.
 | Flows | What people come for, each with a start, steps, and an end that can be checked | It has to be possible. No answer stands in for it |
 | Facts and capabilities | Which field of the data can be read on which page at which width, which states have a count, in what order a list can be put | It needs an answer: where it is now, or why it was left out |
 
-A button is known by what happens when it is pressed. Its name may become another.
+A button is known by what happens when it is pressed. Its name may become another. A button can lead somewhere as much as a link does: when a script opens an address in a window of its own or as a file, that address is written down. An address of another server is not opened.
 
 A form is one form wherever it stands: in a dialog, in a part of the page that a button opens, or on a page of its own. `livery compare` says when it stands somewhere else now. A form that could be sent before is lost when no pointer gets to its button any more, because it is cut off, covered or outside of the window.
 
@@ -86,11 +86,19 @@ To find out which page shows which field, the command opens a page and keeps the
 
 The report keeps apart whether a value can be read itself or whether something else on the page only follows from it. A page that says "ready" for an account does not show the name of the account. When a text or a number could be read before, and only something that follows from it is left, it is lost. A state can be the same in other words, so there it is "not compared". The same holds for something that only appears when there is more in the data, such as the pages of a long list. What lies under an open dialog belongs to the page that it lies on. Text that only screen readers get counts as a sign, and so does text whose box is too small to be seen.
 
+An interface can count the records of a list itself, and no longer take the number that comes with them. That number is still there. When another number in the same answer is as large, nobody can tell which one is counted, and it is "not compared".
+
 A field is "not compared" where nobody can tell whether the page shows it. That is so when a part of the page comes and goes by itself, and when the page breaks as soon as the field is changed. Such a field counts neither as there nor as lost. A page that gets no data is compared by the words of its columns and terms. When some of these words are gone and the same words stand elsewhere on the page, they are "not compared" too.
 
 Some forms show their button only when something was changed. The command fills the form in and looks for the button again. In the new interface it chooses in each form what it chose in the old one, so that both send the same.
 
-A field is required when the form marks it, when the form asks for it, or when the button stays off without it.
+An option of a choice can bring fields of its own, such as the number of a card in a form for new items. The command chooses each option of a choice once, up to 24 of them, and takes the fields and links that come with it for a part of the form. It does the same with the choices that filter a list, and writes down the addresses to which they lead. A choice that several pages have in the same form is gone through once.
+
+A label can become another one. "Filter by person" and "Person" are one choice when nothing else can be meant, and several boxes can become one field that holds them. The report lists these as differences.
+
+A field is required when the form marks it, when the form asks for it, or when the button stays off without it. A form can also let somebody press its button while something is missing, do nothing and say nothing. When the form did not do that before, the report calls it lost.
+
+A form that sends more than before has lost nothing. The report lists that as a difference.
 
 A form can have a button that stays switched off without saying what is missing. The command then tries one thing after the other: it ticks a box, writes a simple name, takes another choice than the one that is there, and ticks a box beside the form. When the button still stays off, the form is "not compared", with the reason.
 

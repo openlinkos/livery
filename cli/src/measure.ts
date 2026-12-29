@@ -194,22 +194,36 @@ export function listen() {
     );
   };
   /** In which picture each part of the page was drawn first. What is there since the beginning is in none of them. */
-  const drawnAt = new WeakMap<Node, number>();
+  const drawnAt = new WeakMap<Node, Picture>();
   let fresh: Node[] = [];
-  /** What came last, with the time of its first picture. */
-  let late: { at: number; nodes: Node[] }[] = [];
+  /** What came last, with its first picture. */
+  let late: { picture: Picture; nodes: Node[] }[] = [];
+  /** A picture, from its beginning to that of the next one. A slow machine takes long to draw one. */
+  interface Picture {
+    at: number;
+    until: number;
+  }
   new MutationObserver((changes) => {
     if (fresh.length === 0)
       requestAnimationFrame((at) => {
-        for (const one of fresh) drawnAt.set(one, at);
-        late = [...late.slice(-20), { at, nodes: fresh }];
+        const picture = { at, until: Number.POSITIVE_INFINITY };
+        requestAnimationFrame((next) => {
+          picture.until = next;
+        });
+        for (const one of fresh) drawnAt.set(one, picture);
+        late = [...late.slice(-20), { picture, nodes: fresh }];
         fresh = [];
       });
     for (const { addedNodes } of changes) fresh.push(...addedNodes);
   }).observe(document, { childList: true, subtree: true });
   /** Two pictures that follow each other this fast are one for whoever looks at them. */
   const oneLook = 8;
-  const isNew = (one: Node, time: number) => Math.abs((drawnAt.get(one) ?? -100) - time) < oneLook;
+  const isIn = ({ at, until }: Picture, time: number) =>
+    time > at - oneLook && time < Math.max(until, at + oneLook);
+  const isNew = (one: Node, time: number) => {
+    const picture = drawnAt.get(one);
+    return picture !== undefined && isIn(picture, time);
+  };
   /**
    * A box without a ground is not seen, only what stands in it. When all of that came in the same picture, the box
    * has moved and nothing that anybody could see.
@@ -237,7 +251,7 @@ export function listen() {
       return width * height;
     };
     const all = late
-      .filter(({ at }) => Math.abs(at - time) < oneLook)
+      .filter(({ picture }) => isIn(picture, time))
       .flatMap(({ nodes }) => nodes)
       .map((one) => (one instanceof Element ? one : one.parentElement))
       .filter((one): one is Element => one?.isConnected === true && !one.contains(moved))

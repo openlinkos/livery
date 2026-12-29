@@ -122,6 +122,8 @@ interface Reached {
   /** Before the last thing was pressed. */
   before: Seen;
   after: Seen;
+  /** The addresses that the last press went to and through. */
+  through: string[];
   /** What can be pressed on. Below a press these are the things that came with it. */
   controls: Control[];
   links: string[];
@@ -296,8 +298,15 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         const unsure = await take(page, step);
         if (unsure && !device.phone) wishes.note?.(`${said.name}: ${unsure}`);
       }
+    /** The addresses that the last press went to, and on from there: a page can send whoever is signed in further. */
+    const through: string[] = [];
     for (const [index, one] of chain.entries()) {
-      if (index === chain.length - 1) before = await ask(page, "seen");
+      if (index === chain.length - 1) {
+        before = await ask(page, "seen");
+        page.on("framenavigated", (frame) => {
+          if (frame === page.mainFrame()) through.push(frame.url());
+        });
+      }
       if (await pressAgain(opened, one)) continue;
       // On a phone some controls are elsewhere, and they are looked at there by themselves.
       if (device.phone) return undefined;
@@ -311,6 +320,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       base,
       before,
       after,
+      through,
       controls:
         after.layers.length > base.layers.length
           ? controls
@@ -323,7 +333,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** Decides whether this was seen before, and what comes after it. It waits for nothing, so it is done in order. */
   const settle = (job: Job, reached: Reached): Omit<Stop, "order"> | undefined => {
     const { device, address, chain, said } = job;
-    const { opened, base, before, after, controls, links } = reached;
+    const { opened, base, before, after, through, controls, links } = reached;
     const isObject = addresses.isObject(address);
     const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
     if (chain.length === 0 && !said) {
@@ -357,6 +367,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     if (change === "none") return undefined;
     if (change === "page") {
       const to = below(after.url);
+      for (const one of through) {
+        const by = below(one);
+        if (by && by !== to) found.reached.push(by);
+      }
       if (to) {
         found.reached.push(to);
         addPages([to]);
