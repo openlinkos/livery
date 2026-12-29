@@ -5,6 +5,7 @@ import { held as heldStill } from "./idle.ts";
 import type { Control, Seen } from "./measure.ts";
 import type { State, Step } from "./project.ts";
 import { Addresses } from "./routes.ts";
+import type { Trace } from "./trace.ts";
 import {
   ask,
   changeOf,
@@ -19,6 +20,11 @@ import {
   take,
   wordsOf,
 } from "./visit.ts";
+
+export interface Reached {
+  to: string;
+  on: string;
+}
 
 /** One thing to look at: a page, or what it shows after something was pressed. */
 export interface Stop {
@@ -43,6 +49,8 @@ export interface Stop {
 export interface NotLooked {
   what: string;
   why: string;
+  /** The page that it belongs to. */
+  on?: string;
 }
 
 export interface Wishes {
@@ -80,7 +88,21 @@ export interface Wishes {
   /** Called again and again while it works, with what is done and what waits. */
   tell?: (done: number, waiting: number) => void;
   /** Whether something is wrong with the way, such as a step with a name that two things have. */
-  note?: (words: string) => void;
+  note?: (words: string, on: string) => void;
+  /** Writes down which files of the source run on each page. */
+  trace?: Trace | undefined;
+  /** What an earlier run has found, when only the pages in `first` are looked at again. */
+  known?: Known | undefined;
+}
+
+/** What is known of the pages that are not opened again. */
+export interface Known {
+  /** Addresses that were opened or tried. */
+  tried: string[];
+  /** Addresses to which a page leads. */
+  linked: string[];
+  /** What stands around the pages and was pressed on one of them, by its key. */
+  around: string[];
 }
 
 /** Where something is pressed that was passed over, because the same was pressed elsewhere. */
@@ -103,8 +125,12 @@ export interface Explored {
   notLooked: NotLooked[];
   /** Addresses of pages on which something was not pressed, because enough states were open already. */
   unpressed: string[];
-  /** Addresses that something led to when it was pressed. */
-  reached: string[];
+  /** Addresses that something led to when it was pressed, and those of the pages on which it was. */
+  reached: Reached[];
+  /** Every address that was opened, also when no page was there. */
+  tried: string[];
+  /** On which page something was pressed that stands around all of them, by its key. */
+  around: Record<string, string>;
   /** Opens an address once more, as whoever has signed in. */
   enter: (
     address: string,
@@ -130,7 +156,7 @@ interface Job {
 }
 
 /** What a page shows when everything was pressed that leads to a state of it. */
-interface Reached {
+interface Shown {
   opened: Opened;
   /** Before anything was pressed. */
   base: Seen;
@@ -160,6 +186,8 @@ const mostAgain = 4;
 export const workers = Math.min(16, Math.max(6, availableParallelism()));
 /** An address that no application has, to see what it says then. */
 export const missing = "/no-such-address-0";
+/** What a limit leaves out, with the number of it before. */
+export const notPressed = "more things that can be pressed";
 /** Leaving is no state of the application, and neither is printing. */
 const leaves = /^(sign|log) ?out|^退出|^登出|^注销|^print|^打印/i;
 /** To open such an address ends the session on the server, for every page after it too. */
@@ -217,17 +245,27 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     notLooked: [],
     unpressed: [],
     reached: [],
+    tried: [],
+    around: {},
     enter: (address, device, options) =>
-      open(browser, origin + start + address, { device, storage, reads, writes, held, ...options }),
+      open(browser, origin + start + address, {
+        device,
+        storage,
+        reads,
+        writes,
+        held,
+        follow: wishes.trace && ((page) => (wishes.trace as Trace).follow(page, address)),
+        ...options,
+      }),
     guard: (context) => guard(context, { reads, writes, held }),
     held: () => together([held]),
     shapeOf: (address) => addresses.shapeOf(address).key,
   };
   const queue: Job[] = [];
   const shownWords = new Set<string>();
-  const pressed = new Set<string>();
+  const pressed = new Set<string>(wishes.known?.around);
   /** Addresses to which a page leads. Others are only named in the source. */
-  const linked = new Set<string>();
+  const linked = new Set<string>(wishes.known?.linked);
   const groups = new Map<string, number>();
   let left = 0;
   /** States that wait for their turn. They count for the limit, so that it is reached at the same place each time. */
@@ -242,13 +280,19 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     );
   const { enter } = found;
   const failures: (NotLooked & { order: number })[] = [];
-  const fail = (what: string, error: unknown, order = -1) =>
-    failures.push({ what, why: (error as Error).message.split("\n")[0] ?? "", order });
+  const fail = (what: string, error: unknown, order = -1, on?: string) =>
+    failures.push({
+      what,
+      why: (error as Error).message.split("\n")[0] ?? "",
+      order,
+      ...(on && { on }),
+    });
   const placeOf = (job: Job) => (job.device.phone ? `${job.name} on a phone` : job.name);
 
   const addPages = (all: string[]) => {
     if (wishes.only) return;
     for (const address of addresses.choose(all.filter((one) => !isSkipped(one)))) {
+      found.tried.push(address);
       queue.push({ name: address, address, device: desktop, chain: [] });
     }
   };
@@ -337,6 +381,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       if (taken >= (time > 1 ? mostAgain : most[one.kind])) continue;
       groups.set(group, taken + 1);
       pressed.add(key);
+      if (one.around) found.around[key] = job.address;
       if (found.states + coming >= limit) {
         left++;
         if (!found.unpressed.includes(job.address)) found.unpressed.push(job.address);
@@ -358,7 +403,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   const reach = async (
     { address, device, chain, said }: Job,
     keep: (opened: Opened) => void,
-  ): Promise<Reached | undefined> => {
+  ): Promise<Shown | undefined> => {
     const isPage = chain.length === 0 && !said;
     const first = wishes.firstVisit === true && chain.length === 0;
     const opened = await enter(address, device, { first });
@@ -373,7 +418,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     if (said)
       for (const step of said.steps ?? []) {
         const unsure = await take(page, step);
-        if (unsure && !device.phone) wishes.note?.(`${said.name}: ${unsure}`);
+        if (unsure && !device.phone) wishes.note?.(`${said.name}: ${unsure}`, address);
       }
     /** The addresses that the last press went to, and on from there: a page can send whoever is signed in further. */
     const through: string[] = [];
@@ -408,7 +453,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   };
 
   /** Decides whether this was seen before, and what comes after it. It waits for nothing, so it is done in order. */
-  const settle = (job: Job, reached: Reached): Omit<Stop, "order"> | undefined => {
+  const settle = (job: Job, reached: Shown): Omit<Stop, "order"> | undefined => {
     const { device, address, chain, said } = job;
     const { opened, base, before, after, through, controls, links } = reached;
     const isObject = addresses.isObject(address);
@@ -443,7 +488,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }
     for (const one of after.opens.slice(before.opens.length)) {
       const { origin: from, pathname, search } = new URL(one);
-      found.reached.push(below(one) ?? (from === origin ? pathname + search : one));
+      const to = below(one) ?? (from === origin ? pathname + search : one);
+      found.reached.push({ to, on: address });
     }
     const change = said ? "words" : changeOf(before, after);
     if (change === "none") return undefined;
@@ -453,10 +499,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       const to = below(after.url);
       for (const one of through) {
         const by = below(one);
-        if (by && by !== to) found.reached.push(by);
+        if (by && by !== to) found.reached.push({ to: by, on: address });
       }
       if (to) {
-        found.reached.push(to);
+        found.reached.push({ to, on: address });
         addPages([to]);
       }
       if (!wishes.only) return undefined;
@@ -499,7 +545,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       settled = done;
     });
     let opened: Opened | undefined;
-    let reached: Reached | undefined;
+    let reached: Shown | undefined;
     let failed: unknown;
     let isOver = false;
     try {
@@ -522,14 +568,14 @@ export async function explore(wishes: Wishes): Promise<Explored> {
           reached?.took?.({ ...stop, order });
         }
       } catch (error) {
-        fail(placeOf(job), error, order);
+        fail(placeOf(job), error, order, job.address);
       } finally {
         if (job.chain.length > 0) coming--;
         settled();
       }
       if (stop)
         await within(look({ ...stop, order }), "two minutes", 120_000).catch((error) =>
-          fail(placeOf(job), error, order),
+          fail(placeOf(job), error, order, job.address),
         );
     } finally {
       isOver = true;
@@ -553,6 +599,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     for (const address of wishes.only)
       queue.push({ name: address, address, device: desktop, chain: [] });
   else {
+    // The frame around an address that does not exist leads to pages that come anyway, or that an earlier run has opened.
+    addresses.choose([...(wishes.first ?? []), ...(wishes.known?.linked ?? [])]);
+    addresses.choose(wishes.known?.tried ?? []);
     await work({
       name: "an address that does not exist",
       address: missing,
@@ -561,15 +610,17 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }).catch(() => undefined);
     // An application need not have a page for this.
     failures.length = 0;
-    addresses.choose(wishes.first ?? []);
-    for (const address of wishes.first ?? [])
+    for (const address of wishes.first ?? []) {
+      found.tried.push(address);
       queue.push({ name: address, address, device: desktop, chain: [] });
+    }
     addPages(["/"]);
     // Not all that looks like an address in the source is one, and each costs a page that has to be opened.
     addPages(wishes.routes.slice(0, 80));
   }
   for (const said of wishes.states ?? []) {
     if (wishes.only && !wishes.only.includes(said.at)) continue;
+    if (wishes.known && !wishes.first?.includes(said.at)) continue;
     for (const device of [desktop, ...(wishes.phones === false ? [] : [phone])])
       if (!said.only || (said.only === "phone") === device.phone)
         queue.push({ name: said.name, address: said.at, device, chain: [], said });
@@ -606,10 +657,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   await Promise.all(Array.from({ length: workers }, worker));
   found.notLooked = failures
     .sort((one, other) => one.order - other.order)
-    .map(({ what, why }) => ({ what, why }));
+    .map(({ order: _, ...one }) => one);
   if (left > 0)
     found.notLooked.unshift({
-      what: `${left} more things that can be pressed`,
+      what: `${left} ${notPressed}`,
       why: `at most ${limit} states are opened. --most ${limit + left} opens all`,
     });
   found.pages.sort();

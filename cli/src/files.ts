@@ -15,15 +15,23 @@ export interface Source {
   text: string;
 }
 
-/** Every source file below the folders, without what is built, installed, hidden or in one of `without`. */
-export function sources(root: string, folders: string[], without: string[] = []): Source[] {
+/**
+ * Every source file below the folders, without what is built, installed, hidden or in one of `without`. What `also`
+ * names is no source and is given with them.
+ */
+export function sources(
+  root: string,
+  folders: string[],
+  without: string[] = [],
+  also?: RegExp,
+): Source[] {
   const found = new Set<string>();
   const walk = (folder: string) => {
     for (const one of readdirSync(join(root, folder), { withFileTypes: true })) {
       const path = folder ? `${folder}/${one.name}` : one.name;
       if (skipped.test(one.name) || without.includes(path)) continue;
       if (one.isDirectory()) walk(path);
-      else if (one.isFile() && written.test(one.name)) found.add(path);
+      else if (one.isFile() && (written.test(one.name) || also?.test(one.name))) found.add(path);
     }
   };
   for (const folder of folders) {

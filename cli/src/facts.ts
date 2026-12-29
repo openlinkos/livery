@@ -22,6 +22,7 @@ import type { Explored } from "./explore.ts";
 import { openedIn, openedOther } from "./menus.ts";
 import { timesIn } from "./say.ts";
 import { Answers, differing, type Kind, Restless, steady } from "./still.ts";
+import type { Trace } from "./trace.ts";
 import { type Device, settled, watched } from "./visit.ts";
 
 /**
@@ -65,10 +66,29 @@ export interface Facts {
   given?: Record<string, number[]>;
   /** Columns and terms that say something else each time, on pages whose data is not known. */
   restless?: Record<string, string[]>;
+  /** Whether a part of the data came from a module of the source, which only a server for development hands out. */
+  isInSource?: boolean;
   /** Pages at a width that were measured. In a comparison only those that the interface before had as well. */
   measured: string[];
   /** Why nothing or not everything could be measured. */
-  notLooked: { what: string; why: string }[];
+  notLooked: { what: string; why: string; on?: string }[];
+}
+
+/** The names of records and the values of every field, so that a later run changes a field in the same way. */
+export interface Learned {
+  ids: string[];
+  objects: string[];
+  values: Record<string, string[]>;
+}
+export const nothingLearned = (): Learned => ({ ids: [], objects: [], values: {} });
+
+/** What an earlier run has measured on pages that are not measured again. */
+interface Before {
+  /** Of all pages of that run, also of those that are measured again now. */
+  facts: Facts;
+  learned: Learned;
+  /** The pages that stay as they were. */
+  pages: Place[];
 }
 
 export interface FactWishes {
@@ -86,7 +106,11 @@ export interface FactWishes {
   workers: number;
   /** What the interface before showed. Each page is asked for that, and all pages for what is missing on one. */
   shown?: Facts | undefined;
-  tell?: (done: number, waiting: number) => void;
+  /** For a loop of the work: it says how far that is. */
+  telling?: (what: string) => (done: number, waiting: number) => void;
+  /** Writes down which files of the source run on each page. */
+  trace?: Trace | undefined;
+  earlier?: Before | undefined;
 }
 
 /** Does as many things at once as this, whoever asks for them. The others wait for a place. */
@@ -204,8 +228,13 @@ class Fields {
   private readonly ids = new Set<string>();
   /** Parts of an address that name an object. */
   private readonly objects = new Set<string>();
+  /** Those that a page was given in this run. */
+  readonly seen = new Set<string>();
 
-  constructor(pages: Place[]) {
+  constructor(pages: Place[], learned: Learned) {
+    for (const one of learned.ids) this.ids.add(one);
+    for (const one of learned.objects) this.objects.add(one);
+    for (const [name, all] of Object.entries(learned.values)) this.values.set(name, new Set(all));
     for (const { address, shape } of pages) {
       const parts = shape.split("/");
       for (const [at, part] of address.split("/").entries())
@@ -231,6 +260,7 @@ class Fields {
       for (const { way, values } of leaves) {
         if (!isData(way)) continue;
         const name = nameOf(way, kind, ways);
+        this.seen.add(name);
         const sources = found.get(name) ?? [];
         found.set(name, sources);
         if (!sources.some((one) => one.path === path && one.way.join() === way.join()))
@@ -257,8 +287,12 @@ class Fields {
     return field;
   }
 
-  get all() {
-    return [...this.values.keys()];
+  get learned(): Learned {
+    return {
+      ids: [...this.ids],
+      objects: [...this.objects],
+      values: Object.fromEntries([...this.values].map(([name, all]) => [name, [...all]])),
+    };
   }
 }
 
@@ -323,14 +357,16 @@ const isBroken = (one: Look, before: Look) =>
 const isShut = (one: Look, before: Look) =>
   one.read.words.length * 3 < before.read.words.length * 2;
 
-export async function factsOf(wishes: FactWishes): Promise<Facts> {
-  const { browser, root, style, pages, devices, url, workers } = wishes;
+export async function factsOf(wishes: FactWishes): Promise<{ facts: Facts; learned: Learned }> {
+  const { browser, root, style, pages, devices, url, workers, earlier } = wishes;
   const facts: Facts = { facts: [], given: {}, restless: {}, measured: [], notLooked: [] };
   const [first] = devices;
-  if (!first || pages.length === 0) return facts;
+  const stays = earlier?.pages ?? [];
+  const isStaying = new Set(stays.map((one) => one.shape));
+  if (!first || pages.length + stays.length === 0) return { facts, learned: nothingLearned() };
 
   const storage = await wishes
-    .enter(pages[0]?.address ?? "/", first)
+    .enter((pages[0] ?? stays[0])?.address ?? "/", first)
     .then(async (opened) => {
       const kept = await opened.page.context().storageState();
       await opened.close();
@@ -371,11 +407,14 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         });
         await before?.(page);
         await watched(page);
+        const followed = await wishes.trace?.follow(page, place.address);
         const answer = await page.goto(url + place.address, { waitUntil: "load", timeout: 30_000 });
         if (answer && !/html/.test(answer.headers()["content-type"] ?? "html")) return undefined;
         await settled(page);
         await after?.(page);
-        return { read: await page.evaluate(readPage, false), errors };
+        const read = await page.evaluate(readPage, false);
+        await followed?.();
+        return { read, errors };
       } finally {
         await context.close();
       }
@@ -394,6 +433,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         await answers.done();
         went = page.url();
         modules.push(...(await modulesOf(page, root, style)));
+        if (modules.length > 0) facts.isInSource = true;
       },
     });
     const given = [...answers.data, ...modules].map(
@@ -403,7 +443,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   };
 
   // All names of records and all values first, so that a field is changed in the same way on every page.
-  const fields = new Fields(pages);
+  const fields = new Fields([...pages, ...stays], earlier?.learned ?? nothingLearned());
   const scouted: Given[] = [];
   await inTurn(pages, workers, async (place) => {
     const seen = await firstLook(place, first, Date.now()).catch(() => undefined);
@@ -448,6 +488,31 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       })
       .map((one) => one.name);
 
+  const missing = () => new Set([...wasShown.keys()].flatMap(missingAt));
+  /** What an earlier run has asked all pages for. The pages that stay need not be asked for it again. */
+  let isAsked = new Set<string>();
+  if (earlier) {
+    const { facts: known, given = {}, restless = {}, measured, notLooked } = earlier.facts;
+    const kinds = ["words", "own", "looks", "pressed", "unsure"] as const;
+    const each = (work: (one: Fact, kind: (typeof kinds)[number], spot: string) => void) => {
+      for (const one of known)
+        for (const kind of kinds) for (const spot of one[kind] ?? []) work(one, kind, spot);
+    };
+    each(({ name }, kind, spot) => of(name)[kind].add(spot));
+    isAsked = missing();
+    const stands = (spot: string) => isStaying.has(shapeIn(spot));
+    each(({ name }, kind, spot) => {
+      if (!stands(spot)) of(name)[kind].delete(spot);
+    });
+    for (const [spot, all] of Object.entries(given).filter(([spot]) => stands(spot)))
+      givenAt.set(spot, new Set(all.map((at) => known[at]?.name ?? "")));
+    facts.restless = Object.fromEntries(Object.entries(restless).filter(([spot]) => stands(spot)));
+    facts.measured.push(...measured.filter(stands));
+    if (earlier.facts.isInSource) facts.isInSource = true;
+    const isOpen = new Set(stays.map((one) => one.address));
+    facts.notLooked.push(...notLooked.filter(({ on }) => on && isOpen.has(on)));
+  }
+
   const pathIn = (address: string) => new URL(address, url).pathname.replace(/\/$/, "");
   const isAt = (went: string, address: string) => pathIn(went) === pathIn(url + address);
   const failed = new Set<string>();
@@ -482,7 +547,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     if (!seen) return;
     const { answers, modules, went } = seen;
     // An address can lead on to another page, such as that for signing in for somebody who has done so.
-    const target = pages.find(({ address }) => address !== place.address && isAt(went, address));
+    const target = [...pages, ...stays].find(
+      ({ address }) => address !== place.address && isAt(went, address),
+    );
     if (target && !isAt(went, place.address)) {
       isMeasured(spot);
       leadsTo.set(spot, placeOf(target, device));
@@ -968,13 +1035,17 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   };
 
   // Pages with the same shape after each other, because what one has shown need not be looked for again on the next.
-  const shapes = [...new Set(pages.map((one) => one.shape))].map((shape) =>
-    devices.flatMap((device) =>
-      pages.filter((one) => one.shape === shape).map((place) => ({ place, device })),
-    ),
-  );
+  const inShapes = (all: Place[]) =>
+    [...new Set(all.map((one) => one.shape))].map((shape) =>
+      devices.flatMap((device) =>
+        all.filter((one) => one.shape === shape).map((place) => ({ place, device })),
+      ),
+    );
+  const shapes = inShapes(pages);
   // More shapes than places to load in, so that nobody waits for the last look at one page.
   let [done, waiting] = [0, pages.length * devices.length];
+  const tell = wishes.telling?.("Pages at a width of which the data is known");
+  tell?.(done, waiting);
   const inShape = async (some: { place: Place; device: Device }[]) => {
     /** What is shown at another width and was not found here. */
     const missedAt = (place: Place, device: Device) => {
@@ -1000,7 +1071,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         if (at >= some.length && missed?.length === 0) continue;
         // A machine with much to do can let one look take too long.
         await measure(place, device, missed).catch(() => measure(place, device, missed));
-        if (at < some.length) wishes.tell?.(++done, --waiting);
+        if (at < some.length) tell?.(++done, --waiting);
       } catch (error) {
         if (at >= some.length) {
           for (const one of missedAt(place, device)) of(one).unsure.add(placeOf(place, device));
@@ -1010,6 +1081,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         facts.notLooked.push({
           what: `the data on ${place.address} at ${device.width}`,
           why: (error as Error).message.split("\n")[0] ?? "",
+          on: place.address,
         });
       }
     if (!wishes.shown) await confirm(some);
@@ -1063,14 +1135,19 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   await inTurn(others, 2 * workers, inShape);
   if (wishes.shown) {
     takeOver();
-    const missing = [...new Set([...wasShown.keys()].flatMap(missingAt))];
-    await inTurn(shapes, 2 * workers, async (some) => {
+    const wantedNow = [...missing()];
+    const all = [...shapes, ...inShapes(stays)];
+    const tell = wishes.telling?.("Pages at a width that were asked for what is missing on others");
+    let [done, waiting] = [0, all.flat().length];
+    await inTurn(all, 2 * workers, async (some) => {
       for (const { place, device } of some) {
+        tell?.(done++, waiting--);
         const spot = placeOf(place, device);
         const given = givenAt.get(spot);
-        const wanted = missing.filter(
+        const wanted = wantedNow.filter(
           (name) =>
             given?.has(name) &&
+            !(isStaying.has(place.shape) && isAsked.has(name)) &&
             !wasShown.get(spot)?.some((one) => one.name === name) &&
             !of(name).own.has(spot),
         );
@@ -1084,7 +1161,9 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   takeOver();
   facts.measured = [...new Set(facts.measured)].filter((one) => !failed.has(one)).sort();
 
-  const names = fields.all.sort();
+  const names = [...new Set([...fields.seen, ...[...givenAt.values()].flatMap((one) => [...one])])]
+    .filter(Boolean)
+    .sort();
   facts.facts = names.map((name) => {
     const { words, own, looks, pressed, unsure } = of(name);
     const [how] = fields.get(name).hows;
@@ -1140,10 +1219,12 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         ].sort();
     },
   );
-  return facts;
+  return { facts, learned: fields.learned };
 }
 
 const placeOf = (place: Place, device: Device) => `${place.shape} ${device.width}`;
+/** The kind of page of such a place. */
+const shapeIn = (spot: string) => spot.slice(0, spot.lastIndexOf(" "));
 
 /** A fact that stands on most pages belongs to what is around them, such as the name of who has signed in. */
 export const isAround = ({ words }: Fact, measured: string[]) =>
