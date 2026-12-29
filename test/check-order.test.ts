@@ -76,6 +76,50 @@ it("takes two addresses that lead to one page for one, also when a time on it ha
   }
 }, 60_000);
 
+it("presses a button that has the name of the one that led to it", async () => {
+  // "Connect" puts a question in the place of the page, and the answer is sent with "Connect" as well.
+  const page = documentOf({
+    name: "pump",
+    body: `<div id="place"><p>North</p><button>Connect</button> <button>Fold</button></div>
+      <script>
+        const place = document.querySelector("#place");
+        const [connect, fold] = place.querySelectorAll("button");
+        connect.onclick = () => {
+          place.innerHTML = "<p>With which key?</p><button>Cancel</button> <button>Connect</button>";
+          place.lastChild.onclick = () => (place.innerHTML = "<p>Run this</p><button>Copy</button>");
+        };
+        // It is drawn anew and opens nothing, so the new one is not pressed.
+        const turn = (from) => (from.onclick = () => {
+          const to = from.cloneNode(true);
+          from.replaceWith(to);
+          place.querySelector("p").textContent += ".";
+          turn(to);
+        });
+        turn(fold);
+      </script>`,
+  });
+  const browser = await openBrowser(process.cwd());
+  try {
+    await served(
+      (path) => (path === "/" ? page : documentOf({ name: "none", body: "<p>No such page</p>" })),
+      async (url) => {
+        const { opened } = await explore({
+          browser,
+          url,
+          routes: [],
+          phones: false,
+          look: async () => {},
+        });
+        expect(opened).toContain('/, after "Connect", "Connect"');
+        expect(opened).toContain('/, after "Fold"');
+        expect(opened).not.toContain('/, after "Fold", "Fold"');
+      },
+    );
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
 it("opens something on every page before it goes deeper into one, when not everything is opened", async () => {
   // Each page leads to the next one, so the last is found after much of the first was pressed.
   const next: Record<string, string> = { "/": "/boats", "/boats": "/yard", "/yard": "/crew" };

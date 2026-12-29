@@ -154,15 +154,17 @@ async function within<Result>(work: Promise<Result>, words: string, most: number
 
 /**
  * What can be pressed in a page only since something was pressed there, such as in a panel that opened in it. A list
- * that shows other rows than before has not opened anything.
+ * that shows other rows than before has not opened anything. With other things a button can come that looks like the
+ * one that was pressed: "Connect" leads to a question that is sent with "Connect".
  */
-function cameWith(before: Control[], after: Control[]): Control[] {
+function cameWith(before: Control[], after: Control[], last?: Control): Control[] {
   const refs = new Set(before.map((one) => one.ref));
   const keys = new Set(before.map((one) => one.key));
   const groups = new Set(before.map((one) => one.group));
-  return after.filter(
-    (one) => !refs.has(one.ref) && !keys.has(one.key) && !(one.inRow && groups.has(one.group)),
-  );
+  const isNew = (one: Control) =>
+    !refs.has(one.ref) && !keys.has(one.key) && !(one.inRow && groups.has(one.group));
+  if (!after.some(isNew)) return [];
+  return after.filter((one) => isNew(one) || (one.key === last?.key && !refs.has(one.ref)));
 }
 
 /** Opens every page that it can reach, and everything on them that a press opens. */
@@ -240,8 +242,11 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       const where = one.around ? "around" : place;
       // What a phone shows as well was pressed in the large window already.
       const twin = one.around ? "around" : place.replace(` ${phone.width}`, ` ${desktop.width}`);
-      const key = `${where} ${one.key}`;
-      if (pressed.has(key) || pressed.has(`${twin} ${one.key}`)) continue;
+      // After itself a button is another one.
+      const same = job.chain.filter((it) => it.key === one.key).length;
+      const what = same > 0 ? `${one.key} after ${same}` : one.key;
+      const key = `${where} ${what}`;
+      if (pressed.has(key) || pressed.has(`${twin} ${what}`)) continue;
       const group = `${where} ${job.chain.map((it) => it.key).join()} ${one.group}`;
       const taken = groups.get(group) ?? 0;
       if (taken >= most[one.kind]) continue;
@@ -299,7 +304,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       base,
       before,
       after,
-      controls: after.layers.length > base.layers.length ? controls : cameWith(known, controls),
+      controls:
+        after.layers.length > base.layers.length
+          ? controls
+          : cameWith(known, controls, chain.at(-1)),
       links: isPage ? (await ask(page, "links")).flatMap((one) => below(one) ?? []) : [],
       ...(wishes.read && { took: await wishes.read(opened, device) }),
     };

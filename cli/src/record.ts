@@ -7,7 +7,7 @@ import { compareAll, doubtOf, type Item, isAnything } from "./compare.ts";
 import { content } from "./content.ts";
 import { type Expected, expectedOf } from "./expected.ts";
 import { type Explored, explore, type NotLooked, workers } from "./explore.ts";
-import { inTurn } from "./facts.ts";
+import { inTurn, spotsByWords } from "./facts.ts";
 import { escaped, keyOf, readJson } from "./files.ts";
 import {
   devicesOf,
@@ -35,8 +35,16 @@ import {
 import { type Held, heldText, together } from "./held.ts";
 import { stylesOf } from "./plan.ts";
 import { folder, keptInVain, paths, readProject, self, write, writeIgnore } from "./project.ts";
-import { count, UserError } from "./say.ts";
-import { namesOf, type Recorded, type Summary, summaryOf, targetOf } from "./summary.ts";
+import { count, list, UserError } from "./say.ts";
+import {
+  namesOf,
+  type Recorded,
+  type Summary,
+  shapeIn,
+  shapesIn,
+  summaryOf,
+  targetOf,
+} from "./summary.ts";
 import { desktop, phone } from "./visit.ts";
 
 export const recordPath = `${paths.record}/record.json`;
@@ -129,7 +137,7 @@ export async function gatheredHere(
   root: string,
   wishes: RecordWishes,
   as: "before" | "after",
-  more: Pick<GatherWishes, "first" | "known"> = {},
+  more: Pick<GatherWishes, "first" | "known" | "shown"> = {},
 ): Promise<Gathered> {
   const { folders, source } = stylesOf(root);
   const project = existsSync(join(root, paths.project))
@@ -141,7 +149,7 @@ export async function gatheredHere(
       JSON.stringify([
         content.version,
         // What is gathered has another form since then, so what was kept before that is of no use.
-        "what opens in a page is gone through as a dialog is",
+        "the data of a page is told from what it changes by itself",
         project,
         wishes.url ?? "",
         wishes.most ?? 0,
@@ -466,7 +474,22 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
       ? [{ what: `what "${one.button}" of "${one.title}" on ${one.shape} does`, why }]
       : [];
   });
-  const notLooked = [...doubts, ...made.notLooked];
+  /** Pages on which nobody could tell of some fields, with these fields. */
+  const untold = new Map<string, Set<string>>();
+  for (const { name, unsure } of made.facts.facts)
+    for (const one of shapesIn(unsure)) untold.set(one, (untold.get(one) ?? new Set()).add(name));
+  const notTold = [...untold].map(([shape, names]) => ({
+    what: `whether ${shape} shows ${list([...names])}`,
+    why: "the page is another one each time, or breaks when this is changed",
+  }));
+  const blind = shapesIn([...spotsByWords(made.facts)]);
+  const isBlind = (one: Summary["values"][number]) => blind.includes(shapeIn(one.on));
+  const wordsKept = count(
+    made.values.filter(isBlind).length,
+    "column and term",
+    "columns and terms",
+  );
+  const notLooked = [...doubts, ...notTold, ...made.notLooked];
   const shown = made.facts.facts.filter((one) => one.words.length + one.looks.length > 0).length;
   return {
     words: [
@@ -476,7 +499,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
         "field",
       )}, ${count(made.submits.length - doubts.length, "form")} sent`,
       `  Flows   ${file.flows.length}`,
-      `  Facts   ${shown > 0 ? `${shown} fields of the data, each with the pages that show it` : `the words of ${count(made.values.length, "column and term", "columns and terms")}, because the data itself could not be reached`}`,
+      `  Facts   ${shown > 0 ? `${count(shown, "field")} of the data, each with the pages that show it${blind.length > 0 ? `, and on ${count(blind.length, "page")} without data the words of ${wordsKept}` : ""}` : `the words of ${wordsKept}, because the data itself could not be reached`}`,
       ...(proof.length > 0
         ? [
             "",

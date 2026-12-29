@@ -74,7 +74,7 @@ export interface Census {
   values: { label: string; values: string[] }[];
   /** The field that searches in the page. */
   search: string;
-  /** What people can do here, by the names of `spec/capabilities.json` and those in `content/uses.json`. */
+  /** What people can do here, see `canOn`, by the names of `spec/capabilities.json` and those in `content/uses.json`. */
   can: string[];
 }
 
@@ -141,7 +141,13 @@ export function takeCensus(known: string[]): Census {
   const all = (selector: string, within: ParentNode = document) =>
     [...within.querySelectorAll<HTMLElement>(selector)].filter(isShown);
 
-  const main = document.querySelector("main, [role=main]") ?? document.body;
+  const wholePage = document.querySelector("main, [role=main]") ?? document.body;
+  // The browser keeps everybody out of what lies under such a dialog, and no attribute says so. A list there belongs
+  // to the page of the list.
+  const modal = [...document.querySelectorAll<HTMLElement>("dialog:modal")].at(-1);
+  const main = modal ?? wholePage;
+  const isUnder = (one: Element) =>
+    modal !== undefined && !modal.contains(one) && !one.contains(modal);
   const here = `${location.pathname}${location.search}`;
 
   // ---------------------------------------------------------------- links
@@ -222,13 +228,15 @@ export function takeCensus(known: string[]): Census {
   // A form that takes no part in the layout is not seen itself, and what is in it is.
   const formElements = [...document.querySelectorAll<HTMLElement>("form")].filter(
     (one) =>
+      !isUnder(one) &&
       !one.closest("[role=search], [aria-hidden=true], [inert]") &&
       all("input, select, textarea, button", one).length > 0,
   );
+  // What is ticked can have any name, such as that of a record that is called "Search".
   const isSearch = (one: Element) =>
     one.matches("[type=search], [role=searchbox]") ||
     Boolean(one.closest("[role=search], search")) ||
-    (one.matches("input:not([role=combobox])") &&
+    (one.matches("input:not([role=combobox], [type=checkbox], [type=radio])") &&
       /^(search|find|filter|suchen|搜索|查找|筛选)/i.test(labelOf(one)));
   const kindOf = (one: Element): FieldKind => {
     if (one.matches("[role=switch], [type=checkbox], [role=checkbox]")) return "yes-no";
@@ -260,7 +268,10 @@ export function takeCensus(known: string[]): Census {
     ...document.querySelectorAll<HTMLElement>(
       "input:not([type=hidden], [type=submit], [type=button], [type=reset], [type=image]), select, textarea, [contenteditable=true], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=spinbutton], button[aria-pressed], button[aria-haspopup=dialog]",
     ),
-  ].filter((one) => isShown(one) || (one.matches("[type=file]") && !one.closest("[inert]")));
+  ].filter(
+    (one) =>
+      !isUnder(one) && (isShown(one) || (one.matches("[type=file]") && !one.closest("[inert]"))),
+  );
   const sends =
     /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
   const isKnown = (one: Element) => known.includes(labelOf(one));
@@ -350,7 +361,7 @@ export function takeCensus(known: string[]): Census {
       if (field.form < 0 && has(field)) field.form = formElements.length - 1;
   };
   if (formElements.length === 0 && !search && fields.some((one) => !isOpened(one)))
-    asForm(main as HTMLElement, (one) => !isOpened(one));
+    asForm(wholePage as HTMLElement, (one) => !isOpened(one));
   // A dialog can ask for a yes, and has no field then.
   if (opened && !opened.querySelector("form") && !opened.closest("form"))
     if (dialog || fields.some(isOpened)) asForm(opened, isOpened);
@@ -412,18 +423,44 @@ export function takeCensus(known: string[]): Census {
           "",
       )
       .find((words) => /^\d+$/.test(words.trim()));
+  /** The word and the number, in whatever order they stand. */
+  const countIn = (one: Element): { label?: string; value?: string } => {
+    const texts = [...one.querySelectorAll("*"), one]
+      .flatMap((it) => [...it.childNodes])
+      .filter((it) => it.nodeType === Node.TEXT_NODE)
+      .map((it) => trim(it.nodeValue));
+    // The number in "web-1" belongs to the name.
+    if (texts.some((it) => /[^\s\d(（:：·]\d+$/.test(it))) return {};
+    const said = wordsOf(one);
+    // A link with nothing but a number has its word before it.
+    if (/^\d{1,6}$/.test(said)) {
+      let word = one.closest("dd")?.previousElementSibling;
+      while (word?.matches("dd")) word = word.previousElementSibling;
+      return word?.matches("dt") ? { label: wordsOf(word), value: said } : {};
+    }
+    // First the number, in an element of its own. "24 hours" in one text is a period.
+    const first = one.matches("button, [role=tab], [role=option]")
+      ? /^(\d{1,6}) ([^\d]*\p{L}[^\d]*)$/u.exec(said)
+      : null;
+    if (first && [...one.querySelectorAll("*")].some((it) => trim(it.textContent) === first[1]))
+      return { label: trim(first[2]), value: first[1] };
+    const words = /\d[)）]?$/.test(said) ? said : `${said} ${valueIn(one) ?? ""}`;
+    const [, label, value] =
+      /^([^\d]*\p{L}[^\d]*?)[\s:：·(（]*(\d{1,6})\s*[)）]?$/u.exec(trim(words)) ?? [];
+    return { label, value };
+  };
   for (const one of all(
     "a[href], button, [role=tab], [role=option], h2, h3, h4, th[scope=rowgroup], [role=rowheader], summary, dt",
   )) {
+    if (isUnder(one)) continue;
     // A number in a row or in a ranking belongs to a record.
     if ((one.closest("li, td") && inRow(one)) || one.closest(":is(main, [role=main]) :is(ol, li)"))
       continue;
     if (one.closest("table") && !one.matches("th, button")) continue;
-    const said = wordsOf(one);
-    const words = /\d$/.test(said) ? said : `${said} ${valueIn(one) ?? ""}`;
-    const [, label = "", value = ""] =
-      /^([^\d]*\p{L}[^\d]*?)[\s:·(]*(\d{1,6})\)?$/u.exec(trim(words)) ?? [];
-    if (!label || label.length > 40) continue;
+    const { label, value } = countIn(one);
+    if (!label || !value || label.length > 40) continue;
+    // What ends in an arrow or in a dash is a change or a name.
+    if (/[^\p{L}\p{M})\]）」]$/u.test(label)) continue;
     if (!counts.some((it) => it.label === label)) counts.push({ label, value: Number(value) });
   }
 
@@ -438,15 +475,14 @@ export function takeCensus(known: string[]): Census {
   const having = (selector: string, test: (one: Element) => boolean = () => true) =>
     bodyRows.filter((row) => all(selector, row).some(test)).length;
   if (search) can.add("list.search");
-  const isObject = /^\/[^/]+\/[^/]+/.test(location.pathname);
-  if (sorts.length > 0) can.add(isObject ? "object.parts-sort" : "list.sort");
+  if (sorts.length > 0) can.add("list.sort");
   if (having("[role=checkbox], input[type=checkbox]") > 1) can.add("list.tick");
   if (groups.length > 1) can.add("list.group");
   if (having("button, [role=button]", isPlainButton) > 0)
     can.add(location.pathname === "/" ? "overview.act" : "list.row-act");
   if (having("[aria-expanded]:not([aria-haspopup]), summary") > 0) can.add("list.unfold");
   const nav = [...document.querySelectorAll("nav, aside, header")].filter(
-    (one) => !main.contains(one),
+    (one) => !modal && !main.contains(one),
   );
   if (
     nav.some(
@@ -455,18 +491,22 @@ export function takeCensus(known: string[]): Census {
   )
     can.add("frame.fold");
   if (
-    isObject &&
     all("a[href], button", main).some((one) => /^(next|previous)\b|^[上下]一/i.test(labelOf(one)))
   )
     can.add("object.next");
-  if (all("button", main).some((one) => /^copy\b|^复制/i.test(labelOf(one))))
+  // A menu lies beside the page in some interfaces, and its entries need not be buttons.
+  if (
+    all("button, [role=menuitem]").some(
+      (one) =>
+        /^copy\b|^复制/i.test(labelOf(one)) && !isUnder(one) && !nav.some((it) => it.contains(one)),
+    )
+  )
     can.add("object.copy");
   /** Records of the same kind that can be seen while one is open. One that lies under it cannot. */
   const parentOf = (path: string) => path.replace(/\/[^/]*$/, "");
   const beside = all("a[href]").filter((one) => {
     const to = new URL((one as HTMLAnchorElement).href).pathname;
-    if (!isObject || to === location.pathname || parentOf(to) !== parentOf(location.pathname))
-      return false;
+    if (to === location.pathname || parentOf(to) !== parentOf(location.pathname)) return false;
     const { left, top, width, height } = one.getBoundingClientRect();
     const hit = document.elementFromPoint(left + width / 2, top + height / 2);
     return hit !== null && (one.contains(hit) || hit.contains(one));
@@ -486,17 +526,57 @@ export function takeCensus(known: string[]): Census {
   };
 }
 
+/**
+ * What people can do, on the page of a record or on another one. The page itself does not know which it is, because
+ * an application can stand below a base: beside a list there are other pages in the menu, and not other records.
+ */
+export function canOn(can: string[], isObject: boolean): string[] {
+  const ofRecords = ["list.beside", "object.next"];
+  return can
+    .filter((one) => isObject || !ofRecords.includes(one))
+    .map((one) => (isObject && one === "list.sort" ? "object.parts-sort" : one))
+    .sort();
+}
+
 export interface Read {
   /** Every piece of text that can be seen. */
   words: string[];
-  /** What can be seen and is no text: signs, pictures, charts and the colours of things. */
+  /**
+   * What can be seen and is no text: signs, pictures, charts and the colours of things. A text for those who listen
+   * is here too, because it often says what such a sign or a chart shows.
+   */
   looks: string[];
+  /** Where each of these stands: the elements around it, by their numbers. */
+  wordsAt: string[];
+  looksAt: string[];
 }
 
-/** What can be read and seen on a page, piece by piece. A comparison of two takes the pieces as a set. */
-export function readPage(): Read {
+/**
+ * What can be read and seen on a page, piece by piece. A comparison of two takes the pieces as a set. `isWhole` is
+ * with the page that lies under an open dialog.
+ */
+export function readPage(isWhole: boolean): Read {
   const words: string[] = [];
   const looks: string[] = [];
+  const wordsAt: string[] = [];
+  const looksAt: string[] = [];
+  const places = new Map<Element, string>([[document.body, ""]]);
+  const placeOf = (one: Element): string => {
+    const known = places.get(one);
+    if (known !== undefined) return known;
+    const { parentElement } = one;
+    if (!parentElement) return "";
+    const around = placeOf(parentElement);
+    [...parentElement.children].forEach((it, at) => {
+      places.set(it, `${around}/${at}`);
+    });
+    return places.get(one) ?? "";
+  };
+  const add = (one: Element, kind: "words" | "looks", piece: string) => {
+    if (!piece) return;
+    (kind === "words" ? words : looks).push(piece);
+    (kind === "words" ? wordsAt : looksAt).push(placeOf(one));
+  };
   const isSmall = (one: Element) => {
     const { width, height } = one.getBoundingClientRect();
     return width <= 2 || height <= 2;
@@ -505,49 +585,80 @@ export function readPage(): Read {
   const under = [...document.querySelectorAll("[aria-hidden=true], [inert]")].filter((one) =>
     one.matches("main, :has(main)"),
   );
+  const modal = [...document.querySelectorAll("dialog:modal")].at(-1);
+  const isUnder = (one: Element) =>
+    under.some((it) => it.contains(one)) ||
+    (modal !== undefined && !modal.contains(one) && !one.contains(modal));
+  /** Texts for those who listen stand in something that is too small to be seen. */
+  let clipped: Element | undefined;
+  const textsOf = (one: Element) =>
+    [...one.childNodes]
+      .filter((it) => it.nodeType === Node.TEXT_NODE)
+      .map((it) => (it.nodeValue ?? "").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+  const hear = (one: Element) => {
+    for (const text of textsOf(one)) add(one, "looks", `heard ${text}`);
+  };
   for (const one of document.querySelectorAll<HTMLElement>("body *")) {
-    if (under.some((it) => it.contains(one))) continue;
+    if (!isWhole && isUnder(one)) continue;
     if (
       one.matches("script, style, noscript, svg *, option") ||
       one.closest("nextjs-portal, vite-error-overlay")
     )
       continue;
     if (!one.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-    if (isSmall(one)) continue;
-    const { backgroundColor, color, clipPath } = getComputedStyle(one);
-    if (/inset\((50|100)%/.test(clipPath)) continue;
+    if (clipped?.contains(one)) {
+      hear(one);
+      continue;
+    }
+    if (one.matches("[type=checkbox], [type=radio]"))
+      add(one, "looks", (one as HTMLInputElement).checked ? "ticked" : "not ticked");
+    const { backgroundColor, color, clip, clipPath, overflow } = getComputedStyle(one);
+    // The older way to clip gives the four sides. A table is as large as its cells whatever width it is given.
+    const [top = 0, right = 0, bottom = 0, left = 0] = (clip.match(/-?[\d.]+(?=px)/g) ?? []).map(
+      Number,
+    );
+    const isClipped =
+      /inset\((50|100)%/.test(clipPath) ||
+      (/^rect\((\S+px,? ?){4}\)$/.test(clip) && (right - left <= 2 || bottom - top <= 2));
+    if (isClipped || (isSmall(one) && overflow !== "visible")) clipped = one;
+    if (isClipped || isSmall(one)) {
+      hear(one);
+      continue;
+    }
     let own = false;
-    for (const node of one.childNodes) {
-      const text = node.nodeType === Node.TEXT_NODE ? (node.nodeValue ?? "").trim() : "";
-      if (!text) continue;
+    for (const text of textsOf(one)) {
       own = true;
-      words.push(text.replace(/\s+/g, " "));
+      add(one, "words", text);
     }
     if (one.matches("input, textarea, select")) {
       const field = one as HTMLInputElement;
       const value = one instanceof HTMLSelectElement ? one.selectedOptions[0]?.text : field.value;
-      if (value && !/^(checkbox|radio|file|password)$/.test(field.type)) words.push(value);
+      if (value && !/^(checkbox|radio|file|password)$/.test(field.type)) add(one, "words", value);
     }
     if (one.shadowRoot) {
       const said =
         one.getAttribute("aria-label") ??
         (one as unknown as { _internals?: ElementInternals })._internals?.ariaLabel;
-      if (said) words.push(said);
+      if (said) add(one, "words", said);
     }
     if (one instanceof SVGElement) {
       const drawn = one.innerHTML.replace(/\s(id|aria-[\w-]+)="[^"]*"/g, "");
-      looks.push(`svg ${color} ${drawn}`);
-      for (const text of one.querySelectorAll("text")) words.push((text.textContent ?? "").trim());
+      add(one, "looks", `svg ${color} ${drawn}`);
+      for (const text of one.querySelectorAll("text"))
+        add(one, "words", (text.textContent ?? "").trim());
       continue;
     }
-    if (one instanceof HTMLImageElement) looks.push(`img ${one.currentSrc}`);
+    if (one instanceof HTMLImageElement) add(one, "looks", `img ${one.currentSrc}`);
     const kinds = ["data-tone", "data-kind", "data-state", "data-hue"].map((it) =>
       one.getAttribute(it),
     );
     const isMark = !own && one.children.length === 0;
-    looks.push(
+    add(
+      one,
+      "looks",
       `${one.className} ${kinds.join(" ")} ${backgroundColor} ${color}${isMark ? ` ${one.getAttribute("style") ?? ""}` : ""}`,
     );
   }
-  return { words: words.filter(Boolean), looks };
+  return { words, looks, wordsAt, looksAt };
 }

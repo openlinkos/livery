@@ -15,6 +15,8 @@ export interface Filled {
   steps: Step[];
   /** Fields into which nothing could be put, and why. */
   failed: string[];
+  /** What stood in a field before, by the field. */
+  stood: Map<string, string>;
 }
 
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -24,8 +26,25 @@ const texts: Partial<Record<FieldSeen["kind"], string>> = {
   url: "https://example.org/trial",
   password: "Trial-2026-word",
 };
+/** What most fields for a name take, also those that take only small letters. */
+const simple = "trial";
 /** An entry that stands for no choice. */
 const nothing = /^(all|any|every|none|no |choose|select|please|–|-|—|全部|所有|不限|请选择|无)/i;
+
+/** The name of a box or a button. The first piece of its label is its name. What stands beside it explains it. */
+const nameOf = async (box: Locator) =>
+  plain(
+    await box.evaluate((one) => {
+      const own = one.getAttribute("aria-label");
+      if (own) return own;
+      const by = document.getElementById(one.getAttribute("aria-labelledby")?.split(" ")[0] ?? "");
+      const label = by ?? (one as HTMLInputElement).labels?.[0] ?? one.closest("label") ?? one;
+      const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode())
+        if (texts.currentNode.nodeValue?.trim()) return texts.currentNode.nodeValue;
+      return "";
+    }),
+  );
 
 /** The words of the first entry of an open list that can be chosen, after it was pressed. */
 async function choose(page: Page): Promise<string | undefined> {
@@ -72,7 +91,13 @@ async function fill(
     case "tel":
     case "url":
     case "password": {
-      const value = texts[kind] ?? `Trial of ${label.slice(0, 24)}`;
+      // Where a field proposes values, others are not always known to it.
+      const proposed = await place.evaluate((one) => {
+        const all = one instanceof HTMLInputElement ? [...(one.list?.options ?? [])] : [];
+        return all.find((it) => it.value.trim() && !it.disabled)?.value;
+      });
+      const value =
+        proposed ?? texts[kind] ?? (complaint ? simple : `Trial of ${label.slice(0, 24)}`);
       if (await place.evaluate((one) => (one as HTMLElement).isContentEditable))
         await place.pressSequentially(value);
       else await place.fill(value);
@@ -152,21 +177,7 @@ async function fill(
         )
         .first();
       if ((await box.count()) === 0) return { steps: [] };
-      // The first piece of its label is its name. What stands beside it explains it.
-      const name = plain(
-        await box.evaluate((one) => {
-          const own = one.getAttribute("aria-label");
-          if (own) return own;
-          const by = document.getElementById(
-            one.getAttribute("aria-labelledby")?.split(" ")[0] ?? "",
-          );
-          const label = by ?? (one as HTMLInputElement).labels?.[0] ?? one.closest("label");
-          const texts = label && document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-          while (texts?.nextNode())
-            if (texts.currentNode.nodeValue?.trim()) return texts.currentNode.nodeValue;
-          return "";
-        }),
-      );
+      const name = await nameOf(box);
       await box.click();
       return { ...(name && { value: name }), steps: [{ press: name }] };
     }
@@ -196,28 +207,49 @@ async function fill(
   }
 }
 
+/** Fields with their labels, and which of those with the same label each is. */
+function numbered(fields: FieldSeen[], form: number): { field: FieldSeen; key: string }[] {
+  const many = new Map<string, number>();
+  return fields
+    .filter((one) => one.form === form)
+    .map((field) => {
+      const before = many.get(field.label) ?? 0;
+      many.set(field.label, before + 1);
+      return { field, key: `${field.label}\n${before}` };
+    })
+    .filter(({ key }) => Number(key.split("\n")[1]) < mostAlike);
+}
+/** A form can add an empty field whenever the last one is full. */
+const mostAlike = 8;
+const isClosed = (place: Locator) =>
+  place.evaluate((one) => one.matches(":disabled, [aria-disabled=true], [readonly]"));
+const reasonOf = (error: unknown) => (error as Error).message.split("\n")[0];
+
 /**
  * Puts something allowed into every field of a form, or only into those that it complains about. The page is
  * counted anew for each, because it changes.
  */
 export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise<Filled> {
   const { complaints = {}, known = [] } = hints;
-  const done: Filled = { typed: [], steps: [], failed: [] };
+  const done: Filled = { typed: [], steps: [], failed: [], stood: new Map() };
   const seen = new Set<string>();
   let days = 0;
   for (let more = 0; more < 60; more++) {
     const census: Census = await page.evaluate(takeCensus, known);
-    const field = census.fields.find(
-      (one) =>
-        one.form === at && !seen.has(one.label) && (!hints.complaints || one.label in complaints),
+    const next = numbered(census.fields, at).find(
+      ({ field, key }) => !seen.has(key) && (!hints.complaints || field.label in complaints),
     );
-    if (!field) break;
-    seen.add(field.label);
+    if (!next) break;
+    const { field } = next;
+    seen.add(next.key);
     const place = page.locator(field.path);
     try {
-      if (await place.evaluate((one) => one.matches(":disabled, [aria-disabled=true], [readonly]")))
-        continue;
+      if (await isClosed(place)) continue;
       if (field.kind === "day") days += 3;
+      if (field.kind === "text") {
+        const stood = await place.evaluate((one) => (one as HTMLInputElement).value ?? "");
+        if (stood) done.stood.set(next.key, stood);
+      }
       const { value, steps } = await fill(
         page,
         field,
@@ -229,9 +261,89 @@ export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise
       done.steps.push(...steps);
       await settled(page);
     } catch (error) {
-      done.failed.push(`${field.label}: ${(error as Error).message.split("\n")[0]}`);
+      done.failed.push(`${field.label}: ${reasonOf(error)}`);
     }
   }
+  return done;
+}
+
+/** One more thing to do in a form. It says what it did, or nothing when there was nothing to do. */
+type Attempt = (field: FieldSeen, place: Locator, stood?: string) => Promise<Step[]>;
+
+/** An application answers within a moment, or something lies over the field. */
+const timeout = 2000;
+const tick: Attempt = async ({ kind, label }, place) => {
+  if (kind !== "yes-no" || (await place.isChecked())) return [];
+  await place.click({ timeout });
+  return [{ press: label }];
+};
+const chooseAnother: Attempt = async ({ kind }, place) => {
+  if (kind !== "choice" || (await place.evaluate((one) => one.matches("select, [role=combobox]"))))
+    return [];
+  const others = place
+    .locator("[type=radio], [role=radio], button[aria-pressed]")
+    .and(place.page().locator(":not(:disabled, [aria-disabled=true], :checked)"))
+    .and(place.page().locator(":not([aria-checked=true], [aria-pressed=true])"));
+  if ((await others.count()) === 0) return [];
+  const other = others.first();
+  const name = await nameOf(other);
+  await other.click({ timeout });
+  return name ? [{ press: name }] : [];
+};
+/** What stood there before has the form that is needed. A field that was empty takes a simple name, if any. */
+const write: Attempt = async ({ kind, label }, place, stood = simple) => {
+  if (kind !== "text" || (await place.evaluate((one) => !one.matches("input")))) return [];
+  if (!(await place.inputValue()).toLowerCase().startsWith("trial of ")) return [];
+  await place.fill(stood);
+  return [{ fill: label, with: stood }];
+};
+
+/**
+ * Goes on with a form whose button stays switched off although every field has something in it. Such a form does not
+ * say what it still needs, so one thing after the other is tried until the button can be pressed: a box, a simpler
+ * name, another choice than the one that is there, a box beside the form, and then the other boxes.
+ */
+export async function goOn(
+  page: Page,
+  at: number,
+  isReady: () => Promise<boolean>,
+  { known = [], stood }: { known?: string[]; stood: Filled["stood"] },
+): Promise<Filled> {
+  const done: Filled = { typed: [], steps: [], failed: [], stood };
+  const fieldsAt = async (form: number) =>
+    numbered((await page.evaluate(takeCensus, known)).fields, form);
+  /** Says whether the button can be pressed now. */
+  const attempt = async (attempt: Attempt, form: number, most: number) => {
+    const tried = new Set<string>();
+    for (let did = 0; did < most; ) {
+      const next = (await fieldsAt(form)).find(({ key }) => !tried.has(key));
+      if (!next) return false;
+      tried.add(next.key);
+      const place = page.locator(next.field.path);
+      try {
+        if (await isClosed(place)) continue;
+        const steps = await attempt(next.field, place, stood.get(next.key));
+        if (steps.length === 0) continue;
+        did++;
+        done.steps.push(...steps);
+        for (const one of steps)
+          if (typeof one === "object" && "with" in one)
+            done.typed.push({ label: next.field.label, value: one.with });
+        await settled(page);
+      } catch (error) {
+        done.failed.push(`${next.field.label}: ${reasonOf(error)}`);
+      }
+      if (await isReady()) return true;
+    }
+    return false;
+  };
+  const { forms } = await page.evaluate(takeCensus, known);
+  const isOver = forms[at]?.over;
+  (await attempt(tick, at, 1)) ||
+    (await attempt(write, at, 12)) ||
+    (await attempt(chooseAnother, at, 6)) ||
+    (!isOver && (await attempt(tick, -1, 2))) ||
+    (await attempt(tick, at, 12));
   return done;
 }
 

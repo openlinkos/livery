@@ -1,16 +1,18 @@
 import { mkdirSync, rmSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import type { Locator, Page } from "playwright";
+import type { ElementHandle, Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
-import { type Census, readPage, takeCensus } from "./census.ts";
+import { type Census, canOn, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
-import { complaintsOf, fillIn } from "./fill.ts";
+import { complaintsOf, fillIn, goOn } from "./fill.ts";
 import type { Held } from "./held.ts";
 import type { Control } from "./measure.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
+import { list } from "./say.ts";
 import {
   ask,
   type Device,
@@ -131,6 +133,8 @@ export interface GatherWishes {
   first?: Record<string, string>;
   /** Names of buttons that send a form, from the interface before. */
   known?: string[];
+  /** What the interface before showed, and where. */
+  shown?: Facts;
   /** Only pages and what a press opens on them, for a plan. */
   few?: boolean;
   /** The components of the style of now, by the recipe that they draw. */
@@ -143,8 +147,8 @@ export interface GatherWishes {
 export const devices: Device[] = [desktop, phone];
 const nothing: Facts = { facts: [], measured: [], notLooked: [] };
 
-/** How many pages are loaded at once one after the other. A server for development is not faster with more. */
-const loads = 4;
+/** How many pages are loaded at once. A console with 12 of its pages took 103 seconds with 4 and 60 with 8. */
+const loads = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2)));
 
 /** Says every now and then how far it is, beside the report, so that nobody takes long work for a stuck one. */
 export function telling(what: string) {
@@ -234,6 +238,28 @@ const wordsOn = (page: Page) =>
     return parts.join(" ").replace(/\s+/g, " ");
   });
 
+/** What can be read in a form, and beside it. The words of a choice are on the page only when they stand beside it. */
+async function wordsAround(page: Page, form: ElementHandle | null) {
+  const { words, wordsAt } = await page.evaluate(readPage, true);
+  const placeOf = (one: Element) => {
+    if (!one.isConnected) return undefined;
+    const steps: number[] = [];
+    let up = one.closest("[role=dialog], dialog") ?? one;
+    for (; up !== document.body && up.parentElement; up = up.parentElement)
+      steps.unshift([...up.parentElement.children].indexOf(up));
+    return steps.map((it) => `/${it}`).join("");
+  };
+  // When the server has given another page, nothing of the form is there any more.
+  const at = await (form as ElementHandle<Element> | null)
+    ?.evaluate(placeOf)
+    .catch(() => undefined);
+  const isOwn = (index: number) => at !== undefined && `${wordsAt[index]}/`.startsWith(`${at}/`);
+  return {
+    own: words.filter((_, index) => isOwn(index)),
+    beside: words.filter((_, index) => !isOwn(index)),
+  };
+}
+
 /**
  * Lets a button do nothing from now on, as one that has lost its work. It still takes the focus, so what a field
  * does when somebody leaves it happens as before.
@@ -300,13 +326,14 @@ export async function trySubmit(
       }
     );
   };
+  const isOff = "stays switched off";
   /** It was so before anything was filled in. After that a list of choices can lie over it for a while. */
   let isUnreachable = false;
   const press = async (page: Page) => {
     const now = await formOn(page);
     if (!now?.form.submit) return "its button was not there any more";
     const place = page.locator(now.form.submit.path);
-    if (await place.isDisabled()) return `"${now.form.submit.name}" stays switched off`;
+    if (await place.isDisabled()) return `"${now.form.submit.name}" ${isOff}`;
     if (isDead) await deaden(page, now.form.submit.path);
     await pressAt(place, 4000);
     return undefined;
@@ -351,15 +378,25 @@ export async function trySubmit(
   try {
     const heard = await listening(opened);
     const typing: Effect["typing"] = { sends: [], keeps: [] };
+    const place = await page.$(form.path);
     /** How everything stands before the button is pressed. Only what is different afterwards has come of it. */
     const standing = async () => {
       const { sends, keeps } = await heard.until();
       typing.sends = [...new Set([...typing.sends, ...sends])];
       typing.keeps = [...new Set([...typing.keeps, ...keeps])].sort();
-      const { words } = await page.evaluate(readPage);
-      return { url: page.url(), text: await wordsOn(page), words: new Set(words) };
+      return { url: page.url(), text: await wordsOn(page), words: await wordsAround(page, place) };
     };
     const filled = await fillIn(page, at, { known });
+    const isReady = async () => {
+      const button = (await formOn(page))?.form.submit;
+      return !button || !(await page.locator(button.path).isDisabled());
+    };
+    if (!(await isReady())) {
+      const more = await goOn(page, at, isReady, { known, stood: filled.stood });
+      filled.typed.push(...more.typed);
+      filled.steps.push(...more.steps);
+      filled.failed.push(...more.failed);
+    }
     let before = await standing();
     let why = await press(page);
     let complaints = await complaintsOf(page);
@@ -380,6 +417,10 @@ export async function trySubmit(
     const open = Object.entries(complaints).filter(([one]) => labels.includes(one));
     if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === before.url)
       why = open.map(([label, words]) => `${label}: ${words || "it is not accepted"}`).join("; ");
+    // Without what it asks for a form can have nothing to choose from.
+    const kept = opened.held().filter((one) => one.startsWith("GET "));
+    if (why?.endsWith(isOff) && kept.length > 0)
+      why += `. ${list(kept)} ${kept.length > 1 ? "were" : "was"} kept from the server, so what ${kept.length > 1 ? "they bring" : "it brings"} is not there`;
     if (why) {
       submit.why = filled.failed.length > 0 ? `${why} (${filled.failed.join("; ")})` : why;
       return submit;
@@ -390,7 +431,19 @@ export async function trySubmit(
       ([, value]) => value.length > 3 && text.includes(value) && !before.text.includes(value),
     );
     submit.said = read.map(([, value]) => value);
-    const isElsewhere = page.url() !== before.url;
+    const now = await wordsAround(page, place);
+    const old = new Set([...before.words.own, ...before.words.beside]);
+    const fresh = [
+      ...now.beside.filter((one) => !before.words.beside.includes(one)),
+      ...now.own.filter((one) => !old.has(one)),
+    ];
+    // On another page everything is new, and the address says it already.
+    const says =
+      page.url() !== before.url
+        ? []
+        : [...new Set(fresh)]
+            .filter((one) => /\p{L}{3}/u.test(one) && one.length < 120)
+            .slice(0, 3);
     submit.effect = {
       sends: [...heard.sends],
       typing,
@@ -398,12 +451,7 @@ export async function trySubmit(
       goes: shapeOf(new URL(page.url()).pathname),
       moves: page.url().split("#")[0] !== before.url.split("#")[0],
       reads: read.map(([label]) => label),
-      // On another page everything is new, and the address says it already.
-      says: isElsewhere
-        ? []
-        : (await page.evaluate(readPage)).words
-            .filter((one) => !before.words.has(one) && /\p{L}{3}/u.test(one) && one.length < 120)
-            .slice(0, 3),
+      says,
     };
     return submit;
   } catch (error) {
@@ -510,17 +558,18 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ...(wishes.most && { most: wishes.most }),
       tell: telling("Pages and states"),
       note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
-      look: async ({ name, address, device, opened, kind, steps, chain }) => {
+      look: async ({ name, address, isObject, device, opened, kind, steps, chain }) => {
         if (address === missing) return;
         const { page } = opened;
         const census = await page.evaluate(takeCensus, known);
         for (const one of [...census.links, ...census.rows]) one.to = below(one.to);
+        census.can = canOn(census.can, isObject);
         const names = await page.evaluate(countPage);
         const recipe =
           kind === "page" && wishes.recipes
             ? (project.kinds?.[address] ?? (await ask(page, "kind", wishes.recipes)))
             : undefined;
-        const { words } = kind === "page" ? await page.evaluate(readPage) : { words: [] };
+        const { words } = kind === "page" ? await page.evaluate(readPage, false) : { words: [] };
         places.push({
           name,
           address,
@@ -627,6 +676,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       guard: explored.guard,
       url: at.url,
       workers: loads,
+      shown: wishes.shown,
       tell: telling("Pages loaded with changed data"),
     });
     return { ...gathered, held: explored.held() };

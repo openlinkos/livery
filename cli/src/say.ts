@@ -11,3 +11,22 @@ export const list = (words: string[], last = "and") =>
 /** As much of a text as there is room for. */
 export const short = (text: string, most = 60) =>
   text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text;
+
+/** Letters, digits and what belongs to a number. */
+const isPart = (one: string | undefined) => one !== undefined && /[\p{L}\p{N}]/u.test(one);
+
+/** How often a text holds these words, and not only a part of a longer one: "120" is not in "1200". */
+export function timesIn(text: string, words: string): number {
+  let times = 0;
+  for (let at = text.indexOf(words); at >= 0; at = text.indexOf(words, at + words.length)) {
+    const [before, after] = [text[at - 1], text[at + words.length]];
+    // A long value was cut off when it was written down.
+    const isCut = words.length >= 40;
+    if (
+      !(isPart(before) && isPart(words[0])) &&
+      (isCut || !(isPart(after) && isPart(words.at(-1))))
+    )
+      times++;
+  }
+  return times;
+}

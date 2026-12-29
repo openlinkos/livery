@@ -1,15 +1,17 @@
 import { sha256 } from "./archive.ts";
+import { isAround } from "./facts.ts";
 import type { Submit } from "./gather.ts";
 import { list } from "./say.ts";
 import {
   type FieldKept,
   type FormKept,
-  factsByWords,
   plain,
   type Recorded,
   type Spot,
   type Summary,
+  saidStill,
   shapeIn,
+  shapesIn,
   targetOf,
   widthIn,
 } from "./summary.ts";
@@ -17,8 +19,8 @@ import { whatOf } from "./uses.ts";
 
 export type Layer = "wiring" | "flows" | "facts";
 /**
- * `gone`: it is nowhere. `elsewhere`: other pages show it, and did so before. `moved`: a page shows it that did not
- * before. `unseen`: it could not be compared, which is not the same as being there.
+ * `gone`: it is nowhere. `elsewhere`: other pages show it, and did so before or were not opened before. `moved`: a page
+ * shows it that was opened before and did not. `unseen`: it could not be compared, which is not the same as being there.
  */
 export type State = "gone" | "elsewhere" | "moved" | "unseen";
 
@@ -51,8 +53,6 @@ const idOf = (layer: Layer, key: string) =>
   `${layer[0]}${BigInt(`0x${sha256(Buffer.from(key)).slice(0, 12)}`)
     .toString(36)
     .slice(0, 4)}`;
-
-const shapesIn = (spots: Spot[]) => [...new Set(spots.map(shapeIn))];
 
 /** "/orders and /invoices/:one at 390" */
 export function spotsText(spots: Spot[], most = 4): string {
@@ -435,116 +435,215 @@ const partsOf = (name: string) => {
   return [name.slice(0, at), name.slice(at + 2)] as const;
 };
 
-export function compareFacts(before: Summary, after: Summary, result: Compared) {
-  const { there, items } = result;
-  const add = (key: string, item: Omit<Item, "id" | "layer">) =>
-    items.push({ id: idOf("facts", key), layer: "facts", ...item });
-  const measured = new Set([
-    ...after.facts.measured,
-    ...(after.facts.facts.length === 0 ? Object.keys(after.words) : []),
-  ]);
+/** A field of the data that a page showed, and does not show now as far as anybody can tell. */
+interface Missing {
+  group: string;
+  field: string;
+  spots: Spot[];
+  now: string[];
+  state: State;
+  onlySign?: boolean;
+  wasSign?: boolean;
+  /** Nobody has read the value itself there, only something that the page said because of it. */
+  isFollowed?: boolean;
+  why?: string;
+  /** It stood around most pages. */
+  isAround?: boolean;
+}
 
-  const byWords = before.facts.facts.length === 0;
-  const old = byWords ? factsByWords(before.values, before.words) : before.facts;
-  const now = byWords ? factsByWords(before.values, after.words) : after.facts;
-  interface Missing {
-    group: string;
-    field: string;
-    spots: Spot[];
-    now: string[];
-    state: State;
-    onlySign: boolean;
-    wasSign: boolean;
-  }
+/** Which data stands on which page. Every page that has shown a field is asked for it. */
+function missingFacts(before: Summary, after: Summary, there: Compared["there"]): Missing[] {
   const missing: Missing[] = [];
-  for (const fact of old.facts) {
+  const measured = new Set(after.facts.measured);
+  const opened = shapesIn(before.facts.measured);
+  const byName = new Map(after.facts.facts.map((one) => [one.name, one]));
+  /** The fields that a page was given now, and of which records. */
+  const givenAt = new Map(
+    Object.entries(after.facts.given ?? {}).map(([spot, all]) => {
+      const names = new Set(all.map((at) => after.facts.facts[at]?.name ?? ""));
+      return [spot, { names, groups: new Set([...names].map((one) => partsOf(one)[0])) }];
+    }),
+  );
+  for (const fact of before.facts.facts) {
     const [group, field] = partsOf(fact.name);
-    const same = now.facts.find((one) => one.name === fact.name);
-    if (fact.words.length + fact.looks.length === 0) continue;
-    if (!same) {
-      missing.push({
-        group,
-        field,
-        spots: [...fact.words, ...fact.looks],
-        now: [],
-        state: "unseen",
-        onlySign: false,
-        wasSign: false,
-      });
-      continue;
-    }
+    const same = byName.get(fact.name);
     for (const [level, spots] of [
       ["words", fact.words],
       ["looks", fact.looks],
     ] as const) {
-      const isThere = (spot: Spot) =>
-        same.words.includes(spot) || (level === "looks" && same.looks.includes(spot));
-      const gone = spots.filter((spot) => !isThere(spot));
+      /** Where the value itself could be read, something that follows from it does not stand in for it. */
+      const isOwn = (spot: Spot) => level === "words" && fact.own.includes(spot);
+      const gone = spots.filter((spot) => {
+        if (isOwn(spot)) return !same?.own.includes(spot);
+        return !same?.words.includes(spot) && !(level === "looks" && same?.looks.includes(spot));
+      });
       there.facts += spots.length - gone.length;
-      // A page that nobody could measure has not lost anything yet.
-      for (const isMeasured of [true, false]) {
-        const own = gone.filter((spot) => measured.has(spot) === isMeasured);
-        if (own.length === 0) continue;
-        const others = shapesIn(same.words).filter((one) => !shapesIn(own).includes(one));
-        const was = shapesIn([...fact.words, ...fact.looks]);
-        const fresh = others.filter((one) => !was.includes(one));
+      const byWhy = new Map<string, { why: string; isFollowed: boolean; own: Spot[] }>();
+      for (const spot of gone) {
+        const given = givenAt.get(spot);
+        const isFollowed = level === "words" && !isOwn(spot);
+        const why = !measured.has(spot)
+          ? "this page could not be opened now"
+          : same?.unsure.includes(spot)
+            ? "the page is another one each time, or breaks when this is changed"
+            : given?.groups.has(group) && !given.names.has(fact.name)
+              ? "no record on this page has it now. Compare with the same data"
+              : isOwn(spot) && fact.kind === "other" && same?.words.includes(spot)
+                ? "it stood there as it is in the data. Now something else there follows from it, which can be the same in other words"
+                : isFollowed && fact.kind === "number"
+                  ? "no number stood there. Something came with another amount, and that depends on how much there is in the data"
+                  : "";
+        const key = `${isFollowed} ${why}`;
+        const known = byWhy.get(key) ?? { why, isFollowed, own: [] };
+        known.own.push(spot);
+        byWhy.set(key, known);
+      }
+      const now = (gone.some(isOwn) ? same?.own : same?.words) ?? [];
+      const others = shapesIn(now).filter((one) => !shapesIn(gone).includes(one));
+      const was = shapesIn([...fact.words, ...fact.looks]);
+      const isMenu = isAround(fact, before.facts.measured);
+      // On a page that is new the menu has not moved.
+      const fresh = isMenu
+        ? []
+        : others.filter((one) => opened.includes(one) && !was.includes(one));
+      for (const { why, isFollowed, own } of byWhy.values())
         missing.push({
           group,
           field,
           spots: own,
-          now: fresh.length > 0 ? fresh : others,
-          state: !isMeasured
-            ? "unseen"
-            : fresh.length > 0
-              ? "moved"
-              : others.length > 0
-                ? "elsewhere"
-                : "gone",
-          onlySign: level === "words" && own.every((spot) => same.looks.includes(spot)),
-          wasSign: level === "looks",
+          isAround: isMenu,
+          ...(why
+            ? { state: "unseen", now: [], why }
+            : {
+                state: fresh.length > 0 ? "moved" : others.length > 0 ? "elsewhere" : "gone",
+                now: fresh.length > 0 ? fresh : others,
+                onlySign: level === "words" && own.every((one) => same?.looks.includes(one)),
+                wasSign: level === "looks",
+                isFollowed,
+              }),
         });
-      }
     }
+    // What nobody could tell when the record was made is not there, and it is not lost.
+    if (fact.unsure.length > 0)
+      missing.push({
+        group,
+        field,
+        spots: fact.unsure,
+        now: [],
+        state: "unseen",
+        why: "nobody could tell when the record was made, because the page is another one each time, or breaks when this is changed",
+      });
   }
+  return missing;
+}
+
+/** The same for pages whose data is not known, by the words of their columns and terms. */
+function missingWords(before: Summary, after: Summary, there: Compared["there"]): Missing[] {
+  const missing = new Map<string, Missing>();
+  const opened = shapesIn(Object.keys(before.words));
+  for (const { label, on, state, now, why } of saidStill(before, after)) {
+    if (state === "there") {
+      there.facts++;
+      continue;
+    }
+    const was = shapesIn(before.values.filter((it) => it.label === label).map((it) => it.on));
+    const others = shapesIn(now).filter((it) => it !== shapeIn(on));
+    const fresh = others.filter((it) => opened.includes(it) && !was.includes(it));
+    const reason = after.words[on] ? why : "this page could not be opened now";
+    const one: Omit<Missing, "spots"> = {
+      group: "text",
+      field: label,
+      ...(reason
+        ? { state: "unseen", now: [], why: reason }
+        : {
+            state: fresh.length > 0 ? "moved" : others.length > 0 ? "elsewhere" : "gone",
+            now: fresh.length > 0 ? fresh : others,
+          }),
+    };
+    const key = JSON.stringify(one);
+    const known = missing.get(key) ?? { ...one, spots: [] };
+    if (!known.spots.includes(on)) known.spots.push(on);
+    missing.set(key, known);
+  }
+  return [...missing.values()];
+}
+
+export function compareFacts(before: Summary, after: Summary, result: Compared) {
+  const { there, items } = result;
+  const add = (key: string, item: Omit<Item, "id" | "layer">) =>
+    items.push({ id: idOf("facts", key), layer: "facts", ...item });
+  const measured = new Set(after.facts.measured);
+
+  // An earlier version took everything on a page that changes by itself for data.
+  const isOld = before.facts.facts.length > 0 && !before.facts.given;
+  if (isOld)
+    add("facts of an earlier version", {
+      state: "unseen",
+      what: "Which data each page shows",
+      where: [],
+      now: [],
+      why: "The record was made by an earlier version of the command, which could not tell the data from what a page changes by itself. Make it once more where the old interface is: record --again",
+    });
+  const missing = isOld
+    ? []
+    : [...missingFacts(before, after, there), ...missingWords(before, after, there)];
   // Facts of the same records that are gone from the same page belong into one answer.
   const groups = new Map<string, Missing[]>();
   for (const one of missing) {
-    const key = [
-      one.group,
-      one.spots.join(),
+    // What nobody can tell of a page is one matter, whatever records it speaks of.
+    const isUnseen = one.state === "unseen";
+    // The menu is one matter as well, on whichever pages it says less.
+    const key = JSON.stringify([
+      isUnseen && one.group !== "text" ? "" : one.group,
+      one.isAround && !isUnseen ? "around" : one.spots,
       one.state,
       one.onlySign,
       one.wasSign,
-      one.state === "elsewhere" ? "" : one.now.join(),
-    ].join(" ");
+      one.isFollowed,
+      one.why,
+      one.state === "elsewhere" ? "" : one.now,
+    ]);
     groups.set(key, [...(groups.get(key) ?? []), one]);
   }
   for (const all of groups.values()) {
     const [first] = all as [Missing, ...Missing[]];
     const fields = all.map((one) => one.field);
-    const name = first.group === "text" ? list(fields) : `${first.group}: ${list(fields)}`;
-    const said = first.onlySign
-      ? `${name} ${all.length > 1 ? "are" : "is"} only a sign or a colour now, without a word`
-      : first.wasSign
-        ? `${name} ${all.length > 1 ? "were" : "was"} a sign, a colour or a part of a chart, and nothing shows ${all.length > 1 ? "them" : "it"} there now`
-        : `${name} cannot be read there`;
+    const name = [...new Set(all.map((one) => one.group))]
+      .map((group) => {
+        const own = list(all.filter((one) => one.group === group).map((one) => one.field));
+        return group === "text" ? own : `${group}: ${own}`;
+      })
+      .join("; ");
+    const isMenu = first.isAround && first.state !== "unseen";
+    const where = [...new Set(all.flatMap((one) => one.spots))].sort();
+    const said = isMenu
+      ? `What stands around the pages${first.isFollowed ? ` because of ${name} is not there` : `, ${name}, cannot be read`} ${first.state === "gone" ? "anywhere" : "on some of them"}`
+      : first.onlySign
+        ? `${name} ${all.length > 1 ? "are" : "is"} only a sign, a colour or a text for those who listen now, without a word that can be seen`
+        : first.wasSign
+          ? `${name} ${all.length > 1 ? "were" : "was"} a sign, a colour or a part of a chart, and nothing shows ${all.length > 1 ? "them" : "it"} there now`
+          : first.isFollowed
+            ? `What the page says because of ${name} is not there any more`
+            : `${name} cannot be read there`;
     const inAll = all.map((one) => one.now);
-    add(`fact ${first.group} ${fields.join()} ${first.spots.join()} ${first.wasSign}`, {
-      signs: all.flatMap((one) =>
-        first.spots.map(
-          (spot) => `${first.wasSign ? "sign" : "fact"} ${one.group}: ${one.field} @ ${spot}`,
-        ),
-      ),
-      state: first.state,
-      what: first.state === "unseen" ? name : said,
-      where: first.spots,
-      now: (inAll[0] ?? []).filter((one) => inAll.every((it) => it.includes(one))),
-      ...(first.state === "unseen" && {
-        why: measured.has(first.spots[0] ?? "")
-          ? "the data was not found in the new interface under this name"
-          : "this page could not be opened now",
-      }),
-    });
+    const isOfRecord = first.why?.startsWith("nobody could tell when");
+    add(
+      `fact ${first.group} ${fields.join()} ${where.join()} ${first.wasSign ?? false}${first.isFollowed ? " followed" : ""}${isOfRecord ? " in the record" : ""}`,
+      {
+        ...(first.state !== "unseen" && {
+          signs: all.flatMap((one) =>
+            one.spots.map(
+              (spot) => `${first.wasSign ? "sign" : "fact"} ${one.group}: ${one.field} @ ${spot}`,
+            ),
+          ),
+        }),
+        state: first.state,
+        what: first.state === "unseen" ? name : said,
+        where,
+        now: (inAll[0] ?? []).filter((one) => inAll.every((it) => it.includes(one))),
+        ...(first.why && { why: first.why }),
+      },
+    );
   }
 
   // What people can do on a page.

@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Item } from "../cli/src/compare.ts";
+import { bend, idsIn, kindAt, leavesOf, nameOf, waysToChange } from "../cli/src/data.ts";
 import type { Dropped } from "../cli/src/dropped.ts";
 import { expectedIn, relaxed } from "../cli/src/expected.ts";
-import { bend, fieldsOf, listsIn } from "../cli/src/facts.ts";
 import type { Flow, FlowsFile } from "../cli/src/flows.ts";
 import type { Recorded } from "../cli/src/summary.ts";
 import { type Lost, lendPlaywright, serveApp, writeApp } from "./record/app.ts";
@@ -261,29 +261,91 @@ describe("the data of an application", () => {
     },
   ];
 
-  it("is found in an answer, and each field has its own way to be changed", () => {
-    expect(listsIn({ data: { items: rows }, total: 2 }).map((one) => one.way)).toEqual([
-      "data.items",
+  /** The fields of an answer as the command calls them, and the ways in which each is changed. */
+  const fieldsOf = (path: string, value: unknown) => {
+    const leaves = leavesOf(value);
+    const ids = new Set(idsIn(leaves));
+    const ways = leaves.map((one) => one.way);
+    return leaves.map(({ way, values }) => [
+      nameOf(way, kindAt(path, ids), ways),
+      waysToChange(values, ids).join(),
     ]);
-    expect(fieldsOf(rows, new Set(["a", "b"]))).toEqual([
-      { field: "name", how: "words" },
-      { field: "size", how: "number" },
-      { field: "on", how: "day" },
-      { field: "state", how: "next" },
-      { field: "at.place", how: "words" },
+  };
+
+  it("is found in an answer, and each field has its own ways to be changed", () => {
+    expect(fieldsOf("/api/crates", { data: { items: rows }, total: 2 })).toEqual([
+      ["crates: id", "next,same"],
+      ["crates: name", "words,next"],
+      ["crates: size", "more,less"],
+      ["crates: on", "later,sooner"],
+      ["crates: state", "next,same"],
+      ["crates: at.place", "words,next"],
+      // Beside the records stands how many there are, and that is no fact of one of them.
+      ["all crates: total", "more,less"],
     ]);
   });
 
+  it("has the same names in the answer about one record and in the list of all", () => {
+    const [name, state] = ["First crate", "open"];
+    expect(kindAt("/api/v1/crates/a", new Set(["a"]))).toEqual({ kind: "crates", isOne: true });
+    expect(kindAt("/api/v1/crates/7f3a-120/notes", new Set())).toEqual({
+      kind: "notes",
+      isOne: false,
+    });
+    const namesOf = (path: string, value: unknown) => fieldsOf(path, value).map(([one]) => one);
+    expect(namesOf("/api/v1/crates/120", { crate: { name, state }, others: 4 })).toEqual([
+      "crates: name",
+      "crates: state",
+      "crates: others",
+    ]);
+    expect(namesOf("/api/v1/crates/120", { name, notes: [{ text: "Heavy" }] })).toEqual([
+      "crates: name",
+      "crates: notes.text",
+    ]);
+    expect(namesOf("/graphql", { data: { crates: { nodes: [{ name }] } } })).toEqual([
+      "crates: name",
+    ]);
+    // Names that come from the data are no names of fields.
+    expect(namesOf("/api/labels", { "app.example/name": "a", "2nd": "b" })).toEqual([
+      "labels: value",
+    ]);
+  });
+
+  const changed = (holder: unknown, way: string[], how: Parameters<typeof bend>[1]["how"]) => {
+    const values = leavesOf(holder).find((one) => one.way.join() === way.join())?.values;
+    const known = [...(values ?? [])].sort();
+    return bend(holder, { way, how, mark: "qz001", known });
+  };
+
   it("is changed in one field and in no other", () => {
     const holder = { items: structuredClone(rows) };
-    expect(bend(holder, { way: "items", field: "at.place", how: "words", mark: "qz1" })).toBe(2);
-    expect(bend(holder, { way: "items", field: "state", how: "next", mark: "" })).toBe(2);
-    expect(bend(holder, { way: "items", field: "on", how: "day", mark: "" })).toBe(2);
+    expect(changed(holder, ["items", "[]", "at", "place"], "words")).toBe(2);
+    expect(changed(holder, ["items", "[]", "state"], "next")).toBe(2);
+    expect(changed(holder, ["items", "[]", "on"], "later")).toBe(2);
     expect(holder.items[0]).toEqual({
       ...rows[0],
       state: "shut",
       on: "2026-01-02",
-      at: { place: "Store 1 qz1" },
+      at: { place: "Store 1 qz001" },
     });
+  });
+
+  it("is changed in a second way that no order of the records can hide", () => {
+    const holder = { items: structuredClone(rows) };
+    expect(changed(holder, ["items", "[]", "state"], "same")).toBe(1);
+    expect(holder.items.map((one) => one.state)).toEqual(["open", "open"]);
+  });
+
+  it("is moved to another day and another hour, in the form in which it is written", () => {
+    const days = {
+      on: ["2026-01-31", "2026-01-31T09:05Z", "2026-01-31T23:30:10.250+08:00", "soon"],
+    };
+    changed(days, ["on", "[]"], "later");
+    expect(days.on).toEqual([
+      "2026-02-01",
+      "2026-02-01T10:06Z",
+      "2026-02-02T00:31:11.250+08:00",
+      "soon",
+    ]);
   });
 });
