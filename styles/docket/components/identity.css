@@ -65,17 +65,16 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
 }
-.docket-person > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* A long name goes on in the next line, as every name does. */
+.docket-person > span:not(.docket-unseen) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .docket-person small {
   display: block;
-  overflow: hidden;
   color: var(--text-2);
-  text-overflow: ellipsis;
 }
 .docket-person > i,
 .docket-people > i {

@@ -359,6 +359,12 @@
     line-height: var(--leading-name);
   }
 }
+/* The name of a person takes the room between two columns before it goes on in a second line. */
+@media (min-width: 761px) {
+  .docket-list td > .docket-person {
+    max-width: calc(100% + 12px);
+  }
+}
 /* On a phone the plane of a group lies across, and a row has its name, one large value and one line. */
 @media (max-width: 760px) {
   .docket-list :is(table, tbody, thead) {
@@ -767,7 +773,8 @@
   flex: 1 0 100%;
   padding-block: 0;
 }
-.docket-lines[data-tight] :is(tbody, tfoot) td {
+/* Also the last value, which stands at the end of its line otherwise. */
+.docket-lines[data-tight] :is(tbody, tfoot) td:nth-child(n) {
   padding-inline: 0;
   text-align: left;
   white-space: normal;

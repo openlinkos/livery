@@ -41,10 +41,10 @@
   max-width: 100%;
   vertical-align: middle;
 }
+/* A long name goes on in the next line, as the name of an object does. */
 .ledger-person-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ledger-disc {
   flex: none;

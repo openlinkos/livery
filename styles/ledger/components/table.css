@@ -209,8 +209,7 @@
   min-width: 190px;
   max-width: 0;
 }
-.ledger-table td > .ledger-person,
-.ledger-table td .ledger-state {
+.ledger-table td :is(.ledger-person, .ledger-state) {
   white-space: nowrap;
 }
 
@@ -410,8 +409,9 @@
   .ledger-name-line > .ledger-state[data-dot] {
     margin-left: -10px;
   }
-  /* What tells a row from others is read in full. */
-  .ledger-name-copy > small {
+  /* What tells a row from others is read in full, and so is who somebody is. */
+  .ledger-name-copy > small,
+  .ledger-table td .ledger-person {
     white-space: normal;
   }
   .ledger-row-detail,
