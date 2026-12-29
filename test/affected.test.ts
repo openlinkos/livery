@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { affectedBy, changedClasses, givesValues, type Seen } from "../cli/src/affected.ts";
+import { affectedBy, changedClasses, type Seen } from "../cli/src/affected.ts";
+import { changedValues, moduleOf } from "../cli/src/modules.ts";
 
 /** An application with a frame, a list that two pages use, and a dialog that only one of them opens. */
 const before: Record<string, string> = {
@@ -44,7 +45,7 @@ describe("on which pages a changed file can be noticed", () => {
   it("is those that use what it gives away, when that is no component", () => {
     const states = `export const states = ["open", "sent", "late"];\n`;
     expect(now({ "src/data/states.ts": states }).shapes).toEqual(["/orders"]);
-    // The list of all pages goes into the frame, which is on every page.
+    // The list of all pages goes into what is done when the application begins.
     const pages = before["src/pages/index.ts"]?.replace("Orders, Boats", "Boats, Orders");
     expect(now({ "src/pages/index.ts": pages }).shapes).toEqual(["/", "/boats", "/orders"]);
     // A list that is no script has nothing that runs.
@@ -64,6 +65,27 @@ describe("on which pages a changed file can be noticed", () => {
     expect(now({ "src/data/types.ts": types }).shapes).toEqual([]);
   });
 
+  it("follows a value from file to file, and only to those who take it", () => {
+    const more = {
+      ...before,
+      "src/ui/index.ts": `export * from "./sizes";\nexport { List } from "./list";\n`,
+      "src/ui/sizes.ts": `const step = 4;\nexport const gap = step * 2;\nexport const wide = 900;\nexport function round() {}\n`,
+      "src/ui/list.tsx": `import { gap } from "./sizes";\nconst own = { gap };\n${before["src/ui/list.tsx"]}`,
+      "src/pages/orders.tsx": `import { wide } from "@/ui";\n${before["src/pages/orders.tsx"]}`,
+    };
+    const all = { ...seen, loaded: [...seen.loaded, "src/ui/sizes.ts", "src/ui/index.ts"] };
+    const after = (from: string, to: string) =>
+      affectedBy(
+        more,
+        { ...more, "src/ui/sizes.ts": more["src/ui/sizes.ts"].replace(from, to) },
+        all,
+      ).shapes;
+    expect(after("900", "800")).toEqual(["/orders"]);
+    expect(after("step = 4", "step = 5")).toEqual(["/boats", "/orders"]);
+    // It ran nowhere, and nobody has got another value.
+    expect(after("round() {}", "round() { return 1; }")).toEqual([]);
+  });
+
   it("is those of the files that take it, when it is new", () => {
     expect(
       now({
@@ -78,7 +100,7 @@ describe("on which pages a changed file can be noticed", () => {
     const alone = now({ "src/pages/new.tsx": "export function New() {}\n" });
     expect(alone.all).toContain("src/pages/new.tsx");
     // What is done once, when the application begins.
-    const main = now({ "src/main.tsx": more("src/main.tsx") });
+    const main = now({ "src/main.tsx": before["src/main.tsx"]?.replace("document.body", "place") });
     expect(main).toMatchObject({ shapes: ["/", "/boats", "/orders"], all: expect.any(String) });
     // A value that somebody takes by a name that says nothing of its place.
     const colours = { ...before, "src/colours.ts": "export const colours = [1];\n" };
@@ -104,6 +126,39 @@ describe("on which pages a changed file can be noticed", () => {
     const [path, text] = ["src/ui/dialog.tsx", more("src/ui/dialog.tsx")];
     const { shapes } = affectedBy(before, { ...before, [path]: text }, { ...seen, unsure: ["/"] });
     expect(shapes).toEqual(["/", "/boats"]);
+  });
+
+  it("is everything when a file can be the one that another name stands for", () => {
+    const after = (line: string) => {
+      const some = {
+        ...before,
+        "src/theme.ts": "export const gap = 4;\n",
+        "src/pages/boats.tsx": `import { gap } from "../theme";\n${before["src/pages/boats.tsx"]}`,
+        "src/pages/orders.tsx": `${line}\n${before["src/pages/orders.tsx"]}`,
+      };
+      return affectedBy(
+        some,
+        { ...some, "src/theme.ts": "export const gap = 8;\n" },
+        { ...seen, loaded: [...seen.loaded, "src/theme.ts"] },
+      );
+    };
+    expect(after('import { gap } from "react";').shapes).toEqual(["/boats"]);
+    expect(after('import { gap } from "@/logo.svg";').shapes).toEqual(["/boats"]);
+    expect(after('import { gap } from "theme";').shapes).toEqual(["/boats", "/orders"]);
+    expect(after('import { gap } from "#sizes";').all).toBeDefined();
+    expect(after('import { gap } from "@/sizes";').all).toBeDefined();
+  });
+
+  it("is none for a file that no page has loaded and nobody names", () => {
+    const alone = { ...before, "src/ui/badge.tsx": "export const Badge = () => <b />;\n" };
+    const after = (more = {}) =>
+      affectedBy(
+        { ...alone, ...more },
+        { ...alone, ...more, "src/ui/badge.tsx": "export const Badge = () => <i />;\n" },
+        seen,
+      );
+    expect(after()).toMatchObject({ shapes: [], files: [{ path: "src/ui/badge.tsx" }] });
+    expect(after({ "src/work.ts": 'start("/ui/badge.tsx");\n' }).all).toBeDefined();
   });
 
   it("is none for a test", () => {
@@ -134,26 +189,61 @@ describe("a sheet that was changed", () => {
   });
 });
 
-describe("whether a file gives something away that does nothing by itself", () => {
-  it.each([
-    ["export function A() {}", false],
-    ["export default function A() {}", false],
-    ["function A() {}\nexport default A;", false],
-    ["export const A = ({ a, b = (1) }: Props): Node => <i />;", false],
-    ["export const A = async <T,>(one: T) => one;", false],
-    ["export const A = forwardRef<Ref, Props>(function A() {});", false],
-    ["export const A: (one: string) => void = (one) => {};", false],
-    ["export type A = { one: string };\nexport interface B {}", false],
-    ["const one = 1;", false],
-    ["export const A = { one: 1 };", true],
-    ["export const [a, b] = both();", true],
-    ["export enum A { One }", true],
-    ["const a = 1;\nexport { a };", true],
-    ["const a = () => 1;\nexport { a };", false],
-    ['export * from "./a";', true],
-    ["export default { one: 1 };", true],
-    ['register("one");\nexport function A() {}', false],
-  ])("%s", (text, is) => {
-    expect(givesValues(text)).toBe(is);
+describe("the values that a file gives away", () => {
+  const before = `
+import { size } from "./size";
+const base = [1];
+export const list = [...base, 2];
+export const other = { size };
+export function A() { return list; }
+export const B = memo(function B() { return 1; });
+B.displayName = "B";
+export { base as first };
+`;
+  const changed = (from: string, to: string) => {
+    expect(before).toContain(from);
+    return changedValues(moduleOf(before), moduleOf(before.replace(from, to))).sort();
+  };
+
+  it("are no others when only a function has changed", () => {
+    expect(changed("return list;", "return [];")).toEqual([]);
+    expect(changed("return 1;", "return 2;")).toEqual([]);
+    expect(changed("export function A", "// A list.\nexport function A")).toEqual([]);
+    expect(changed("export function A", "type Size = number;\nexport function A")).toEqual([]);
+  });
+
+  it("are others when anything has changed of which they are made", () => {
+    expect(changed("[1]", "[3]")).toEqual(["first", "list"]);
+    expect(changed('"./size"', '"./sizes"')).toEqual(["other"]);
+    expect(changed("other = { size }", "other = { size, list }")).toEqual(["other"]);
+    expect(changed("export const list", "export const items")).toEqual(["items", "list"]);
+  });
+
+  it("are told from functions, however these are written", () => {
+    const isValue = (text: string) => changedValues(moduleOf(""), moduleOf(text)).length > 0;
+    for (const work of [
+      "export default function A() {}",
+      "function A() {}\nexport default A;",
+      "export const A = ({ a, b = (1) }: Props): Node => <i />;",
+      "export const A = async <T,>(one: T) => one;",
+      "export const A = forwardRef<Ref, Props>(function A() {});",
+      "export const A: (one: string) => void = (one) => {};",
+      "export class A {}",
+      'export function A() {}\nA.displayName = "A";',
+      "export type A = { one: string };\nexport interface B {}",
+      "const one = 1;",
+    ])
+      expect(isValue(work), work).toBe(false);
+    for (const value of [
+      "export const [a, b] = both();",
+      "export enum A { One }",
+      "const a = 1;\nexport { a };",
+      'export * from "./a";',
+      "export default { one: 1 };",
+      "export const a = 1, b = () => 1;",
+      "export function A() {}\nA.columns = [1];",
+      "export class A {\n  static columns = [1];\n}",
+    ])
+      expect(isValue(value), value).toBe(true);
   });
 });

@@ -1,5 +1,14 @@
-import { dirname, join } from "node:path/posix";
-import { withoutComments } from "./files.ts";
+import { escaped } from "./files.ts";
+import {
+  changedValues,
+  doneIn,
+  isAt,
+  isEmpty,
+  isSigned,
+  type Module,
+  moduleOf,
+  takingOf,
+} from "./modules.ts";
 
 /**
  * On which pages a change of the source can be noticed. A page is looked at again when something ran there of a file
@@ -32,95 +41,13 @@ const isTest = /(^|\/)(tests?|__tests__|e2e|stories|cypress)\/|\.(test|spec|stor
 const isSheet = /\.(css|scss|less)$/;
 const isScript = /\.[cm]?[jt]sx?$/;
 
-/** Where a bracket closes that opens at `from`. */
-function closing(text: string, from: number): number {
-  let depth = 0;
-  for (let at = from; at < text.length; at++) {
-    const one = text[at] ?? "";
-    // A text can hold any bracket.
-    if (`"'\``.includes(one)) {
-      const end = new RegExp(`(?<!\\\\)${one}`, "g");
-      end.lastIndex = at + 1;
-      at = end.exec(text)?.index ?? text.length;
-    } else if ("([{<".includes(one)) depth++;
-    else if (")]}>".includes(one) && text[at - 1] !== "=" && --depth === 0) return at;
-  }
-  return text.length;
-}
-
-/** Whether this is a function or a component, so that the browser counts it when it is used. */
-function isWork(value: string): boolean {
-  const text = value.trimStart();
-  if (/^(async\s+)?(function\b|class\b|[\w$]+\s*=>)/.test(text)) return true;
-  if (/^((React\.)?(memo|forwardRef|lazy))\b/.test(text)) return true;
-  const opens = /^(async\s*)?[(<]/.exec(text);
-  if (!opens) return false;
-  let end = closing(text, opens[0].length - 1);
-  if (text[opens[0].length - 1] === "<") end = closing(text, text.indexOf("(", end));
-  return /^\s*(=>|:)/.test(text.slice(end + 1));
-}
-
-/** What a name is made of: what stands behind its "=", or nothing when it is a function or is not there. */
-function writtenAs(text: string, name: string): string | undefined {
-  const at = new RegExp(`^(?:export\\s+)?(?:const|let|var)\\s+${name}\\b`, "m").exec(text);
-  if (!at) return undefined;
-  const rest = text.slice(at.index + at[0].length);
-  // The type before it can have a "=>" of its own.
-  const equals = /(?<![=!<>])=(?![=>])/.exec(rest);
-  return equals ? rest.slice(equals.index + 1) : "";
-}
-
-/**
- * Whether a file gives something away that is no function: a list, a table, the class of a style. Nobody sees where
- * that is used, so the files that take it count as well.
- */
-export function givesValues(source: string): boolean {
-  const text = withoutComments(source);
-  if (/^export\s+(\*|\{[^}]*\}\s*from\b|enum\b|const\s+enum\b)/m.test(text)) return true;
-  if (/^export\s+(?:const|let|var)\s+[[{]/m.test(text)) return true;
-  const names = [
-    ...[...text.matchAll(/^export\s+(?:const|let|var)\s+([\w$]+)/gm)].map((one) => one[1] ?? ""),
-    ...[...text.matchAll(/^export\s+\{([^}]*)\}/gm)].flatMap((one) =>
-      (one[1] ?? "").split(",").map((it) => it.trim().split(/\s+as\s+/)[0] ?? ""),
-    ),
-  ].filter((one) => one && !one.startsWith("type "));
-  const given = /^export\s+default\s+([\s\S]*)/m.exec(text)?.[1] ?? "";
-  const own = /^([\w$]+)\s*;?\s*$/m.exec(given.split("\n")[0] ?? "")?.[1];
-  if (own) names.push(own);
-  else if (given && !/^(abstract\s+)?class\b/.test(given) && !isWork(given)) return true;
-  return names.some((one) => {
-    const value = writtenAs(text, one);
-    return value !== undefined && !isWork(value);
-  });
-}
-
-/** Whether a file does something when it is loaded, such as putting the application into the page. */
-const isActing = (source: string) =>
-  /^(?!(?:function|if|for|while|switch|return|import|class|async)\b)[\w$][\w$.]*\s*\(/m.test(
-    withoutComments(source),
-  );
-
-/** Whether nothing is left of a file when it runs, because it only says of what kind something is. */
-const isOfTypes = (source: string) =>
-  !/^\s*(export\s+)?(default|const|let|var|function|class|abstract|enum|async|\*|\{)|^import\s+["']/m.test(
-    withoutComments(source),
-  ) && !isActing(source);
-
-/** Whether a file takes something from another one, by the name that it gives as the place. */
-function takes(path: string, text: string, other: string): boolean {
-  const plain = (one: string) => one.replace(/\.\w+$/, "").replace(/\/index$/, "");
-  const wanted = [other, plain(other)];
-  const name = plain(other).split("/").at(-1);
-  return [...text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].some(([, from = ""]) => {
-    const [place = ""] = from.split("?");
-    if (place.startsWith(".")) {
-      const at = join(dirname(path), place);
-      return wanted.includes(at) || wanted.includes(plain(at));
-    }
-    // Such as "@/ui/list" for src/ui/list.tsx. Which folder a sign stands for is up to the project.
-    return place.includes("/") && plain(place).split("/").at(-1) === name;
-  });
-}
+const once = <Value>(make: () => Value) => {
+  let made: { value: Value } | undefined;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
+};
 
 /** Every rule of a sheet with all that stands around it, in order. */
 function rulesOf(css: string): string[] {
@@ -212,27 +139,67 @@ export function affectedBy(
     files: changed.map((path) => ({ path, shapes })),
     all,
   });
-  const textOf = (path: string) => `${before[path] ?? ""}\n${now[path] ?? ""}`;
   const isLoaded = new Set(loaded);
-  /** Where something of a file has run, or of one that takes from it what does not run. Nothing when nobody can tell. */
-  const placesOf = (path: string, seen = new Set<string>()): Set<string> | undefined => {
-    const isFirst = seen.size === 0;
-    if (seen.has(path)) return new Set();
-    seen.add(path);
-    const text = textOf(path);
-    if (isScript.test(path) && isOfTypes(text)) return new Set();
+  const read = (path: string) =>
+    [before[path], now[path]].flatMap((one) =>
+      one !== undefined && isScript.test(path) ? [moduleOf(one)] : [],
+    );
+  /** Whether somebody takes a file by a name that belongs to none of them. It can be any of them. */
+  const isUnclear = once(() =>
+    paths.some((path) =>
+      read(path).some(({ takes, passes }) =>
+        [...takes, ...passes].some(
+          ({ from }) => isSigned(from) && !paths.some((one) => isAt(path, from, one)),
+        ),
+      ),
+    ),
+  );
+  /** Adds where these names of a file have an effect, through all who take them. It says whether that can be told. */
+  const follow = (path: string, names: string[], found: Set<string>, seen: Set<string>) => {
+    const key = `${path} ${names.join()}`;
+    if (names.length === 0 || seen.has(key)) return true;
+    seen.add(key);
+    if (isUnclear()) return false;
+    let isTaken = false;
+    for (const one of paths.filter((it) => it !== path))
+      for (const module of read(one)) {
+        const taking = takingOf(one, module, path, names);
+        isTaken ||= taking !== undefined;
+        if (!taking?.isTaking) continue;
+        for (const shape of shapes) if (ran[shape]?.includes(one)) found.add(shape);
+        if (taking.isActing || !follow(one, taking.values, found, seen)) return false;
+      }
+    // Somebody can take it by a name that says nothing of its place.
+    return isTaken || !(isLoaded.has(path) || seen.size === 1);
+  };
+  /** Whether no other file says its name, and none takes whatever stands in a folder. */
+  const isAlone = (path: string) => {
+    const name =
+      path
+        .replace(/(\/index)?\.\w+$/, "")
+        .split("/")
+        .at(-1) ?? "";
+    const isNamed = new RegExp(`${escaped(name)}(\\.\\w+)?["'\`?]|\\bglob\\b|require\\.context`);
+    return !paths.some(
+      (one) =>
+        one !== path && [before[one], now[one]].some((it) => it !== undefined && isNamed.test(it)),
+    );
+  };
+  /** Where a file has an effect. Nothing when nobody can tell. */
+  const placesOf = (path: string): Set<string> | undefined => {
     const found = new Set(shapes.filter((one) => ran[one]?.includes(path)));
-    if (isLoaded.has(path) && isActing(text)) return undefined;
-    if (isLoaded.has(path) && isScript.test(path) && !givesValues(text)) return found;
-    const takers = paths.filter((one) => one !== path && takes(one, textOf(one), path));
-    // One that nobody takes and that was not loaded has no work. When it is new, a framework can have use for it.
-    if (takers.length === 0) return isFirst || isLoaded.has(path) ? undefined : found;
-    for (const one of takers) {
-      const more = placesOf(one, seen);
-      if (!more) return undefined;
-      for (const it of more) found.add(it);
+    const [old, own] = [before[path] ?? "", now[path] ?? ""].map(moduleOf) as [Module, Module];
+    let names = ["*"];
+    if (isScript.test(path)) {
+      if (isEmpty(old) && isEmpty(own)) return found;
+      // What it does when it is loaded is done on every page.
+      if (isLoaded.has(path) && doneIn(old) !== doneIn(own)) return undefined;
+      // Of a file that no page has loaded the browser has not counted the functions either.
+      if (isLoaded.has(path)) names = changedValues(old, own);
+      // A part of a style that nobody has use for.
+      else if (before[path] !== undefined && isAlone(path)) return found;
     }
-    return found;
+    return follow(path, names, found, new Set()) ? found : undefined;
   };
   const files: Affected["files"] = [];
   for (const path of changed) {
