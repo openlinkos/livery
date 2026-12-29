@@ -7,17 +7,28 @@ import "../../styles/ledger/style.css";
 import { Button, ButtonLink } from "../../styles/ledger/components/button";
 import { RadioGroup, SegmentedControl } from "../../styles/ledger/components/choice";
 import { CommandPalette } from "../../styles/ledger/components/command-palette";
-import { Field, PasswordField, TextField } from "../../styles/ledger/components/field";
+import { Dialog } from "../../styles/ledger/components/dialog";
+import {
+  CodeField,
+  Field,
+  NumberField,
+  PasswordField,
+  TextArea,
+  TextField,
+} from "../../styles/ledger/components/field";
 import { Figures } from "../../styles/ledger/components/numbers";
 import { Person } from "../../styles/ledger/components/person";
 import { Empty, Facts, Panel } from "../../styles/ledger/components/record";
-import { Select } from "../../styles/ledger/components/select";
+import { Combobox, Select } from "../../styles/ledger/components/select";
 import { type Column, Name, Table } from "../../styles/ledger/components/table";
 import { connect } from "../../styles/ledger/lib/navigation";
+import { FormDialog } from "../../styles/ledger/recipes/form-dialog";
 import { Frame, type FrameArea } from "../../styles/ledger/recipes/frame";
 import { ListPage } from "../../styles/ledger/recipes/list-page";
 import { ObjectPage } from "../../styles/ledger/recipes/object-page";
 import { OverviewPage, Ranking, ShortList } from "../../styles/ledger/recipes/overview-page";
+import { SettingsPage } from "../../styles/ledger/recipes/settings-page";
+import { SignInPage } from "../../styles/ledger/recipes/sign-in-page";
 import { SinglePage } from "../../styles/ledger/recipes/single-page";
 
 /** The one sign of this project. Which package the signs come from is a matter of the style. */
@@ -190,6 +201,118 @@ function Fields() {
   );
 }
 
+/** Every control that a field can say of that it has to be filled in. With `filled` there is something in each. */
+function Needed() {
+  const [saved, setSaved] = useState(false);
+  const first = asked.has("filled") ? "1" : "";
+  const [values, setValues] = useState<Record<string, string>>({});
+  const options = ["1", "2"].map((value) => ({ value, label: `第 ${value} 台` }));
+  const same = (label: string) => ({
+    value: values[label] ?? first,
+    onChange: (value: string | null) => setValues((all) => ({ ...all, [label]: value ?? "" })),
+  });
+  const minutes = same("分钟");
+  const need = (label: string, control: ReactNode) => (
+    <Field label={label} required={`请填写${label}。`}>
+      {control}
+    </Field>
+  );
+  return saved ? (
+    <SinglePage title="已保存">{null}</SinglePage>
+  ) : (
+    <FormDialog
+      open
+      title="添加任务"
+      changed={false}
+      onClose={() => undefined}
+      submit="保存"
+      cancel="取消"
+      discard={{ title: "放弃？", what: "填写的内容会丢失。", confirm: "放弃", cancel: "继续" }}
+      onSubmit={() => {
+        setSaved(true);
+        return true;
+      }}
+    >
+      {need("名称", <TextField {...same("名称")} />)}
+      {need("命令", <TextArea {...same("命令")} />)}
+      {need(
+        "分钟",
+        <NumberField
+          value={minutes.value ? Number(minutes.value) : null}
+          onChange={(value) => minutes.onChange(value === null ? null : String(value))}
+          steps={{ more: "多一分钟", less: "少一分钟" }}
+        />,
+      )}
+      {need("密码", <PasswordField showLabel="显示密码" {...same("密码")} />)}
+      {need("主机", <Select options={options} {...same("主机")} />)}
+      {need(
+        "备用主机",
+        <Combobox options={options} empty="没有找到" openLabel="展开" {...same("备用主机")} />,
+      )}
+      {need("第一台", <RadioGroup options={options} {...same("第一台")} />)}
+      {need(
+        "最后一台",
+        <SegmentedControl label="最后一台" options={options} {...same("最后一台")} />,
+      )}
+      {need(
+        "验证码",
+        <CodeField length={2} place={(index) => `第 ${index} 位`} {...same("验证码")} />,
+      )}
+      <Field label="备注">
+        <TextField {...same("备注")} />
+      </Field>
+    </FormDialog>
+  );
+}
+
+/** The other places in which something is filled in, each with one field. */
+function NeededIn({ place }: { place: "dialog" | "door" | "settings" }) {
+  const [saved, setSaved] = useState(false);
+  const [name, setName] = useState("");
+  const save = () => setSaved(true);
+  const field = (
+    <Field label="名称" required="请填写名称。">
+      <TextField value={name} onChange={setName} />
+    </Field>
+  );
+  const send = (
+    <Button kind="main" type="submit">
+      保存
+    </Button>
+  );
+  if (saved) return <SinglePage title="已保存">{null}</SinglePage>;
+  if (place === "dialog")
+    return (
+      <Dialog
+        open
+        title="名称"
+        closeLabel="关闭"
+        onClose={() => undefined}
+        onSubmit={save}
+        foot={send}
+      >
+        {field}
+      </Dialog>
+    );
+  if (place === "door")
+    return (
+      <SignInPage brand={{ name: "控制台", mark: "控" }} title="登录" onSubmit={save} submit="保存">
+        {field}
+      </SignInPage>
+    );
+  return (
+    <SettingsPage
+      title="设置"
+      changed
+      onSave={save}
+      onUndo={() => undefined}
+      words={{ save: "保存", undo: "撤销" }}
+    >
+      {field}
+    </SettingsPage>
+  );
+}
+
 const pages: Record<string, () => ReactNode> = {
   columns: () => (
     <ListPage title="主机">
@@ -244,6 +367,10 @@ const pages: Record<string, () => ReactNode> = {
     </SinglePage>
   ),
   fields: () => <Fields />,
+  needed: () => <Needed />,
+  dialog: () => <NeededIn place="dialog" />,
+  door: () => <NeededIn place="door" />,
+  settings: () => <NeededIn place="settings" />,
   frame: () => <SinglePage title="会话录像">{null}</SinglePage>,
   account: () => <SinglePage title="个人资料">{null}</SinglePage>,
   overview: () => <Overview />,
@@ -279,6 +406,10 @@ const at = {
   open: "/machines",
   people: "/machines",
   fields: "/machines",
+  needed: "/machines",
+  dialog: "/machines",
+  door: "/machines",
+  settings: "/machines",
 };
 
 const show = asked.get("show") as keyof typeof at;

@@ -1,5 +1,6 @@
 import { type Browser, type BrowserContextOptions, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { takeCensus } from "../cli/src/census.ts";
 import { bundle, type Id, at as open } from "./project/bundle.ts";
 
 /**
@@ -88,8 +89,82 @@ const ownNames = [
   ...["第一层", "第二层", "第三层", "第四层", "说明"],
 ];
 
+/**
+ * A field of the interface before that had to be filled in. In a real product a hundred of them lost their mark, because
+ * nothing in the style said where it goes, and some could be sent empty, because every form here is `noValidate`.
+ */
+const needs = (at: ReturnType<typeof project>) => {
+  const needed = ["名称", "命令", "分钟", "密码", "主机", "备用主机", "第一台", "最后一台"];
+  const send = (page: Page) => page.getByRole("button", { name: "保存" }).click();
+  const said = (page: Page) => page.getByText(/^请填写.+。$/).allTextContents();
+
+  it("says of whatever control a field has that it has to be filled in, also with something in it", () =>
+    at("needed&filled", desk, async (page) => {
+      // `livery compare` reads it in this way.
+      const { fields } = await page.evaluate(takeCensus, []);
+      const marked = Object.fromEntries(fields.map(({ label, required }) => [label, required]));
+      for (const label of [...needed, "验证码"]) expect(marked, label).toHaveProperty(label, true);
+      expect(marked).toHaveProperty("备注", false);
+    }));
+
+  it("does not send a form without what it needs, and says so at each field until it is there", () =>
+    at("needed", desk, async (page) => {
+      // Spaces are nothing.
+      await page.getByRole("textbox", { name: "名称" }).fill("  ");
+      await send(page);
+      const missing = [...needed, "验证码"].map((label) => `请填写${label}。`);
+      await expect.poll(() => said(page)).toEqual(missing);
+      await expect
+        .poll(() => page.getByRole("textbox", { name: "名称" }).evaluate(isFocused))
+        .toBe(true);
+      const fill = async (label: string, work: () => Promise<void>) => {
+        await work();
+        missing.splice(missing.indexOf(`请填写${label}。`), 1);
+        await expect.poll(() => said(page), { message: label }).toEqual(missing);
+      };
+      for (const label of ["名称", "命令", "分钟", "密码"])
+        await fill(label, () => page.getByRole("textbox", { name: label, exact: true }).fill("5"));
+      await send(page);
+      await expect
+        .poll(() => page.getByRole("combobox", { name: "主机", exact: true }).evaluate(isFocused))
+        .toBe(true);
+      await fill("主机", async () => {
+        await page.getByRole("combobox", { name: "主机", exact: true }).click();
+        await page.getByRole("option", { name: "第 2 台" }).click();
+      });
+      await fill("备用主机", async () => {
+        await page.getByRole("combobox", { name: "备用主机" }).fill("2");
+        await page.getByRole("option", { name: "第 2 台" }).click();
+      });
+      for (const label of ["第一台", "最后一台"])
+        await fill(label, () =>
+          page.getByRole("radiogroup", { name: label }).getByRole("radio").first().click(),
+        );
+      await fill("验证码", () =>
+        page.getByRole("textbox", { name: "验证码" }).pressSequentially("12"),
+      );
+      await send(page);
+      await page.getByRole("heading", { name: "已保存" }).waitFor();
+    }));
+
+  it.each(["dialog", "door", "settings"])("holds a field that is needed: %s", (place) =>
+    at(place, desk, async (page) => {
+      const name = page.getByRole("textbox", { name: "名称" });
+      await send(page);
+      await page.getByText("请填写名称。").waitFor();
+      await expect.poll(() => name.evaluate(isFocused)).toBe(true);
+      await name.fill("网关");
+      await page.getByText("请填写名称。").waitFor({ state: "detached" });
+      await send(page);
+      await page.getByRole("heading", { name: "已保存" }).waitFor();
+    }),
+  );
+};
+const isFocused = (one: Element) => one === document.activeElement;
+
 describe("Ledger in a project", { timeout: 6_000 }, () => {
   const at = project("ledger");
+  needs(at);
 
   it("shows on a phone every column that does not say that it is hidden there", () =>
     at("columns", phone, async (page) => {
@@ -200,6 +275,7 @@ describe("Ledger in a project", { timeout: 6_000 }, () => {
 
 describe("Docket in a project", { timeout: 6_000 }, () => {
   const at = project("docket");
+  needs(at);
 
   it("shows on a phone every column that does not say that it is left out there", () =>
     at("columns", phone, async (page) => {
