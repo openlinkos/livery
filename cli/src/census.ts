@@ -274,7 +274,10 @@ export function takeCensus(known: KnownForm[]): Census {
   };
   const isRequired = (one: Element) =>
     one.matches("[required], [aria-required=true]") ||
-    Boolean(one.closest("[role=radiogroup][aria-required=true]"));
+    Boolean(one.closest("[role=radiogroup][aria-required=true]")) ||
+    // A button that opens a calendar or a list of files cannot say it. The input that stands in the form for it does.
+    (one.matches("button, [type=file]") &&
+      Boolean(one.parentElement?.querySelector(":scope > input[aria-hidden=true][required]")));
 
   /** The nearest thing around a field that has a name of its own. What is around its whole form names the form. */
   const groupOf = (one: Element): Element | null => {

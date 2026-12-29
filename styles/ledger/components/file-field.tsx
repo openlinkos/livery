@@ -1,6 +1,7 @@
 import { FileText, Upload, X } from "lucide-react";
 import { useDropzone } from "react-dropzone";
 import { language } from "../lib/language";
+import { StandIn } from "../lib/required";
 import { IconButton } from "./button";
 
 export interface FileFieldProps {
@@ -50,6 +51,7 @@ export function FileField({
         </button>
         <span>{drop}</span>
       </p>
+      <StandIn filled={files.length > 0} />
       {files.length > 0 && (
         <ul>
           {files.map((file, index) => (

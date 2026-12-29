@@ -1,6 +1,7 @@
 import { TrashIcon } from "@phosphor-icons/react";
 import { useDropzone } from "react-dropzone";
 import { language } from "../lib/language";
+import { StandIn } from "../lib/required";
 import { Button, IconButton } from "./button";
 
 export interface FileFieldProps {
@@ -54,6 +55,7 @@ export function FileField({
         </Button>
         <span>{drop}</span>
       </p>
+      <StandIn filled={files.length > 0} />
       {files.length > 0 && (
         <ul>
           {files.map((file, index) => (

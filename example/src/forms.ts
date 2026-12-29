@@ -51,8 +51,10 @@ export interface Form {
   /** Questions that belong together, in rows of one to three. */
   parts: { title: string; rows: Question[][] }[];
   first: Answers;
-  /** What is wrong, by the key of the question. */
-  wrongIn: (answers: Answers) => Record<string, string>;
+  /** What a question says when nothing is there, by its key. The others can be left empty. */
+  needs: Record<string, string>;
+  /** What is filled in wrongly, by the key of the question. */
+  wrongIn?: (answers: Answers) => Record<string, string>;
   /** Saves it, and says at which address the result is. */
   save: (answers: Answers) => string;
 }
@@ -65,15 +67,6 @@ const startOf = (at: number) => Math.floor(at / day) * day;
 const clockOf = (at: number) => new Date(at).toISOString().slice(11, 16);
 const momentOf = (on: Answer, clock: Answer) =>
   Number(on) + Date.parse(`1970-01-01T${clock || "00:00"}:00Z`);
-const needed =
-  (needs: Record<string, string>) =>
-  (answers: Answers): Record<string, string> =>
-    Object.fromEntries(
-      Object.entries(needs).filter(([key]) => {
-        const answer = answers[key];
-        return typeof answer === "string" ? !answer.trim() : answer === null;
-      }),
-    );
 const string = (answer: Answer | undefined) => String(answer ?? "").trim();
 
 /** The form at an address such as /flights/new or /stock/diesel/edit, if there is one. */
@@ -98,7 +91,7 @@ export function useFormAt(path: string): Form | undefined {
       ...new Set(flights.flatMap((flight) => [flight.from, flight.to])),
       ...text.form.places.filter((place) => !flights.some((flight) => flight.to === place)),
     ];
-    const need = needed({ cargo: words.needNumber, pilot: words.needPilot, time: words.needTime });
+    const needs = { cargo: words.needNumber, pilot: words.needPilot, time: words.needTime };
     return {
       key: path,
       back,
@@ -158,12 +151,12 @@ export function useFormAt(path: string): Form | undefined {
         cargo: one?.cargo ?? 0,
         reason: one?.reason ?? "",
       },
+      needs,
       wrongIn: (answers) => {
         const limit = limitOf(answers.craft as Craft);
         return {
           ...(answers.from === answers.to && { to: words.samePlace }),
           ...(Number(answers.cargo) > limit && { cargo: words.tooHeavy(limit) }),
-          ...need(answers),
         };
       },
       save: (answers) => {
@@ -186,7 +179,7 @@ export function useFormAt(path: string): Form | undefined {
   if (page === "stock") {
     const one = stock.find((item) => item.id === id);
     if (!adds && !one) return undefined;
-    const need = needed({
+    const needs = {
       name: text.form.needName,
       place: words.needPlace,
       unit: words.needUnit,
@@ -194,7 +187,7 @@ export function useFormAt(path: string): Form | undefined {
       capacity: words.needNumber,
       minimum: words.needNumber,
       use: words.needNumber,
-    });
+    };
     return {
       key: path,
       back,
@@ -260,9 +253,9 @@ export function useFormAt(path: string): Form | undefined {
         unit: one?.unit ?? "",
         use: one?.use ?? 1,
       },
+      needs,
       wrongIn: (answers) => ({
         ...(Number(answers.amount) > Number(answers.capacity) && { amount: words.tooMuch }),
-        ...need(answers),
       }),
       save: (answers) => {
         const input = {
@@ -329,12 +322,12 @@ export function useFormAt(path: string): Form | undefined {
         items: one?.items ?? 1,
         weight: one?.weight ?? 20,
       },
-      wrongIn: needed({
+      needs: {
         what: words.needWhat,
         by: words.needPerson,
         items: words.needNumber,
         weight: words.needNumber,
-      }),
+      },
       save: (answers) => {
         const input = {
           what: string(answers.what),
@@ -415,14 +408,14 @@ export function useFormAt(path: string): Form | undefined {
         arrived: startOf(one?.arrived ?? now + day),
         leaves: startOf(one?.leaves ?? now + 90 * day),
       },
+      needs: {
+        name: text.form.needName,
+        role: words.needRole,
+        callSign: words.needCall,
+        room: words.needRoom,
+      },
       wrongIn: (answers) => ({
         ...(Number(answers.leaves) <= Number(answers.arrived) && { leaves: words.leavesFirst }),
-        ...needed({
-          name: text.form.needName,
-          role: words.needRole,
-          callSign: words.needCall,
-          room: words.needRoom,
-        })(answers),
       }),
       save: (answers) => {
         const input = {
@@ -497,13 +490,13 @@ export function useFormAt(path: string): Form | undefined {
         every: one?.every ?? 6,
         purpose: one?.purpose ?? "",
       },
-      wrongIn: needed({
+      needs: {
         name: text.form.needName,
         place: words.needPlace,
         leader: words.needPerson,
         every: words.needNumber,
         purpose: words.needPurpose,
-      }),
+      },
       save: (answers) => {
         const input = {
           name: string(answers.name),
@@ -583,7 +576,7 @@ export function useFormAt(path: string): Form | undefined {
         place: told("Cold laboratory"),
         taken: startOf(now),
       },
-      wrongIn: needed({ name: words.needLabel, weight: words.needNumber }),
+      needs: { name: words.needLabel, weight: words.needNumber },
       save: (answers) => {
         actions.addSample({
           name: string(answers.name),

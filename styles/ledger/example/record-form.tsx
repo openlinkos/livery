@@ -109,7 +109,7 @@ function Filled({ form, open }: { form: Form; open: boolean }) {
   const [given, setGiven] = useState<Answers>({});
   const [checked, setChecked] = useState(false);
   const answers = { ...form.first, ...given };
-  const wrong = checked ? form.wrongIn(answers) : {};
+  const wrong = form.wrongIn?.(answers) ?? {};
   const leave = (to: string) => {
     setGiven({});
     setChecked(false);
@@ -123,7 +123,7 @@ function Filled({ form, open }: { form: Form; open: boolean }) {
       onClose={() => leave(form.back)}
       onSubmit={() => {
         setChecked(true);
-        if (Object.keys(form.wrongIn(answers)).length > 0) return false;
+        if (Object.keys(wrong).length > 0) return false;
         leave(form.save(answers));
         toast(form.done);
         return true;
@@ -145,7 +145,8 @@ function Filled({ form, open }: { form: Form; open: boolean }) {
                 key={question.key}
                 label={question.label}
                 help={question.help}
-                error={wrong[question.key]}
+                error={checked && wrong[question.key]}
+                required={form.needs[question.key]}
                 group={question.kind === "choice" || question.kind === "day"}
                 hideLabel={row.length === 1 && question.label === part.title}
               >

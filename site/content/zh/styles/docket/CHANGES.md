@@ -1,6 +1,25 @@
-<!-- English: 5bae4b1e4f -->
+<!-- English: 7f9798c96a -->
 
 # Docket 的更新记录
+
+## 2.0.2，2026 年 12 月 29 日
+
+使用 2.0.1 的项目不改动页面也能正常使用。之后请给每个必须填写的 `Field` 设置 `required`，并去掉页面自己做的检查：
+
+```tsx
+// 以前
+<Field label="Name" error={sent && !name.trim() ? "Enter a name." : undefined}>
+// 现在
+<Field label="Name" required="Enter a name.">
+```
+
+新增：
+
+- `Field` 可以设置 `required`，值是空着提交时显示的提示。里面的控件会对读屏软件标明必填。所有这样的字段都填好后，`FormPage`、`Dialog`、`SettingsPage` 和 `SignInPage` 才会调用 `onSubmit` 或 `onSave`。焦点移到第一个空着的字段。见规则 8。
+
+以前这些都要由页面自己完成，文档里也没有说明字段可以标为必填。一个真实产品更换风格时，约一百个字段因此失去了读屏软件能读到的必填标记。有的字段还能空着提交：`required` 写在 `PasswordField` 上，而对话框里的表单不使用浏览器自带的检查。
+
+`DateField` 和 `FileField` 是按钮，不能带这种标记，但空着时表单同样不会提交。
 
 ## 2.0.1，2026 年 12 月 28 日
 

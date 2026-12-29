@@ -7,21 +7,34 @@ import "../../styles/docket/style.css";
 import { Button, IconButton } from "../../styles/docket/components/button";
 import { RadioGroup, SegmentedControl } from "../../styles/docket/components/choice";
 import { CommandPalette } from "../../styles/docket/components/command-palette";
+import { DateField } from "../../styles/docket/components/date-field";
+import { Dialog } from "../../styles/docket/components/dialog";
 import { Empty } from "../../styles/docket/components/empty";
 import { Facts } from "../../styles/docket/components/facts";
-import { Field, PasswordField, TextField } from "../../styles/docket/components/field";
+import {
+  CodeField,
+  Field,
+  NumberField,
+  PasswordField,
+  TextArea,
+  TextField,
+} from "../../styles/docket/components/field";
+import { FileField } from "../../styles/docket/components/file-field";
 import { Foot, Turn } from "../../styles/docket/components/foot";
 import { Lines } from "../../styles/docket/components/lines";
 import { type Column, List, Queue, RowName } from "../../styles/docket/components/list";
 import { Figures } from "../../styles/docket/components/number";
 import { Person } from "../../styles/docket/components/person";
-import { Plane, Planes } from "../../styles/docket/components/plane";
-import { Select } from "../../styles/docket/components/select";
+import { Band, Plane, Planes } from "../../styles/docket/components/plane";
+import { Combobox, Select } from "../../styles/docket/components/select";
 import { connect } from "../../styles/docket/lib/route";
 import { DeskPage } from "../../styles/docket/recipes/desk-page";
+import { FormPage } from "../../styles/docket/recipes/form-page";
 import { Frame, type FrameArea } from "../../styles/docket/recipes/frame";
 import { ListPage } from "../../styles/docket/recipes/list-page";
 import { MatterPage } from "../../styles/docket/recipes/matter-page";
+import { SettingsPage } from "../../styles/docket/recipes/settings-page";
+import { SignInPage } from "../../styles/docket/recipes/sign-in-page";
 import { SinglePage } from "../../styles/docket/recipes/single-page";
 
 /** The one sign of this project. Which package the signs come from is a matter of the style. */
@@ -246,6 +259,152 @@ function Fields() {
   );
 }
 
+/** Every control that a field can say of that it has to be filled in. With `filled` there is something in each. */
+function Needed() {
+  const [saved, setSaved] = useState(false);
+  const first = asked.has("filled") ? "1" : "";
+  const [values, setValues] = useState<Record<string, string>>({});
+  const options = ["1", "2"].map((value) => ({ value, label: `第 ${value} 台` }));
+  const same = (label: string) => ({
+    value: values[label] ?? first,
+    onChange: (value: string | null) => setValues((all) => ({ ...all, [label]: value ?? "" })),
+  });
+  const minutes = same("分钟");
+  const [day, setDay] = useState(first ? new Date(0) : null);
+  const [files, setFiles] = useState(first ? [new File(["1"], "1.txt")] : []);
+  const need = (label: string, control: ReactNode) => (
+    <Field label={label} required={`请填写${label}。`}>
+      {control}
+    </Field>
+  );
+  return saved ? (
+    <SinglePage title="已保存">{null}</SinglePage>
+  ) : (
+    <ListPage
+      title="任务"
+      open={
+        <FormPage
+          title="添加任务"
+          back={{ to: "/", label: "任务" }}
+          submit="保存"
+          cancel="取消"
+          onCancel={() => undefined}
+          onSubmit={() => {
+            setSaved(true);
+            return true;
+          }}
+          name={need("名称", <TextField matter {...same("名称")} />)}
+        >
+          <Band title="内容">
+            {need("命令", <TextArea {...same("命令")} />)}
+            {need(
+              "分钟",
+              <NumberField
+                value={minutes.value ? Number(minutes.value) : null}
+                onChange={(value) => minutes.onChange(value === null ? null : String(value))}
+                steps={{ more: "多一分钟", less: "少一分钟" }}
+              />,
+            )}
+            {need("密码", <PasswordField showLabel="显示密码" {...same("密码")} />)}
+            {need("主机", <Select options={options} {...same("主机")} />)}
+            {need(
+              "备用主机",
+              <Combobox
+                options={options}
+                empty="没有找到"
+                openLabel="展开"
+                {...same("备用主机")}
+              />,
+            )}
+            {need("第一台", <RadioGroup options={options} {...same("第一台")} />)}
+            {need(
+              "最后一台",
+              <SegmentedControl label="最后一台" options={options} {...same("最后一台")} />,
+            )}
+            {need(
+              "验证码",
+              <CodeField length={2} place={(index) => `第 ${index} 位`} {...same("验证码")} />,
+            )}
+            {need(
+              "日期",
+              <DateField
+                value={day}
+                onChange={setDay}
+                write={(value) => value.toISOString().slice(0, 10)}
+                placeholder="选择日期"
+                locale={undefined}
+              />,
+            )}
+            {need(
+              "附件",
+              <FileField
+                files={files}
+                onChange={setFiles}
+                action="选择文件"
+                drop="或拖到这里"
+                removeLabel={(name) => `移除 ${name}`}
+              />,
+            )}
+            <Field label="备注">
+              <TextField {...same("备注")} />
+            </Field>
+          </Band>
+        </FormPage>
+      }
+    >
+      {null}
+    </ListPage>
+  );
+}
+
+/** The other places in which something is filled in, each with one field. */
+function NeededIn({ place }: { place: "dialog" | "door" | "settings" }) {
+  const [saved, setSaved] = useState(false);
+  const [name, setName] = useState("");
+  const save = () => setSaved(true);
+  const field = (
+    <Field label="名称" required="请填写名称。">
+      <TextField value={name} onChange={setName} />
+    </Field>
+  );
+  const send = (
+    <Button kind="main" type="submit">
+      保存
+    </Button>
+  );
+  if (saved) return <SinglePage title="已保存">{null}</SinglePage>;
+  if (place === "dialog")
+    return (
+      <Dialog
+        open
+        title="名称"
+        closeLabel="关闭"
+        onClose={() => undefined}
+        onSubmit={save}
+        answers={send}
+      >
+        {field}
+      </Dialog>
+    );
+  if (place === "door")
+    return (
+      <SignInPage name="控制台" title="登录" onSubmit={save} answers={send}>
+        {field}
+      </SignInPage>
+    );
+  return (
+    <SettingsPage
+      title="设置"
+      changed
+      onSave={save}
+      onUndo={() => undefined}
+      words={{ save: "保存", undo: "撤销", saved: "已保存" }}
+    >
+      <Band title="名称">{field}</Band>
+    </SettingsPage>
+  );
+}
+
 const pages: Record<string, () => ReactNode> = {
   columns: () => (
     <ListPage title="主机">
@@ -296,6 +455,10 @@ const pages: Record<string, () => ReactNode> = {
     </SinglePage>
   ),
   fields: () => <Fields />,
+  needed: () => <Needed />,
+  dialog: () => <NeededIn place="dialog" />,
+  door: () => <NeededIn place="door" />,
+  settings: () => <NeededIn place="settings" />,
   account: () => <SinglePage title="个人资料">{null}</SinglePage>,
   search: () => <Search />,
   records: () => <Records />,

@@ -3,6 +3,7 @@ import { Select as Base } from "@base-ui/react/select";
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { ownName } from "../lib/name";
+import { useRequired } from "../lib/required";
 
 export interface Option {
   value: string;
@@ -29,6 +30,7 @@ export interface SelectProps {
 export function Select({ options, value, onChange, placeholder, label, before }: SelectProps) {
   return (
     <Base.Root
+      required={useRequired()}
       items={options}
       value={value}
       onValueChange={(next) => next !== null && onChange(next)}
@@ -94,6 +96,7 @@ export function Combobox({
 }: ComboboxProps) {
   return (
     <BaseCombobox.Root
+      required={useRequired()}
       items={options}
       value={options.find((option) => option.value === value) ?? null}
       onValueChange={(next: Option | null) => onChange(next?.value ?? null)}

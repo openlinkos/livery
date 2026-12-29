@@ -1,5 +1,24 @@
 # Changes of Docket
 
+## 2.0.2, 29 December 2026
+
+A project that uses 2.0.1 changes nothing in its pages for them to work. Then give `required` to every `Field` that has to be filled in, and take away what the page did for it itself:
+
+```tsx
+// before
+<Field label="Name" error={sent && !name.trim() ? "Enter a name." : undefined}>
+// now
+<Field label="Name" required="Enter a name.">
+```
+
+New:
+
+- `Field` takes `required`, the sentence that it says when the form is sent without it. Its control is marked for a screen reader. `FormPage`, `Dialog`, `SettingsPage` and `SignInPage` call `onSubmit` or `onSave` only when every such field is filled in. The first empty one gets the focus. Rule 8 says so.
+
+Until now a page had to do all of this itself, and nothing here said that a field can be marked. When a real product changed its style, a hundred fields lost the mark that a screen reader reads. Some could be sent empty: `required` stood on the `PasswordField`, and the browser does not check a form in a dialog here.
+
+A `DateField` and a `FileField` are buttons, which cannot carry that mark. The form is held for them as well.
+
 ## 2.0.1, 28 December 2026
 
 A project that uses 2.0.0 changes nothing in its pages for them to work. Its lists look different on a phone: a column without `phone` was left out there, and is shown now. Look at each `List` at 390 pixels:

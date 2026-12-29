@@ -15,7 +15,6 @@ export function Door() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [keep, setKeep] = useState(true);
-  const [checked, setChecked] = useState(false);
   const [wrong, setWrong] = useState(false);
   return (
     <SignInPage
@@ -24,8 +23,6 @@ export function Door() {
       error={wrong ? words.wrong : undefined}
       submit={words.submit}
       onSubmit={() => {
-        setChecked(true);
-        if (!email || !password) return;
         if (actions.signIn(email, password)) navigate("/");
         else setWrong(true);
       }}
@@ -36,10 +33,10 @@ export function Door() {
       }
       foot={<Link to="/about">{words.back}</Link>}
     >
-      <Field label={words.email} error={checked && !email ? words.needEmail : undefined}>
+      <Field label={words.email} required={words.needEmail}>
         <TextField type="email" autoComplete="username" value={email} onChange={setEmail} />
       </Field>
-      <Field label={words.password} error={checked && !password ? words.needPassword : undefined}>
+      <Field label={words.password} required={words.needPassword}>
         <PasswordField
           autoComplete="current-password"
           value={password}

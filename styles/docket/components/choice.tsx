@@ -6,6 +6,7 @@ import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { CheckIcon, type Icon, MinusIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId } from "react";
 import { ownName } from "../lib/name";
+import { useRequired } from "../lib/required";
 
 export interface CheckboxProps {
   checked: boolean;
@@ -61,8 +62,12 @@ export interface RadioGroupProps {
 /** One of a few, where each needs a sentence. Without sentences there is SegmentedControl. */
 export function RadioGroup({ options, value, onChange, label }: RadioGroupProps) {
   const id = useId();
+  const required = useRequired();
   return (
     <BaseRadioGroup
+      required={required}
+      // The browser takes choices without a common name for several questions.
+      name={required ? id : undefined}
       value={value}
       onValueChange={(next) => onChange(String(next))}
       {...ownName(label)}
@@ -139,8 +144,12 @@ export function SegmentedControl({
   small,
 }: SegmentedControlProps) {
   const id = useId();
+  const required = useRequired();
   return (
     <BaseRadioGroup
+      required={required}
+      // The browser takes choices without a common name for several questions.
+      name={required ? id : undefined}
       value={value}
       onValueChange={(next) => onChange(String(next))}
       {...ownName(label)}

@@ -3,6 +3,7 @@ import { Popover } from "@base-ui/react/popover";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
+import { StandIn } from "../lib/required";
 
 export interface DateFieldProps {
   value: Date | null;
@@ -51,6 +52,7 @@ export function DateField({
           </Popover.Trigger>
         )}
       />
+      <StandIn filled={value !== null} />
       <Popover.Portal>
         <Popover.Positioner className="ledger-layer" align="start" sideOffset={4}>
           <Popover.Popup aria-label={placeholder} className="ledger-popover ledger-calendar">
