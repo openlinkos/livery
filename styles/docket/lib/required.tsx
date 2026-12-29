@@ -27,12 +27,16 @@ export function isFilledIn(part: HTMLElement | null): boolean {
 }
 
 let first: HTMLElement | undefined;
-/** Of all fields that were found empty, the first gets the focus, as soon as its sentence stands there. */
+/**
+ * Of all fields that were found empty, the first gets the focus, as soon as its sentence stands there. Somebody who
+ * went to another field in the meantime stays in that one.
+ */
 export function goToFirst(one: HTMLElement) {
   if (first) return;
   first = one;
+  const from = document.activeElement;
   requestAnimationFrame(() => {
-    first?.focus();
+    if (document.activeElement === from) first?.focus();
     first = undefined;
   });
 }

@@ -163,6 +163,20 @@ const needs = (at: ReturnType<typeof project>) => {
       await page.getByRole("heading", { name: "已保存" }).waitFor();
     }));
 
+  it("leaves the focus where somebody went after sending the form", () =>
+    at("needed", desk, async (page) => {
+      const command = page.getByRole("textbox", { name: "命令" });
+      const button = await page.getByRole("button", { name: "保存" }).elementHandle();
+      await command.evaluate(async (one: HTMLElement, button) => {
+        (button as HTMLElement).focus();
+        (button as HTMLElement).click();
+        one.focus();
+        for (const _ of [1, 2, 3]) await new Promise(requestAnimationFrame);
+      }, button);
+      await page.getByText("请填写名称。").waitFor();
+      expect(await command.evaluate(isFocused)).toBe(true);
+    }));
+
   it.each(["dialog", "door", "settings"])("holds a field that is needed: %s", (place) =>
     at(place, desk, async (page) => {
       const name = page.getByRole("textbox", { name: "名称" });

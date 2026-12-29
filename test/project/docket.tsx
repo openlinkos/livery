@@ -280,68 +280,80 @@ function Needed() {
   return saved ? (
     <SinglePage title="已保存">{null}</SinglePage>
   ) : (
-    <FormPage
-      title="添加任务"
-      back={{ to: "/", label: "任务" }}
-      submit="保存"
-      cancel="取消"
-      onCancel={() => undefined}
-      onSubmit={() => {
-        setSaved(true);
-        return true;
-      }}
-      name={need("名称", <TextField matter {...same("名称")} />)}
+    <ListPage
+      title="任务"
+      open={
+        <FormPage
+          title="添加任务"
+          back={{ to: "/", label: "任务" }}
+          submit="保存"
+          cancel="取消"
+          onCancel={() => undefined}
+          onSubmit={() => {
+            setSaved(true);
+            return true;
+          }}
+          name={need("名称", <TextField matter {...same("名称")} />)}
+        >
+          <Band title="内容">
+            {need("命令", <TextArea {...same("命令")} />)}
+            {need(
+              "分钟",
+              <NumberField
+                value={minutes.value ? Number(minutes.value) : null}
+                onChange={(value) => minutes.onChange(value === null ? null : String(value))}
+                steps={{ more: "多一分钟", less: "少一分钟" }}
+              />,
+            )}
+            {need("密码", <PasswordField showLabel="显示密码" {...same("密码")} />)}
+            {need("主机", <Select options={options} {...same("主机")} />)}
+            {need(
+              "备用主机",
+              <Combobox
+                options={options}
+                empty="没有找到"
+                openLabel="展开"
+                {...same("备用主机")}
+              />,
+            )}
+            {need("第一台", <RadioGroup options={options} {...same("第一台")} />)}
+            {need(
+              "最后一台",
+              <SegmentedControl label="最后一台" options={options} {...same("最后一台")} />,
+            )}
+            {need(
+              "验证码",
+              <CodeField length={2} place={(index) => `第 ${index} 位`} {...same("验证码")} />,
+            )}
+            {need(
+              "日期",
+              <DateField
+                value={day}
+                onChange={setDay}
+                write={(value) => value.toISOString().slice(0, 10)}
+                placeholder="选择日期"
+                locale={undefined}
+              />,
+            )}
+            {need(
+              "附件",
+              <FileField
+                files={files}
+                onChange={setFiles}
+                action="选择文件"
+                drop="或拖到这里"
+                removeLabel={(name) => `移除 ${name}`}
+              />,
+            )}
+            <Field label="备注">
+              <TextField {...same("备注")} />
+            </Field>
+          </Band>
+        </FormPage>
+      }
     >
-      <Band title="内容">
-        {need("命令", <TextArea {...same("命令")} />)}
-        {need(
-          "分钟",
-          <NumberField
-            value={minutes.value ? Number(minutes.value) : null}
-            onChange={(value) => minutes.onChange(value === null ? null : String(value))}
-            steps={{ more: "多一分钟", less: "少一分钟" }}
-          />,
-        )}
-        {need("密码", <PasswordField showLabel="显示密码" {...same("密码")} />)}
-        {need("主机", <Select options={options} {...same("主机")} />)}
-        {need(
-          "备用主机",
-          <Combobox options={options} empty="没有找到" openLabel="展开" {...same("备用主机")} />,
-        )}
-        {need("第一台", <RadioGroup options={options} {...same("第一台")} />)}
-        {need(
-          "最后一台",
-          <SegmentedControl label="最后一台" options={options} {...same("最后一台")} />,
-        )}
-        {need(
-          "验证码",
-          <CodeField length={2} place={(index) => `第 ${index} 位`} {...same("验证码")} />,
-        )}
-        {need(
-          "日期",
-          <DateField
-            value={day}
-            onChange={setDay}
-            write={(value) => value.toISOString().slice(0, 10)}
-            placeholder="选择日期"
-            locale={undefined}
-          />,
-        )}
-        {need(
-          "附件",
-          <FileField
-            files={files}
-            onChange={setFiles}
-            action="选择文件"
-            drop="或拖到这里"
-            removeLabel={(name) => `移除 ${name}`}
-          />,
-        )}
-        <Field label="备注">
-          <TextField {...same("备注")} />
-        </Field>
-      </Band>
-    </FormPage>
+      {null}
+    </ListPage>
   );
 }
 
