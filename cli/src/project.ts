@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { readJson, sources, withoutComments } from "./files.ts";
+import { readJson, skipped, sources, withoutComments } from "./files.ts";
 import { count, UserError } from "./say.ts";
 
 /** Everything of Livery in a project but the style itself. */
@@ -227,6 +227,35 @@ export function frameworkOf(root: string): { react: boolean; other?: string } {
   const other = { vue: "Vue", svelte: "Svelte", "@angular/core": "Angular", "solid-js": "Solid" };
   const name = Object.entries(other).find(([one]) => one in all)?.[1];
   return { react: "react" in all, ...(name && { other: name }) };
+}
+
+/** The folders below this one that have a package.json, at most three levels down, and first those with React. */
+export function packagesBelow(root: string): { path: string; react: boolean }[] {
+  const found: { path: string; react: boolean }[] = [];
+  const walk = (folder: string, levels: number) => {
+    let inside: string[] = [];
+    try {
+      inside = readdirSync(join(root, folder), { withFileTypes: true })
+        .filter((one) => one.isDirectory() && !skipped.test(one.name))
+        .map((one) => (folder ? `${folder}/${one.name}` : one.name));
+    } catch {
+      // A folder that may not be read has nothing for this project.
+    }
+    for (const path of inside.sort()) {
+      if (existsSync(join(root, path, "package.json"))) {
+        let react = false;
+        try {
+          react = frameworkOf(join(root, path)).react;
+        } catch {
+          // It cannot be read. It is named all the same.
+        }
+        found.push({ path, react });
+      }
+      if (levels > 1) walk(path, levels - 1);
+    }
+  };
+  walk("", 3);
+  return [...found.filter((one) => one.react), ...found.filter((one) => !one.react)];
 }
 
 /** Only what somebody else needs goes into Git. Pictures and what can be made again stay out, whatever it is called. */

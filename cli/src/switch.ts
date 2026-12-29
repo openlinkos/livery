@@ -32,7 +32,7 @@ export async function switchTo(
   store: Store,
   { plan: only, agreed, to, url, files, most }: SwitchOptions,
 ): Promise<Switched> {
-  mustBeReact(root);
+  mustBeReact(root, `switch ${wanted}`);
   const { current, beside, source, folders } = stylesOf(root);
   const ready = beside?.manifest.id === wanted.split("@")[0] ? beside : undefined;
   if (current && current.manifest.id === wanted.split("@")[0])
