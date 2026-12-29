@@ -10,13 +10,14 @@ import {
   type Lock,
   managerOf,
   packageOf,
+  packagesBelow,
   paths,
   readLock,
   sourceOf,
   write,
   writeIgnore,
 } from "./project.ts";
-import { UserError } from "./say.ts";
+import { list, UserError } from "./say.ts";
 import { isCopied, newest, type Store, type StyleRelease } from "./store.ts";
 import { type Manifest, manifestIn, styleAt, textIn } from "./styles.ts";
 
@@ -42,12 +43,31 @@ export async function releaseOf(
   return { id, ...release };
 }
 
-/** Says what is missing for a style, before anything is written. */
-export function mustBeReact(root: string) {
-  if (!packageOf(root))
-    throw new UserError(
-      `There is no package.json in ${root}. The components of a style are written in React. For a new project make one first, for example with: npm create vite@latest . -- --template react-ts. For an existing project go into its folder. Then run this again.`,
-    );
+/** What to say when the command runs in a folder without a package.json, such as the root of a repository that has a server beside the interface. */
+function elsewhereText(root: string, words: string): string {
+  const none = `There is no package.json in ${root}`;
+  const below = packagesBelow(root);
+  if (below.length === 0)
+    return `${none}. The components of a style are written in React. For a new project make one first, for example with: npm create vite@latest . -- --template react-ts. For an existing project go into its folder. Then run this again.`;
+  const names = below.map(({ path, react }) => `${path}${react ? " (with React)" : ""}`);
+  const there = `${none}, but there is one in ${list(names.length > 8 ? [...names.slice(0, 8), `${names.length - 8} more folders`] : names)}.`;
+  const { path, react } = below[0] ?? {};
+  if (!react)
+    return `${there} None of them has React, and the components of a style are written in it. For a new interface make a project first, for example with: npm create vite@latest web -- --template react-ts. Then run this again in its folder.`;
+  // The one file was downloaded into this folder, and nobody needs it here.
+  const isHere =
+    isBuilt && realpathSync(dirname(fileURLToPath(import.meta.url))) === realpathSync(root);
+  const tool = basename(fileURLToPath(import.meta.url));
+  return `${there} Run this again in the folder of the interface, for example: ${
+    isHere
+      ? `mv ${tool} ${path}/ && cd ${path} && node ${tool} ${words}`
+      : `cd ${path} && livery ${words}`
+  }. Nothing was changed.`;
+}
+
+/** Says what is missing for a style, before anything is written. `words` is how the command was called. */
+export function mustBeReact(root: string, words: string) {
+  if (!packageOf(root)) throw new UserError(elsewhereText(root, words));
   const { react, other } = frameworkOf(root);
   if (react) return;
   throw new UserError(
@@ -57,17 +77,28 @@ export function mustBeReact(root: string) {
   );
 }
 
-/** The packages of a style that the project does not have in this version. */
-export function installs(root: string, files: Files): string[] {
+/** What stays the same as long as a version works in the same way: the first number, and those after a leading 0. */
+const major = (version = "") => /(?:\b0\.)*\d+/.exec(version)?.[0];
+
+export interface Installs {
+  /** Adds packages, so the interface that is there stays as it is. */
+  now: string[];
+  /** Replaces a version on which the interface that is there is built. */
+  later: string[];
+}
+
+/** The lines that install the packages of a style that the project does not have in this version. */
+export function installs(root: string, files: Files): Installs {
   const needed = JSON.parse(textIn(files, "package.json") || "{}") as Record<
     string,
     Record<string, string> | undefined
   >;
   const own = packageOf(root) ?? {};
   const has = { ...own.dependencies, ...own.devDependencies };
-  const missing = (all: Record<string, string> = {}) =>
+  const missing = (all: Record<string, string> = {}, isLater: boolean) =>
     Object.entries(all)
       .filter(([name, version]) => !name.startsWith("@openlinkos/") && has[name] !== version)
+      .filter(([name, version]) => isLater === (name in has && major(has[name]) !== major(version)))
       .map(([name, version]) => `${name}@${version}`);
   const manager = managerOf(root);
   const add = { npm: "npm install", pnpm: "pnpm add", yarn: "yarn add", bun: "bun add" }[manager];
@@ -76,12 +107,18 @@ export function installs(root: string, files: Files): string[] {
     Object.entries(needed.devDependencies ?? {}).filter(([name]) => name.startsWith("@types/")),
   );
   const isTyped = existsSync(join(root, "tsconfig.json"));
-  const [main, dev] = [missing(needed.dependencies), isTyped ? missing(types) : []];
-  return [
-    ...(react > 0 && react < 19 ? [`${add} react@19 react-dom@19`] : []),
-    ...(main.length > 0 ? [`${add} ${main.join(" ")}`] : []),
-    ...(dev.length > 0 ? [`${add} -D ${dev.join(" ")}`] : []),
-  ];
+  const lines = (isLater: boolean) => {
+    const main = missing(needed.dependencies, isLater);
+    const dev = isTyped ? missing(types, isLater) : [];
+    return [
+      ...(main.length > 0 ? [`${add} ${main.join(" ")}`] : []),
+      ...(dev.length > 0 ? [`${add} -D ${dev.join(" ")}`] : []),
+    ];
+  };
+  return {
+    now: lines(false),
+    later: [...(react > 0 && react < 19 ? [`${add} react@19 react-dom@19`] : []), ...lines(true)],
+  };
 }
 
 /** The line that installs what the command needs to open pages. */

@@ -17,6 +17,7 @@ import {
 } from "./bring.ts";
 import { content } from "./content.ts";
 import { find, sources } from "./files.ts";
+import { tooOldFor } from "./library.ts";
 import { type Interface, interfaceOf, type Lock, readLock, self, sourceOf } from "./project.ts";
 import { count, list, UserError } from "./say.ts";
 import { order, type Store } from "./store.ts";
@@ -42,12 +43,24 @@ const numbered = (steps: (string | string[] | false)[]) =>
 const added = ({ lock, notes }: Brought) =>
   `Also written: .livery/ (this command, and what was copied), three skills in .claude/skills and .agents/skills, and a section in ${list(notes)}. Commit all of it before you change anything in ${lock.path}.`;
 
+/** The line for the settings of TypeScript, when the type check would stop at a file of the style without it. */
+function libraryStep(root: string, { lock, manifest, files }: Brought): string[] | false {
+  const old = tooOldFor(root, lock.path, files);
+  return (
+    old !== undefined && [
+      `${manifest.name} uses methods of ${old.needs}, and ${old.file} has ${old.has}, so the type check stops at files of ${manifest.name}. ${old.isThere ? "Change this line of" : "Add this line to"} its compilerOptions. Only the type check reads it:`,
+      old.line,
+    ]
+  );
+}
+
 function forNew(root: string, brought: Brought, found: Interface): string {
   const { lock, manifest, files } = brought;
   const recipes = partsOf(manifest)
     .filter((one) => one.kind === "recipe")
     .map((one) => one.name);
-  const lines = installs(root, files);
+  const { now, later } = installs(root, files);
+  const lines = [...later, ...now];
   return [
     `${manifest.name} ${lock.version} is in ${lock.path}. ${
       found.is === "none"
@@ -58,6 +71,7 @@ function forNew(root: string, brought: Brought, found: Interface): string {
     numbered([
       `Read ${whereSkill("livery-build-ui")}. It has the rules, the recipes and the steps.`,
       lines.length > 0 && ["Install what the components are built on:", ...lines],
+      libraryStep(root, brought),
       `Set the style up as this says: ${self} guide start`,
       [
         `Build each page from a recipe. For its properties and an example: ${self} guide <recipe>`,
@@ -103,7 +117,7 @@ function forExisting(
   { what, both, isLegacy, planned }: Before,
 ): string {
   const { lock, manifest, files } = brought;
-  const lines = installs(root, files);
+  const { now, later } = installs(root, files);
   return [
     `${manifest.name} ${lock.version} is in ${lock.path}, beside ${what}. The interface itself was not changed.`,
     "Do this next, in this order:",
@@ -111,15 +125,28 @@ function forExisting(
       `Commit. Then read ${whereSkill("livery-switch-style")} and ${whereSkill("livery-build-ui")}.`,
       !planned &&
         `See which recipe each page becomes, what has to be gone at the end, and what ${manifest.name} cannot do that this project does: ${self} switch ${lock.style} --plan`,
+      now.length > 0 && [
+        "Install what the components are built on. It changes no page, and a build with a type check stops without it:",
+        ...now,
+      ],
+      libraryStep(root, brought),
       [
-        "Make the record of what the interface does now. Change nothing else until it says that the record is locked, because afterwards nothing can show what was lost:",
+        "Make the record of the old interface. Change no page until it says that the record is locked, because afterwards nothing can show what was lost:",
         `${self} record --url <address>`,
         "The address is that of a built version. With a server for development this command and compare take much longer. Use one only when the data stands in the source.",
         `Build with source maps and do not minify, such as with vite build --sourcemap --minify false. Otherwise compare cannot tell which files a page uses, and opens every page after each change. More: ${self} guide states`,
-        "It takes ten minutes or more for a large product. Read the skills and the guides of the recipes meanwhile.",
+        ...(later.length > 0
+          ? [
+              `The type check stops at files of ${manifest.name} until the next step is done. Build without it for the record, such as with vite build alone.`,
+            ]
+          : []),
+        "A large product takes ten minutes or more. Read the skills and the guides of the recipes meanwhile.",
         `When the project has no Playwright: ${browserLine(root)}`,
       ],
-      lines.length > 0 && ["Install what the components are built on:", ...lines],
+      later.length > 0 && [
+        "Install these now that the record is locked. The old interface uses them in another version, so its pages can change:",
+        ...later,
+      ],
       `Set the style up as this says: ${self} guide start`,
       [
         "Compose every page anew from a recipe, one by one as the plan lists them. Shared components with the new style inside are not enough: the pages would keep their old composition.",
@@ -127,7 +154,7 @@ function forExisting(
       ],
       [
         `Build again, compare with the record, and answer what it asks: ${self} compare --url <address>`,
-        "After a change do the same again. It opens only the pages on which a changed file has an effect.",
+        "After a change do the same again. It opens only the pages that the change affects.",
       ],
       `Check until it ends with 0: ${self} check`,
       `Look at every page: ${self} look`,
@@ -162,7 +189,7 @@ export async function use(
   store: Store,
   { to, as, planned = false }: UseOptions = {},
 ): Promise<string> {
-  mustBeReact(root);
+  mustBeReact(root, `use ${wanted}`);
   // Nothing is written when the command cannot leave itself in the project.
   toolHere();
   const release = await releaseOf(store, wanted);

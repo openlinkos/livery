@@ -46,7 +46,7 @@ ${sentences(style.notFor)}
 
 ## Bring it into a project
 
-Run these two lines in the root of the project, new or with an interface already. Then do what the second one prints.
+Run these two lines in the folder of the frontend, where its \`package.json\` is. When the repository also holds a server, that can be a folder below its root. The project can be new or have an interface already. Then do what the second one prints.
 
 \`\`\`sh
 curl -fsSo livery.mjs ${origin}${tool.address}

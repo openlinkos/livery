@@ -187,12 +187,54 @@ describe("livery use", () => {
     expect(said).toContain(
       "beside the interface that this project has (5 files, Tailwind CSS and Radix UI)",
     );
-    expect(said.indexOf(" record")).toBeGreaterThan(0);
-    expect(said.indexOf(" record")).toBeLessThan(said.indexOf("npm install @"));
+    // The build for the record can check types, and stops at files of the style without its packages.
+    const order = ["npm install @", "livery.mjs record", "livery.mjs guide start", "Compose every"];
+    const places = order.map((one) => said.indexOf(one));
+    expect(places[0]).toBeGreaterThan(0);
+    expect(places).toEqual([...places].sort((one, other) => one - other));
+    expect(said).not.toContain("in another version");
     expect(read("src/pages/orders.tsx")).toBe(before);
     expect(lock().replaces).toEqual(['"tailwindcss"', '"@radix-ui/react-tabs"']);
     for (const [, name = ""] of said.matchAll(/livery\.mjs ([a-z]+)/g))
       expect(livery("--help").said).toContain(`livery ${name}`);
+  });
+
+  it("replaces a version that the old interface is built on only after the record", () => {
+    furnish();
+    write(
+      "package.json",
+      JSON.stringify({
+        ...fresh,
+        dependencies: {
+          react: "^18.3.0",
+          "react-dom": "^18.3.0",
+          "react-day-picker": "^8.10.0",
+          "d3-scale": "0.4.0",
+          cmdk: "^1.0.0",
+        },
+      }),
+    );
+    const [before = "", after = ""] = livery("use", "docket").said.split("livery.mjs record");
+    expect(before).toMatch(/npm install @base-ui\/react@\S+ .*cmdk@/);
+    expect(after).toMatch(/npm install react@19 react-dom@19\n/);
+    expect(after).toMatch(/npm install d3-scale@\S+ react-day-picker@\S+\n/);
+    for (const one of ["react@19", "react-day-picker@", "d3-scale@"])
+      expect(before).not.toContain(one);
+    expect(after).toContain("Build without it for the record");
+  });
+
+  it("names the line of tsconfig.json with which the type check knows what the style uses", () => {
+    const settings = JSON.stringify({ compilerOptions: { target: "ES2020" }, include: ["src"] });
+    write("tsconfig.json", settings);
+    for (const kind of ["--new", "--existing"]) {
+      const { said } = livery("use", "docket", kind);
+      expect(said).toContain("Docket uses methods of ES2023, and tsconfig.json has ES2020");
+      expect(said).toContain('   "lib": ["ES2023", "DOM", "DOM.Iterable"]\n');
+      expect(read("tsconfig.json")).toBe(settings);
+      for (const left of ["src/docket", ".livery"])
+        rmSync(join(project, left), { recursive: true });
+    }
+    expect(livery("use", "ledger").said).not.toContain("tsconfig.json");
   });
 
   it("can be told what the project is", () => {
@@ -253,6 +295,33 @@ describe("livery use", () => {
     expect(livery("use", "ledger").said).toContain("There is no package.json");
     expect(readdirSync(project)).toEqual(["src"]);
   });
+
+  it("names the folder of the interface when the project has it below its root", () => {
+    rmSync(join(project, "package.json"));
+    write("server/package.json", JSON.stringify({ name: "server" }));
+    write("node_modules/react/package.json", JSON.stringify({ name: "react" }));
+    const none = livery("use", "ledger").said;
+    expect(none).toContain("but there is one in server.");
+    expect(none).toContain("None of them has React");
+    // What cannot be read is no reason to stop.
+    write("broken/package.json", "{");
+    write("apps/desk/package.json", JSON.stringify(fresh));
+    for (const word of ["use", "switch"]) {
+      const { status, said } = livery(word, "ledger");
+      expect(status).toBe(2);
+      expect(said).toContain("but there is one in apps/desk (with React), broken and server.");
+      expect(said).toContain(`cd apps/desk && livery ${word} ledger`);
+      expect(said).not.toContain("node_modules");
+      expect(said).not.toContain("npm create");
+    }
+    expect(readdirSync(project).sort()).toEqual([
+      "apps",
+      "broken",
+      "node_modules",
+      "server",
+      "src",
+    ]);
+  });
 });
 
 describe("the one file of the command", () => {
@@ -292,6 +361,16 @@ describe("the one file of the command", () => {
     const guide = await run(".livery/livery.mjs", "guide", "list");
     expect(guide.said).toContain("ListPage");
     expect((await run(".livery/livery.mjs", "check", "--files")).status).toBe(0);
+  });
+
+  it("says how to take it along to the folder of the interface", async () => {
+    const { origin, close } = await serve();
+    rmSync(join(project, "package.json"));
+    write("web/package.json", JSON.stringify(fresh));
+    copyFileSync("cli/dist/livery.mjs", join(project, "livery.mjs"));
+    const { said } = await run("livery.mjs", "use", "ledger", "--from", origin);
+    close();
+    expect(said).toContain("mv livery.mjs web/ && cd web && node livery.mjs use ledger");
   });
 
   it("refuses an archive that is not what the index says", async () => {
