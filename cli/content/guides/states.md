@@ -27,7 +27,7 @@
 
 - **start** is the command that starts the application. Without it the script `dev`, `start`, `serve` or `preview` is run. **url** is the address of an application that runs already.
 - **signIn** is done once before everything else. Use an account for tests, never one of a person.
-- A **step** is the name of something to press, as a screen reader says it. `{ "press": "Edit", "number": 2 }` is the second one with that name. `{ "fill": "Name", "with": "Rope" }` fills a field, and `{ "key": "Escape" }` presses a key.
+- A **step** is the name of something to press, as a screen reader says it. `{ "press": "Edit", "number": 2 }` is the second one with that name. `{ "fill": "Name", "with": "Rope" }` fills a field and takes a `number` too, and `{ "key": "Escape" }` presses a key.
 - `livery look "second step of the order"` takes a state by its name.
 - **only** is `phone` or `desktop`, for a state that exists at one of them.
 - **reads** names requests that only read although they are sent with POST, such as a search. They reach the server, and every other one is kept back. `POST /api/orders/:one/preview` holds for every order, and `POST /rpc/*` for everything that begins like this. `WebSocket /live` connects a socket and lets through what the page says on it while it opens. Never name a request here that changes something.

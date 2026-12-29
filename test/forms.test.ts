@@ -2,11 +2,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { type Compared, compareWiring } from "../cli/src/compare.ts";
+import { type Compared, compareFlows, compareWiring } from "../cli/src/compare.ts";
 import type { Flow } from "../cli/src/flows.ts";
 import { gather } from "../cli/src/gather.ts";
 import { entered, walkAll } from "../cli/src/record.ts";
-import { type Summary, summaryOf } from "../cli/src/summary.ts";
+import { type Recorded, type Summary, summaryOf } from "../cli/src/summary.ts";
 import { formsServed } from "./forms/app.ts";
 import { lendPlaywright } from "./record/app.ts";
 
@@ -96,6 +96,73 @@ it("presses what stands in front, and fills in a field whatever it is made of", 
     entered(root, url, (enter, below) => walkAll(enter, below, { flows: [early] })),
   );
   expect(done[0]?.why).toContain('"Add crate" is there and stays switched off');
+}, 180_000);
+
+/** Goes through a flow in the interface before, and then on another page as in the one of now. */
+const twice = (flow: Flow, page: string, steps = flow.steps) =>
+  formsServed(root, async (url) => {
+    const { done } = await entered(root, url, async (enter, below) => {
+      const before = await walkAll(enter, below, { flows: [flow] });
+      const known = before.map((one) => ({ ...one, sum: "", way: flow.steps }));
+      const now = { flows: [{ ...flow, start: page, steps }] };
+      return { known, now: await walkAll(enter, below, now, { before: known }) };
+    });
+    const result: Compared = {
+      there: { wiring: 0, flows: 0, facts: 0 },
+      items: [],
+      differences: [],
+    };
+    compareFlows(
+      { flows: done.known } as unknown as Recorded,
+      done.now as Recorded["flows"],
+      result,
+    );
+    return { ...result, known: done.known };
+  });
+
+it("takes the control that a step meant before, when several have its name now", async () => {
+  const flow: Flow = {
+    goal: "Set the pace",
+    start: "/pace",
+    steps: [
+      { fill: "Valid for", with: "5" },
+      { fill: "Remind after", with: "3" },
+      { fill: "Unit", number: 2, with: "Days" },
+      "Save",
+    ],
+    end: { reads: ["valid 5 Hours, remind 3 Days"] },
+  };
+  const { known, there, items } = await twice(flow, "/pace-new");
+  expect(known.map((one) => one.why)).toEqual([undefined, undefined]);
+  expect([there.flows, items]).toEqual([2, []]);
+}, 180_000);
+
+it("says that a flow was not compared when nothing tells which control is meant", async () => {
+  const flow: Flow = {
+    goal: "Set the pace",
+    start: "/pace",
+    steps: [{ fill: "Valid for", with: "5" }, "Save"],
+    end: { reads: ["valid 5 Hours"] },
+  };
+  const { items } = await twice(flow, "/pace-more");
+  expect(items.map((one) => one.state)).toEqual(["unseen", "unseen"]);
+  expect(items[0]?.what).toBe('Whether "Set the pace" can be done at 1440');
+  expect(items[0]?.why).toContain('Step 1: 4 fields are named "Valid for"');
+  // Whoever knows it says it in the step.
+  const steps = [{ fill: "Valid for", number: 4, with: "5" }, "Save"];
+  expect((await twice(flow, "/pace-more", steps)).there.flows).toBe(2);
+}, 180_000);
+
+it("writes down which of several fields with one name was filled in", async () => {
+  const { submits } = await seenOn("/pace");
+  const steps = submits.find((one) => one.title === "Pace")?.steps;
+  expect(steps).toEqual([
+    { fill: "Valid for", with: "5" },
+    { fill: "Unit", with: "Days", number: 1 },
+    { fill: "Remind after", with: "3" },
+    { fill: "Unit", with: "Days", number: 2 },
+    "Save",
+  ]);
 }, 180_000);
 
 /** Goes through pages of that application to which nothing leads. */

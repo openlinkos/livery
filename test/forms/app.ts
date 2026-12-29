@@ -126,6 +126,43 @@ form.addEventListener("submit", (event) => event.preventDefault());
 draw();
 </script>`;
 
+/**
+ * Two amounts, each with its unit. In the old interface a label names the amount, and the unit has a name of its own.
+ * In the new one both have the name of the amount, and the unit stands first. Another one has a third amount, with the
+ * name of the first.
+ */
+const pace = (look: "old" | "new" | "more") => {
+  const units = ["Hours", "Days"];
+  const row = (id: string, name: string, value: number) =>
+    look === "old"
+      ? `<p><label>${name} <input type="number" name="${id}" value="${value}"></label> <select name="${id}-unit" aria-label="Unit">${units.map((one) => `<option>${one}</option>`).join("")}</select></p>`
+      : `<p><span id="${id}">${name}</span> <button type="button" role="combobox" aria-expanded="false" aria-label="Unit" aria-labelledby="${id}">Hours</button> <input type="number" name="${id}" value="${value}" aria-labelledby="${id}"></p>`;
+  const rows = [row("valid", "Valid for", 4), row("remind", "Remind after", 2)];
+  if (look === "more") rows.unshift(row("before", "Valid for", 1));
+  return `<form aria-label="Pace">${rows.join("")}<button>Save</button></form><p role="status"></p><script>
+const form = document.querySelector("form");
+form.addEventListener("click", ({ target }) => {
+  if (!target.matches("[role=combobox]")) return;
+  const list = document.createElement("div");
+  list.setAttribute("role", "listbox");
+  list.innerHTML = ${JSON.stringify(units.map((one) => `<div role="option">${one}</div>`).join(""))};
+  list.addEventListener("click", (event) => { target.textContent = event.target.textContent; list.remove(); });
+  document.querySelector("main").append(list);
+});
+document.addEventListener("keydown", ({ key }) => { if (key === "Escape") document.querySelector("[role=listbox]")?.remove(); });
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const said = ["valid", "remind"].map((id) => {
+    const amount = form.elements[id];
+    const unit = form.elements[id + "-unit"]?.value ?? amount.parentElement.querySelector("button").textContent;
+    return id + " " + amount.value + " " + unit;
+  });
+  await fetch("/api/pace", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ said }) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = said.join(", ");
+});
+</script>`;
+};
+
 /** Pages that nothing leads to. A test names them. */
 const others: Record<string, string> = {
   // What is asked for depends on the kind, and the kinds stand in a list that opens. It takes a moment to go away.
@@ -151,6 +188,9 @@ list.addEventListener("click", (event) => {
 });
 document.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
 </script>`,
+  "/pace": pace("old"),
+  "/pace-new": pace("new"),
+  "/pace-more": pace("more"),
   "/sensor": sensor("old"),
   "/sensor-open": sensor("open"),
   "/sensor-covered": sensor("covered"),

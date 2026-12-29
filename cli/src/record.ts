@@ -10,6 +10,7 @@ import { type Explored, explore, type NotLooked, workers } from "./explore.ts";
 import { inTurn, spotsByWords } from "./facts.ts";
 import { escaped, keyOf, readJson } from "./files.ts";
 import {
+  type Before,
   devicesOf,
   draftOf,
   type Flow,
@@ -141,13 +142,14 @@ export async function walkAll(
   enter: Explored["enter"],
   below: string,
   { flows, send = false }: FlowsFile,
-  without = 0,
+  { without = 0, before = [] }: { without?: number; before?: Before[] } = {},
 ): Promise<Walked[]> {
   const walked: Walked[] = [];
   const all = flows.flatMap((flow) => devicesOf(flow).map((device) => ({ flow, device })));
   // Where something is sent, one can change what the next one finds on the server, so they go one after the other.
   await inTurn([...all.entries()], send ? 1 : workers, async ([at, { flow, device }]) => {
-    walked[at] = await walk(enter, flow, device, below, { send, without });
+    const own = before.find((one) => one.goal === flow.goal && one.width === device.width);
+    walked[at] = await walk(enter, flow, device, below, { send, without, before: own });
   });
   return walked;
 }
@@ -459,7 +461,7 @@ async function tryFlows(enter: Explored["enter"], below: string, file: FlowsFile
     walked.every((one) => one.goal !== flow.goal || one.why === undefined);
   // A flow whose end is there without its last step would be passed by an interface that has lost it.
   const done = { ...file, flows: file.flows.filter(isDone) };
-  const short = (await walkAll(enter, below, done, 1)).filter((one) => !one.why);
+  const short = (await walkAll(enter, below, done, { without: 1 })).filter((one) => !one.why);
   return { walked, short };
 }
 

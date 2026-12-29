@@ -8,7 +8,17 @@ import { readJson } from "./files.ts";
 import { type Gathered, listening } from "./gather.ts";
 import { paths, type Step, write } from "./project.ts";
 import { UserError } from "./say.ts";
-import { ask, type Device, desktop, phone, pressOf, settled, take, whileMoving } from "./visit.ts";
+import {
+  ask,
+  type Device,
+  desktop,
+  find,
+  type Meant,
+  phone,
+  pressOf,
+  settled,
+  whileMoving,
+} from "./visit.ts";
 
 export const flowsPath = `${paths.record}/flows.json`;
 
@@ -49,8 +59,24 @@ export interface Walked {
   steps: number;
   /** Why the end was not reached. */
   why?: string;
+  /** Nobody can tell whether it can be done, because the name in a step can mean several things. */
+  doubt?: string;
+  /** What each step meant, so that another interface with more of the same name can be asked for the same. */
+  meant?: (Meant | null)[];
   /** What can be read at the end and could not at the start. */
   texts?: string[];
+}
+
+/** What is known of a flow from the interface before: its steps there, and what they meant. */
+export type Before = Pick<Walked, "goal" | "width" | "meant"> & { way?: Step[] };
+
+/** What each of these steps meant before. A step that somebody has corrected since is a new one. */
+function meantBefore(steps: Step[], { way = [], meant = [] }: Before): (Meant | undefined)[] {
+  const known = way.map((one, at) => ({ step: JSON.stringify(one), meant: meant[at] }));
+  return steps.map((step) => {
+    const at = known.findIndex((one) => one.step === JSON.stringify(step));
+    return at < 0 ? undefined : (known.splice(at, 1)[0]?.meant ?? undefined);
+  });
 }
 
 export const readFlows = (root: string): FlowsFile | undefined =>
@@ -192,11 +218,18 @@ export async function walk(
   flow: Flow,
   device: Device,
   below: string,
-  { send = false, without = 0 }: { send?: boolean; without?: number } = {},
+  {
+    send = false,
+    without = 0,
+    before,
+  }: { send?: boolean; without?: number; before?: Before | undefined } = {},
 ): Promise<Walked> {
   const all = device.phone ? (flow.onPhone ?? flow.steps) : flow.steps;
   const steps = all.slice(0, all.length - without);
-  const walked: Walked = { goal: flow.goal, width: device.width, steps: steps.length };
+  const known = before ? meantBefore(steps, before) : [];
+  const meant: (Meant | null)[] = [];
+  let doubt: string | undefined;
+  const walked: Walked = { goal: flow.goal, width: device.width, steps: steps.length, meant };
   const opened = await enter(flow.start, device, { send });
   const { page } = opened;
   try {
@@ -205,13 +238,17 @@ export async function walk(
     const first = new Set((await page.evaluate(readPage, false)).words);
     for (const [at, step] of steps.entries())
       try {
-        await take(page, step);
+        const found = await find(page, step, known[at]);
+        meant.push(found.meant ?? null);
+        if (found.doubt) doubt ??= `Step ${at + 1}: ${found.doubt}`;
+        await found.take();
       } catch (error) {
         const near = await namesLike(page, step);
         const others =
           near.length > 0 ? `. There is ${near.map((one) => `"${one}"`).join(", ")}` : "";
         return {
           ...walked,
+          ...(doubt && { doubt }),
           why: `step ${at + 1}: ${(error as Error).message.split("\n")[0]}${others}`,
         };
       }
@@ -229,7 +266,7 @@ export async function walk(
     const texts = [...new Set(words)].filter((one) => !first.has(one));
     const held = opened.held();
     if (why && held.length > 0) why += `. Kept from the server on the way: ${held.join(", ")}`;
-    return { ...walked, ...(why && { why }), texts };
+    return { ...walked, ...(why && { why, ...(doubt && { doubt }) }), texts };
   } finally {
     await opened.close();
   }

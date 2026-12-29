@@ -579,8 +579,21 @@ export function compareFlows(before: Recorded, after: Recorded["flows"], result:
         );
       continue;
     }
+    const id = idOf("flows", `${flow.goal} ${flow.width}`);
+    if (now?.doubt) {
+      result.items.push({
+        id,
+        layer: "flows",
+        state: "unseen",
+        what: `Whether "${flow.goal}" can be done at ${flow.width}`,
+        where: [],
+        now: [],
+        why: `${now.doubt}. With the one that was taken: ${now.why}. A step can say which one it means, such as "number": 2`,
+      });
+      continue;
+    }
     result.items.push({
-      id: idOf("flows", `${flow.goal} ${flow.width}`),
+      id,
       layer: "flows",
       state: "gone",
       what: `"${flow.goal}" cannot be done at ${flow.width}: ${now?.why ?? "it was not tried"}`,
