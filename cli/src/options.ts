@@ -16,7 +16,58 @@ const timeout = 4000;
 /** What can be chosen in an open list. */
 const shown = "[role=option]:visible:not([aria-disabled=true]):not([data-disabled])";
 
-const isNative = (place: Locator) => place.evaluate((one) => one.matches("select"));
+/** What stands beside each other in a choice whose options are all in sight. */
+const beside = "[role=radio], input[type=radio], button[aria-pressed]";
+
+/** Of what a choice is made: a list of the browser, a button that opens a list, or options that stand beside each other. */
+const madeOf = (place: Locator) =>
+  place.evaluate((one) =>
+    one.matches("select") ? "native" : one.matches("[role=combobox]") ? "list" : "beside",
+  );
+
+/**
+ * The options that stand beside each other, each with its number among all that `selector` finds there. The box of the
+ * browser that a style hides behind its own is none, and what stands in a group with a name of its own belongs to that.
+ */
+const besideIn = (place: Locator, selector = beside) =>
+  place.evaluate((group, selector) => {
+    const plain = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+    const groups = "[role=radiogroup], fieldset, [role=group]";
+    const isOwn = (one: Element) => {
+      for (
+        let up = one.parentElement?.closest(groups);
+        up && up !== group && group.contains(up);
+        up = up.parentElement?.closest(groups)
+      )
+        if (up.matches("[aria-label], [aria-labelledby], :has(> legend)")) return false;
+      return true;
+    };
+    const isFree = (one: Element) =>
+      one.checkVisibility({ visibilityProperty: true }) &&
+      !one.closest("[aria-hidden=true], [inert]") &&
+      !one.matches(":disabled, [aria-disabled=true], [data-disabled]");
+    const all = [...group.querySelectorAll(selector)].flatMap((one, at) => {
+      if (!isOwn(one) || !isFree(one)) return [];
+      const [by = ""] = one.getAttribute("aria-labelledby")?.split(" ") ?? [];
+      const label =
+        document.getElementById(by) ??
+        (one as HTMLInputElement).labels?.[0] ??
+        one.closest("label") ??
+        one;
+      const pieces = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      let first = "";
+      while (!first && pieces.nextNode()) first = plain(pieces.currentNode.nodeValue);
+      const said = plain(one.getAttribute("aria-label"));
+      const isOn =
+        one instanceof HTMLInputElement
+          ? one.checked
+          : one.matches("[aria-checked=true], [aria-pressed=true]");
+      return [{ at, isOn, first: said || first, whole: said || plain(label.textContent) }];
+    });
+    // The first piece is the name, and what stands under it explains it. Two can begin in the same way.
+    const isEnough = new Set(all.map((one) => one.first)).size === all.length;
+    return all.map(({ at, isOn, first, whole }) => ({ at, isOn, name: isEnough ? first : whole }));
+  }, selector);
 
 /** A list goes away with an animation, and as long as that takes its options are there and cannot be chosen. */
 const gone = (page: Page) =>
@@ -59,8 +110,13 @@ const wordsIn = (place: Locator) =>
  * follows explains it. The button can say less than the option or more, and then the list says which one is chosen.
  */
 async function namesOf(page: Page, place: Locator): Promise<{ names: string[]; now?: string }> {
+  const made = await madeOf(place);
+  if (made === "beside") {
+    const all = await besideIn(place);
+    return { names: all.map((one) => one.name), now: all.find((one) => one.isOn)?.name };
+  }
   const words = plain(await wordsIn(place));
-  if (await isNative(place)) {
+  if (made === "native") {
     const names = await place.evaluate((one) =>
       [...(one as HTMLSelectElement).options]
         .filter((it) => !it.disabled)
@@ -86,7 +142,18 @@ export async function takeOption(page: Page, { path, name }: Option): Promise<bo
     () => false,
   );
   if (!(await isThere)) return false;
-  if (await isNative(place)) {
+  const made = await madeOf(place);
+  if (made === "beside") {
+    const own = (await besideIn(place)).find((one) => one.name === name);
+    // A button that is pressed already would let go of it.
+    if (!own || own.isOn) return own !== undefined;
+    const one = place.locator(beside).nth(own.at);
+    // A box that a style has made too small to be seen is pressed by its label.
+    const label = await one.evaluateHandle((it) => (it as HTMLInputElement).labels?.[0] ?? it);
+    await (label.asElement() ?? one).click({ timeout });
+    return true;
+  }
+  if (made === "native") {
     const at = await place.evaluate(
       (one, name) =>
         [...(one as HTMLSelectElement).options].findIndex(
@@ -108,19 +175,30 @@ export async function takeOption(page: Page, { path, name }: Option): Promise<bo
   return true;
 }
 
+/** A choice of a page. */
+export interface Choice {
+  /** The same in every interface that has this form or this filter. */
+  key: string;
+  /** Its label. Radio buttons that stand in no group with a name have none. */
+  label: string;
+  /** Of the form in which it stands, with the button that sends it. */
+  title: string;
+  button: string;
+}
+
 /** What a caller knows of the choices of a page, and what it is told of them. */
 interface Choosing {
   /** Whether a choice was not gone through elsewhere already. */
-  isFirst: (key: string, isInForm: boolean) => boolean;
-  /** This one could not be gone through. */
-  notDone?: (key: string, isInForm: boolean) => void;
-  /** This option was chosen, whatever it brought. */
+  isFirst: (choice: Choice) => boolean;
+  /** This one could not be gone through, or not to its end. */
+  notDone?: (choice: Choice, why: string) => void;
+  /** This option was chosen on the page as it was, whatever it brought. */
   took?: (option: Option) => void;
 }
 
-/** What a page shows after an option was chosen. */
+/** What a page shows after an option was chosen, or after one that only another one brings. */
 export interface Chosen {
-  option: Option;
+  options: Option[];
   census: Census;
   url: string;
 }
@@ -148,10 +226,46 @@ async function fillDays(page: Page, census: Census) {
   }
 }
 
+/** An option can bring another choice, and that one more. A form that grows with every option has no end. */
+const deepest = 3;
+
+const covered = "something lies over it, or it did not answer in time";
+const left = "it was not there any more after another option had been chosen";
+const unnamed = "its radio buttons stand in no group with a name";
+
+function choicesIn({ fields, forms }: Census): (Choice & { path: string })[] {
+  return fields.flatMap((field, at) => {
+    if (field.kind !== "choice") return [];
+    // A part of a form that counts once more has the same choices.
+    if (fields.findIndex((one) => one.path === field.path) !== at) return [];
+    const { title = "", submit } = forms[field.form] ?? {};
+    const { label, path } = field;
+    const alike = fields.filter((one) => one.label === label && one.form === field.form);
+    const number = alike.indexOf(field);
+    const key = [title, submit?.name, label, ...(number > 0 ? [number] : [])].join("\n");
+    return [{ key, label, title, button: submit?.name ?? "", path }];
+  });
+}
+
+/** Radio buttons, but for one in each row, which stands for the record of that row. */
+const radios = ":is([role=radio], input[type=radio]):not(tr *, [role=row] *)";
+
+/** Forms with radio buttons that stand in no group with a name. No census has a field for these. */
+async function unnamedIn(page: Page, { forms }: Census): Promise<Choice[]> {
+  const found: Choice[] = [];
+  for (const { title, submit, path } of forms)
+    if (submit && (await besideIn(page.locator(path).first(), radios)).length > 1) {
+      const button = submit.name;
+      found.push({ key: [title, button, ""].join("\n"), label: "", title, button });
+    }
+  return found;
+}
+
 /**
  * Chooses each option of each choice, one after the other, and says which of them bring a field, a link or an address
  * that was not there before. A form for a card has other fields than one for a password, and a page that lays its kinds
- * into one choice has all of them as much as one with a button for each.
+ * into one choice has all of them as much as one with a button for each. It does the same whatever a choice is made of,
+ * because the interface before can have a list where the one of now has radio buttons.
  */
 export async function choicesOf(
   page: Page,
@@ -159,7 +273,8 @@ export async function choicesOf(
   settled: (page: Page) => Promise<void>,
   { isFirst, notDone, took }: Choosing,
 ): Promise<Chosen[]> {
-  const first: Census = await page.evaluate(takeCensus, known);
+  const take = (): Promise<Census> => page.evaluate(takeCensus, known);
+  const first = await take();
   const partsOf = ({ forms, fields, links }: Census) => [
     ...links.map((one) => `to ${one.to}`),
     ...fields.map((one) => {
@@ -194,70 +309,91 @@ export async function choicesOf(
       await settled(page);
     }
   };
-  for (const [at, field] of first.fields.entries()) {
-    if (field.kind !== "choice") continue;
-    // A part of a form that counts once more has the same choices.
-    if (first.fields.findIndex((one) => one.path === field.path) !== at) continue;
-    const place = page.locator(field.path).first();
-    const form = first.forms[field.form];
-    const alike = first.fields.filter(
-      (one) => one.label === field.label && one.form === field.form,
-    );
-    const number = alike.indexOf(field);
-    const key = [
-      form?.title,
-      form?.submit?.name,
-      field.label,
-      ...(number > 0 ? [number] : []),
-    ].join("\n");
-    // The filters of a list can stand in a form without a button, and "Person" on another page is another filter.
-    const isInForm = Boolean(form?.submit);
-    try {
-      // What stands as buttons beside each other is pressed like every other button.
-      if (!(await place.evaluate((one) => one.matches("select, [role=combobox]")))) continue;
-      if (!isFirst(key, isInForm)) continue;
-      const { names: all, now } = await namesOf(page, place);
-      const names = [...new Set(all)].filter(Boolean);
-      if (names.length < 2) continue;
-      const before = page.url();
-      const option = (name: string): Option => ({ path: field.path, of: field.label, name });
-      /** So many options have brought nothing new since the last one that did. */
-      let same = 0;
-      for (const name of names) {
-        if (name === now) continue;
-        if (same === most) break;
-        same++;
-        if (!(await takeOption(page, option(name)))) continue;
-        await settled(page);
-        let url = byItself(page.url(), before);
-        // It has led to another page, and nothing else of this one can be chosen there.
-        if (new URL(url).pathname !== new URL(start).pathname) {
-          found.push({ option: option(name), census: first, url });
-          return found;
-        }
-        // Every label is another one now, and none of them is new.
-        if ((await languageOf()) !== language) return found;
-        took?.(option(name));
-        const census: Census = await page.evaluate(takeCensus, known);
-        if (daysIn(census).length > daysIn(first).length) {
-          await fillDays(page, census);
-          await settled(page);
-          url = byItself(page.url(), before);
-        }
-        const has = [...partsOf(census), namesIn(url)];
-        if (has.every((one) => seen.has(one))) continue;
-        same = 0;
-        for (const one of has) seen.add(one);
-        found.push({ option: option(name), census, url });
-        await uncovered();
+  /** Why nothing else on this page can be chosen. */
+  let away: string | undefined;
+
+  /** Chooses each option of one choice, and says why when that was not possible. */
+  const goThrough = async (
+    { key, label, path }: ReturnType<typeof choicesIn>[number],
+    census: Census,
+    chosen: Option[],
+  ): Promise<string | undefined> => {
+    if (away) return away;
+    const all = choicesIn(await take());
+    // What an earlier choice has left on the page can stand before this one.
+    const here = all.find((one) => one.key === key) ?? all.find((one) => one.path === path);
+    if (!here) return left;
+    const place = page.locator(here.path).first();
+    // Nobody can choose anything in it.
+    if (await place.isDisabled()) return undefined;
+    const { names, now } = await namesOf(page, place);
+    const others = [...new Set(names)].filter((one) => one && one !== now);
+    if (others.length === 0 || names.length < 2) return undefined;
+    const before = page.url();
+    const choose = (name: string) => takeOption(page, { path: here.path, of: label, name });
+    /** So many options have brought nothing new since the last one that did. */
+    let same = 0;
+    for (const name of others) {
+      if (same === most) break;
+      same++;
+      if (!(await choose(name))) continue;
+      await settled(page);
+      const option = { path, of: label, name };
+      const options = [...chosen, option];
+      let url = byItself(page.url(), before);
+      // It has led to another page, and nothing else of this one can be chosen there.
+      if (new URL(url).pathname !== new URL(start).pathname) {
+        found.push({ options, census: first, url });
+        away = "an option of a choice on its page leads to another page";
+        return away;
       }
-      // The choices after this one stand where they stood, and are there only with what was chosen at first.
-      if (now && (await takeOption(page, option(now)))) await settled(page);
-    } catch {
-      // Something lies over it, or it has gone with what was chosen before.
-      notDone?.(key, isInForm);
-      await page.keyboard.press("Escape").catch(() => undefined);
+      // Every label is another one now, and none of them is new.
+      if ((await languageOf()) !== language) {
+        away = "an option of a choice on its page changes the language";
+        return away;
+      }
+      if (chosen.length === 0) took?.(option);
+      const brought = await take();
+      if (daysIn(brought).length > daysIn(census).length) {
+        await fillDays(page, brought);
+        await settled(page);
+        url = byItself(page.url(), before);
+      }
+      const has = [...partsOf(brought), namesIn(url)];
+      if (has.every((one) => seen.has(one))) continue;
+      same = 0;
+      for (const one of has) seen.add(one);
+      found.push({ options, census: brought, url });
+      if (options.length < deepest) await through(brought, options, census);
+      if (away) return away;
+      await uncovered();
     }
-  }
+    // The choices after this one stand where they stood, and are there only with what was chosen at first.
+    if (now && (await choose(now))) await settled(page);
+    return undefined;
+  };
+
+  /** Goes through the choices of a page, or through those that have come with an option. */
+  const through = async (census: Census, chosen: Option[], before?: Census) => {
+    const old = new Set(before && choicesIn(before).map((one) => one.key));
+    const all = choicesIn(census).filter((one) => !old.has(one.key));
+    // Lists come first. What stands beside each other leads to another page more often, such as from days to weeks.
+    const isList = await page.evaluate(
+      (all) => all.map((one) => document.querySelector(one)?.matches("select, [role=combobox]")),
+      all.map((one) => one.path),
+    );
+    const inOrder = [...all.filter((_, at) => isList[at]), ...all.filter((_, at) => !isList[at])];
+    for (const one of inOrder) {
+      const { path: _, ...choice } = one;
+      if (!isFirst(choice)) continue;
+      const why = await goThrough(one, census, chosen).catch(async () => {
+        await page.keyboard.press("Escape").catch(() => undefined);
+        return covered;
+      });
+      if (why) notDone?.(choice, why);
+    }
+  };
+  for (const one of await unnamedIn(page, first)) if (isFirst(one)) notDone?.(one, unnamed);
+  await through(first, []);
   return found;
 }

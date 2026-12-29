@@ -34,6 +34,8 @@ export interface FormKept {
   focus: string;
   /** It lies over a page. */
   over: boolean;
+  /** Choices of it whose options were not all chosen, with the reason. Each can bring a field that nobody has seen. */
+  untried?: { label: string; why: string }[];
 }
 
 /** What an interface does, put together from all its pages and states. Two of these are compared. */
@@ -186,6 +188,12 @@ export function summaryOf(gathered: Gathered): Summary {
     for (const one of forms)
       if (one.title === title && one.on.some((it) => shapeIn(it) === shape))
         for (const field of one.fields) if (asks.includes(field.label)) field.required = true;
+  for (const { title, button, label, shape, why } of gathered.untried)
+    for (const one of forms)
+      if (one.title === title && one.button === button)
+        if (button || one.on.some((it) => shapeIn(it) === shape))
+          // A form with a button is the same one on every page.
+          one.untried = [...(one.untried ?? []), { label, why }];
   for (const { to } of gathered.reached) lead(to, "");
   const shapeAt = (address: string) => shapes[address] ?? address;
   const can = Object.fromEntries(

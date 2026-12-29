@@ -127,6 +127,57 @@ draw();
 </script>`;
 
 /**
+ * What an item is decides which fields its form has. Each of these interfaces has the same kinds with the same fields,
+ * and lets one of them be chosen in another way: in a list, or with all kinds beside each other. Those are boxes of the
+ * browser, boxes that a style draws, buttons that say which one is chosen, or buttons that are pressed. More of them
+ * look alike than are pressed as buttons. One kind brings another choice, and one a button, and both bring a field more.
+ */
+const card = (look: "list" | "boxes" | "drawn" | "chosen" | "pressed" | "covered" | "unnamed") => `
+<style>[role=radio] { cursor: pointer } .drawn { display: inline-block; width: 16px; height: 16px; border: 1px solid } .hidden { position: absolute; width: 1px; height: 1px; opacity: 0 }</style>
+<form aria-label="New card"></form><script>
+const look = "${look}";
+const form = document.querySelector("form");
+const options = { Kind: ["Door", "Gate", "Boat", "Crane", "Lamp", "Rope", "Shed"], Lock: ["Key", "Code"] };
+const chosen = { Kind: "Door", Lock: "Key" };
+let isMore = false;
+const field = (name) => "<p><label>" + name + ' <input name="' + name + '"></label></p>';
+const own = {
+  Door: ["Width"], Gate: ["Height"], Boat: ["Harbour"], Crane: ["Load"], Lamp: [], Rope: ["Length"], Shed: ["Roof"],
+};
+const one = (name, value) => {
+  const is = chosen[name] === value;
+  const data = ' data-name="' + name + '" data-value="' + value + '"';
+  if (look === "chosen") return '<button type="button" role="radio" aria-checked="' + is + '"' + data + ">" + value + "</button>";
+  if (look === "pressed") return '<button type="button" aria-pressed="' + is + '"' + data + ">" + value + "</button>";
+  // As a library draws it: what is seen is no button, and the box of the browser is beside it for the form alone.
+  if (look === "drawn") return '<label><span role="radio" class="drawn" tabindex="0" aria-checked="' + is + '" aria-labelledby="' + value + '"' + data + '></span><input type="radio" class="hidden" aria-hidden="true" tabindex="-1"><span id="' + value + '">' + value + "</span><small>One of them</small></label>";
+  return '<label><input type="radio" class="hidden" name="' + name + '"' + (is ? " checked" : "") + data + "> " + value + "</label>";
+};
+const choice = (name) => {
+  if (look === "list") return "<p><label>" + name + ' <select data-name="' + name + '">' + options[name].map((it) => "<option" + (it === chosen[name] ? " selected" : "") + ">" + it + "</option>").join("") + "</select></label></p>";
+  const all = options[name].map((it) => one(name, it)).join(" ");
+  if (look === "unnamed") return "<div>" + all + "</div>";
+  if (look === "pressed") return '<div role="group" aria-label="' + name + '">' + all + "</div>";
+  if (look === "boxes") return "<fieldset><legend>" + name + "</legend>" + all + "</fieldset>";
+  return '<div role="radiogroup" aria-label="' + name + '">' + all + "</div>";
+};
+const draw = () => {
+  const more = chosen.Kind === "Gate" ? [choice("Lock"), chosen.Lock === "Code" ? field("Digits") : ""]
+    : chosen.Kind === "Boat" ? ['<button type="button" id="more">Add a guest</button>', isMore ? field("Guest") : ""] : [];
+  form.innerHTML = [field("Name"), choice("Kind"), ...own[chosen.Kind].map(field), ...more, "<button>Add</button>"].join("");
+};
+const take = ({ name, value }) => { chosen[name] = value; isMore = false; draw(); };
+form.addEventListener("change", ({ target }) => { if (target.dataset.name) take({ name: target.dataset.name, value: target.dataset.value ?? target.value }); });
+form.addEventListener("click", ({ target }) => {
+  if (target.id === "more") { isMore = true; draw(); }
+  if (target.matches("[role=radio], [aria-pressed]")) take(target.dataset);
+});
+form.addEventListener("submit", (event) => event.preventDefault());
+draw();
+if (look === "covered") document.body.append(Object.assign(document.createElement("div"), { style: "position: fixed; inset: 0" }));
+</script>`;
+
+/**
  * Two amounts, each with its unit. In the old interface a label names the amount, and the unit has a name of its own.
  * In the new one both have the name of the amount, and the unit stands first. Another one has a third amount, with the
  * name of the first.
@@ -210,6 +261,13 @@ document.querySelector("form").addEventListener("submit", (event) => event.preve
   "/sensor-open": sensor("open"),
   "/sensor-covered": sensor("covered"),
   "/sensor-explained": sensor("explained"),
+  "/card": card("list"),
+  "/card-boxes": card("boxes"),
+  "/card-drawn": card("drawn"),
+  "/card-chosen": card("chosen"),
+  "/card-pressed": card("pressed"),
+  "/card-covered": card("covered"),
+  "/card-unnamed": card("unnamed"),
   // The filter of a list is a choice, and the address says what is chosen. One of its options opens a form, and
   // another one shows two days that work at once. Without anything chosen the page takes longest.
   "/log": `<div id="filters"></div><div id="own"></div>
@@ -365,10 +423,11 @@ document.querySelector("#file").addEventListener("click", () => {
 </script>`,
 };
 
-const page = (at: string) => {
+const page = (at: string, isAlone: boolean) => {
   const form = forms[at];
   const title = `Form ${at.slice(1)}`;
-  const links = Object.keys(forms).map((one) => `<a href="${one}">${one.slice(1)}</a>`);
+  const all = isAlone ? [] : Object.keys(forms);
+  const links = all.map((one) => `<a href="${one}">${one.slice(1)}</a>`);
   // The button that opens the form has the name of the one that sends it, as most do.
   if (at === "/open")
     return `<!doctype html><html lang="en"><title>Crates</title><main><h1>Crates</h1><button id="add">Add crate</button><p role="status"></p><dialog aria-label="Add crate"><form method="dialog"><label>Name <input name="name"></label><fieldset><legend>Kind</legend><label><input type="radio" name="kind" value="wood" checked> Wood</label><label><input type="radio" name="kind" value="tin"> Tin</label></fieldset><label>Place <select name="place"><option>Quay</option><option>Yard</option></select></label><button disabled>Add crate</button></form></dialog></main><script>
@@ -407,8 +466,12 @@ if ("${at}" === "/found") fetch("/api/found/users").then((one) => one.json()).th
 </script></html>`;
 };
 
-/** A server with these forms, as long as the work goes on. */
-export async function formsServed<Result>(root: string, work: (url: string) => Promise<Result>) {
+/** A server with these forms, as long as the work goes on. Nothing leads to any of them when a page is looked at alone. */
+export async function formsServed<Result>(
+  root: string,
+  work: (url: string) => Promise<Result>,
+  { isAlone = false } = {},
+) {
   mkdirSync(join(root, ".livery"), { recursive: true });
   writeFileSync(
     join(root, ".livery/project.json"),
@@ -425,7 +488,7 @@ export async function formsServed<Result>(root: string, work: (url: string) => P
     response.writeHead(at === "/" || at === "/open" || at in forms || at in others ? 200 : 404, {
       "content-type": "text/html",
     });
-    response.end(page(at));
+    response.end(page(at, isAlone));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   try {

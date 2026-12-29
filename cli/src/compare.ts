@@ -184,6 +184,10 @@ function asBoxes({ fields }: FormKept, field: FieldKept): boolean {
 
 const quoted = (words: string) => `"${short(words, 60)}"`;
 
+/** What is missing in a form can stand behind an option that nobody could choose. */
+const hiddenBy = ({ label, why }: NonNullable<FormKept["untried"]>[number]) =>
+  `${label ? `"${label}" is a choice in it, and its options` : "It has a choice, and the options of that"} could not all be tried: ${why}`;
+
 /** The choices of a form, those that it had before as well when there are any. */
 function choicesOf(before: FormKept, { fields }: FormKept): string[] {
   const all = fields.filter((one) => one.kind === "choice").map((one) => one.label);
@@ -447,13 +451,14 @@ export function compareWiring(
     for (const field of form.fields) {
       const now = fieldIn(same.fields, field.label, field.kind) ?? renamedIn(form, same, field);
       const fieldKey = `field ${key} ${field.label}`;
-      if (!now && isCut(form.on)) {
+      const [untried] = same.untried ?? [];
+      if (!now && (isCut(form.on) || (untried && !asBoxes(same, field)))) {
         add(fieldKey, {
           state: "unseen",
           what: `The field "${field.label}" of ${nameOf(form)}`,
           where: form.on,
           now: [],
-          why: cut,
+          why: untried ? hiddenBy(untried) : cut,
         });
         continue;
       }

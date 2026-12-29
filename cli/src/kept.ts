@@ -149,7 +149,7 @@ export async function gatheredHere(
   const base = keyOf([
     content.version,
     // What is gathered has another form since then, so what was kept before that is of no use.
-    "a later run opens some of the pages",
+    "the options of every choice are chosen",
     project,
     url ?? "",
     most,
