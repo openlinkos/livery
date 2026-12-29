@@ -1,7 +1,16 @@
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { type Guard, type GuardWishes, guard } from "./held.ts";
 import { Loading, watch } from "./idle.ts";
-import { type Control, install, listen, type Measured, type Seen, type Tools } from "./measure.ts";
+import {
+  type Control,
+  install,
+  listen,
+  type Measured,
+  type Seen,
+  type Tools,
+  windows,
+} from "./measure.ts";
+import { takeOption } from "./options.ts";
 import type { State, Step } from "./project.ts";
 
 export type Mode = "light" | "dark";
@@ -91,6 +100,7 @@ export async function open(
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.addInitScript(listen);
+  await page.addInitScript(windows);
   await watched(page, 250);
   await page.addInitScript(install);
   if (first) await fontsLate(page);
@@ -252,8 +262,13 @@ const pressed = [
 const filled = ["textbox", "searchbox", "combobox", "spinbutton"] as const;
 
 /** What has one of the roles and this name. It can come a moment later, after the step before. */
-async function named(page: Page, roles: readonly string[], name: string): Promise<Locator[]> {
-  for (let tries = 0; tries < 10; tries++) {
+async function named(
+  page: Page,
+  roles: readonly string[],
+  name: string,
+  most = 10,
+): Promise<Locator[]> {
+  for (let tries = 0; tries < most; tries++) {
     for (const exact of [true, false]) {
       const all: Locator[] = [];
       for (const role of roles) {
@@ -268,6 +283,10 @@ async function named(page: Page, roles: readonly string[], name: string): Promis
   return [];
 }
 
+/** The step that presses it once more, whoever reads the step. */
+export const pressOf = ({ name, number }: Pick<Control, "name" | "number">): Step =>
+  number ? { press: name, number } : name;
+
 export const wordsOf = (step: Step) =>
   typeof step === "string"
     ? `"${step}"`
@@ -277,26 +296,119 @@ export const wordsOf = (step: Step) =>
         ? `"${step.with}" in "${step.fill}"`
         : `the key ${step.key}`;
 
+/**
+ * Puts first what stands in front: in an open list or dialog, then in what a press has put into the page. The button
+ * that opens a form and the one that sends it often have one name, and nobody gets to the first while the form is open.
+ */
+async function inFront(all: Locator[]): Promise<Locator[]> {
+  if (all.length < 2) return all;
+  const ranks = await Promise.all(
+    all.map((one) =>
+      one.evaluate((it) => {
+        const over = [
+          ...document.querySelectorAll(
+            "[role=dialog], [role=alertdialog], dialog[open], [role=menu], [role=listbox]",
+          ),
+        ].filter((layer) => layer.checkVisibility({ visibilityProperty: true }));
+        // A list of choices in a dialog lies over the dialog, wherever in the page it stands.
+        const at = over.findLastIndex((layer) => layer.contains(it));
+        if (at >= 0) return over.length - at;
+        return over.length + (window.__livery?.opened()?.contains(it) ? 1 : 2);
+      }),
+    ),
+  );
+  return all
+    .map((one, at) => ({ one, rank: ranks[at] ?? 0 }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ one }) => one);
+}
+
+/** Why something that is there could not be pressed, in words that say what to do about it. */
+async function pressOne(one: Locator, name: string) {
+  try {
+    await press(one);
+  } catch (error) {
+    if (!/Timeout/.test((error as Error).message)) throw error;
+    const isOff = await one.isDisabled({ timeout: 500 }).catch(() => false);
+    throw new Error(
+      isOff
+        ? `"${name}" is there and stays switched off, so something before it is still missing`
+        : `"${name}" is there and no pointer gets to it, because something lies over it or it is outside of the window`,
+    );
+  }
+}
+
+/** Takes the choice with this name in a field, whatever the field is made of. */
+async function chooseIn(page: Page, field: Locator, wanted: string) {
+  const isOneOf = (roles: string) => field.evaluate((it, roles) => it.matches(roles), roles);
+  if (await isOneOf("select")) {
+    await field.selectOption({ label: wanted });
+    return;
+  }
+  if (!(await isOneOf("[role=radiogroup], [role=group], fieldset"))) {
+    await press(field);
+    const options = await named(page, ["option", "menuitemradio", "menuitem"], wanted);
+    if (options[0]) {
+      await press(options[0]);
+      return;
+    }
+    throw new Error(`"${wanted}" is none of its choices`);
+  }
+  for (const role of ["radio", "button", "checkbox"] as const) {
+    const [exact, near] = [true, false].map((exact) =>
+      field.getByRole(role, { name: wanted, exact }).first(),
+    );
+    for (const one of [exact, near])
+      if (one && (await one.count()) > 0) {
+        await press(one);
+        return;
+      }
+  }
+  throw new Error(`"${wanted}" is none of its choices`);
+}
+
+/** Whether words can be typed into it. */
+const isTyped = (field: Locator) =>
+  field.evaluate(
+    (it) =>
+      it.matches("input:not([type=radio], [type=checkbox], [readonly]), textarea") ||
+      (it as HTMLElement).isContentEditable,
+  );
+const plainOf = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
+
 /** Takes a step that somebody wrote down. It says so when the name was not enough to know which thing is meant. */
 export async function take(page: Page, step: Step): Promise<string | undefined> {
   let unsure: string | undefined;
   if (typeof step === "string" || "press" in step) {
     const [name, number] = typeof step === "string" ? [step] : [step.press, step.number];
     const all = await named(page, pressed, name);
-    const one = all[(number ?? 1) - 1];
+    // Where another interface has only one of that name left, the number says nothing any more.
+    const one = number ? (all[number - 1] ?? all.at(-1)) : (await inFront(all))[0];
     if (!one) throw new Error(`nothing that can be pressed is named "${name}"`);
-    if (!number && all.length > 1)
-      unsure = `${all.length} things are named "${name}", and the first was pressed`;
-    await press(one);
+    if (number ? all.length < number : all.length > 1)
+      unsure = `${all.length > 1 ? `${all.length} things are` : "only one thing is"} named "${name}", and ${number ? "the last" : one === all[0] ? "the first" : "the one in front"} was pressed`;
+    // The list of a field that the browser draws cannot be pressed, and its entries are chosen in the field.
+    const list = one.locator("xpath=ancestor::select");
+    if (await one.evaluate((it) => it instanceof HTMLOptionElement)) {
+      await list.selectOption({ label: plainOf(await one.textContent()) });
+      await settled(page);
+    } else if (await one.evaluate((it) => it instanceof HTMLSelectElement)) await one.focus();
+    else await pressOne(one, name);
     return unsure;
   }
   if ("fill" in step) {
-    const [one] = await named(page, filled, step.fill);
-    const field = one ?? page.getByLabel(step.fill).first();
+    const [one] = await inFront(await named(page, filled, step.fill));
+    const field =
+      one ??
+      (await inFront(await named(page, ["radiogroup", "group"], step.fill, 1)))[0] ??
+      // The unit beside an amount can have its label, and a name of its own that the browser does not say.
+      page
+        .getByLabel(step.fill)
+        .or(page.locator(`[aria-label=${JSON.stringify(step.fill)}]`))
+        .first();
     if ((await field.count()) === 0) throw new Error(`no field is named "${step.fill}"`);
-    if (await field.evaluate((it) => it instanceof HTMLSelectElement))
-      await field.selectOption({ label: step.with });
-    else await field.fill(step.with);
+    if (await isTyped(field)) await field.fill(step.with);
+    else await chooseIn(page, field, step.with);
   } else await page.keyboard.press(step.key);
   await settled(page);
   return unsure;
@@ -304,10 +416,17 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
 
 /** Presses something that was found on this page when it was opened before. */
 export async function pressAgain({ page }: Opened, one: Control): Promise<boolean> {
+  if (one.option) {
+    const isThere = await takeOption(page, one.option);
+    await settled(page);
+    return isThere;
+  }
   const here = await ask(page, "controls");
   const same =
     here.find((it) => it.path === one.path && it.key === one.key) ??
-    here.find((it) => it.key === one.key);
+    (one.number
+      ? here.filter((it) => it.name === one.name)[one.number - 1]
+      : here.find((it) => it.key === one.key));
   if (!same) return false;
   await press(page.locator(same.path).first(), 2500);
   return true;

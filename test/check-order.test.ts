@@ -161,6 +161,40 @@ it("opens something on every page before it goes deeper into one, when not every
   }
 }, 60_000);
 
+it("opens what a row leads to that is pressed as a whole, and does not press a row that has a link", async () => {
+  const list = documentOf({
+    name: "list",
+    body: `<table><thead><tr><th scope="col">Quay</th><th scope="col">Boats</th></tr></thead><tbody>
+      <tr tabindex="0" data-to="/quays/north"><td>North quay</td><td>4</td></tr>
+      <tr style="cursor: pointer" data-to="/quays/south"><td><button>Mark</button></td><td>South quay</td></tr>
+      <tr tabindex="0" data-to="/never"><td><a href="/quays/east">East quay</a></td><td>2</td></tr>
+      <tr data-to="/never"><td>Nothing is known of the others</td><td></td></tr></tbody></table>
+      <script>for (const row of document.querySelectorAll("tr[data-to]"))
+        if (row.tabIndex >= 0 || row.style.cursor) row.onclick = () => { location.href = row.dataset.to; };
+      document.querySelector("button").onclick = (event) => event.stopPropagation();</script>`,
+  });
+  const browser = await openBrowser(process.cwd());
+  try {
+    await served(
+      (path) => (path === "/" ? list : documentOf({ name: path, body: `<p>This is ${path}</p>` })),
+      async (url) => {
+        const { opened } = await explore({
+          browser,
+          url,
+          routes: [],
+          phones: false,
+          look: async () => {},
+        });
+        for (const one of ["/quays/north", "/quays/south", "/quays/east"])
+          expect(opened).toContain(one);
+        expect(opened).not.toContain("/never");
+      },
+    );
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
 /** A dialog that goes as those of the usual libraries do: a frame after its animation has ended. */
 const closing = (
   inHead: string,

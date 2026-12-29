@@ -406,6 +406,9 @@ export class Inspector {
         await this.resize(stop, width, width < 700 ? phone.height : desktop.height);
       if ((await ask(page, "lengthen", stop.isObject)) === 0) return;
       await drawn(page);
+      // A part that measures its words does it when they come or when it gets another width. These came past it.
+      await this.resize(stop, width - 1, page.viewportSize()?.height ?? desktop.height);
+      await this.resize(stop, width, page.viewportSize()?.height ?? desktop.height);
       const after = (await ask(page, "geometry", { phone: false }))
         .filter((one) => atRest.includes(one.rule) && !this.all.has(one.key))
         .map((one) => ({

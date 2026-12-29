@@ -15,6 +15,8 @@ export type Lost =
   | "the pages of a long log"
   | "litres beside the clock"
   | "litres in the odd lines"
+  | "the total of the checks"
+  | "the gate and the tanks outside a menu"
   | "maker on the page of a pump";
 
 export interface Look {
@@ -109,13 +111,15 @@ if (at === "/") {
   ])).join("") + (isSeen ? "" : '<div class=heard><table><tr>' + gauges.map((one) => "<td>" + one.limit + "</td>").join("") + "</tr></table></div>");
 } else if (at === "/checks") {
   // Each of the two moments counts only beside the other. When both move on, the page is the same.
-  const { checks } = await ask("/api/checks");
-  main.innerHTML = "<h1>Checks</h1>" + facts(checks.map((one) => [one.name, one.at >= one.added ? "Checked" : "Not yet"]));
+  // Another number is as large as the total, so nobody can tell which of them an interface counts itself.
+  const { checks, total } = await ask("/api/checks");
+  main.innerHTML = "<h1>Checks</h1><p>" + (has("the total of the checks") ? total : checks.length) + " in all</p>" + facts(checks.map((one) => [one.name, one.at >= one.added ? "Checked" : "Not yet"]));
 } else if (at === "/keys") {
   // Something follows from each field, whether the field itself stands there or not.
-  const { keys } = await ask("/api/keys");
+  const { keys, count } = await ask("/api/keys");
   const isSaid = has("what a key says itself");
-  main.innerHTML = "<h1>Keys</h1>" + keys.map((one) => facts([
+  // The number comes with the keys, and the new interface counts them itself.
+  main.innerHTML = "<h1>Keys</h1><p>" + (${isNew} ? keys.length : count) + " on the board</p>" + keys.map((one) => facts([
     ["Owner", one.owner, isSaid],
     ["Turns", one.turns, isSaid],
     ["Metal", one.metal, isSaid],
@@ -124,6 +128,23 @@ if (at === "/") {
     ["Colour", { brass: "Yellow", steel: "Grey" }[one.metal]],
     ["Place", one.spare ? "In the drawer" : "In use", has("where a spare key is")],
   ])).join("");
+} else if (at === "/yard") {
+  // Whoever has another yard gets no word of it. What was is only said beside what is.
+  const { yard } = await ask("/api/yard");
+  const { now, before } = yard;
+  const isOpen = has("the gate and the tanks outside a menu");
+  main.innerHTML = me.yard !== "north" ? "<h1>Not for you</h1>" : "<h1>Yard</h1>" + (isOpen ? "" : "<button aria-haspopup=menu aria-expanded=false>More</button><div role=menu hidden>Gate " + yard.gate + " <b>" + yard.tanks + " tanks</b></div>") + facts([
+    ["Tanks", yard.tanks, isOpen],
+    ["Trucks", now === before ? "As many as before" : "Not as many as before"],
+    ["Gate", yard.gate, isOpen],
+    // The interface has a word of its own for it. Only for one that it does not know it says something else.
+    ["Mood", { calm: "Quiet" }[yard.mood] ?? (${isNew} ? "Not known" : yard.mood)],
+    ...["Fence", "Lamps", "Doors", "Tools", "Ropes", "Pipes"].map((one) => [one, "Here"]),
+  ]);
+  const more = main.querySelector("button");
+  const open = (is) => { more.nextSibling.hidden = !is; more.setAttribute("aria-expanded", is); };
+  more?.addEventListener("click", () => open(more.nextSibling.hidden));
+  addEventListener("keydown", (event) => { if (more && event.key === "Escape") open(false); });
 } else if (at === "/settings") {
   // A box that is drawn by the browser, or by a sign before its label.
   const { settings } = await ask("/api/settings");
@@ -145,7 +166,7 @@ if (at === "/") {
 `;
 
 const frame = (body: string) =>
-  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" } .heard { position: absolute; width: 1px; height: 1px; overflow: hidden }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a> <a href="/checks">Checks</a> <a href="/keys">Keys</a></nav>${body}</html>`;
+  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" } .heard { position: absolute; width: 1px; height: 1px; overflow: hidden }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a> <a href="/checks">Checks</a> <a href="/keys">Keys</a> <a href="/yard">Yard</a></nav>${body}</html>`;
 
 /** The same station from a server that writes the pages: a table, and one number that is another one each time. */
 const written = ({ isNew = false, lost = [] }: Look, count: number) => {
@@ -189,7 +210,13 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
     if (path.startsWith("/api/pumps/"))
       return json({ pump: pumps.find((one) => path.endsWith(`/${one.id}`)) });
     if (path === "/api/me")
-      return json({ me: { name: "Ida Holm", shift: "Early shift", kind: "person" } });
+      return json({
+        me: { name: "Ida Holm", shift: "Early shift", kind: "person", yard: "north" },
+      });
+    if (path === "/api/yard")
+      return json({
+        yard: { tanks: 7, now: 0, before: 0, gate: "Open until ten", rent: 40, mood: "calm" },
+      });
     if (path === "/api/settings") return json({ settings: { quiet: true, limit: 4, entries: 90 } });
     if (path === "/api/keys")
       return json({
@@ -197,6 +224,7 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
           { owner: "Ida Holm", turns: 12, metal: "brass", spare: true },
           { owner: "Jon Berg", turns: 12, metal: "steel", spare: false },
         ],
+        count: 2,
       });
     if (path === "/api/checks")
       return json({
@@ -205,6 +233,8 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
           added: "2026-03-04T08:00:00Z",
           at: "2026-03-04T08:00:00Z",
         })),
+        total: 2,
+        due: 2,
       });
     // The words of the interface come from the server too, and they are no data.
     if (path === "/api/words")

@@ -112,8 +112,9 @@ function forExisting(
       !planned &&
         `See what ${manifest.name} cannot do that this project does: ${self} switch ${lock.style} --plan`,
       [
-        "Record what the interface does now, before you change a page. Afterwards nothing can show what was lost:",
+        "Make the record of what the interface does now. Change nothing else until it says that the record is locked, because afterwards nothing can show what was lost:",
         `${self} record`,
+        "It takes ten minutes or more for a large product. Read the skills and the guides of the recipes meanwhile.",
         `When the project has no Playwright: ${browserLine(root)}`,
       ],
       lines.length > 0 && ["Install what the components are built on:", ...lines],

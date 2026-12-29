@@ -6,8 +6,10 @@ import type { Gathered, Noughts, Order, Submit } from "./gather.ts";
 import type { Held } from "./held.ts";
 import type { Inventory } from "./inventory.ts";
 import type { PageCount } from "./page.ts";
+import type { Step } from "./project.ts";
 import { timesIn } from "./say.ts";
 import { seenOn } from "./uses.ts";
+import type { Which } from "./which.ts";
 
 /** A page without the names of objects, and the width: "/orders/:one 1440". */
 export type Spot = string;
@@ -20,6 +22,8 @@ export interface FieldKept {
   label: string;
   kind: FieldKind;
   required: boolean;
+  /** The names of the boxes, when several of them are one field. */
+  options?: string[];
 }
 export interface FormKept {
   title: string;
@@ -56,10 +60,15 @@ export interface Recorded extends Summary {
   /** The version of the command. */
   livery: string;
   on: string;
-  /** Such as "Ledger 1.2.0", or "the interface" when it was made without Livery. */
+  /** Such as "Ledger 1.2.0", or "the interface that the project had" when it was made without Livery. */
   from: string;
+  /** Which interface was looked at. A record of an earlier version does not say it. */
+  which?: Which;
+  /** Records that this one took the place of. */
+  earlier?: { on: string; from: string }[];
   how: string;
-  flows: (Walked & { sum: string })[];
+  /** `way` are the steps, so that it can be said what was changed in them since. */
+  flows: (Walked & { sum: string; way?: Step[] })[];
   /** What was broken on purpose, and that it was noticed. */
   proof: string[];
   notLooked: Gathered["notLooked"];
@@ -68,6 +77,22 @@ export interface Recorded extends Summary {
   names: Inventory;
   /** What the tests of the project expect. */
   expected?: Expected;
+}
+
+/**
+ * An address that is no page, such as that of a file, without the names of the objects that have a page: what one of
+ * them has, all of them have. A short name can be a word of the address as well, so one with a digit in it is meant.
+ */
+function withoutObjects(path: string, shapes: Record<string, string>): string {
+  const isObject = (part: string) =>
+    /\d/.test(part) &&
+    Object.entries(shapes).some(
+      ([address, shape]) => shape.endsWith("/:one") && address.endsWith(`/${part}`),
+    );
+  return path
+    .split("/")
+    .map((one) => (one && isObject(one) ? ":one" : one))
+    .join("/");
 }
 
 /** An address as somebody would say it, whatever object and whatever value it names. */
@@ -80,7 +105,9 @@ export function targetOf(address: string, shapes: Record<string, string>, known:
   // Objects that were not opened are known by those beside them that were.
   const shape =
     shapes[clean] ??
-    (known.includes(`${parent}/:one`) && !known.includes(clean) ? `${parent}/:one` : clean);
+    (known.includes(`${parent}/:one`) && !known.includes(clean)
+      ? `${parent}/:one`
+      : withoutObjects(clean, shapes));
   const names = [...new URLSearchParams(query).keys()].sort().join("&");
   return names ? `${shape}?${names}` : shape;
 }
@@ -134,10 +161,10 @@ export function summaryOf(gathered: Gathered): Summary {
         forms.push(kept);
       }
       if (!kept.on.includes(spot)) kept.on.push(spot);
-      for (const { label, kind: type, required } of fields) {
+      for (const { label, kind: type, required, options } of fields) {
         const same = kept.fields.find((one) => one.label === label);
         if (same) same.required ||= required;
-        else kept.fields.push({ label, kind: type, required });
+        else kept.fields.push({ label, kind: type, required, ...(options && { options }) });
       }
     }
     for (const { label } of census.counts) {

@@ -24,6 +24,8 @@ export interface FieldSeen {
   path: string;
   /** The form that it belongs to, by its place in `forms`, or -1. */
   form: number;
+  /** The names of the boxes, when several of them are one field. */
+  options?: string[];
 }
 
 export interface FormSeen {
@@ -119,11 +121,11 @@ export function takeCensus(known: string[]): Census {
         (it): it is HTMLElement =>
           it !== null && it !== one && !(one.matches("button") && one.contains(it)),
       );
-  /** The name that was given to a group or a dialog. */
+  /** The name that was given to a group or a dialog. What it is labelled by comes first, as in every browser. */
   const nameOf = (one: Element): string =>
     trim(
-      one.getAttribute("aria-label") ||
-        byIds(one, "aria-labelledby").map(wordsOf).join(" ") ||
+      byIds(one, "aria-labelledby").map(wordsOf).join(" ") ||
+        one.getAttribute("aria-label") ||
         wordsOf(one.querySelector(":scope > legend")),
     );
   /** The label of a field without what is filled in, or the name of anything else. */
@@ -131,7 +133,10 @@ export function takeCensus(known: string[]): Census {
     const labels = [...((one as HTMLInputElement).labels ?? [])];
     const said =
       nameOf(one) ||
-      labels.map(wordsOf).find(Boolean) ||
+      // A label that holds the list says its name and then every entry.
+      labels
+        .map((it) => trim(wordsOf(it).replace(one.matches("select") ? wordsOf(one) : "", "")))
+        .find(Boolean) ||
       (one.matches("input, select, textarea") ? one.getAttribute("placeholder") : wordsOf(one)) ||
       one.getAttribute("name") ||
       one.getAttribute("title") ||
@@ -230,7 +235,11 @@ export function takeCensus(known: string[]): Census {
     (one) =>
       !isUnder(one) &&
       !one.closest("[role=search], [aria-hidden=true], [inert]") &&
-      all("input, select, textarea, button", one).length > 0,
+      // A tick that a style draws itself stands for a box of the browser that nobody sees.
+      all(
+        "input, select, textarea, button, [role=radio], [role=checkbox], [role=switch], [role=combobox], [role=slider], [contenteditable=true]",
+        one,
+      ).length > 0,
   );
   // What is ticked can have any name, such as that of a record that is called "Search".
   const isSearch = (one: Element) =>
@@ -274,6 +283,8 @@ export function takeCensus(known: string[]): Census {
   );
   const sends =
     /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
+  /** The same without what can be a step inside of a form, such as "Add a row". */
+  const keeps = /^(save|send|submit|update|publish|apply|保存|提交|发送|发布|应用)/i;
   const isKnown = (one: Element) => known.includes(labelOf(one));
   /** The place in which somebody looks for a page or a command: a dialog with its list, and nothing to fill in or send. */
   const isPalette = (one: Element) => {
@@ -291,7 +302,7 @@ export function takeCensus(known: string[]): Census {
   };
   const fields: FieldSeen[] = [];
   const taken = new Set<Element>();
-  const add = (one: Element, kind: FieldKind, label: string) => {
+  const add = (one: Element, kind: FieldKind, label: string, options?: string[]) => {
     if (!label || taken.has(one)) return;
     taken.add(one);
     fields.push({
@@ -300,10 +311,27 @@ export function takeCensus(known: string[]): Census {
       required: isRequired(one),
       path: pathOf(one),
       form: formElements.findIndex((form) => form.contains(one)),
+      ...(options && { options }),
     });
   };
+  const formOf = (one: Element) => formElements.find((form) => form.contains(one));
+  /** What is chosen or written in a row of a form belongs to the form, such as what a member of a group may do. */
+  const isOfForm = (one: Element) =>
+    one.matches("select, [role=combobox], textarea, input:not([type=checkbox], [type=radio])") &&
+    bodyRows.some((row) => row.contains(one) && formOf(one)?.contains(row));
+  /**
+   * An amount and its unit can have one label, and so can the beginning and the end of a time. What was written on
+   * each of them tells them apart, although the browser does not say it when the field has a label.
+   */
+  const tellingOf = (one: Element) => {
+    const label = labelOf(one);
+    const own = trim(one.getAttribute("aria-label") ?? "");
+    const isAgain = () =>
+      candidates.some((it) => it !== one && formOf(it) === formOf(one) && labelOf(it) === label);
+    return own && own !== label && isAgain() ? own : label;
+  };
   for (const one of candidates) {
-    if (inRow(one) || one.closest("thead") || isSearch(one)) continue;
+    if ((inRow(one) && !isOfForm(one)) || one.closest("thead") || isSearch(one)) continue;
     if (isPalette(one)) continue;
     const group = groupOf(one);
     if (one.matches("[type=radio], [role=radio], button[aria-pressed]")) {
@@ -323,7 +351,7 @@ export function takeCensus(known: string[]): Census {
         "[type=checkbox]:not([aria-hidden=true]), [role=checkbox]",
       );
       if (many.length > 2) {
-        add(group, "choices", nameOf(group));
+        add(group, "choices", nameOf(group), [...many].map(labelOf).filter(Boolean).slice(0, 50));
         continue;
       }
     }
@@ -334,7 +362,7 @@ export function takeCensus(known: string[]): Census {
       !one.closest("form")
     )
       continue;
-    add(one, kindOf(one), labelOf(one));
+    add(one, kindOf(one), tellingOf(one));
   }
 
   const focused = document.activeElement;
@@ -384,10 +412,24 @@ export function takeCensus(known: string[]): Census {
       ...form.querySelectorAll<HTMLButtonElement>("button, input[type=submit]"),
       ...(form.id ? document.querySelectorAll<HTMLButtonElement>(`button[form="${form.id}"]`) : []),
     ].filter((one) => isShown(one) && !isOfAnother(one));
-    const buttons = form.matches("form") ? inForm.filter((one) => one.type === "submit") : inForm;
+    // A form can have a button that sends it with a script of its own, and none that the browser knows as such.
+    const own = form.matches("form") ? inForm.filter((one) => one.type === "submit") : [];
+    const isOnly = form.matches("form") && own.length === 0 && formElements.length === 1;
+    // It can also stand below the form, where a style has a place for what is done on a page.
+    const beside = (isOnly ? all("button", over ?? document) : []).filter(
+      (one) => !inForm.includes(one as HTMLButtonElement) && !one.closest("nav, form"),
+    );
+    const saysSo = (all: HTMLElement[]) =>
+      all.filter((one) => (form.matches("form") ? keeps : sends).test(labelOf(one)));
     const submit =
-      buttons.filter(isKnown).at(-1) ??
-      (form.matches("form") ? buttons : buttons.filter((one) => sends.test(labelOf(one)))).at(-1);
+      own.length > 0
+        ? (own.filter(isKnown).at(-1) ?? own.at(-1))
+        : (saysSo([...beside, ...inForm])
+            .filter(isKnown)
+            .at(-1) ??
+          inForm.filter(isKnown).at(-1) ??
+          saysSo(inForm).at(-1) ??
+          saysSo(beside).at(-1));
     const around = over ?? form.closest("section, main") ?? document;
     // Some styles put into the page what others lay over it.
     const named = over ?? form.parentElement?.closest("[role=group]");

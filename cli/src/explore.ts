@@ -15,6 +15,7 @@ import {
   open,
   phone,
   pressAgain,
+  pressOf,
   take,
   wordsOf,
 } from "./visit.ts";
@@ -74,6 +75,11 @@ export interface Wishes {
    * the same order in every run, before `look`.
    */
   read?: (opened: Opened, device: Device) => Promise<(stop: Stop) => void>;
+  /**
+   * Called when everything has been pressed, with nothing left. On these kinds of pages the same is pressed again on
+   * another record or with another filter, because it can open something else there.
+   */
+  again?: () => string[];
   /** Called again and again while it works, with what is done and what waits. */
   tell?: (done: number, waiting: number) => void;
   /** Whether something is wrong with the way, such as a step with a name that two things have. */
@@ -112,6 +118,8 @@ interface Job {
   device: Device;
   chain: Control[];
   said?: State;
+  /** What was pressed last, as it is known on every page of this kind. */
+  key?: string;
 }
 
 /** What a page shows when everything was pressed that leads to a state of it. */
@@ -122,6 +130,8 @@ interface Reached {
   /** Before the last thing was pressed. */
   before: Seen;
   after: Seen;
+  /** The addresses that the last press went to and through. */
+  through: string[];
   /** What can be pressed on. Below a press these are the things that came with it. */
   controls: Control[];
   links: string[];
@@ -129,7 +139,16 @@ interface Reached {
 }
 
 /** How many controls that look the same are pressed: every tab, and of the heads of a table two. */
-const most: Record<Control["kind"], number> = { tab: 8, sort: 2, fold: 3, layer: 6, button: 5 };
+const most: Record<Control["kind"], number> = {
+  tab: 8,
+  sort: 2,
+  fold: 3,
+  layer: 6,
+  button: 5,
+  row: 2,
+};
+/** How many more with the same name are pressed on a page. */
+const mostAgain = 4;
 /** How many pages are open at once. A page waits most of its time, so there is one for every core, and at least six. */
 export const workers = Math.min(16, Math.max(6, availableParallelism()));
 /** An address that no application has, to see what it says then. */
@@ -207,7 +226,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** States that wait for their turn. They count for the limit, so that it is reached at the same place each time. */
   let coming = 0;
   let storage: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
-  let lost = "";
+  /** What an address says that no page belongs to. The menu beside it can be that of another area. */
+  let lost: Seen | undefined;
   const isSkipped = (address: string) =>
     signsOut.test(address) ||
     (wishes.skip ?? []).some(
@@ -231,25 +251,62 @@ export async function explore(wishes: Wishes): Promise<Explored> {
    * that a limit leaves out what lies deepest, and not the pages that are found last.
    */
   let deeper: { job: Job; controls: Control[] }[] = [];
+  /** What was not pressed because the same was pressed on another page of its kind, and what has opened something. */
+  const passed: { job: Job; one: Control; key: string }[] = [];
+  const opens = new Set<string>();
+  /** How many pages of a kind something is pressed on once more. */
+  const mostOthers = 3;
+
+  /** Puts on the queue what was passed over on these kinds of pages. */
+  const addPassed = (shapes: string[]) => {
+    const times = new Map<string, number>();
+    for (const { job, one, key } of passed) {
+      const shape = addresses.shapeOf(job.address.split("?")[0] ?? "/").key;
+      const time = times.get(key) ?? 0;
+      if (!shapes.includes(shape) || !opens.has(key) || time >= mostOthers) continue;
+      if (found.states + coming >= limit) return;
+      times.set(key, time + 1);
+      queue.push({
+        ...job,
+        name: `${job.name}, after ${wordsOf(pressOf(one))}`,
+        chain: [one],
+        key,
+      });
+      coming++;
+    }
+  };
 
   /** Puts everything on the queue that can be pressed here and has not been pressed elsewhere. */
   const addControls = (job: Job, all: Control[]) => {
     if (wishes.still || job.chain.length >= 3) return;
     const place = `${addresses.shapeOf(job.address.split("?")[0] ?? "/").key} ${job.device.width}`;
     const inLayer = job.chain.length > 0;
-    for (const one of all) {
+    // Two buttons "Edit" on a page edit two things. In a list they do the same with another record.
+    const times = new Map<string, number>();
+    const numbered = all.map((one) => {
+      const time = one.inRow || one.around ? 1 : (times.get(one.key) ?? 0) + 1;
+      times.set(one.key, time);
+      const number = all.filter((it) => it.name === one.name).indexOf(one) + 1;
+      return { one: time > 1 && number > 1 ? { ...one, number } : one, time };
+    });
+    // Those that come again are pressed after the others, so that they take no place from them.
+    numbered.sort((a, b) => Number(a.time > 1) - Number(b.time > 1));
+    for (const { one, time } of numbered) {
       if (leaves.test(one.name)) continue;
       const where = one.around ? "around" : place;
       // What a phone shows as well was pressed in the large window already.
       const twin = one.around ? "around" : place.replace(` ${phone.width}`, ` ${desktop.width}`);
       // After itself a button is another one.
       const same = job.chain.filter((it) => it.key === one.key).length;
-      const what = same > 0 ? `${one.key} after ${same}` : one.key;
+      const what = `${one.key}${same > 0 ? ` after ${same}` : ""}${time > 1 ? ` no. ${time}` : ""}`;
       const key = `${where} ${what}`;
-      if (pressed.has(key) || pressed.has(`${twin} ${what}`)) continue;
-      const group = `${where} ${job.chain.map((it) => it.key).join()} ${one.group}`;
+      if (pressed.has(key) || pressed.has(`${twin} ${what}`)) {
+        if (!inLayer && !job.device.phone && !one.around) passed.push({ job, one, key });
+        continue;
+      }
+      const group = `${where} ${job.chain.map((it) => it.key).join()} ${time > 1 ? `again ${one.key}` : one.group}`;
       const taken = groups.get(group) ?? 0;
-      if (taken >= most[one.kind]) continue;
+      if (taken >= (time > 1 ? mostAgain : most[one.kind])) continue;
       groups.set(group, taken + 1);
       pressed.add(key);
       if (found.states + coming >= limit) {
@@ -258,10 +315,11 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         continue;
       }
       const next: Job = {
-        name: `${job.name}${inLayer ? "," : ", after"} "${one.name}"`,
+        name: `${job.name}${inLayer ? "," : ", after"} ${wordsOf(pressOf(one))}`,
         address: job.address,
         device: job.device,
         chain: [...job.chain, one],
+        key,
       };
       queue.push(next);
       coming++;
@@ -289,8 +347,15 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         const unsure = await take(page, step);
         if (unsure && !device.phone) wishes.note?.(`${said.name}: ${unsure}`);
       }
+    /** The addresses that the last press went to, and on from there: a page can send whoever is signed in further. */
+    const through: string[] = [];
     for (const [index, one] of chain.entries()) {
-      if (index === chain.length - 1) before = await ask(page, "seen");
+      if (index === chain.length - 1) {
+        before = await ask(page, "seen");
+        page.on("framenavigated", (frame) => {
+          if (frame === page.mainFrame()) through.push(frame.url());
+        });
+      }
       if (await pressAgain(opened, one)) continue;
       // On a phone some controls are elsewhere, and they are looked at there by themselves.
       if (device.phone) return undefined;
@@ -304,6 +369,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       base,
       before,
       after,
+      through,
       controls:
         after.layers.length > base.layers.length
           ? controls
@@ -316,7 +382,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** Decides whether this was seen before, and what comes after it. It waits for nothing, so it is done in order. */
   const settle = (job: Job, reached: Reached): Omit<Stop, "order"> | undefined => {
     const { device, address, chain, said } = job;
-    const { opened, base, before, after, controls, links } = reached;
+    const { opened, base, before, after, through, controls, links } = reached;
     const isObject = addresses.isObject(address);
     const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
     if (chain.length === 0 && !said) {
@@ -326,13 +392,16 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         throw new Error(`the page is empty${error ? `, and reports: ${error}` : ""}`);
       }
       // An address that only the source names, and that no page belongs to.
-      if (address !== missing && lost && base.words === lost && !wishes.only)
-        if (!linked.has(address)) return undefined;
+      const isLost =
+        lost &&
+        (base.words === lost.words ||
+          (address !== "/" && base.main !== "" && base.main === lost.main));
+      if (address !== missing && isLost && !wishes.only) if (!linked.has(address)) return undefined;
       // A time or a count can be another one when the same page is opened the second time.
       const key = `${device.width} ${at} ${base.words.replace(/\d+/g, "0")}`;
       if (at !== address && at !== "/" && shownWords.has(key)) return undefined;
       shownWords.add(key);
-      if (address === missing) lost = base.words;
+      if (address === missing) lost = base;
       if (!device.phone && address !== missing) found.pages.push(address);
       for (const one of links) linked.add(one);
       addPages(links);
@@ -342,10 +411,18 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       }
       return { ...stop, kind: "page", steps: [] };
     }
+    for (const one of after.opens.slice(before.opens.length)) {
+      const { origin: from, pathname, search } = new URL(one);
+      found.reached.push(below(one) ?? (from === origin ? pathname + search : one));
+    }
     const change = said ? "words" : changeOf(before, after);
     if (change === "none") return undefined;
     if (change === "page") {
       const to = below(after.url);
+      for (const one of through) {
+        const by = below(one);
+        if (by && by !== to) found.reached.push(by);
+      }
       if (to) {
         found.reached.push(to);
         addPages([to]);
@@ -357,6 +434,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     if (shownWords.has(key) || (after.words === base.words && layers === base.layers.join()))
       return undefined;
     shownWords.add(key);
+    if (job.key) opens.add(job.key);
     found.states++;
     const isLayer = after.layers.length > base.layers.length;
     // What a press puts into the page is gone through like what it lays over it.
@@ -370,7 +448,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     return {
       ...stop,
       kind: isLayer ? "layer" : "words",
-      steps: said ? (said.steps ?? []).map(wordsOf) : chain.map((one) => one.name),
+      steps: said
+        ? (said.steps ?? []).map(wordsOf)
+        : chain.map(({ name, number }) => (number ? `${name} no. ${number}` : name)),
     };
   };
 
@@ -464,9 +544,13 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   }
 
   let [active, done] = [0, 0];
+  let isAgain = false;
   const worker = async () => {
-    while (queue.length + active + deeper.length > 0) {
-      if (queue.length + active === 0) {
+    while (queue.length + active + deeper.length > 0 || (wishes.again && !isAgain)) {
+      if (queue.length + active + deeper.length === 0) {
+        isAgain = true;
+        addPassed(wishes.again?.() ?? []);
+      } else if (queue.length + active === 0) {
         const all = deeper;
         deeper = [];
         for (const { job, controls } of all) addControls(job, controls);

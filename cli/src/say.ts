@@ -30,3 +30,9 @@ export function timesIn(text: string, words: string): number {
   }
   return times;
 }
+
+/** "2 min 10 s" */
+export const lasting = (ms: number) => {
+  const seconds = Math.round(ms / 1000);
+  return seconds < 90 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+};

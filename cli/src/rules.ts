@@ -62,7 +62,7 @@ export const rules = {
   overflow: {
     level: "error",
     what: "Something goes past the window. At widths from 360 to 1440",
-    fix: "Let it become narrower or break into rows. A table that needs its width scrolls in a box of its own",
+    fix: "Let it become narrower or break into rows. A table that needs its width scrolls in a box of its own. A mark or a button holds a few words: a sentence or a long identifier stands beside it as text",
   },
   squeezed: {
     level: "error",
@@ -112,7 +112,7 @@ export const rules = {
   shift: {
     level: "error",
     what: "Something in sight moves when the content or the font has come",
-    fix: "Draw what is on its way with the height of what comes: the recipe `loading`. Load the font before the page is drawn: `livery guide start`",
+    fix: "Draw what is on its way with the height of what comes: the recipe `loading`. When a page asks for its parts one after the other, show it as loading until those that stand above others are there. Load the font before the page is drawn: `livery guide start`",
   },
   "main-action": {
     level: "error",

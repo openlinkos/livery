@@ -24,7 +24,9 @@ export type How =
   | "less"
   | "later"
   | "sooner"
-  | "flip";
+  | "flip"
+  /** A list gets more records. It is tried where an interface may count them itself. */
+  | "longer";
 
 export interface Change {
   way: Way;
@@ -34,12 +36,39 @@ export interface Change {
   known: string[];
 }
 
+/** So many records a list gets more. No page draws them by chance. */
+export const longerBy = 17;
+
+/** The lists of an answer that hold as many records as this field of it says, by the way to them. */
+export function listsCounted(value: unknown, way: Way): { way: Way; many: number }[] {
+  if (way.includes("[]") || way.includes("{}")) return [];
+  const many = way.reduce<unknown>(
+    (one, name) => (one as Record<string, unknown> | undefined)?.[name],
+    value,
+  );
+  if (typeof many !== "number" || many < 1) return [];
+  const found: { way: Way; many: number }[] = [];
+  const walk = (one: unknown, at: Way) => {
+    if (typeof one !== "object" || one === null || at.length > 3) return;
+    if (Array.isArray(one)) {
+      if (one.length === many) found.push({ way: at, many });
+      return;
+    }
+    for (const [name, it] of Object.entries(one)) walk(it, [...at, name]);
+  };
+  walk(value, []);
+  return found.filter((one) => one.way.length > 0);
+}
+
 /**
  * Changes one field in every record. It runs here and inside a page, where it is sent as text, so it knows nothing
  * of this file. It says how many values it has changed.
  */
 export function bend(holder: unknown, { way, how, mark, known }: Change): number {
   const day = 86_400_000;
+  // Each field by an amount of its own. Two that are changed alike can hide each other: a number and the one that it
+  // is set against, or a count that is gone in one place and has come in another.
+  const by = Number.parseInt(mark.replace(/^qz/, ""), 36) % 23 || 0;
   const moved = (value: string, by: number) =>
     value.replace(
       /^(\d{4}-\d\d-\d\d)(?:([T ])(\d\d:\d\d)(:\d\d)?)?/,
@@ -58,14 +87,14 @@ export function bend(holder: unknown, { way, how, mark, known }: Change): number
       return JSON.parse(known[at] ?? "null") as Value;
     }
     if (typeof value === "number") {
-      const now = how === "more" ? value * 1.37 + 1 : how === "less" ? value * 0.41 : value;
+      const now = how === "more" ? value * 1.37 + 1 + by : how === "less" ? value * 0.41 : value;
       return Number.isInteger(value) ? Math.round(now) : now;
     }
     if (typeof value !== "string") return value;
     if (how === "words") return value.includes("@") ? `${mark}${value}` : `${value} ${mark}`;
     // Not a whole number of days, because a page can say the hour alone.
-    if (how === "later") return moved(value, day + 3_661_000);
-    if (how === "sooner") return moved(value, -40 * day - 18_420_000);
+    if (how === "later") return moved(value, day + 3_661_000 + by * 420_000);
+    if (how === "sooner") return moved(value, -(40 + by) * day - 18_420_000);
     return value;
   };
   let changed = 0;
@@ -78,7 +107,11 @@ export function bend(holder: unknown, { way, how, mark, known }: Change): number
     for (const name of names) {
       const value = holder[name];
       if (at < way.length - 1) go(value, at + 1);
-      else if (value != null && typeof value !== "object") {
+      else if (how === "longer") {
+        if (!Array.isArray(value) || value.length === 0) continue;
+        holder[name] = [...value, ...Array.from({ length: Number(mark) }, () => value.at(-1))];
+        changed++;
+      } else if (value != null && typeof value !== "object") {
         const next = other(value);
         if (next === value || next == null) continue;
         try {

@@ -29,6 +29,7 @@ import { styleAt } from "./styles.ts";
 import { switchTo } from "./switch.ts";
 import { update } from "./update.ts";
 import { use } from "./use.ts";
+import { unrecorded } from "./which.ts";
 
 const help = `livery ${content.version}: brings a style into a project, and checks what was built with it.
 
@@ -68,13 +69,17 @@ For another style in a project that has an interface:
 
   livery record                  Writes down what the interface does, before it is changed: where its links lead, its
                                  fields, what its forms send, the flows in .livery/record/flows.json, and which page
-                                 shows which data. It drafts the flows when there are none
+                                 shows which data. It drafts the flows when there are none, and locks the record.
+                                 Called once more, it only tries the flows that were added and puts them into it
       --again                    Makes the record anew
+      --begun                    Makes it although pages are drawn with the new style already
+      --most <number>            How many states are opened at most. Without it: 3000
       --url <address>            Where the application runs
   livery compare                 Compares the interface as it is now with the record, and asks about what is not there
       --found <id> --why <text>  The answer to one of these: where it is now, or how you tried it
       --drop <id> --why <text>   Or: it is left out, and why. The next change of style reads it
       --again                    Opens all pages again, also when the source has not changed since the last time
+      --most <number>            How many states are opened at most. Without it: 3000
       --url <address>            Where the application runs
 
   No command changes the data of an application that it opens. What it kept from the server is at the end of its
@@ -93,6 +98,7 @@ const { values, positionals } = parseArgs({
     plan: { type: "boolean" },
     agreed: { type: "boolean" },
     again: { type: "boolean" },
+    begun: { type: "boolean" },
     drop: { type: "string", multiple: true },
     found: { type: "string", multiple: true },
     why: { type: "string" },
@@ -208,7 +214,10 @@ async function run() {
     }
     case "guide": {
       if (rest[0] === "checks") return console.log(asCalled(rulesText()));
-      return console.log(asCalled(await guide(root, lockOf(root), storeHere(), rest[0], rest[1])));
+      const words = asCalled(await guide(root, lockOf(root), storeHere(), rest[0], rest[1]));
+      // Whoever asks how a recipe is used is about to change a page.
+      const first = rest[0] === "states" ? undefined : unrecorded(root);
+      return console.log(first ? `${first}\n\n${words}` : words);
     }
     case "find": {
       if (!rest[0]) throw new UserError('Say what you need: livery find "success message".');
@@ -265,6 +274,7 @@ async function run() {
       const { words, code, data } = await record(root, {
         url: values.url,
         again: values.again,
+        begun: values.begun,
         most: values.most ? Number(values.most) : undefined,
       });
       say(words, data);

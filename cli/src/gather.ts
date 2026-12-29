@@ -6,13 +6,15 @@ import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, canOn, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
-import { complaintsOf, fillIn, goOn } from "./fill.ts";
+import { complaintsOf, fillIn, goOn, valuesIn } from "./fill.ts";
 import type { Held } from "./held.ts";
 import type { Control } from "./measure.ts";
+import { choicesOf } from "./options.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
 import { list } from "./say.ts";
+import { plain } from "./summary.ts";
 import {
   ask,
   type Device,
@@ -23,6 +25,7 @@ import {
   press as pressAt,
   settled,
 } from "./visit.ts";
+import { drawnWith } from "./which.ts";
 
 /** One page, or what it shows after something was pressed, and what was found there. */
 export interface Place {
@@ -40,6 +43,8 @@ export interface Place {
   names: PageCount;
   /** Every text that can be read on it. */
   words: string[];
+  /** Of the prefixes that were asked for, those that classes on it have. */
+  drawn: string[];
 }
 
 /** The order in which a list stands after the head of a column was pressed. */
@@ -98,11 +103,18 @@ export interface Submit {
   said: string[];
   /** Why it could not be sent. */
   why?: string;
+  /**
+   * Its button could be pressed while something was missing. Then nothing happened, and nothing said what is missing.
+   */
+  silent?: boolean;
   /** Its button is there, and nobody gets to it with a pointer. */
   outOfReach?: boolean;
   /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
   unproven?: string;
 }
+
+/** A form as it was sent, as far as it is needed to send the same one again in another interface. */
+export type Sent = Pick<Submit, "title" | "button" | "labels" | "steps">;
 
 export interface Gathered {
   places: Place[];
@@ -131,24 +143,35 @@ export interface GatherWishes {
   style: string[];
   /** Addresses that have to be opened, and the pages that they belong to. */
   first?: Record<string, string>;
-  /** Names of buttons that send a form, from the interface before. */
-  known?: string[];
+  /** The forms of the interface before that were sent, with what was put into them. */
+  sent?: Sent[];
   /** What the interface before showed, and where. */
   shown?: Facts;
+  /** The titles of the forms of the interface before, and the kinds of pages they stood on. */
+  forms?: { title: string; shapes: string[] }[];
   /** Only pages and what a press opens on them, for a plan. */
   few?: boolean;
   /** The components of the style of now, by the recipe that they draw. */
   recipes?: Record<string, string>;
   /** Where a picture of every page is put. */
   pictures?: string;
+  /** Prefixes of the classes of styles, to see with which of them a page is drawn. */
+  prefixes?: string[];
+  /** Called when all pages were opened, before anything is done that takes longer. It can end the work. */
+  opened?: (pages: Pick<Place, "address" | "drawn">[]) => void;
+  /** Called at the beginning of each part of the work. */
+  begin?: (part: Part) => void;
   most?: number | undefined;
 }
+
+/** The parts of the work, in the order in which they are done. */
+export type Part = "pages" | "forms" | "data" | "flows" | "losses";
 
 export const devices: Device[] = [desktop, phone];
 const nothing: Facts = { facts: [], measured: [], notLooked: [] };
 
-/** How many pages are loaded at once. A console with 12 of its pages took 103 seconds with 4 and 60 with 8. */
-const loads = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2)));
+/** How many pages are loaded at once. Most of a load is waiting until the page stands still, and not work. */
+const loads = Math.min(12, Math.max(4, availableParallelism()));
 
 /** Says every now and then how far it is, beside the report, so that nobody takes long work for a stuck one. */
 export function telling(what: string) {
@@ -156,7 +179,7 @@ export function telling(what: string) {
   return (done: number, waiting: number) => {
     if (Date.now() - last < 60_000 || waiting <= 0) return;
     last = Date.now();
-    console.error(`${what}: ${done} done, ${waiting} more are known.`);
+    console.error(`  ${what}: ${done} done, ${waiting} more are known.`);
   };
 }
 
@@ -238,6 +261,13 @@ const wordsOn = (page: Page) =>
     return parts.join(" ").replace(/\s+/g, " ");
   });
 
+/** Where a page is, and every word on it. */
+const stateOf = async (page: Page) => ({ url: page.url(), words: await wordsOn(page) });
+type StateOf = Awaited<ReturnType<typeof stateOf>>;
+/** A clock goes on by itself, so numbers do not count. */
+const isSame = (one: StateOf, other: StateOf) =>
+  one.url === other.url && one.words.replace(/\d+/g, "0") === other.words.replace(/\d+/g, "0");
+
 /** What can be read in a form, and beside it. The words of a choice are on the page only when they stand beside it. */
 async function wordsAround(page: Page, form: ElementHandle | null) {
   const { words, wordsAt } = await page.evaluate(readPage, true);
@@ -285,12 +315,25 @@ const deaden = (page: Page, path: string) =>
   }, path);
 
 export interface SubmitWishes {
-  /** Names of buttons that send a form, from the interface before. */
-  known: string[];
+  /** The forms of the interface before that were sent. */
+  sent: Sent[];
   shapeOf: (address: string) => string;
   /** The button is pressed and does nothing, to see whether that would be noticed. */
   isDead?: boolean;
 }
+
+/** What was put into the same form before. It is the one with the same button and the most fields that have a label of this one. */
+function likeIn(sent: Sent[], button: string, labels: string[]): Map<string, string> | undefined {
+  const same = (one: Sent) => one.labels.filter((it) => labels.includes(it)).length;
+  const [best] = sent
+    .filter((one) => one.button === button && same(one) * 2 > one.labels.length)
+    .sort((one, other) => same(other) - same(one));
+  return best && valuesIn(best.steps);
+}
+
+/** Whether something was not there yet, and not refused. */
+export const isLate = (why: string | undefined) =>
+  why !== undefined && /timeout|was not there any more/i.test(why);
 
 /** Whether a pointer gets to no part of something, wherever the page is scrolled. */
 const isOutOfReach = async (place: Locator) => {
@@ -308,13 +351,45 @@ const isOutOfReach = async (place: Locator) => {
   return place.evaluate(isHidden, undefined, { timeout }).catch(() => false);
 };
 
+/**
+ * The fields without which the button of a form cannot be pressed. Each is emptied and gets its words back. An
+ * interface that says it by the button alone asks for them as much as one that marks them.
+ */
+async function neededIn(
+  page: Page,
+  at: number,
+  known: string[],
+  isReady: () => Promise<boolean>,
+): Promise<string[]> {
+  const needed: string[] = [];
+  const { fields } = await page.evaluate(takeCensus, known);
+  const texts = fields.filter(
+    (one) =>
+      one.form === at &&
+      !one.required &&
+      ["text", "email", "tel", "url", "password", "number"].includes(one.kind),
+  );
+  for (const one of texts.slice(0, 20)) {
+    const place = page.locator(one.path);
+    const stood = await place.inputValue({ timeout: 500 }).catch(() => "");
+    if (!stood || !(await place.isEditable().catch(() => false))) continue;
+    await place.fill("");
+    await settled(page);
+    if (!(await isReady())) needed.push(one.label);
+    await place.fill(stood);
+    await settled(page);
+  }
+  return needed;
+}
+
 /** Fills a form in and sends it, and says what came of it. Nothing leaves for a server. */
 export async function trySubmit(
   enter: Explored["enter"],
   place: Pick<Place, "address" | "chain" | "shape" | "width">,
   at: number,
-  { known, shapeOf, isDead = false }: SubmitWishes,
+  { sent, shapeOf, isDead = false }: SubmitWishes,
 ): Promise<Submit | undefined> {
+  const known = sent.map((one) => one.button);
   const device = place.width === phone.width ? phone : desktop;
   const formOn = async (page: Page) => {
     const census = await page.evaluate(takeCensus, known);
@@ -340,11 +415,40 @@ export async function trySubmit(
   };
 
   const asks: string[] = [];
+  /** The button cannot be pressed as long as something is missing, and nothing is said about it. */
+  let isOffAtFirst = false;
+  let isSilent = false;
   // Empty first: then it says what it asks for.
   if (!isDead) {
-    const { page, close } = await reopen(enter, place, device);
+    const empty = await reopen(enter, place, device);
+    const { page, close } = empty;
     try {
-      if (!(await press(page))) asks.push(...Object.keys(await complaintsOf(page)));
+      const { sends } = await listening(empty);
+      const { url, words } = await stateOf(page);
+      const census = await page.evaluate(takeCensus, known);
+      const [name] = census.fields.filter((one) => one.form === at && one.kind === "text");
+      // What is there already can be saved as it is, and then nothing has to happen.
+      const isNew =
+        name && !(await page.locator(name.path).evaluate((one) => (one as HTMLInputElement).value));
+      const why = await press(page);
+      if (!why) {
+        let complaints = await complaintsOf(page);
+        isSilent =
+          Boolean(isNew) &&
+          Object.keys(complaints).length === 0 &&
+          sends.length === 0 &&
+          isSame(await stateOf(page), { url, words });
+        // Some forms name one thing after the other, each when the one before it is there.
+        for (let more = 0; more < 4; more++) {
+          const fresh = Object.keys(complaints).filter((one) => !asks.includes(one));
+          asks.push(...fresh);
+          if (fresh.length === 0 || sends.length > 0 || page.url() !== url) break;
+          await fillIn(page, at, { known, complaints });
+          if (await press(page)) break;
+          complaints = await complaintsOf(page);
+        }
+      }
+      isOffAtFirst = why?.endsWith(isOff) ?? false;
     } catch {
       // It is tried again with something in it.
       const now = await formOn(page).catch(() => undefined);
@@ -358,7 +462,7 @@ export async function trySubmit(
   const opened = await reopen(enter, place, device);
   const { page } = opened;
   const found = await formOn(page);
-  if (!found?.form.submit) {
+  if (!found || (!found.form.submit && found.labels.length === 0)) {
     await opened.close();
     return undefined;
   }
@@ -386,7 +490,13 @@ export async function trySubmit(
       typing.keeps = [...new Set([...typing.keeps, ...keeps])].sort();
       return { url: page.url(), text: await wordsOn(page), words: await wordsAround(page, place) };
     };
-    const filled = await fillIn(page, at, { known });
+    const like = likeIn(sent, submit.button, labels);
+    const filled = await fillIn(page, at, { known, ...(like && { like }) });
+    if (!submit.button) {
+      // Some forms only show their button when there is something to save. A list that is filtered shows none.
+      submit.button = (await formOn(page))?.form.submit?.name ?? "";
+      if (!submit.button) return undefined;
+    }
     const isReady = async () => {
       const button = (await formOn(page))?.form.submit;
       return !button || !(await page.locator(button.path).isDisabled());
@@ -397,6 +507,8 @@ export async function trySubmit(
       filled.steps.push(...more.steps);
       filled.failed.push(...more.failed);
     }
+    if (isOffAtFirst && (await isReady())) asks.push(...(await neededIn(page, at, known, isReady)));
+    submit.asks = [...new Set(asks)].filter((one) => labels.includes(one));
     let before = await standing();
     let why = await press(page);
     let complaints = await complaintsOf(page);
@@ -413,6 +525,31 @@ export async function trySubmit(
       why = await press(page);
       complaints = await complaintsOf(page);
     }
+    // Everything that can be written is there, and a box or a choice can still be missing. Whoever presses the button
+    // then is told nothing.
+    const isStill = async () =>
+      heard.sends.length === 0 &&
+      Object.keys(complaints).length === 0 &&
+      (await formOn(page)) !== undefined &&
+      isSame(await stateOf(page), { url: before.url, words: before.text });
+    if (!why && !isDead && (await isStill())) {
+      const more = await goOn(
+        page,
+        at,
+        async () => {
+          before = await standing();
+          why = await press(page);
+          complaints = await complaintsOf(page);
+          return why !== undefined || !(await isStill());
+        },
+        { known, stood: filled.stood },
+      );
+      isSilent = true;
+      filled.typed.push(...more.typed);
+      filled.steps.push(...more.steps);
+    }
+    // A button that never sends anything is none that waits for something.
+    submit.silent = isSilent && heard.sends.length > 0;
     submit.steps = [...filled.steps, submit.button];
     const open = Object.entries(complaints).filter(([one]) => labels.includes(one));
     if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === before.url)
@@ -531,7 +668,8 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
   return running(root, wishes.url, project, async (browser, at) => {
     const places: Place[] = [];
     const notLooked: Open[] = [];
-    const known = wishes.known ?? [];
+    const sent = wishes.sent ?? [];
+    const known = sent.map((one) => one.button);
     if (wishes.pictures) {
       rmSync(join(root, wishes.pictures), { recursive: true, force: true });
       mkdirSync(join(root, wishes.pictures), { recursive: true });
@@ -545,6 +683,10 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         : address === start
           ? "/"
           : address;
+    wishes.begin?.("pages");
+    /** The choices that were gone through, and the addresses to which an option of one leads. */
+    const chosen = new Set<string>();
+    const chosenTo: string[] = [];
     const explored = await explore({
       browser,
       url: at.url,
@@ -557,6 +699,15 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ...(project.writes && { writes: project.writes }),
       ...(wishes.most && { most: wishes.most }),
       tell: telling("Pages and states"),
+      ...(wishes.forms && {
+        again: () => {
+          const seen = new Set(
+            places.flatMap((one) => one.census.forms.map((form) => plain(form.title))),
+          );
+          const missing = wishes.forms?.filter((one) => !seen.has(plain(one.title))) ?? [];
+          return [...new Set(missing.flatMap((one) => one.shapes))];
+        },
+      }),
       note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
       look: async ({ name, address, isObject, device, opened, kind, steps, chain }) => {
         if (address === missing) return;
@@ -582,6 +733,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           census,
           names,
           words,
+          drawn: await page.evaluate(drawnWith, wishes.prefixes ?? []),
         });
         if (wishes.pictures && kind === "page")
           await page.screenshot({
@@ -589,6 +741,63 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
             type: "jpeg",
             quality: 70,
           });
+        // A phone has the same choices as the large window.
+        if (wishes.few || device.phone) return;
+        const at = isObject ? address.replace(/[^/]*$/, ":one") : (address.split("?")[0] ?? "");
+        // Where a filter is set already, the addresses of the other ones have it in them too. So each filter is set on
+        // the page without any as well, whichever of the two comes first.
+        const isSet = address.includes("?");
+        const keyOf = (key: string, isInForm: boolean) => (isInForm ? key : `${at} ${key}`);
+        const options = await choicesOf(
+          page,
+          known,
+          settled,
+          (...one) => {
+            const key = keyOf(...one);
+            if (chosen.has(key) || (isSet && chosen.has(`${key}?`))) return false;
+            chosen.add(isSet && !one[1] ? `${key}?` : key);
+            return true;
+          },
+          (...one) => {
+            const key = keyOf(...one);
+            chosen.delete(isSet && !one[1] ? `${key}?` : key);
+          },
+        );
+        for (const { option, census, url } of options) {
+          const { pathname, search } = new URL(url);
+          if (below(pathname + search) !== below(address)) chosenTo.push(below(pathname + search));
+          const control: Control = {
+            ref: -1,
+            path: option.path,
+            name: option.name,
+            key: `${option.of} ${option.name}`,
+            group: option.of,
+            around: false,
+            inRow: false,
+            kind: "button",
+            option,
+          };
+          places.push({
+            name: `${name}, "${option.of}" is "${option.name}"`,
+            address,
+            shape: "",
+            width: device.width,
+            kind: "words",
+            steps: [...steps, `${option.of}: ${option.name}`],
+            chain: [...chain, control],
+            census: {
+              ...census,
+              links: census.links.map((one) => ({ ...one, to: below(one.to) })),
+              rows: [],
+              can: [],
+              counts: [],
+              values: [],
+            },
+            names: { headings: [], links: [], fields: [], buttons: [], texts: [] },
+            words: [],
+            drawn: [],
+          });
+        }
       },
     });
     // Which addresses belong to one page is known when all of them were seen.
@@ -599,10 +808,11 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     for (const one of places) one.shape = shapeOf(one.address);
     for (const one of explored.pages) shapes[one] = shapeOf(one);
     places.sort((one, other) => one.name.localeCompare(other.name) || other.width - one.width);
+    wishes.opened?.(places.filter((one) => one.kind === "page" && one.width === desktop.width));
     const gathered: Gathered = {
       places,
       pages: explored.pages,
-      reached: explored.reached,
+      reached: [...explored.reached, ...chosenTo],
       shapes,
       orders: [],
       noughts: [],
@@ -641,29 +851,40 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     );
     if (wishes.few) return { ...gathered, held: explored.held() };
 
+    wishes.begin?.("forms");
     const seen = new Set<string>();
     // On a phone only those that were not found in the large window.
     const forms = [...places]
       .sort((one, other) => other.width - one.width)
       .flatMap((one) => one.census.forms.map((form, at) => ({ one, form, at })))
-      .filter(({ one, form }) => {
+      .filter(({ one, form, at }) => {
         const key = `${one.shape} ${form.title} ${form.submit?.name}`;
-        if (!form.submit || seen.has(key)) return false;
+        const hasFields = one.census.fields.some((it) => it.form === at);
+        if ((!form.submit && !hasFields) || seen.has(key)) return false;
         seen.add(key);
         return true;
       });
-    await inTurn(forms, workers, async ({ one, form, at }) => {
+    /** On a machine with much to do something can come too late. Alone it has all the time that it needs. */
+    const again: typeof forms = [];
+    await inTurn(forms, workers, async (it) => {
+      const submit = await trySubmit(explored.enter, it.one, it.at, { sent, shapeOf }).catch(
+        () => "late" as const,
+      );
+      if (submit === "late" || isLate(submit?.why)) again.push(it);
+      else if (submit) gathered.submits.push(submit);
+    });
+    for (const { one, form, at } of again)
       try {
-        const submit = await trySubmit(explored.enter, one, at, { known, shapeOf });
+        const submit = await trySubmit(explored.enter, one, at, { sent, shapeOf });
         if (submit) gathered.submits.push(submit);
       } catch (error) {
         fail(`what "${form.title}" sends`, error);
       }
-    });
     // Which one was ready first is not the same in every run.
     const placeOf = (one: Submit) => [one.shape, one.address, one.title, one.button].join(" ");
     gathered.submits.sort((one, other) => placeOf(one).localeCompare(placeOf(other)));
 
+    wishes.begin?.("data");
     gathered.facts = await factsOf({
       root,
       browser,
@@ -677,7 +898,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       url: at.url,
       workers: loads,
       shown: wishes.shown,
-      tell: telling("Pages loaded with changed data"),
+      tell: telling("Pages at a width of which the data is known"),
     });
     return { ...gathered, held: explored.held() };
   });

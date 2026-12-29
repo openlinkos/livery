@@ -8,7 +8,7 @@ import { readJson } from "./files.ts";
 import { type Gathered, listening } from "./gather.ts";
 import { paths, type Step, write } from "./project.ts";
 import { UserError } from "./say.ts";
-import { ask, type Device, desktop, phone, settled, take, whileMoving } from "./visit.ts";
+import { ask, type Device, desktop, phone, pressOf, settled, take, whileMoving } from "./visit.ts";
 
 export const flowsPath = `${paths.record}/flows.json`;
 
@@ -143,6 +143,49 @@ export function wayTo(
     .find((one) => one.name && end.at && isAt(end.at, one.to))?.name;
 }
 
+/** A request without what it carries: "POST /api/orders with name" is "POST /api/orders". */
+const plainOf = (sent: string) => sent.split(" with ")[0] ?? sent;
+
+/**
+ * Other ways to the end of a flow that sends something: through the same form as it is now, from where the flow
+ * starts. The command has just sent all forms, so it knows what is pressed and filled in for them. It is the same form
+ * when it sends the same request and has most of the fields. Two forms can save to one address.
+ */
+export function otherWays(
+  { submits, places }: Pick<Gathered, "submits" | "places">,
+  { goal, start, steps, end }: Flow,
+  width: number,
+): Step[][] {
+  const wanted = [...(end.sends ?? [])].sort().join("\n");
+  if (!wanted) return [];
+  const [from] = start.split("?");
+  const linkTo = (address: string) =>
+    places
+      .filter((one) => one.width === width && one.address.split("?")[0] === from)
+      .flatMap((one) => one.census.links)
+      .find((one) => one.name && one.to === address)?.name;
+  const filled = steps.flatMap((one) =>
+    typeof one === "object" && "fill" in one ? [one.fill.trim().toLowerCase()] : [],
+  );
+  const isSame = ({ title, labels }: Gathered["submits"][number]) => {
+    const own = labels.map((one) => one.trim().toLowerCase());
+    return filled.length > 0
+      ? filled.filter((one) => own.includes(one)).length * 2 > filled.length
+      : goal.startsWith(title);
+  };
+  return submits
+    .filter((one) => (one.effect?.sends ?? []).map(plainOf).sort().join("\n") === wanted)
+    .filter(isSame)
+    .sort((one, other) => Number(goal.startsWith(other.title)) - Number(goal.startsWith(one.title)))
+    .flatMap(({ address, chain, steps }) => {
+      const way = [...chain.map(pressOf), ...steps];
+      if (address.split("?")[0] === from) return [way];
+      const link = linkTo(address);
+      return link ? [[link, ...way]] : [];
+    })
+    .slice(0, 3);
+}
+
 /** Goes one way through the application and says whether it led to the end. */
 export async function walk(
   enter: Explored["enter"],
@@ -195,13 +238,47 @@ export async function walk(
 export const devicesOf = ({ only }: Flow): Device[] =>
   only === "phone" ? [phone] : only === "desktop" ? [desktop] : [desktop, phone];
 
+/**
+ * How many forms become flows. Each form is sent and compared by itself anyway. A flow is there for what people come
+ * for, and somebody has to go through each of them when its way changes.
+ */
+const mostForms = 8;
+
+/**
+ * Those that change something before those that only keep or show something, and those on pages with long lists first,
+ * because people work there. The second form of a page comes after the first ones of all others.
+ */
+function chiefOf(flows: Flow[], places: Gathered["places"]): Flow[] {
+  const rows = new Map<string, number>();
+  for (const { address, census } of places) {
+    const [path = ""] = address.split("?");
+    rows.set(path, Math.max(rows.get(path) ?? 0, census.rows.length));
+  }
+  const seen = new Map<string, number>();
+  const ranked = flows.map((flow) => {
+    const [path = ""] = flow.start.split("?");
+    // Pages of the same kind, such as those of two orders, have the same first part and the same form.
+    const kind = `${path.split("/")[1]} ${flow.end.sends?.join() ?? ""}`;
+    const before = seen.get(kind) ?? 0;
+    seen.set(kind, before + 1);
+    return { flow, before, sends: flow.end.sends ? 1 : 0, rows: rows.get(path) ?? 0 };
+  });
+  const chief = [...ranked]
+    .sort(
+      (one, other) => one.before - other.before || other.sends - one.sends || other.rows - one.rows,
+    )
+    .slice(0, mostForms)
+    .map((one) => one.flow);
+  return flows.filter((one) => chief.includes(one));
+}
+
 /** Flows from the forms that could be sent. An agent adds the others, because it knows what people come for. */
 export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places">): FlowsFile {
   const flows = submits.flatMap((submit): Flow[] => {
     const { title, address, shape, width, chain, steps, said, effect } = submit;
     if (!effect) return [];
     const { sends, keeps, goes } = effect;
-    const plain = sends.map((one) => one.split(" with ")[0] ?? one);
+    const plain = sends.map(plainOf);
     // What it sent was held back, so what the page says then is that it did not work.
     const told =
       said.length + sends.length === 0
@@ -220,14 +297,14 @@ export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places"
       {
         goal: title,
         start: address,
-        steps: [...chain.map((one) => one.name), ...steps],
+        steps: [...chain.map(pressOf), ...steps],
         end,
         ...(width === phone.width && { only: "phone" as const }),
       },
     ];
   });
   const isUsed = new Set<string>();
-  const named = flows.map((one) => {
+  const named = chiefOf(flows, places).map((one) => {
     const goal = isUsed.has(one.goal) ? `${one.goal} at ${one.start}` : one.goal;
     isUsed.add(goal);
     return { ...one, goal };
@@ -240,7 +317,10 @@ export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places"
     .flatMap((list) =>
       list.census.rows.flatMap(({ to }) => {
         const name = list.census.links.find((one) => one.to.split("?")[0] === to)?.name;
-        const heading = pages.find((one) => one.address === to)?.names.headings[0];
+        // The menu beside the pages can have headings too, and they say nothing of the record.
+        const heading = pages
+          .find((one) => one.address === to)
+          ?.names.headings.find((one) => !list.names.headings.includes(one));
         return name && heading ? [{ from: list.address, to, name, heading }] : [];
       }),
     );
