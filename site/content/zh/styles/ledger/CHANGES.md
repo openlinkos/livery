@@ -1,4 +1,4 @@
-<!-- English: 3e7aa60fa5 -->
+<!-- English: 0670511492 -->
 
 # Ledger 的更新记录
 
@@ -8,7 +8,7 @@
 
 改正：
 
-- `Person` 的姓名较长时会换行。以前在手机上会超出窗口，看不到末尾。
+- `Person` 的姓名较长时会换行。以前在手机上会超出窗口，看不到末尾；在更宽的窗口里，会把 `Table` 后面的列挤出页面。现在表格里的姓名每行最宽 200 像素。
 - 一个 `Field` 里有两个控件时，读屏软件读出它们自己的名称：`TextField` 和 `PasswordField` 的 `aria-label`，`Select`、`RadioGroup` 和 `SegmentedControl` 的 `label`。以前两个控件读出的都是字段的名称。规则 9 说明什么时候需要写。
 
 ## 2.0.0，2026 年 12 月 28 日

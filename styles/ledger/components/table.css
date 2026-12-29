@@ -212,6 +212,12 @@
 .ledger-table td :is(.ledger-person, .ledger-state) {
   white-space: nowrap;
 }
+/* A long name goes on in the next line, so that the columns after it keep their place in the sheet. */
+.ledger-table td .ledger-person-name {
+  width: max-content;
+  max-width: 200px;
+  white-space: normal;
+}
 
 /* ---- where a list stands: its rows run to the edges of the sheet */
 .ledger-table :is(th, td):first-child {
@@ -409,10 +415,12 @@
   .ledger-name-line > .ledger-state[data-dot] {
     margin-left: -10px;
   }
-  /* What tells a row from others is read in full, and so is who somebody is. */
-  .ledger-name-copy > small,
-  .ledger-table td .ledger-person {
+  /* What tells a row from others is read in full. */
+  .ledger-name-copy > small {
     white-space: normal;
+  }
+  .ledger-table td .ledger-person-name {
+    max-width: none;
   }
   .ledger-row-detail,
   .ledger-row-detail > td {

@@ -6,7 +6,7 @@ A project that uses 2.0.0 changes nothing in its pages. A phone still shows ever
 
 Corrected:
 
-- A long name of a `Person` goes on in the next line. On a phone it went past the window, and the end of it could not be read.
+- A long name of a `Person` goes on in the next line. On a phone it went past the window, and the end of it could not be read. In a `Table` in a wider window it pushed the columns after it out of the sheet. A name has up to 200 pixels in a line there.
 - Two controls in one `Field` are read aloud with their own names, when they have some: `aria-label` of `TextField` and `PasswordField`, `label` of `Select`, `RadioGroup` and `SegmentedControl`. Both had the name of the field. Rule 9 says when to give one.
 
 ## 2.0.0, 28 December 2026
