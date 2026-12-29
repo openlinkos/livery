@@ -12,7 +12,8 @@ export interface Promises {
   /** A pair is a size that follows the width of the window. */
   sizes: (number | [number, number])[];
   weights: number[];
-  radii: number[];
+  /** Not there in a style that has not said it yet. */
+  radii?: number[];
   rows: { screen: string; selector: string; count: number };
   mainAction: string;
   longest: number;
@@ -303,7 +304,7 @@ export async function measure(style: StyleToMeasure, drawn = screens): Promise<R
               found[key]
                 .filter(
                   (value) =>
-                    !promises[key].some((one) =>
+                    !promises[key]?.some((one) =>
                       typeof one === "number"
                         ? Math.abs(one - value) < 0.06
                         : value > one[0] - 0.06 && value < one[1] + 0.06,

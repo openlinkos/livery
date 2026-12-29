@@ -33,7 +33,6 @@
   "promises": {
     "sizes": [],
     "weights": [],
-    "radii": [],
     "rows": { "screen": "experiments", "selector": "", "count": 0 },
     "mainAction": "",
     "longest": 0

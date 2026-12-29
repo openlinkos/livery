@@ -47,7 +47,8 @@ export type Style = Manifest & {
   promises: {
     sizes: unknown[];
     weights: unknown[];
-    radii: unknown[];
+    /** Nothing until somebody has written it. An empty list says that every corner is square. */
+    radii?: unknown[];
     rows: { screen: string; selector: string; count: number };
     mainAction: string;
     longest: number;
@@ -345,7 +346,8 @@ export function filesOf(folder: string): Item[] {
     5,
     "`promises` in style.json, which the measurements hold the style to",
     [
-      ...(["sizes", "weights", "radii"] as const).filter((key) => promises[key].length === 0),
+      ...(["sizes", "weights"] as const).filter((key) => promises[key].length === 0),
+      ...(promises.radii ? [] : ["radii"]),
       ...(promises.rows.selector && promises.rows.count ? [] : ["rows"]),
       ...(promises.mainAction ? [] : ["mainAction"]),
       ...(promises.longest ? [] : ["longest"]),

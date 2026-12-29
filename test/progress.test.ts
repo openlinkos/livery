@@ -59,6 +59,7 @@ describe("pnpm progress", () => {
     expect(said.of("`promises` in style.json")).toContain(
       "`longest` is empty. The longest movement in milliseconds.",
     );
+    expect(said.of("`promises` in style.json")).toContain("`radii` is empty. Every corner");
     // Whatever it says to read is there.
     const read = [...new Set(said.items.flatMap((one) => (one.read ? [one.read] : [])))];
     const lost = read.filter((one) => {
@@ -143,6 +144,22 @@ describe("pnpm progress", () => {
     expect(waits).toContain("/parts/pagination: list.pages");
     expect(waits).not.toContain("list.unfold");
   });
+});
+
+it("takes no corners for an answer, and says that they are missing when nothing is written", () => {
+  const folder = begin("square");
+  const promised = () => {
+    const { stdout } = spawnSync("node", ["preview/scripts/progress.ts", folder, "--files"], {
+      encoding: "utf8",
+    });
+    return stdout;
+  };
+  expect(promised()).toContain("`radii` is empty");
+  const style = JSON.parse(readFileSync(`${folder}/style.json`, "utf8"));
+  style.promises.radii = [];
+  writeFileSync(`${folder}/style.json`, JSON.stringify(style, null, 2));
+  expect(promised()).not.toContain("`radii`");
+  expect(promised()).toContain("`sizes` is empty");
 });
 
 describe("the layers", () => {
