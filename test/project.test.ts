@@ -111,6 +111,25 @@ describe("Ledger in a project", { timeout: 6_000 }, () => {
       expect(await wide(page)).toBeLessThanOrEqual(0);
     }));
 
+  it(
+    "keeps a table with a long name of a person in its sheet at every width",
+    {
+      timeout: 20_000,
+    },
+    () =>
+      at("people", desk, async (page) => {
+        const past = (page: Page) =>
+          page
+            .locator(".ledger-table")
+            .evaluateAll((all) =>
+              all.flatMap((one) =>
+                one.scrollWidth > one.clientWidth ? [one.textContent ?? ""] : [],
+              ),
+            );
+        expect(await throughout(page, past)).toEqual({});
+      }),
+  );
+
   it("names each control in a field by its own name, when it has one", () =>
     at("fields", desk, async (page) => expect(await fieldNames(page)).toEqual(ownNames)));
 

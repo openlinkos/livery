@@ -134,6 +134,12 @@ const columns: Column<Machine>[] = [
 const longName = "Maximiliane Alexandrowna von Hohenstein-Westerburg-Schaumburg";
 const longNote = "Leads the night shift of the operations team in the northern region";
 
+/** Numbers of seven letters and more, which need more room than a share of a hundred. */
+const amounts = [
+  { name: "Requests", value: "1,284,000", with: "30 days" },
+  { name: "Answered", value: "1,271,408", with: "30 days" },
+  { name: "Refused", value: "100.00%", with: "of none" },
+];
 const figures = [
   { name: "Response", value: "1,284", unit: "ms", with: "Current" },
   { name: "Average response", value: "1,132", unit: "ms", with: "24 hours" },
@@ -193,6 +199,12 @@ const Open = () => (
           </Plane>
           <Plane>
             <Figures figures={figures.slice(0, 6)} />
+          </Plane>
+          <Plane span={6} ground="evidence-2">
+            <Figures figures={amounts} />
+          </Plane>
+          <Plane span={6} ground="evidence">
+            <Figures figures={amounts.slice(0, 2)} />
           </Plane>
         </Planes>
       </MatterPage>

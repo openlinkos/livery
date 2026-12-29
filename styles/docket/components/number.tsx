@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { lettersOf } from "../lib/language";
 
 export interface TurningProps {
   /** The number as it is written. When it changes, the new one comes up from behind the edge of its line. */
@@ -21,12 +22,15 @@ export interface FiguresProps {
 
 /**
  * What a matter is judged by, as large numbers side by side. They say what is, and are not pressed. How many stand in
- * a row follows from the width of their place, so they can stand in a plane that is half as wide as the page.
+ * a row follows from the width of their place and from how long the numbers are, so they can stand in a plane that is
+ * half as wide as the page.
  */
 export function Figures({ figures }: FiguresProps) {
+  // Three numbers of more than six letters, such as 1,284,000, need half as much room again.
+  const long = figures.some(({ value }) => value.split(/\s+/).some((word) => lettersOf(word) > 6));
   return (
     <div className="docket-figures-place">
-      <dl className="docket-figures">
+      <dl className="docket-figures" data-long={long || undefined}>
         {figures.map((figure, index) => (
           // Two numbers may have the same name and hold for different times.
           <div key={`${figure.name}-${index}`}>
