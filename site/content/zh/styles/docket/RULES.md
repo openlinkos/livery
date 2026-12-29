@@ -93,7 +93,7 @@ Docket 可以在内容安全策略 `style-src 'self'` 下运行。
 5. 对象必须在列表旁边打开：给 `ListPage` 传入打开的事项（`open`）和 `queue`。不得用 `Dialog` 查看对象。*下一件事项就在列表里，所以列表要一直可见。*
 6. 详情必须以状态块开头，包含状态名称、开始的时间、对象名称、一句说明和最多五项属性。下面的各部分从作决定的依据开始，到仅供了解的内容结束。
 7. `MatterPage` 必须有 `Turn`，它的 `order` 由 `inOrder` 根据与列表相同的行和分组生成。*这样，下一件事项就是列表里的下一行。作出决定后事项移到另一组时，下一件仍然是原来排在它下面的那件。*
-8. 表单必须使用 `FormPage`。填写名称的字段使用带 `matter` 的 `TextField`，其他字段放在 `Band` 里。报告这类没有名称的内容，表单里不设 `name`。表单没有 `Turn`。一个 `Field` 只放一个控件。两个控件回答同一个问题时，例如开始时间和结束时间，每个控件必须有自己的名称，读屏软件会读它，而不读字段的名称：`TextField` 和 `PasswordField` 用 `aria-label`，`Select`、`RadioGroup` 和 `SegmentedControl` 用 `label`。一组复选框放在 `Band` 里，不放在 `Field` 里。必须填写的 `Field` 要设置 `required`，它的值是空着提交时显示的提示：`required="请填写名称。"`。这样控件会对读屏软件标明必填，`DateField` 和 `FileField` 是按钮，不能标明。字段空着时，`FormPage`、`Dialog`、`SettingsPage` 和 `SignInPage`也不会提交。只在控件上写 `required` 拦不住提交，因为这些表单不使用浏览器自带的检查。换成 Docket 时，原来必填的字段都要这样写。`error` 用来说明填错了什么。
+8. 表单必须使用 `FormPage`。填写名称的字段使用带 `matter` 的 `TextField`，其他字段放在 `Band` 里。报告这类没有名称的内容，表单里不设 `name`。表单没有 `Turn`。一个 `Field` 只放一个控件。两个控件回答同一个问题时，例如开始时间和结束时间，每个控件必须有自己的名称，读屏软件会读它，而不读字段的名称：`TextField` 和 `PasswordField` 用 `aria-label`，`Select`、`RadioGroup` 和 `SegmentedControl` 用 `label`。一组复选框放在 `Band` 里，不放在 `Field` 里。必须填写的 `Field` 要设置 `required`，它的值是空着提交时显示的提示：`required="请填写名称。"`。这样控件会对读屏软件标明必填，`DateField` 和 `FileField` 是按钮，不能标明。字段空着时，`FormPage`、`Dialog`、`SettingsPage` 和 `SignInPage` 都不会提交。只在控件上写 `required` 拦不住提交，因为这些表单不使用浏览器自带的检查。换成 Docket 时，原来必填的字段都要这样写。`error` 用来说明填错了什么。
 9. 页面不得有副标题，也不得有解释页面的句子。
 10. 一项功能不得超过四个页面。页面名称并排放在页头，因此每个名称只用一两个短词。
 

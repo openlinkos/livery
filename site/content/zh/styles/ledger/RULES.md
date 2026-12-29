@@ -88,7 +88,7 @@ Ledger 可以在内容安全策略 `style-src 'self'` 下运行。数字滚动�
 6. 列表必须先显示异常的对象，再显示需要留意的，最后是其余的。
 7. 对象必须通过 `Frame` 的 `object` 属性打开，并有自己的地址。列表在下层保持挂载。把列表最后的地址传给 `back`，返回时搜索和筛选都还在。还要传入 `beside`，地址按列表的顺序排列，由 `inOrder` 给出。
 8. 详情必须以一个说明现状的面板开头：先是心跳条，再是最多六个指标。其他问题的面板放在后面。
-9. 最多十二个左右字段的表单必须使用 `FormDialog`，显示在列表或详情上方。更长的表单按设置页编排。一个 `Field` 只放一个控件。两个控件回答同一个问题时，例如开始时间和结束时间，每个控件必须有自己的名称，读屏软件会读它，而不读字段的名称：`TextField` 和 `PasswordField` 用 `aria-label`，`Select`、`RadioGroup` 和 `SegmentedControl` 用 `label`。一组复选框放在 `FormGroup` 里，不放在 `Field` 里。必须填写的 `Field` 要设置 `required`，它的值是空着提交时显示的提示：`required="请填写名称。"`。这样控件会对读屏软件标明必填，`DateField` 和 `FileField` 是按钮，不能标明。字段空着时，`FormDialog`、`Dialog`、`SettingsPage` 和 `SignInPage`也不会提交。在对话框和登录页里，只在控件上写 `required` 拦不住提交，因为那里的表单不使用浏览器自带的检查。换成 Ledger 时，原来必填的字段都要这样写。`error` 用来说明填错了什么。
+9. 最多十二个左右字段的表单必须使用 `FormDialog`，显示在列表或详情上方。更长的表单按设置页编排。一个 `Field` 只放一个控件。两个控件回答同一个问题时，例如开始时间和结束时间，每个控件必须有自己的名称，读屏软件会读它，而不读字段的名称：`TextField` 和 `PasswordField` 用 `aria-label`，`Select`、`RadioGroup` 和 `SegmentedControl` 用 `label`。一组复选框放在 `FormGroup` 里，不放在 `Field` 里。必须填写的 `Field` 要设置 `required`，它的值是空着提交时显示的提示：`required="请填写名称。"`。这样控件会对读屏软件标明必填，`DateField` 和 `FileField` 是按钮，不能标明。字段空着时，`FormDialog`、`Dialog`、`SettingsPage` 和 `SignInPage` 都不会提交。在对话框和登录页里，只在控件上写 `required` 拦不住提交，因为那里的表单不使用浏览器自带的检查。换成 Ledger 时，原来必填的字段都要这样写。`error` 用来说明填错了什么。
 10. 概览不得重复已有单独页面的列表。`ShortList` 或 `Ranking` 只显示前几项时，用 `rest` 放一个通向该页面的链接，或者一个在原位显示其余各项的按钮。如果一项只需要一步就能处理，而且可以撤销，它可以带一个 `action`，形式是图标按钮。*其他决定都在能看到对象详情的地方作出。*
 
 ### 列表
