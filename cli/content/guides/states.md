@@ -25,7 +25,7 @@
 }
 ```
 
-- **start** is the command that starts the application. Without it the script `dev`, `start`, `serve` or `preview` is run. **url** is the address of an application that runs already. `livery record` and `livery compare` take less time with a built version than with a server for development: give them its address with `--url`. The skill `livery-switch-style` says how to build it.
+- **start** is the command that starts the application. Without it the script `dev`, `start`, `serve` or `preview` is run. **url** is the address of an application that runs already.
 - **signIn** is done once before everything else. Use an account for tests, never one of a person.
 - A **step** is the name of something to press, as a screen reader says it. `{ "press": "Edit", "number": 2 }` is the second one with that name. `{ "fill": "Name", "with": "Rope" }` fills a field and takes a `number` too, and `{ "key": "Escape" }` presses a key.
 - `livery look "second step of the order"` takes a state by its name.
@@ -39,3 +39,14 @@
 - An exception and a page of samples need a reason. Without one they do not count, and the report says so.
 
 No command lets a request to the server that changes something there, neither while a page opens nor after a step. The exceptions are signing in, a GET that `writes` does not name, and a flow that may send. It keeps the request back and says so at the end of its report. A state that comes only after such an answer needs an address of its own or data for tests.
+
+## A built version for record and compare
+
+`livery record` and `livery compare` load every page many times. A server for development can send one page in several hundred files. On a console with 160 pages a complete comparison took 39 minutes with such a server, and 14 and a half with the built version. So build the project, serve the result with the same data behind it, and give its address with `--url`.
+
+- Build with source maps, and do not minify. With Vite this is `vite build --sourcemap --minify false`. The source maps say which files of the source a page uses, and in minified code nobody can see that. Without this `livery compare` opens every page after each change.
+- When the build stops at a file of the new style, install the packages of the style first. `livery use` and `livery switch` list them.
+- After a change, build again and run `livery compare` again. It opens only the pages on which a changed file has an effect. When the build is older than the source, it says so and compares nothing.
+- Keep the same address. With another one `livery compare` opens every page.
+- Run `livery compare --again` before you say that the change is done. It opens every page once more.
+- When the data stands in files of the source and no server sends it, use the server for development. The commands find such data only there.

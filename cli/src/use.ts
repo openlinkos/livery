@@ -114,13 +114,8 @@ function forExisting(
       [
         "Make the record of what the interface does now. Change nothing else until it says that the record is locked, because afterwards nothing can show what was lost:",
         `${self} record --url <address>`,
-        "Give it the address of a built version, not of a server for development. This command and compare load every page many times, and a server for development can send one page in several hundred files. Only when the data stands in files of the source and no server sends it, use the server for development.",
-        "Build with source maps, and do not minify, for example with vite build --sourcemap --minify false. From this compare knows which files of the source a page uses.",
-        ...(lines.length > 0
-          ? [
-              `When the build stops at a file in ${lock.path}, install the packages of the next step first.`,
-            ]
-          : []),
+        "The address is that of a built version. With a server for development this command and compare take much longer. Use one only when the data stands in the source.",
+        `Build with source maps and do not minify, such as with vite build --sourcemap --minify false. Otherwise compare cannot tell which files a page uses, and opens every page after each change. More: ${self} guide states`,
         "It takes ten minutes or more for a large product. Read the skills and the guides of the recipes meanwhile.",
         `When the project has no Playwright: ${browserLine(root)}`,
       ],
@@ -131,12 +126,12 @@ function forExisting(
         `Remove ${lock.old ?? "every style sheet and component of the old interface"}, and the packages that only it needed, until nothing is left.`,
       ],
       [
-        `Build again. Then compare with the record, and answer what it asks: ${self} compare --url <address>`,
-        "After a change, build again and run the same command. It opens only the pages on which a changed file has an effect.",
+        `Build again, compare with the record, and answer what it asks: ${self} compare --url <address>`,
+        "After a change do the same again. It opens only the pages on which a changed file has an effect.",
       ],
       `Check until it ends with 0: ${self} check`,
       `Look at every page: ${self} look`,
-      `Before you say that the change is done, build again and compare all pages once more: ${self} compare --again --url <address>`,
+      `Before you say that the change is done, build again and compare every page: ${self} compare --again --url <address>`,
     ]),
     sharedNames(root, lock, both),
     isLegacy &&
