@@ -80,8 +80,17 @@ export interface Census {
   can: string[];
 }
 
-/** `known` are names of buttons that send a form, from the interface before. */
-export function takeCensus(known: string[]): Census {
+/** A form of the interface before: the button that sends it, and the labels of its fields. */
+export interface KnownForm {
+  button: string;
+  labels: string[];
+}
+
+/**
+ * `known` are the forms of the interface before. A form that has another button than its own in it, with the fields of
+ * a known form beside that button, counts as two: as a whole, and this part of it once more.
+ */
+export function takeCensus(known: KnownForm[]): Census {
   const isShown = (one: Element) =>
     one.checkVisibility({ visibilityProperty: true, opacityProperty: false }) &&
     !one.closest("[aria-hidden=true], [inert]");
@@ -285,7 +294,9 @@ export function takeCensus(known: string[]): Census {
     /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
   /** The same without what can be a step inside of a form, such as "Add a row". */
   const keeps = /^(save|send|submit|update|publish|apply|保存|提交|发送|发布|应用)/i;
-  const isKnown = (one: Element) => known.includes(labelOf(one));
+  const isKnown = (one: Element) => known.some((it) => it.button === labelOf(one));
+  /** A choice is often a button too. It sends nothing, although its name can begin with "Sign in" or "Next". */
+  const isChoice = (one: Element) => one.matches("[role=combobox]");
   /** The place in which somebody looks for a page or a command: a dialog with its list, and nothing to fill in or send. */
   const isPalette = (one: Element) => {
     if (one.closest("[cmdk-root]")) return true;
@@ -404,20 +415,24 @@ export function takeCensus(known: string[]): Census {
     }
     return "";
   };
-  const forms = formElements.map((form): FormSeen => {
-    const over = form.closest("[role=dialog], [role=alertdialog], dialog");
+  const buttonsIn = (form: HTMLElement) => {
     const isOfAnother = (one: Element) =>
       formElements.some((it) => it !== form && form.contains(it) && it.contains(one));
-    const inForm = [
+    return [
       ...form.querySelectorAll<HTMLButtonElement>("button, input[type=submit]"),
       ...(form.id ? document.querySelectorAll<HTMLButtonElement>(`button[form="${form.id}"]`) : []),
-    ].filter((one) => isShown(one) && !isOfAnother(one));
+    ].filter((one) => isShown(one) && !isOfAnother(one) && !isChoice(one));
+  };
+  const forms = formElements.map((form): FormSeen => {
+    const over = form.closest("[role=dialog], [role=alertdialog], dialog");
+    const inForm = buttonsIn(form);
     // A form can have a button that sends it with a script of its own, and none that the browser knows as such.
     const own = form.matches("form") ? inForm.filter((one) => one.type === "submit") : [];
     const isOnly = form.matches("form") && own.length === 0 && formElements.length === 1;
     // It can also stand below the form, where a style has a place for what is done on a page.
     const beside = (isOnly ? all("button", over ?? document) : []).filter(
-      (one) => !inForm.includes(one as HTMLButtonElement) && !one.closest("nav, form"),
+      (one) =>
+        !inForm.includes(one as HTMLButtonElement) && !isChoice(one) && !one.closest("nav, form"),
     );
     const saysSo = (all: HTMLElement[]) =>
       all.filter((one) => (form.matches("form") ? keeps : sends).test(labelOf(one)));
@@ -450,6 +465,33 @@ export function takeCensus(known: string[]): Census {
       over: Boolean(over),
     };
   });
+  /** The smallest part of a form around a button that has most of the fields of a known form, without its own button. */
+  const partOf = (button: Element, form: HTMLElement, own: FieldSeen[], sent: Element | null) => {
+    const has = (part: Element) =>
+      own.filter(({ path }) => part.contains(document.querySelector(path)));
+    for (let up = button.parentElement; up && up !== form; up = up.parentElement) {
+      if (sent && up.contains(sent)) return undefined;
+      const labels = has(up).map((one) => one.label);
+      const isSame = (one: KnownForm) =>
+        one.button === labelOf(button) &&
+        one.labels.filter((it) => labels.includes(it)).length * 2 > one.labels.length;
+      if (known.some(isSame)) return { path: pathOf(up), fields: has(up) };
+    }
+    return undefined;
+  };
+  for (const [at, form] of formElements.entries()) {
+    const whole = forms[at];
+    if (!whole?.submit) continue;
+    const sent = document.querySelector(whole.submit.path);
+    const own = fields.filter((one) => one.form === at);
+    for (const button of buttonsIn(form)) {
+      const part = button !== sent && isKnown(button) && partOf(button, form, own, sent);
+      if (!part) continue;
+      fields.push(...part.fields.map((one) => ({ ...one, form: forms.length })));
+      const submit = { name: labelOf(button), path: pathOf(button) };
+      forms.push({ ...whole, path: part.path, submit });
+    }
+  }
 
   // ---------------------------------------------------------------- counts
 

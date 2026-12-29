@@ -116,14 +116,18 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     shown: record.facts,
     forms: record.forms
       .filter((one) => one.title)
-      .map(({ title, on }) => ({ title, shapes: [...new Set(on.map(shapeIn))] })),
+      .map(({ title, on, fields }) => ({
+        title,
+        shapes: [...new Set(on.map(shapeIn))],
+        labels: fields.map((one) => one.label),
+      })),
   });
   const summary = summaryOf(gathered);
   work.begin("flows");
   /** Flows that the steps in the file do not lead to the end of any more, and what does. */
   const ways: { goal: string; width: number; way: Step[] }[] = [];
   const { done: walked, held } = await entered(root, wishes.url, async (enter, below) => {
-    const all = await walkAll(enter, below, flows);
+    const all = await walkAll(enter, below, flows, { before: record.flows });
     for (const [at, { goal, width, why }] of all.entries()) {
       const flow = flows.flows.find((one) => one.goal === goal);
       if (!why || !flow) continue;

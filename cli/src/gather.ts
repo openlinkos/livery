@@ -3,18 +3,18 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import type { ElementHandle, Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
-import { type Census, canOn, readPage, takeCensus } from "./census.ts";
+import { type Census, canOn, type KnownForm, readPage, takeCensus } from "./census.ts";
 import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
 import { type Facts, factsOf, inTurn } from "./facts.ts";
 import { complaintsOf, fillIn, goOn, valuesIn } from "./fill.ts";
 import type { Held } from "./held.ts";
 import type { Control } from "./measure.ts";
-import { choicesOf } from "./options.ts";
+import { choicesOf, type Option } from "./options.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
 import { list } from "./say.ts";
-import { plain } from "./summary.ts";
+import { isSameLabel, plain } from "./summary.ts";
 import {
   ask,
   type Device,
@@ -147,8 +147,8 @@ export interface GatherWishes {
   sent?: Sent[];
   /** What the interface before showed, and where. */
   shown?: Facts;
-  /** The titles of the forms of the interface before, and the kinds of pages they stood on. */
-  forms?: { title: string; shapes: string[] }[];
+  /** The forms of the interface before: their titles, the kinds of pages they stood on, and their fields. */
+  forms?: { title: string; shapes: string[]; labels: string[] }[];
   /** Only pages and what a press opens on them, for a plan. */
   few?: boolean;
   /** The components of the style of now, by the recipe that they draw. */
@@ -322,6 +322,17 @@ export interface SubmitWishes {
   isDead?: boolean;
 }
 
+const knownIn = (sent: Sent[]): KnownForm[] =>
+  sent.map(({ button, labels }) => ({ button, labels }));
+
+/** Whether a title names a record. Some languages have no spaces between words. */
+function hasName(title: string, name: string): boolean {
+  const [all, one] = [plain(title), plain(name)];
+  return /\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}/u.test(one)
+    ? one.length > 1 && all.includes(one)
+    : one !== "" && ` ${all} `.includes(` ${one} `);
+}
+
 /** What was put into the same form before. It is the one with the same button and the most fields that have a label of this one. */
 function likeIn(sent: Sent[], button: string, labels: string[]): Map<string, string> | undefined {
   const same = (one: Sent) => one.labels.filter((it) => labels.includes(it)).length;
@@ -358,7 +369,7 @@ const isOutOfReach = async (place: Locator) => {
 async function neededIn(
   page: Page,
   at: number,
-  known: string[],
+  known: KnownForm[],
   isReady: () => Promise<boolean>,
 ): Promise<string[]> {
   const needed: string[] = [];
@@ -389,7 +400,7 @@ export async function trySubmit(
   at: number,
   { sent, shapeOf, isDead = false }: SubmitWishes,
 ): Promise<Submit | undefined> {
-  const known = sent.map((one) => one.button);
+  const known = knownIn(sent);
   const device = place.width === phone.width ? phone : desktop;
   const formOn = async (page: Page) => {
     const census = await page.evaluate(takeCensus, known);
@@ -669,7 +680,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     const places: Place[] = [];
     const notLooked: Open[] = [];
     const sent = wishes.sent ?? [];
-    const known = sent.map((one) => one.button);
+    const known = knownIn(sent);
     if (wishes.pictures) {
       rmSync(join(root, wishes.pictures), { recursive: true, force: true });
       mkdirSync(join(root, wishes.pictures), { recursive: true });
@@ -687,6 +698,48 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     /** The choices that were gone through, and the addresses to which an option of one leads. */
     const chosen = new Set<string>();
     const chosenTo: string[] = [];
+    /** Every option that was chosen on a page itself. */
+    const taken: { address: string; control: Control }[] = [];
+    /** What to press again because something of the interface before is not there, as far as it was looked at. */
+    const lacking = (before: NonNullable<GatherWishes["forms"]>, shapeOf: Explored["shapeOf"]) => {
+      const placesOf = (title: string) =>
+        places.filter((one) => one.census.forms.some((it) => plain(it.title) === plain(title)));
+      const missing = before.filter((one) => placesOf(one.title).length === 0);
+      const short = before.flatMap(({ title, labels }) => {
+        const own = placesOf(title);
+        const isThere = (label: string) =>
+          own.some(({ census: { fields, forms } }) =>
+            fields.some(
+              (one) =>
+                plain(forms[one.form]?.title ?? "") === plain(title) &&
+                isSameLabel(one.label, label),
+            ),
+          );
+        return labels.every(isThere) ? [] : own.filter((one) => one.width === desktop.width);
+      });
+      // "Edit Rope" is there when "Rope" is chosen.
+      const isAsked = (address: string, name: string) =>
+        missing.some(
+          ({ title, shapes }) =>
+            hasName(title, name) && shapes.includes(shapeOf(address.split("?")[0] ?? "/")),
+        );
+      return {
+        shapes: [...new Set(missing.flatMap((one) => one.shapes))],
+        states: short,
+        choices: taken.filter((one) => isAsked(one.address, one.control.name)),
+      };
+    };
+    const controlOf = (option: Option): Control => ({
+      ref: -1,
+      path: option.path,
+      name: option.name,
+      key: `${option.of} ${option.name}`,
+      group: option.of,
+      around: false,
+      inRow: false,
+      kind: "button",
+      option,
+    });
     const explored = await explore({
       browser,
       url: at.url,
@@ -699,15 +752,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ...(project.writes && { writes: project.writes }),
       ...(wishes.most && { most: wishes.most }),
       tell: telling("Pages and states"),
-      ...(wishes.forms && {
-        again: () => {
-          const seen = new Set(
-            places.flatMap((one) => one.census.forms.map((form) => plain(form.title))),
-          );
-          const missing = wishes.forms?.filter((one) => !seen.has(plain(one.title))) ?? [];
-          return [...new Set(missing.flatMap((one) => one.shapes))];
-        },
-      }),
+      ...(wishes.forms && { again: (shapeOf) => lacking(wishes.forms ?? [], shapeOf) }),
       note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
       look: async ({ name, address, isObject, device, opened, kind, steps, chain }) => {
         if (address === missing) return;
@@ -748,35 +793,24 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         // the page without any as well, whichever of the two comes first.
         const isSet = address.includes("?");
         const keyOf = (key: string, isInForm: boolean) => (isInForm ? key : `${at} ${key}`);
-        const options = await choicesOf(
-          page,
-          known,
-          settled,
-          (...one) => {
+        const options = await choicesOf(page, known, settled, {
+          isFirst: (...one) => {
             const key = keyOf(...one);
             if (chosen.has(key) || (isSet && chosen.has(`${key}?`))) return false;
             chosen.add(isSet && !one[1] ? `${key}?` : key);
             return true;
           },
-          (...one) => {
+          notDone: (...one) => {
             const key = keyOf(...one);
             chosen.delete(isSet && !one[1] ? `${key}?` : key);
           },
-        );
+          took: (option) => {
+            if (kind === "page") taken.push({ address, control: controlOf(option) });
+          },
+        });
         for (const { option, census, url } of options) {
           const { pathname, search } = new URL(url);
           if (below(pathname + search) !== below(address)) chosenTo.push(below(pathname + search));
-          const control: Control = {
-            ref: -1,
-            path: option.path,
-            name: option.name,
-            key: `${option.of} ${option.name}`,
-            group: option.of,
-            around: false,
-            inRow: false,
-            kind: "button",
-            option,
-          };
           places.push({
             name: `${name}, "${option.of}" is "${option.name}"`,
             address,
@@ -784,7 +818,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
             width: device.width,
             kind: "words",
             steps: [...steps, `${option.of}: ${option.name}`],
-            chain: [...chain, control],
+            chain: [...chain, controlOf(option)],
             census: {
               ...census,
               links: census.links.map((one) => ({ ...one, to: below(one.to) })),

@@ -1,7 +1,7 @@
 import type { Locator, Page } from "playwright";
-import { type Census, type FieldSeen, takeCensus } from "./census.ts";
+import { type Census, type FieldSeen, type KnownForm, takeCensus } from "./census.ts";
 import type { Step } from "./project.ts";
-import { settled } from "./visit.ts";
+import { numberOf, settled } from "./visit.ts";
 
 /** What was put into a field. */
 export interface Typed {
@@ -67,8 +67,8 @@ async function choose(page: Page, wanted?: string): Promise<string | undefined> 
 export interface Hints {
   /** What the form said about a field when it did not take the first value. */
   complaints?: Record<string, string>;
-  /** Names of buttons that send a form, from the interface before. */
-  known?: string[];
+  /** The forms of the interface before. */
+  known?: KnownForm[];
   /** What was put into the same form of the interface before, by the label. A choice without a value was left alone. */
   like?: Map<string, string>;
 }
@@ -242,6 +242,14 @@ async function fill(
   }
 }
 
+/** What a field is called may be the name of others too. It is counted before anything in the form is different. */
+async function namedStep(page: Page, { kind, label }: FieldSeen, place: Locator) {
+  if (["yes-no", "choices", "file"].includes(kind)) return (one: Step) => one;
+  const number = await numberOf(page, label, place).catch(() => undefined);
+  return (one: Step): Step =>
+    number && typeof one === "object" && "fill" in one ? { ...one, number } : one;
+}
+
 /** Fields with their labels, and which of those with the same label each is. */
 function numbered(fields: FieldSeen[], form: number): { field: FieldSeen; key: string }[] {
   const many = new Map<string, number>();
@@ -285,6 +293,7 @@ export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise
         const stood = await place.evaluate((one) => (one as HTMLInputElement).value ?? "");
         if (stood) done.stood.set(next.key, stood);
       }
+      const asNamed = await namedStep(page, field, place);
       const { value, steps } = await fill(
         page,
         field,
@@ -294,7 +303,7 @@ export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise
         hints.like,
       );
       if (value) done.typed.push({ label: field.label, value });
-      done.steps.push(...steps);
+      done.steps.push(...steps.map(asNamed));
       await settled(page);
     } catch (error) {
       done.failed.push(`${field.label}: ${reasonOf(error)}`);
@@ -359,7 +368,7 @@ export async function goOn(
   page: Page,
   at: number,
   isReady: () => Promise<boolean>,
-  { known = [], stood }: { known?: string[]; stood: Filled["stood"] },
+  { known = [], stood }: { known?: KnownForm[]; stood: Filled["stood"] },
 ): Promise<Filled> {
   const done: Filled = { typed: [], steps: [], failed: [], stood };
   const fieldsAt = async (form: number) =>
@@ -374,7 +383,8 @@ export async function goOn(
       const place = page.locator(next.field.path);
       try {
         if (await isClosed(place)) continue;
-        const steps = await attempt(next.field, place, stood.get(next.key));
+        const asNamed = await namedStep(page, next.field, place);
+        const steps = (await attempt(next.field, place, stood.get(next.key))).map(asNamed);
         if (steps.length === 0) continue;
         did++;
         done.steps.push(...steps);

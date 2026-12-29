@@ -126,6 +126,43 @@ form.addEventListener("submit", (event) => event.preventDefault());
 draw();
 </script>`;
 
+/**
+ * Two amounts, each with its unit. In the old interface a label names the amount, and the unit has a name of its own.
+ * In the new one both have the name of the amount, and the unit stands first. Another one has a third amount, with the
+ * name of the first.
+ */
+const pace = (look: "old" | "new" | "more") => {
+  const units = ["Hours", "Days"];
+  const row = (id: string, name: string, value: number) =>
+    look === "old"
+      ? `<p><label>${name} <input type="number" name="${id}" value="${value}"></label> <select name="${id}-unit" aria-label="Unit">${units.map((one) => `<option>${one}</option>`).join("")}</select></p>`
+      : `<p><span id="${id}">${name}</span> <button type="button" role="combobox" aria-expanded="false" aria-label="Unit" aria-labelledby="${id}">Hours</button> <input type="number" name="${id}" value="${value}" aria-labelledby="${id}"></p>`;
+  const rows = [row("valid", "Valid for", 4), row("remind", "Remind after", 2)];
+  if (look === "more") rows.unshift(row("before", "Valid for", 1));
+  return `<form aria-label="Pace">${rows.join("")}<button>Save</button></form><p role="status"></p><script>
+const form = document.querySelector("form");
+form.addEventListener("click", ({ target }) => {
+  if (!target.matches("[role=combobox]")) return;
+  const list = document.createElement("div");
+  list.setAttribute("role", "listbox");
+  list.innerHTML = ${JSON.stringify(units.map((one) => `<div role="option">${one}</div>`).join(""))};
+  list.addEventListener("click", (event) => { target.textContent = event.target.textContent; list.remove(); });
+  document.querySelector("main").append(list);
+});
+document.addEventListener("keydown", ({ key }) => { if (key === "Escape") document.querySelector("[role=listbox]")?.remove(); });
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const said = ["valid", "remind"].map((id) => {
+    const amount = form.elements[id];
+    const unit = form.elements[id + "-unit"]?.value ?? amount.parentElement.querySelector("button").textContent;
+    return id + " " + amount.value + " " + unit;
+  });
+  await fetch("/api/pace", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ said }) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = said.join(", ");
+});
+</script>`;
+};
+
 /** Pages that nothing leads to. A test names them. */
 const others: Record<string, string> = {
   // What is asked for depends on the kind, and the kinds stand in a list that opens. It takes a moment to go away.
@@ -151,6 +188,9 @@ list.addEventListener("click", (event) => {
 });
 document.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
 </script>`,
+  "/pace": pace("old"),
+  "/pace-new": pace("new"),
+  "/pace-more": pace("more"),
   "/sensor": sensor("old"),
   "/sensor-open": sensor("open"),
   "/sensor-covered": sensor("covered"),
@@ -233,6 +273,61 @@ document.querySelector("form").addEventListener("submit", async (event) => {
   await fetch("/api/rules", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) }).catch(() => undefined);
   document.querySelector("[role=status]").textContent = "It was saved";
 });
+</script>`,
+  // Both records have the same form, and each can take a field more. The button for it is the same too.
+  "/locker": `<button id="edit">Edit</button><p role="status"></p><dialog><form><label>Name <input name="name"></label><div id="more"></div><button type="button" id="add">Add a field</button><button>Save</button></form></dialog><script>
+const title = { "k-10001a": "Edit rope", "k-20002b": "Edit lamp" }[new URLSearchParams(location.search).get("of")] ?? "Edit";
+document.querySelector("h1").textContent = title.slice(5);
+const dialog = document.querySelector("dialog");
+dialog.setAttribute("aria-label", title);
+document.querySelector("#edit").addEventListener("click", () => dialog.showModal());
+document.querySelector("#add").addEventListener("click", () => { document.querySelector("#more").innerHTML = '<label>Field <input name="field"></label><label>Value <input name="value"></label>'; });
+document.querySelector("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await fetch("/api/locker", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was saved";
+});
+</script>`,
+  // The menu has an entry for the group that is chosen, and only then.
+  "/crates": `<label>Group <select id="group"><option value="">All</option><option value="g1">Rope</option><option value="g2">Lamp</option></select></label><button id="more" aria-haspopup="menu" aria-expanded="false">More</button><div role="menu" hidden></div><ul></ul><p role="status"></p><dialog><form><label>Name <input name="name"></label><button>Save</button></form></dialog><script>
+const [group, more, menu, dialog] = ["#group", "#more", "[role=menu]", "dialog"].map((one) => document.querySelector(one));
+const all = { g1: ["Crate one"], g2: ["Crate two", "Crate three"] };
+const nameOf = () => group.selectedOptions[0].text;
+const draw = () => { document.querySelector("ul").innerHTML = Object.entries(all).filter(([one]) => !group.value || one === group.value).flatMap(([, them]) => them).map((one) => "<li>" + one + "</li>").join(""); };
+group.addEventListener("change", () => {
+  const to = new URL(location);
+  if (group.value) to.searchParams.set("in", group.value); else to.searchParams.delete("in");
+  history.replaceState(null, "", to);
+  draw();
+});
+const open = (is) => { menu.hidden = !is; more.setAttribute("aria-expanded", is); };
+more.addEventListener("click", () => {
+  menu.innerHTML = '<div role="menuitem" tabindex="-1">Count them</div>' + (group.value ? '<div role="menuitem" tabindex="-1">Edit ' + nameOf() + "</div>" : "");
+  open(menu.hidden);
+});
+document.addEventListener("keydown", ({ key }) => { if (key === "Escape") open(false); });
+menu.addEventListener("click", ({ target }) => {
+  open(false);
+  if (!target.textContent.startsWith("Edit")) return;
+  dialog.setAttribute("aria-label", target.textContent);
+  dialog.showModal();
+});
+document.querySelector("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await fetch("/api/crates", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was saved";
+});
+draw();
+</script>`,
+  // One form with a part of its own in it, which has another button.
+  "/depot": `<form aria-label="Edit depot"><label>Name <input name="name"></label><section><h2>Who may come in</h2><div><label>Person <input name="person"></label><label>Until <input name="until"></label></div><button type="button" id="allow">Allow</button></section><button type="button">Add a gate</button><button>Save</button></form><p role="status"></p><script>
+const send = async (at, method, ...names) => {
+  const data = new FormData(document.querySelector("form"));
+  await fetch(at, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(names.map((one) => [one, data.get(one)]))) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was done";
+};
+document.querySelector("#allow").addEventListener("click", () => send("/api/allow", "POST", "person", "until"));
+document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); send("/api/depot", "PATCH", "name"); });
 </script>`,
   // It sends whoever is signed in further.
   "/gate": `<p>A moment</p><script>history.replaceState(null, "", "/log"); document.querySelector("p").textContent = "You are in";</script>`,

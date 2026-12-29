@@ -261,31 +261,41 @@ const pressed = [
 ] as const;
 const filled = ["textbox", "searchbox", "combobox", "spinbutton"] as const;
 
+/** Something with a name, and what it is: its role, or for a field what is put into it. */
+interface Named {
+  one: Locator;
+  kind: string;
+}
+
 /** What has one of the roles and this name. It can come a moment later, after the step before. */
 async function named(
   page: Page,
   roles: readonly string[],
   name: string,
   most = 10,
-): Promise<Locator[]> {
+): Promise<Named[]> {
   for (let tries = 0; tries < most; tries++) {
     for (const exact of [true, false]) {
-      const all: Locator[] = [];
-      for (const role of roles) {
-        const found = page.getByRole(role as "button", { name, exact });
+      const all: Named[] = [];
+      for (const kind of roles) {
+        const found = page.getByRole(kind as "button", { name, exact });
         const count = await found.count();
-        for (let index = 0; index < count; index++) all.push(found.nth(index));
+        for (let index = 0; index < count; index++) all.push({ one: found.nth(index), kind });
       }
       if (all.length > 0) return all;
     }
-    await page.waitForTimeout(150);
+    if (tries < most - 1) await page.waitForTimeout(150);
   }
   return [];
 }
 
-/** The step that presses it once more, whoever reads the step. */
-export const pressOf = ({ name, number }: Pick<Control, "name" | "number">): Step =>
-  number ? { press: name, number } : name;
+/** The step that presses it once more, or chooses it, whoever reads the step. */
+export const pressOf = ({
+  name,
+  number,
+  option,
+}: Pick<Control, "name" | "number" | "option">): Step =>
+  option ? { fill: option.of, with: name } : number ? { press: name, number } : name;
 
 export const wordsOf = (step: Step) =>
   typeof step === "string"
@@ -293,17 +303,17 @@ export const wordsOf = (step: Step) =>
     : "press" in step
       ? `"${step.press}"${step.number ? ` no. ${step.number}` : ""}`
       : "fill" in step
-        ? `"${step.with}" in "${step.fill}"`
+        ? `"${step.with}" in "${step.fill}"${step.number ? ` no. ${step.number}` : ""}`
         : `the key ${step.key}`;
 
 /**
- * Puts first what stands in front: in an open list or dialog, then in what a press has put into the page. The button
- * that opens a form and the one that sends it often have one name, and nobody gets to the first while the form is open.
+ * What stands in front: in an open list or dialog, or else in what a press has put into the page. The button that opens
+ * a form and the one that sends it often have one name, and nobody gets to the first while the form is open.
  */
-async function inFront(all: Locator[]): Promise<Locator[]> {
+async function inFront(all: Named[]): Promise<Named[]> {
   if (all.length < 2) return all;
   const ranks = await Promise.all(
-    all.map((one) =>
+    all.map(({ one }) =>
       one.evaluate((it) => {
         const over = [
           ...document.querySelectorAll(
@@ -317,10 +327,88 @@ async function inFront(all: Locator[]): Promise<Locator[]> {
       }),
     ),
   );
-  return all
-    .map((one, at) => ({ one, rank: ranks[at] ?? 0 }))
-    .sort((a, b) => a.rank - b.rank)
-    .map(({ one }) => one);
+  return all.filter((_, at) => ranks[at] === Math.min(...ranks));
+}
+
+/** Every field in front with this name, in the order in which they stand on the page. */
+async function fieldsNamed(page: Page, name: string, most?: number): Promise<Named[]> {
+  let found = await named(page, filled, name, most);
+  if (found.length === 0) found = await named(page, ["radiogroup", "group"], name, 1);
+  if (found.length === 0) {
+    // The unit beside an amount can have its label, and a name of its own that the browser does not say.
+    const all = page.getByLabel(name).or(page.locator(`[aria-label=${JSON.stringify(name)}]`));
+    found = (await all.all()).map((one) => ({ one, kind: "" }));
+  }
+  const seen = await Promise.all(
+    (await inFront(found)).map(async ({ one }) => ({
+      one,
+      ...(await one.evaluate((it) => ({
+        at: [...document.querySelectorAll("*")].indexOf(it),
+        kind: it.matches("select, [role=combobox], [role=radiogroup], [role=group], fieldset")
+          ? "choice"
+          : it.matches("[type=number], [type=range], [role=spinbutton], [role=slider]")
+            ? "number"
+            : "text",
+      }))),
+    })),
+  );
+  return seen.sort((one, other) => one.at - other.at);
+}
+
+/** Which one of the fields with this name it is, counted from one. Nothing when the name is enough to find it. */
+export async function numberOf(
+  page: Page,
+  name: string,
+  place: Locator,
+): Promise<number | undefined> {
+  const all = await fieldsNamed(page, name, 1);
+  if (all.length < 2) return undefined;
+  const own = await place.elementHandle({ timeout: 1000 });
+  const same = await Promise.all(all.map(({ one }) => one.evaluate((it, own) => it === own, own)));
+  return same.indexOf(true) + 1 || undefined;
+}
+
+/** Which control a step meant: of what kind it was, and which one of those of its kind that had its name. */
+export interface Meant {
+  kind: string;
+  number: number;
+  of: number;
+}
+
+/** What a step means on the page as it is. */
+interface Found {
+  /** The name was not enough to know which thing is meant. */
+  unsure?: string;
+  /** Not even what was known from before says which one is meant. */
+  doubt?: string;
+  meant?: Meant;
+  take: () => Promise<void>;
+}
+
+/**
+ * The one that is meant among several with one name. As long as there are as many of its kind as before, it is the one
+ * at its place. Something that is written or pressed can have become another kind of it, and stays no choice.
+ */
+function pick(all: Named[], before?: Meant, number?: number): { one?: Named; isSure: boolean } {
+  if (all.length < 2) return { one: all[0], isSure: true };
+  if (before) {
+    const isChoice = (kind: string) => kind === "choice";
+    const same = all.filter((one) => one.kind === before.kind);
+    const alike = all.filter((one) => isChoice(one.kind) === isChoice(before.kind));
+    const own = same.length > 0 ? same : alike;
+    return {
+      one: own[before.number - 1] ?? own.at(-1) ?? all[0],
+      isSure: own.length === 1 || own.length === before.of,
+    };
+  }
+  // Where another interface has fewer of that name left, the number says nothing any more.
+  if (number) return { one: all[number - 1] ?? all.at(-1), isSure: number <= all.length };
+  return { one: all[0], isSure: false };
+}
+
+function meantBy(one: Named, all: Named[]): Meant {
+  const same = all.filter((it) => it.kind === one.kind);
+  return { kind: one.kind, number: same.indexOf(one) + 1, of: same.length };
 }
 
 /** Why something that is there could not be pressed, in words that say what to do about it. */
@@ -347,9 +435,9 @@ async function chooseIn(page: Page, field: Locator, wanted: string) {
   }
   if (!(await isOneOf("[role=radiogroup], [role=group], fieldset"))) {
     await press(field);
-    const options = await named(page, ["option", "menuitemradio", "menuitem"], wanted);
-    if (options[0]) {
-      await press(options[0]);
+    const [option] = await named(page, ["option", "menuitemradio", "menuitem"], wanted);
+    if (option) {
+      await press(option.one);
       return;
     }
     throw new Error(`"${wanted}" is none of its choices`);
@@ -376,42 +464,64 @@ const isTyped = (field: Locator) =>
   );
 const plainOf = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 
-/** Takes a step that somebody wrote down. It says so when the name was not enough to know which thing is meant. */
-export async function take(page: Page, step: Step): Promise<string | undefined> {
-  let unsure: string | undefined;
+const doubtOf = (many: number, name: string, what: string) =>
+  `${many} ${what} are named "${name}", and nothing says which of them is meant`;
+
+/** Finds what a step means and does nothing yet. `before` is what it meant when the record was made. */
+export async function find(page: Page, step: Step, before?: Meant): Promise<Found> {
   if (typeof step === "string" || "press" in step) {
     const [name, number] = typeof step === "string" ? [step] : [step.press, step.number];
     const all = await named(page, pressed, name);
-    // Where another interface has only one of that name left, the number says nothing any more.
-    const one = number ? (all[number - 1] ?? all.at(-1)) : (await inFront(all))[0];
-    if (!one) throw new Error(`nothing that can be pressed is named "${name}"`);
-    if (number ? all.length < number : all.length > 1)
-      unsure = `${all.length > 1 ? `${all.length} things are` : "only one thing is"} named "${name}", and ${number ? "the last" : one === all[0] ? "the first" : "the one in front"} was pressed`;
-    // The list of a field that the browser draws cannot be pressed, and its entries are chosen in the field.
-    const list = one.locator("xpath=ancestor::select");
-    if (await one.evaluate((it) => it instanceof HTMLOptionElement)) {
-      await list.selectOption({ label: plainOf(await one.textContent()) });
-      await settled(page);
-    } else if (await one.evaluate((it) => it instanceof HTMLSelectElement)) await one.focus();
-    else await pressOne(one, name);
-    return unsure;
+    const front = number ? all : await inFront(all);
+    const { one: found, isSure } = pick(front, number ? undefined : before, number);
+    if (!found) throw new Error(`nothing that can be pressed is named "${name}"`);
+    return {
+      meant: meantBy(found, front),
+      ...((number ? all.length < number : all.length > 1) && {
+        unsure: `${all.length > 1 ? `${all.length} things are` : "only one thing is"} named "${name}", and ${number ? "the last" : found === all[0] ? "the first" : "the one in front"} was pressed`,
+      }),
+      ...(!isSure && { doubt: doubtOf(front.length, name, "things") }),
+      take: () => pressStep(page, found.one, name),
+    };
   }
   if ("fill" in step) {
-    const [one] = await inFront(await named(page, filled, step.fill));
-    const field =
-      one ??
-      (await inFront(await named(page, ["radiogroup", "group"], step.fill, 1)))[0] ??
-      // The unit beside an amount can have its label, and a name of its own that the browser does not say.
-      page
-        .getByLabel(step.fill)
-        .or(page.locator(`[aria-label=${JSON.stringify(step.fill)}]`))
-        .first();
-    if ((await field.count()) === 0) throw new Error(`no field is named "${step.fill}"`);
-    if (await isTyped(field)) await field.fill(step.with);
-    else await chooseIn(page, field, step.with);
-  } else await page.keyboard.press(step.key);
-  await settled(page);
-  return unsure;
+    const { fill: name, number, with: value } = step;
+    const all = await fieldsNamed(page, name);
+    const { one: found, isSure } = pick(all, before, number);
+    if (!found) throw new Error(`no field is named "${name}"`);
+    return {
+      meant: meantBy(found, all),
+      ...(!isSure && { doubt: doubtOf(all.length, name, "fields") }),
+      async take() {
+        if (await isTyped(found.one)) await found.one.fill(value);
+        else await chooseIn(page, found.one, value);
+        await settled(page);
+      },
+    };
+  }
+  return {
+    async take() {
+      await page.keyboard.press(step.key);
+      await settled(page);
+    },
+  };
+}
+
+async function pressStep(page: Page, one: Locator, name: string) {
+  // The list of a field that the browser draws cannot be pressed, and its entries are chosen in the field.
+  const list = one.locator("xpath=ancestor::select");
+  if (await one.evaluate((it) => it instanceof HTMLOptionElement)) {
+    await list.selectOption({ label: plainOf(await one.textContent()) });
+    await settled(page);
+  } else if (await one.evaluate((it) => it instanceof HTMLSelectElement)) await one.focus();
+  else await pressOne(one, name);
+}
+
+/** Takes a step that somebody wrote down. It says so when the name was not enough to know which thing is meant. */
+export async function take(page: Page, step: Step): Promise<string | undefined> {
+  const found = await find(page, step);
+  await found.take();
+  return found.unsure;
 }
 
 /** Presses something that was found on this page when it was opened before. */

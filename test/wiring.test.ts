@@ -212,6 +212,58 @@ it("says that a form was not seen where it was, when only its fields are somewhe
   ]);
 });
 
+it("does not take the part of a form that a phone shows for the whole form", () => {
+  const form = (title: string, button: string, width: number, ...labels: string[]) => ({
+    title,
+    button,
+    on: [`/visits ${width}`],
+    over: false,
+    focus: "",
+    fields: labels.map((label) => ({ label, kind: "choice", required: false })),
+  });
+  const summary = (...forms: unknown[]) =>
+    ({ pages: [], links: {}, shapes: {}, submits: [], forms }) as unknown as Summary;
+  const filters = ["Person", "Way", "Result"];
+  const old = { ...form("Visits", "", 1440, ...filters), on: ["/visits 1440", "/visits 390"] };
+  const compare = (...now: unknown[]) => {
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    compareWiring(summary(old), summary(...now), result);
+    return result.items.map((one) => one.what);
+  };
+  // With a time in the address a phone shows only this one, and the others stand behind a button.
+  const part = form("Visits", "", 390, "Time");
+  const day = { label: "Way", kind: "day", required: false };
+  part.fields.push(day);
+  expect(compare(part, form("Visits", "Show", 1440, "Time", ...filters))).toEqual([]);
+  // Each width can have something that the other has not.
+  const both = [form("Visits", "", 390, "Person"), form("Visits", "Show", 1440, "Way", "Result")];
+  expect(compare(...both)).toEqual([]);
+  expect(compare(part, form("Visits", "Show", 1440, "Time", "Person", "Way"))).toEqual([
+    'The field "Result" is not in the form "Visits" any more. New there: "Time"',
+  ]);
+  // Two forms that stand beside each other are two forms, whatever title they have.
+  const beside = [
+    form("Visits", "", 1440, "Person", "Way"),
+    form("Visits", "Load", 1440, "Result"),
+  ];
+  expect(compare(...beside)).toEqual(['The field "Result" is not in the form "Visits" any more']);
+});
+
+it("does not take a choice for the button that sends a form, whatever its name is", async () => {
+  const browser = await chromium.launch();
+  try {
+    const tab = await browser.newPage();
+    const choice = (name: string) =>
+      `<button type="button" role="combobox" aria-expanded="false" aria-label="${name}">All</button>`;
+    await tab.setContent(`<main><h1>Visits</h1>${choice("Person")}${choice("Sign in to")}</main>`);
+    const { fields, forms } = await tab.evaluate(takeCensus, []);
+    expect(fields.map((one) => one.label)).toEqual(["Person", "Sign in to"]);
+    expect(forms.map((one) => [one.title, one.submit])).toEqual([["Visits", null]]);
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
 it("takes two filters at once for there when each of them can be set", () => {
   const summary = (links: Summary["links"]) =>
     ({ pages: ["/log"], links, shapes: {}, forms: [], submits: [] }) as unknown as Summary;

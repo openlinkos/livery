@@ -43,9 +43,12 @@ export interface Lock {
   files: Record<string, string>;
 }
 
-/** The name of something to press, the second or third of that name, a field to fill in, or a key. */
+/** The name of something to press or of a field to fill in, the second or third of that name, or a key. */
 export type Step =
-  string | { press: string; number?: number } | { fill: string; with: string } | { key: string };
+  | string
+  | { press: string; number?: number }
+  | { fill: string; with: string; number?: number }
+  | { key: string };
 
 export interface State {
   name: string;
