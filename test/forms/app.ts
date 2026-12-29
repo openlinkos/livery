@@ -268,6 +268,26 @@ document.querySelector("form").addEventListener("submit", (event) => event.preve
   "/card-pressed": card("pressed"),
   "/card-covered": card("covered"),
   "/card-unnamed": card("unnamed"),
+  // One choice changes the language and is kept at once. After it comes another one that brings a field.
+  "/voice": `<form aria-label="Voice"></form><script>
+const form = document.querySelector("form");
+const words = { en: ["Language", "Notices", "None", "By mail", "Address"], de: ["Sprache", "Hinweise", "Keine", "Per Post", "Adresse"] };
+const chosen = { language: "en", notices: "none" };
+const one = (name, value, label) => '<label><input type="radio" name="' + name + '" value="' + value + '"' + (chosen[name] === value ? " checked" : "") + "> " + label + "</label>";
+const draw = () => {
+  document.documentElement.lang = chosen.language;
+  const [language, notices, none, mail, address] = words[chosen.language];
+  form.innerHTML = "<fieldset><legend>" + language + "</legend>" + one("language", "en", "English") + one("language", "de", "Deutsch") + "</fieldset><fieldset><legend>" + notices + "</legend>" + one("notices", "none", none) + one("notices", "mail", mail) + "</fieldset>" + (chosen.notices === "mail" ? "<label>" + address + ' <input name="address"></label>' : "") + "<button>Save</button>";
+};
+form.addEventListener("change", ({ target }) => {
+  if (!(target.name in chosen)) return;
+  chosen[target.name] = target.value;
+  if (target.name === "language") fetch("/api/voice", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: target.value }) }).catch(() => undefined);
+  draw();
+});
+form.addEventListener("submit", (event) => event.preventDefault());
+draw();
+</script>`,
   // The filter of a list is a choice, and the address says what is chosen. One of its options opens a form, and
   // another one shows two days that work at once. Without anything chosen the page takes longest.
   "/log": `<div id="filters"></div><div id="own"></div>

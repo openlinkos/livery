@@ -349,6 +349,8 @@ export async function choicesOf(
       }
       // Every label is another one now, and none of them is new.
       if ((await languageOf()) !== language) {
+        if (now && (await choose(now))) await settled(page);
+        if ((await languageOf()) === language) return undefined;
         away = "an option of a choice on its page changes the language";
         return away;
       }
@@ -375,14 +377,22 @@ export async function choicesOf(
 
   /** Goes through the choices of a page, or through those that have come with an option. */
   const through = async (census: Census, chosen: Option[], before?: Census) => {
-    const old = new Set(before && choicesIn(before).map((one) => one.key));
-    const all = choicesIn(census).filter((one) => !old.has(one.key));
-    // Lists come first. What stands beside each other leads to another page more often, such as from days to weeks.
+    // A form can get its button only after a change. Its choices have other keys then, and are still the same ones.
+    const old = before ? choicesIn(before) : [];
+    const isOld = ({ key, path, label }: (typeof old)[number]) =>
+      old.some((one) => one.key === key || (one.path === path && one.label === label));
+    const all = choicesIn(census).filter((one) => !isOld(one));
+    // What leads to another page comes last, because nothing else can be chosen after it: a choice that is in no form,
+    // such as one of the area to work in, and of these one that stands as buttons, such as from days to weeks.
     const isList = await page.evaluate(
       (all) => all.map((one) => document.querySelector(one)?.matches("select, [role=combobox]")),
       all.map((one) => one.path),
     );
-    const inOrder = [...all.filter((_, at) => isList[at]), ...all.filter((_, at) => !isList[at])];
+    const inOrder = [
+      ...all.filter((one) => one.button),
+      ...all.filter((one, at) => !one.button && isList[at]),
+      ...all.filter((one, at) => !one.button && !isList[at]),
+    ];
     for (const one of inOrder) {
       const { path: _, ...choice } = one;
       if (!isFirst(choice)) continue;

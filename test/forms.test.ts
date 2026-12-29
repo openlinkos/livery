@@ -288,6 +288,16 @@ describe("a form whose fields depend on what is chosen in it", () => {
   }, 180_000);
 });
 
+it("goes on after a choice of the language, and nothing that an option sends gets to the server", async () => {
+  const wishes = { source: [], style: [], first: { "/voice": "/voice" } };
+  const gathered = await formsServed(root, (url) => gather(root, { ...wishes, url }), {
+    isAlone: true,
+  });
+  const fields = summaryOf(gathered).forms.find((one) => one.title === "Voice")?.fields;
+  expect(fields?.map((one) => one.label)).toEqual(["Language", "Notices", "Address"]);
+  expect(gathered.held.after).toEqual(["PATCH /api/voice"]);
+}, 180_000);
+
 it("does not take an address for a page because the menu beside it is another one", async () => {
   const { pages } = await seenOn("/setup", "/quay");
   expect(pages).toContain("/setup");
