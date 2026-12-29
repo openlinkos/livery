@@ -119,6 +119,31 @@ it("does not call something lost on a page where not everything was pressed", ()
   ]);
 });
 
+it("does not take the form that changes something for the one that adds it", () => {
+  const form = (title: string, button: string, ...labels: string[]) => ({
+    title,
+    button,
+    on: ["/groups 1440"],
+    over: true,
+    focus: "",
+    fields: labels.map((label) => ({ label, kind: "text", required: false })),
+  });
+  const summary = (...forms: unknown[]) =>
+    ({ pages: [], links: {}, shapes: {}, submits: [], forms }) as unknown as Summary;
+  const change = form("Change Data", "Save", "Name", "Above", "Note");
+  const compare = (now: unknown) => {
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    const before = summary(form("Add a group", "Add", "Name", "Above", "Note"), change);
+    compareWiring(before, summary(now, change), result);
+    return result.items.map(({ state, what }) => `${state}: ${what}`);
+  };
+  // The other form has every field that this one had, and so it is more like it than what is left of it.
+  expect(compare(form("Add a group", "Add", "Above", "Note"))).toEqual([
+    'gone: The field "Name" is not in the form "Add a group" any more',
+  ]);
+  expect(compare(form("Add a group", "Add", "Name", "Above", "Note"))).toEqual([]);
+});
+
 it("says that a form was not seen where it was, when only its fields are somewhere else", () => {
   const form = (title: string, page: string) => ({
     title,

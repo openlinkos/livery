@@ -81,11 +81,24 @@ function likeness(one: FormKept, other: FormKept): number {
 }
 
 function matchOf(one: FormKept, all: FormKept[]): FormKept | undefined {
+  const isIn = (other: FormKept) => shapesIn(one.on).some((it) => shapesIn(other.on).includes(it));
   // Every object of a kind has the same form, and its title is what tells one from the other.
-  const isNamesake = (other: FormKept) => Number(plain(one.title) === plain(other.title));
+  const isNamesake = (other: FormKept) => plain(one.title) === plain(other.title);
+  // The form that adds something and the one that changes it have the same fields. When one of them has lost a field,
+  // the other one is more like it than what is left.
+  const isSelf = (other: FormKept) =>
+    plain(one.title) !== "" &&
+    isNamesake(other) &&
+    plain(one.button) === plain(other.button) &&
+    isIn(other);
   const [best] = all
     .map((other) => ({ other, points: likeness(one, other) }))
-    .sort((a, b) => b.points - a.points || isNamesake(b.other) - isNamesake(a.other));
+    .sort(
+      (a, b) =>
+        Number(isSelf(b.other)) - Number(isSelf(a.other)) ||
+        b.points - a.points ||
+        Number(isNamesake(b.other)) - Number(isNamesake(a.other)),
+    );
   return best && best.points >= 2 ? best.other : undefined;
 }
 
