@@ -2,7 +2,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import type { ElementHandle, Locator, Page } from "playwright";
-import { openBrowser, type Running, runningOf } from "./browser.ts";
+import { NotLooked, openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, canOn, type KnownForm, readPage, takeCensus } from "./census.ts";
 import {
   type Explored,
@@ -209,10 +209,20 @@ export async function running<Result>(
   work: (browser: Awaited<ReturnType<typeof openBrowser>>, at: Running) => Promise<Result>,
 ): Promise<Result> {
   const browser = await openBrowser(root);
+  // A signal closes the browser and not the command. Every page after that would count as one that is not there.
+  const closed = new Promise<never>((_, reject) => {
+    browser.on("disconnected", () =>
+      reject(
+        new NotLooked(
+          "The browser was closed before every page was looked at. Nothing is reported, and what was known before is kept.",
+        ),
+      ),
+    );
+  });
   let at: Running | undefined;
   try {
     at = await runningOf(root, url, project);
-    return await work(browser, at);
+    return await Promise.race([work(browser, at), closed]);
   } finally {
     at?.stop();
     await browser.close();

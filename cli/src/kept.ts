@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { type Affected, affectedBy, type Seen } from "./affected.ts";
 import { sha256 } from "./archive.ts";
@@ -8,7 +8,7 @@ import { type Gathered, type GatherWishes, gather } from "./gather.ts";
 import { stylesOf } from "./plan.ts";
 import type { As } from "./progress.ts";
 import { paths, self, write } from "./project.ts";
-import { list, UserError } from "./say.ts";
+import { count, list, UserError } from "./say.ts";
 import { Trace } from "./trace.ts";
 
 /**
@@ -29,6 +29,8 @@ interface Kept {
   files: Record<string, string>;
   /** What decides how the source is built, each file as one word: one of them can hold a password. */
   beside: Record<string, string>;
+  /** Files whose text is the same in a build as in the source. When it is another one, the build is an old one. */
+  alike: string[];
   seen: Seen;
   /** When each kind of page was opened last, and the source at that time as one word. */
   looked: Record<string, { on: string; key: string }>;
@@ -114,6 +116,14 @@ export interface KeepWishes {
   only?: string[] | undefined;
 }
 
+/** Said before the first page is opened, because it decides how long all of it takes. */
+const beginning = (again: string[] | undefined, kinds: string[], all: string | undefined) => {
+  const some = kinds.filter((one) => again?.includes(one));
+  return again
+    ? `${some.length} of ${count(kinds.length, "kind of page is", "kinds of pages are")} opened again${some.length > 0 ? `: ${list(some.slice(0, 8))}${some.length > 8 ? ` and ${some.length - 8} more` : ""}` : ""}.`
+    : `Every page is opened again${all ? `, because ${all}` : ""}.`;
+};
+
 export async function gatheredHere(
   root: string,
   { url, again, most = enough, only = [] }: KeepWishes,
@@ -164,7 +174,11 @@ export async function gatheredHere(
       ...(since && { since }),
     };
   };
-  const keep = (one: Kept) => write(root, path, JSON.stringify(one));
+  const keep = (one: Kept) => {
+    // Whoever is stopped while writing leaves the earlier one as it is.
+    write(root, `${path}.part`, JSON.stringify(one));
+    renameSync(join(root, `${path}.part`), join(root, path));
+  };
 
   let affected: Affected | undefined;
   let earlier: GatherWishes["earlier"];
@@ -203,15 +217,16 @@ export async function gatheredHere(
   const trace = as === "after" ? new Trace(Object.keys(files)) : undefined;
   /** Nobody wants to wait for a comparison of pages that are those of before the last change. */
   const mustBeOfNow = () => {
-    const old = (affected?.files ?? [])
-      .map((one) => one.path)
-      .filter((one) => trace?.built.has(one) && trace.built.get(one) === kept?.files[one]);
+    const old = (last?.alike ?? []).filter(
+      (one) => trace?.built.has(one) && trace.built.get(one) !== files[one],
+    );
     if (old.length > 0)
       throw new UserError(
-        `The application was built before ${list(old)} ${old.length > 1 ? "were" : "was"} changed, so its pages show nothing of that. Build it again, then: ${self} compare`,
+        `The application was built from another state of the source: ${list(old.slice(0, 5))} ${old.length > 1 ? "are" : "is"} not in it as ${old.length > 1 ? "they stand" : "it stands"} there now${old.length > 5 ? `, and ${old.length - 5} more` : ""}. Build it again, then: ${self} compare`,
       );
   };
   if (earlier) work?.isShort();
+  if (kept) console.error(beginning(earlier?.shapes, kindsOf(kept.gathered), affected?.all));
   const gathered = await gather(root, {
     url,
     source,
@@ -236,10 +251,14 @@ export async function gatheredHere(
   // A page can have come that was not there before.
   const fresh = kinds.filter((one) => redone.has(one) || !kept?.looked[one] || !earlier);
   const on = new Date().toISOString();
+  const alike = [...(trace?.built ?? [])].flatMap(([one, text]) =>
+    text === files[one] ? [one] : [],
+  );
   const now: Kept = {
     base,
     files,
     beside,
+    alike: [...new Set([...(earlier && kept ? kept.alike : []), ...alike])],
     seen: earlier && kept ? together(kept.seen, seen, redone) : seen,
     looked: {
       ...(earlier && kept?.looked),

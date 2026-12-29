@@ -42,7 +42,7 @@ interface State {
 export function progressText({ what, done, waiting, ms, after }: State): string {
   const left =
     done >= enough && waiting > 0
-      ? `At this pace ${about((ms / done) * waiting)} more for this part`
+      ? `At this pace ${about((ms / done) * waiting)} more for these`
       : undefined;
   const rest = after ? `${about(after)} for the parts after it, by the last time` : undefined;
   const words = [left, rest].filter(Boolean).join(", and ");

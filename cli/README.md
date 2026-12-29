@@ -120,7 +120,7 @@ Before it locks the record it takes a link, a field and the work of every button
 
 `livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". At its beginning it says which interface was recorded, which flows have other steps than in the record, which were added, and whether the record was made more than once. At most 3,000 states are opened, and `--most` sets another number. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. When the steps of a flow do not lead to its end any more, the command goes through the form that sends the same now. When that leads to the end, the flow is done, and the report says by which way. The record also says what each step meant. When several fields have the name of a step now, such as an amount and its unit, the one of the same kind at the same place is taken. When nothing tells which one is meant and the flow does not reach its end, it is "not compared". The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed.### How long they take
 
-Both commands load every page many times, so the server decides how long that takes. A server for development can send a page in several hundred files. The report says when the server is the reason. This build is fast, and the command still sees which part of the source runs on a page:
+Both commands load every page many times, so the server decides how long that takes. A server for development can send a page in several hundred files. On a console with 160 pages a complete comparison took 39 minutes with such a server, and 14 and a half with the version that was built. After a change of one file it took 2 and a half minutes and about one. The report says when the server is the reason. This build is fast, and the command still sees which part of the source runs on a page:
 
 ```sh
 vite build --sourcemap --minify false
@@ -134,12 +134,12 @@ What was gathered is kept. When `livery compare` runs again after a change, it o
 
 | What has changed | Which pages are opened again |
 | --- | --- |
-| A file with functions or components | Those on which one of them ran. The browser counts that for every page and state |
-| A file that gives away a value, such as a list of columns | Those of every file that takes the value |
+| A function or a component | Those on which something of its file ran. The browser counts that for every page and state |
+| A value that a file gives to others, such as a list of columns | Those of every file that takes this value, or one that is made of it |
 | Rules for single classes in a `.css` file | Those that have an element with one of these classes |
 | Anything of which nobody can tell where it has an effect, such as `package.json`, the value of a variable in a sheet, or a file that does something when it is loaded | All |
 
-All pages are also opened when the server writes the pages itself, and when the application was built without source maps or made smaller. When a changed page lacks something now, the other pages are asked whether they show it. The flows are gone through each time.
+All pages are also opened when the server writes the pages itself, and when the application was built without source maps or made smaller. A build that is older than the source is named, and nothing is compared with it. When a changed page lacks something now, the other pages are asked whether they show it. The flows are gone through each time. A comparison that is stopped before its end reports nothing, and the one before it stays what the next one begins with.
 
 The report says which pages were opened now, for which files, and when the others were opened. As long as a page was not opened since the source has changed, the command does not end with 0. `livery compare --again` opens all pages, and that is the last step. `livery compare /orders` opens only this page with its states, and names the other pages on which a changed file has an effect.
 

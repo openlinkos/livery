@@ -485,7 +485,13 @@ export function runText({
     ({ path, shapes }) =>
       `  ${path}: ${shapes.length > 0 ? someOf(shapes) : "nothing of it runs on a page that was opened"}`,
   );
-  if (!since) return all ? [`Every page was opened again, because ${all}.`] : [];
+  if (!since && all) return [`Every page was opened again, because ${all}.`];
+  if (!since)
+    return files.length > 0
+      ? [
+          `Every page was opened again. What has changed has an effect on each: ${someOf(files.map((one) => one.path))}.`,
+        ]
+      : [];
   const stay = kinds - opened.length;
   return [
     ...(opened.length > 0

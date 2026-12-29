@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Compared } from "../cli/src/compare.ts";
+import type { Gathered } from "../cli/src/gather.ts";
 import type { Run } from "../cli/src/kept.ts";
 import { progressText } from "../cli/src/progress.ts";
 import { lendPlaywright, serveApp } from "./record/app.ts";
@@ -34,6 +35,15 @@ const result = () =>
   JSON.parse(readFileSync(join(root, ".livery/out/compare.json"), "utf8")) as Compared & {
     run: Run;
   };
+/** Every page that was opened, as often as it was. */
+const pages = () => {
+  const { gathered } = JSON.parse(readFileSync(join(root, ".livery/cache/after.json"), "utf8")) as {
+    gathered: Gathered;
+  };
+  return gathered.places
+    .filter((one) => one.kind === "page")
+    .map((one) => `${one.address} ${one.width}`);
+};
 /** What was found, without who found it when. */
 const found = () => {
   const { items, there, differences } = result();
@@ -70,6 +80,7 @@ describe("a comparison after a change of some files", () => {
       expect(code, words).toBe(0);
       expect(result().run).toMatchObject({ over: [], waiting: [] });
       expect(result().run.opened).toEqual(["/", "/boats", "/boats/:one", "/crew", "/tides"]);
+      expect(pages()).toEqual([...new Set(pages())]);
     },
     4 * minutes,
   );
@@ -81,6 +92,8 @@ describe("a comparison after a change of some files", () => {
       const { code, words } = await livery("compare");
       expect(code, words).toBe(1);
       expect(words).toContain("Opened now: 1 of 5 kinds of pages: /tides.");
+      // Nothing is there twice, the earlier state beside the one of now.
+      expect(pages()).toEqual([...new Set(pages())]);
       expect(words).toContain("  src/pages/tides.js: /tides");
       expect(words).toMatch(
         /Not opened now: 4 kinds of pages\. What is said of them was seen at .* or later, and the source has changed since for all of them\./,
@@ -120,6 +133,34 @@ describe("a comparison after a change of some files", () => {
       expect(kept.code).toBe(0);
     },
     6 * minutes,
+  );
+
+  it(
+    "says nothing of the product when somebody stops it, and keeps what was known",
+    async () => {
+      const kept = () => readFileSync(join(root, ".livery/cache/after.json"), "utf8");
+      const [known, report] = [kept(), JSON.stringify(result())];
+      app.asked.length = 0;
+      const stopped = await new Promise<{ code: number | null; words: string }>((done) => {
+        const child = execFile(
+          "node",
+          [resolve("cli/bin/livery.js"), "compare", "--again", "--url", app.url],
+          { cwd: root, encoding: "utf8", maxBuffer: 2 ** 26 },
+          (_, stdout, stderr) => done({ code: child.exitCode, words: stderr + stdout }),
+        );
+        const timer = setInterval(() => {
+          if (app.asked.length < 6) return;
+          clearInterval(timer);
+          child.kill("SIGTERM");
+        }, 20);
+      });
+      expect(stopped.words).toContain("The browser was closed before every page was looked at.");
+      expect(stopped.words).not.toContain("Wiring:");
+      expect(stopped.code).toBe(2);
+      expect(kept()).toBe(known);
+      expect(JSON.stringify(result())).toBe(report);
+    },
+    4 * minutes,
   );
 
   it(
@@ -165,7 +206,7 @@ describe("a comparison after a change of some files", () => {
   it(
     "opens every page after a change of which nobody can tell where it is seen",
     async () => {
-      writeParts(root, change("src/app.js", "function app", "/* Begins here. */\nfunction app"));
+      writeParts(root, change("src/app.js", "\napp();", '\ndocument.title = "Harbour";\napp();'));
       const { words } = await livery("compare");
       expect(words).toContain(
         "Every page was opened again, because nobody can tell where src/app.js",
@@ -194,7 +235,7 @@ describe("a comparison of an application that was built", () => {
         const old = await livery("compare");
         expect(old.code).toBe(2);
         expect(old.words).toContain(
-          "The application was built before src/pages/tides.js was changed",
+          "The application was built from another state of the source: src/pages/tides.js",
         );
         await buildParts(root);
         const { words } = await livery("compare");
@@ -213,10 +254,10 @@ describe("how far the work is", () => {
 
   it("says how long it takes from here", () => {
     expect(progressText(state)).toBe(
-      "  Pages: 40 done, 80 more are known, after 4 min 0 s. At this pace about 8 min more for this part.",
+      "  Pages: 40 done, 80 more are known, after 4 min 0 s. At this pace about 8 min more for these.",
     );
     expect(progressText({ ...state, after: 12 * minutes })).toMatch(
-      /this part, and about 12 min for the parts after it, by the last time\.$/,
+      /these, and about 12 min for the parts after it, by the last time\.$/,
     );
   });
 
