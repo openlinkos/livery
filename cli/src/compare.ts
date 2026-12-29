@@ -478,7 +478,16 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
         return !same?.words.includes(spot) && !(level === "looks" && same?.looks.includes(spot));
       });
       there.facts += spots.length - gone.length;
-      const byWhy = new Map<string, { why: string; isFollowed: boolean; own: Spot[] }>();
+      const now = (gone.some(isOwn) ? same?.own : same?.words) ?? [];
+      /** Other pages that show it at the same width. Whoever has a phone cannot read what stands on a desk only. */
+      const othersOf = (spot: Spot) =>
+        shapesIn(now.filter((one) => widthIn(one) === widthIn(spot))).filter(
+          (one) => !gone.includes(`${one} ${widthIn(spot)}`),
+        );
+      const byWhy = new Map<
+        string,
+        { why: string; isFollowed: boolean; own: Spot[]; others: string[] }
+      >();
       for (const spot of gone) {
         const given = givenAt.get(spot);
         const isFollowed = level === "words" && !isOwn(spot);
@@ -493,20 +502,19 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
                 : isFollowed && fact.kind === "number"
                   ? "no number stood there. Something came with another amount, and that depends on how much there is in the data"
                   : "";
-        const key = `${isFollowed} ${why}`;
-        const known = byWhy.get(key) ?? { why, isFollowed, own: [] };
+        const others = why ? [] : othersOf(spot);
+        const key = JSON.stringify([isFollowed, why, others]);
+        const known = byWhy.get(key) ?? { why, isFollowed, own: [], others };
         known.own.push(spot);
         byWhy.set(key, known);
       }
-      const now = (gone.some(isOwn) ? same?.own : same?.words) ?? [];
-      const others = shapesIn(now).filter((one) => !shapesIn(gone).includes(one));
       const was = shapesIn([...fact.words, ...fact.looks]);
       const isMenu = isAround(fact, before.facts.measured);
-      // On a page that is new the menu has not moved.
-      const fresh = isMenu
-        ? []
-        : others.filter((one) => opened.includes(one) && !was.includes(one));
-      for (const { why, isFollowed, own } of byWhy.values())
+      for (const { why, isFollowed, own, others } of byWhy.values()) {
+        // On a page that is new the menu has not moved.
+        const fresh = isMenu
+          ? []
+          : others.filter((one) => opened.includes(one) && !was.includes(one));
         missing.push({
           group,
           field,
@@ -522,6 +530,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
                 isFollowed,
               }),
         });
+      }
     }
     // What nobody could tell when the record was made is not there, and it is not lost.
     if (fact.unsure.length > 0)
