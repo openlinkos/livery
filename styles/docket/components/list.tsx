@@ -43,7 +43,12 @@ export interface Column<Row> {
   width?: string;
   /** The window from which the column is there: 961 pixels, or 1281. The first one always is. */
   from?: "medium" | "wide";
-  /** On a phone: at the end of the first line, in the second line, or not at all. */
+  /**
+   * Where it stands on a phone, which shows every column that does not say "no", whatever `from` is. "end" is the end
+   * of the first line. "under" is a line of its own under the name, for a drawing or words that need no name. Without
+   * `phone` it has such a line too, which begins with the label, so that no value is lost. "no" leaves it out, and is
+   * only for a value that is on the page that the row opens.
+   */
   phone?: "end" | "under" | "no";
 }
 
@@ -303,7 +308,8 @@ export function List<Row>({
                         <td
                           key={column.key}
                           data-end={column.end || undefined}
-                          data-phone={place === 0 ? "name" : (column.phone ?? "no")}
+                          data-phone={place === 0 ? "name" : (column.phone ?? "under")}
+                          data-column={place > 0 && !column.phone ? column.label : undefined}
                         >
                           {place === 0 ? (
                             <div className="docket-row-name" data-ticks={ticked ? true : undefined}>

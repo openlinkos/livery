@@ -89,6 +89,7 @@ const columns: Column<Flight>[] = [
     label: words.columns.people,
     width: "150px",
     from: "medium",
+    phone: "no",
     sort: (one) => one.people.length,
     cell: (one) => <People names={one.people.map((id) => personOf(id).name)} most={3} />,
   },
@@ -98,6 +99,7 @@ const columns: Column<Flight>[] = [
     width: "210px",
     end: true,
     from: "wide",
+    phone: "no",
     sort: (one) => one.cargo,
     cell: (one) => (
       <span className="station-amount">

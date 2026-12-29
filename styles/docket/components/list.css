@@ -494,6 +494,17 @@
   .docket-list tbody > tr:has([data-ticks]) > td[data-phone="under"] {
     padding-left: 38px;
   }
+  /* A column that does not say where it stands on a phone has the name of its column before its value, as in Lines. */
+  .docket-list tbody > tr > td[data-column] {
+    text-align: left;
+  }
+  .docket-list td[data-column]::before {
+    margin-right: 6px;
+    color: var(--text-2);
+    font-size: var(--size-note);
+    font-weight: var(--weight-read);
+    content: attr(data-column);
+  }
 }
 
 /* ---- the same list as a column beside the open matter */
