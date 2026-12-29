@@ -19,7 +19,7 @@ export interface SelectProps {
   onChange: (value: string) => void;
   placeholder?: string;
   small?: boolean;
-  /** Needed when no field names it. */
+  /** Needed when no field names it or when the field has two controls. */
   label?: string;
 }
 

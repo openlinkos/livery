@@ -27,7 +27,7 @@ export interface FieldProps {
   /** The name is read aloud and not shown, because the row of a settings page names the field. */
   hideLabel?: boolean;
   className?: string;
-  /** One control. */
+  /** One control. Where there are two, each has a name of its own: its `aria-label` or its `label`. */
   children: ReactNode;
 }
 

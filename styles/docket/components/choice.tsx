@@ -54,7 +54,7 @@ export interface RadioGroupProps {
   options: { value: string; label: string; help?: string }[];
   value: string;
   onChange: (value: string) => void;
-  /** What is chosen, when no field names it. */
+  /** What is chosen, when no field names it or when the field has two controls. */
   label?: string;
 }
 

@@ -91,7 +91,7 @@ Docket works under the content security policy `style-src 'self'`.
 5. A thing MUST open beside its list: give `ListPage` the `open` matter and the `queue`. A `Dialog` MUST NOT be used to look at a thing. *The list has to stay in sight, because the next matter is in it.*
 6. The page of a matter MUST begin with its slab: the state as a word, since when, the name, one sentence that says what is the matter, and up to five facts. The parts under it go from what the decision rests on to what is only worth knowing.
 7. A `MatterPage` MUST have a `Turn` whose `order` comes from `inOrder` with the same rows and groups as the list. *The next matter is then the one below in the list. When an answer moves the open matter to another group, the next one is still the one that was below it.*
-8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s. A thing without a name, such as a report, has no `name` in its form. A form has no `Turn`. A `Field` holds one control. Several ticks stand in a `Band` and not in a `Field`.
+8. A form MUST be a `FormPage`. The field that names the thing is a `TextField` with `matter`, and the others stand in `Band`s. A thing without a name, such as a report, has no `name` in its form. A form has no `Turn`. A `Field` holds one control. Where two answer one question, such as the first and the last hour, each of them MUST have a name of its own, which is read aloud in place of that of the field: `aria-label` of a `TextField` or a `PasswordField`, `label` of a `Select`, a `RadioGroup` or a `SegmentedControl`. Several ticks stand in a `Band` and not in a `Field`.
 9. A page MUST NOT have a subtitle or a sentence that explains it.
 10. A function MUST NOT have more than four pages. Their names stand beside each other in the head, so each of them is one or two short words.
 
@@ -108,7 +108,14 @@ Docket works under the content security policy `style-src 'self'`.
     ```
 13. The label of a group MUST be one or two short words. It stands on a slab of 176 pixels in condensed type, and about 18 letters fit.
 14. A row MUST have at most one shape (`Silhouette` or `Meter`) and one large number (`Large`), which stands in the last column. *A second large number takes the size away from the first.*
-15. Each column after the second MUST say from which width it is shown (`from`) and what becomes of it on a phone (`phone`). At most one has `phone: "end"`.
+15. Each column of a `List` after the second MUST say from which width it is shown (`from`). A phone shows every column, whatever its `from` is. One without `phone` has a line of its own under the name there, which begins with its label. `phone: "end"` puts it at the end of the first line, and at most one column has it. `phone: "under"` is for a drawing or a word that needs no label. `phone: "no"` leaves the column out, and MUST be given only when the value is on the page that the row opens. In a list whose rows open nothing no column has it.
+
+    ```tsx
+    // wrong: the page of the monitor does not say who is responsible, so on a phone nobody learns it
+    { key: "owner", label: "Owner", from: "medium", phone: "no", cell: (one) => one.owner }
+    // right
+    { key: "owner", label: "Owner", from: "medium", cell: (one) => one.owner }
+    ```
 16. A `Silhouette` MUST be used for time that went well or not. For amounts use `BarChart`. Give each column its `words`, such as "13 Nov, 10:30: No readings". They are shown when it is pointed at or tapped, so what matters in them also stands in the `label`.
 
     Every column stands for the same length of time, which may be an hour, a day or a week. For a history of weeks give one column for each week: `share: 1` for a week that went well, with the `tone` of its state when it did not, and `share: 0.12` with `neutral` for a week in which nothing was to happen. `BarChart` draws an amount for each week with one bar for each in `bars`, and `moment` writes which week it is.
@@ -157,7 +164,7 @@ Docket works under the content security policy `style-src 'self'`.
 
 35. A thing that always goes through the same steps, such as an order or a claim, MUST show them with `Steps` on its page, also the ones to come. The steps that are done have their day (`at`). A button that takes the thing to its next step names that step.
 36. What can be done to a thing from the list MUST be in the `BulkBar` that `ListPage` gets as `bulk`. A row MUST NOT have buttons of its own. *One tick and one press do it, for one row and for ten, on a desk and on a phone.*
-37. A name MUST NOT be cut off or shortened by the page. `List`, `Queue` and `Lines` let it go on in the next line. Where the columns of `Lines` have no room beside each other, it puts the values under the name by itself. A line that can be linked to, such as one record in a log, is unfolded by the page with `unfolded` and `onUnfold`.
+37. A name MUST NOT be cut off or shortened by the page. `List`, `Queue`, `Lines` and `Person` let it go on in the next line. Where the columns of `Lines` have no room beside each other, it puts the values under the name by itself. A line that can be linked to, such as one record in a log, is unfolded by the page with `unfolded` and `onUnfold`.
 38. A list of things without states MUST be grouped by the one question that a person looks for them by, with the tone `neutral`: people by the place where they are, samples by their kind, letters by the day. Take a question with two to eight answers. When there is none, one group with the name of all the things holds them.
 
 ### Changing Docket itself

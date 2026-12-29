@@ -29,7 +29,9 @@ export interface Column<Row> {
   from?: "narrow" | "medium" | "wide";
   /**
    * On a phone a row has two lines: the name and what stands beside it, and under them the rest. A drawing gets a
-   * `line` of its own, as wide as the row. A `Heartbeat` and a `Meter` have one without being asked.
+   * `line` of its own, as wide as the row. A `Heartbeat` and a `Meter` have one without being asked. Without `phone`
+   * a column stands `under` the name, whatever its `from` is. `hide` leaves it out, and is only for a value that is on
+   * the page that the row opens or in what unfolds under it.
    */
   phone?: "beside" | "under" | "line" | "hide";
 }

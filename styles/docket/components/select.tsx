@@ -19,7 +19,7 @@ export interface SelectProps {
   onChange: (value: string) => void;
   /** Shown while nothing is chosen. */
   placeholder?: string;
-  /** The name, when no field gives it one. */
+  /** The name, when no field gives it one or when the field has two controls. */
   label?: string;
   /** Written before the value, for a filter in the foot, such as "Field". It is the name as well. */
   before?: string;

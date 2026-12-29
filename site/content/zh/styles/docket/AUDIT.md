@@ -1,8 +1,8 @@
-<!-- English: 92b1a730b7 -->
+<!-- English: 698be4fadf -->
 
 # Docket：检查结果
 
-版本 2.0.0，2026 年 12 月 28 日，使用示例应用检查。编号对应规范的[检查项](https://github.com/openlinkos/livery/blob/main/spec/checks.md)。“脚本”指 `pnpm test`、`pnpm audit-styles` 或 `pnpm check-styles`。“Agent”指制作这套风格的 Agent，由它查看截图后判断。“另一个 Agent”指只看到截图、也没有被告知哪张属于哪套风格的视觉模型。目前还没有真人参与判断。第 1、3、5、7、8、9、20、26、28 项的结果来自版本 1.0.0，第 4 项来自版本 1.1.0。第 15、19 项里由 Agent 做的搜索来自版本 1.2.2。此后新增的内容看过截图，但没有重做这几项。
+版本 2.0.1，2026 年 12 月 28 日，使用示例应用检查。编号对应规范的[检查项](https://github.com/openlinkos/livery/blob/main/spec/checks.md)。“脚本”指 `pnpm test`、`pnpm audit-styles` 或 `pnpm check-styles`。“Agent”指制作这套风格的 Agent，由它查看截图后判断。“另一个 Agent”指只看到截图、也没有被告知哪张属于哪套风格的视觉模型。目前还没有真人参与判断。第 1、3、5、7、8、9、20、26、28 项的结果来自版本 1.0.0，第 4 项来自版本 1.1.0。第 15、19 项里由 Agent 做的搜索来自版本 1.2.2。此后新增的内容看过截图，但没有重做这几项。
 
 ## 设计依据
 
