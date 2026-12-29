@@ -193,6 +193,29 @@ describe("a change of style that is not finished", () => {
     expect(first).toContain("4 excepted with a reason");
   });
 
+  it("is not said of what the project wrote itself while it had another style", () => {
+    rmSync(at("src"), { recursive: true });
+    write("src/main.tsx", 'import "./chart.css";\nexport const App = () => null;\n');
+    write("src/chart.css", ".plan { height: 40px; }\n");
+    commit("Nothing drawn yet");
+    livery("use", "ledger");
+    write("src/tabs.tsx", 'export const Tabs = () => <div className="tabs" />;\n');
+    write("src/own.css", ".tabs { display: flex; }\n");
+    write(
+      "src/main.tsx",
+      'import "./own.css";\nimport { Tabs } from "./tabs";\nimport { Button } from "./ledger/components/button";\nexport const App = () => (\n  <Tabs>\n    <Button>Go</Button>\n  </Tabs>\n);\n',
+    );
+    commit("In Ledger");
+    livery("switch", "docket", "--agreed");
+    commit("Bring Docket in");
+    expect(entries().map((one) => one.rule)).not.toContain("old-sheet");
+    expect(entries().map((one) => one.rule)).not.toContain("old-component");
+    // What names Ledger still is found by its names, and the change is not finished for that reason.
+    expect(check().first).toMatch(
+      /^The change to Docket is not finished: \d files? names? something of the interface before\. /,
+    );
+  });
+
   it("is not claimed and not denied without the commit before", () => {
     livery("use", "docket");
     rmSync(join(repository, ".git"), { recursive: true });
@@ -233,5 +256,14 @@ describe("the plan for an interface that was not made with Livery", () => {
     const said = plan();
     for (const page of pages) expect(said).toContain(`/${page}`);
     expect(said).toContain("recipe");
+    // Nobody has looked, and that is not the same as nothing found.
+    expect(said).not.toContain("Nothing was found here");
+  });
+
+  it("is what the other commands say as well", () => {
+    expect(livery("use", "docket").said).toContain("keep their old composition");
+    expect(livery("guide", "start").said).toContain("still loads 2 style sheets");
+    write("src/main.tsx", "export const App = () => null;\n");
+    expect(livery("guide", "start").said).not.toContain("still loads");
   });
 });

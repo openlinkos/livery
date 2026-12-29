@@ -110,7 +110,7 @@ function forExisting(
     numbered([
       `Commit. Then read ${whereSkill("livery-switch-style")} and ${whereSkill("livery-build-ui")}.`,
       !planned &&
-        `See what ${manifest.name} cannot do that this project does: ${self} switch ${lock.style} --plan`,
+        `See which recipe each page becomes, what has to be gone at the end, and what ${manifest.name} cannot do that this project does: ${self} switch ${lock.style} --plan`,
       [
         "Make the record of what the interface does now. Change nothing else until it says that the record is locked, because afterwards nothing can show what was lost:",
         `${self} record`,
@@ -119,7 +119,10 @@ function forExisting(
       ],
       lines.length > 0 && ["Install what the components are built on:", ...lines],
       `Set the style up as this says: ${self} guide start`,
-      `Compose every page anew from a recipe. ${lock.old ? `Then remove ${lock.old} and` : "Then remove the old interface and"} the packages that only it needed.`,
+      [
+        "Compose every page anew from a recipe, one by one as the plan lists them. Shared components with the new style inside are not enough: the pages would keep their old composition.",
+        `Remove ${lock.old ?? "every style sheet and component of the old interface"}, and the packages that only it needed, until nothing is left.`,
+      ],
       `Compare with the record, and answer what it asks: ${self} compare`,
       `Check until it ends with 0: ${self} check`,
       `Look at every page: ${self} look`,

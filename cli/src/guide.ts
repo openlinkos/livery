@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { leftBefore } from "./before.ts";
 import { referenceOf } from "./bring.ts";
 import { content } from "./content.ts";
 import { type Lock, self } from "./project.ts";
@@ -198,6 +199,16 @@ const rulesOf = (rules: string, topic?: string): string => {
   ].join("\n\n");
 };
 
+/** Said while the interface before is still loaded, because its sheets can be kept below the style with one line. */
+function oldSheetsText(root: string, lock: Lock, style: string): string[] {
+  const sheets = leftBefore(root, lock).found.filter((one) => one.rule === "old-sheet").length;
+  return sheets > 0
+    ? [
+        `The project still loads ${count(sheets, "style sheet")} of the interface before. Remove each with the last page that it draws. In a layer below ${style}, or with the values of ${style} in them, they keep the pages as they were.`,
+      ]
+    : [];
+}
+
 /** Prints what somebody who works in the project needs to know about one thing. */
 export async function guide(
   root: string,
@@ -227,6 +238,7 @@ export async function guide(
       return [
         `# Set up ${manifest.name}`,
         `The paths below begin with \`./${basename(lock.path)}\`, seen from the folder that holds it: ${lock.path}.`,
+        ...oldSheetsText(root, lock, manifest.name),
         sectionOf(rules, "Set up") ?? "",
         `A whole application that is set up like this: ${await referenceOf(root, lock, store)}/example/app.tsx`,
       ].join("\n\n");
