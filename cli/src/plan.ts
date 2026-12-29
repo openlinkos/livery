@@ -1,18 +1,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ownParts, sheetsIn } from "./before.ts";
 import { legacyOf } from "./bring.ts";
 import { NotLooked } from "./browser.ts";
 import { changedIn } from "./changes.ts";
+import { composeText, type PagePlan, pagesOf } from "./compose.ts";
 import { content } from "./content.ts";
 import { type Dropped, readDropped } from "./dropped.ts";
 import { sources } from "./files.ts";
 import { gather } from "./gather.ts";
 import { type Held, heldText, nothingHeld } from "./held.ts";
-import { type Lock, readLock, self, sourceOf } from "./project.ts";
+import { type Lock, readLock, readProject, self, sourceOf } from "./project.ts";
+import { routesOf } from "./routes.ts";
 import { count, list, short } from "./say.ts";
 import { type Can, type Manifest, partsOf, styleAt } from "./styles.ts";
 import { canOf, partsUsed, type Seen, type Used, usesOf, whatOf } from "./uses.ts";
-import { desktop } from "./visit.ts";
 
 export interface StyleHere {
   path: string;
@@ -57,6 +59,8 @@ export interface PlanItem extends Used {
 export interface Plan {
   from: string;
   to: string;
+  /** Nobody opened the pages, and no style of Livery drew them, so nothing says what the project does. */
+  isSilent: boolean;
   /** This project uses it, and the new style does not have it. */
   lost: PlanItem[];
   /** The new style has another way to it. */
@@ -71,8 +75,10 @@ export interface Plan {
   /** An earlier change left it out. */
   dropped: (Dropped & { can: "yes" | "no" | "see" })[];
   pages: string[];
-  /** Which recipe each page becomes, as a proposal. Without a browser it names files in place of addresses. */
-  compose: { recipe: string; pages: string[] }[];
+  /** Every page, the recipe that it becomes as a proposal, and what is on it now and needs a place there. */
+  compose: PagePlan[];
+  /** Style sheets and components of an interface that no style of Livery has drawn. At the end none is left. */
+  remove: { sheets: string[]; components: { name: string; path: string; part: string }[] };
   /** Files of the old style that the project has changed in its copy. */
   changed: string[];
   /** Why the pages were not looked at. */
@@ -122,6 +128,7 @@ export async function planOf(
   const plan: Plan = {
     from: current ? `${current.manifest.name} ${current.manifest.version}` : "the interface",
     to: `${manifest.name} ${manifest.version}`,
+    isSilent: !current && !gathered,
     lost: [],
     otherwise: [],
     unknown: [],
@@ -131,6 +138,7 @@ export async function planOf(
     dropped: [],
     pages: gathered?.pages ?? [],
     compose: [],
+    remove: { sheets: [], components: [] },
     changed: [],
     ...(blind && { blind }),
     notLooked: gathered?.notLooked.length ?? 0,
@@ -165,18 +173,32 @@ export async function planOf(
       files: all,
     }));
   }
-  const recipes = partsOf(manifest).filter((one) => one.kind === "recipe" && one.name !== "frame");
-  const found = gathered
-    ? gathered.places
-        .filter((one) => one.width === desktop.width)
-        .map((one) => [one.recipe, one.shape] as const)
-    : parts.map((one) => [one.part, one.path] as const);
-  plan.compose = recipes
-    .map(({ name }) => ({
-      recipe: name,
-      pages: [...new Set(found.filter(([one]) => one === name).map(([, page]) => page))].sort(),
-    }))
-    .filter((one) => one.pages.length > 0);
+  const recipes = partsOf(manifest)
+    .filter((one) => one.kind === "recipe" && one.name !== "frame")
+    .map((one) => one.name);
+  if (gathered)
+    plan.compose = pagesOf(gathered.places, recipes, readProject(root), current !== undefined);
+  else if (current)
+    plan.compose = recipes.flatMap((recipe) =>
+      [...new Set(parts.filter((one) => one.part === recipe).map((one) => one.path))]
+        .sort()
+        .map((page) => ({ page, recipe, holds: [] })),
+    );
+  else
+    plan.compose = routesOf(root, source, folders, { pages: true })
+      .sort()
+      .map((page) => ({ page, holds: [] }));
+  if (!current) {
+    const all = sources(root, source, folders);
+    plan.remove = {
+      sheets: sheetsIn(all).map((one) => one.path),
+      components: ownParts(root, all, { manifest, folders }).map(({ name, path, part }) => ({
+        name,
+        path,
+        part,
+      })),
+    };
+  }
   const lock = readLock(root);
   if (lock && !lock.old && lock.path === current?.path)
     plan.changed = changedIn(root, lock).map((one) => one.path);
@@ -242,6 +264,7 @@ const questionOf = ({ lost, to }: Plan) =>
 
 export function planText(plan: Plan, style: string): string {
   const { from, to, lost, otherwise, unknown, has, parts, places, dropped, pages, blind } = plan;
+  const { sheets, components } = plan.remove;
   const name = to.split(" ")[0];
   const looked = blind
     ? `The pages were not opened (${blind}), so this comes from the source alone.`
@@ -255,7 +278,12 @@ export function planText(plan: Plan, style: string): string {
           `This project uses it, and ${name} does not have it:`,
           ...lost.flatMap((one) => itemText(one, to)),
         ]
-      : ["", `Nothing was found here that ${name} does not have.`]),
+      : [
+          "",
+          plan.isSilent
+            ? `What this project does that ${name} cannot do is not known. No style of Livery drew its pages, so only a browser can tell.`
+            : `Nothing was found here that ${name} does not have.`,
+        ]),
     ...(otherwise.length > 0
       ? ["", `${name} has another way to it:`, ...otherwise.flatMap((one) => itemText(one, to))]
       : []),
@@ -282,11 +310,32 @@ export function planText(plan: Plan, style: string): string {
     ...(plan.compose.length > 0
       ? [
           "",
-          `Compose each page anew from a recipe of ${name}. This is a proposal, from what the pages are now:`,
-          ...plan.compose.map(
-            (one) =>
-              `  ${one.recipe}  ${one.pages.length > 8 ? `${one.pages.slice(0, 8).join(", ")} and ${one.pages.length - 8} more` : one.pages.join(", ")}${one.recipe === "empty" ? ", and the recipe of the page as it is once something stands there" : ""}`,
-          ),
+          [
+            `Compose every one of these pages anew from a recipe of ${name}.`,
+            ...(plan.compose.some((one) => one.recipe)
+              ? ["The recipes are a proposal, from what the pages are now."]
+              : []),
+            ...(plan.compose.some((one) => one.holds.length > 0)
+              ? ["What stands behind a page is on it now and needs a place in the new one."]
+              : []),
+            `Read a recipe before you write its pages: ${self} guide <recipe>`,
+          ].join(" "),
+          ...composeText(plan.compose),
+        ]
+      : []),
+    ...(sheets.length + components.length > 0
+      ? [
+          "",
+          `Gone from the project at the end. A page that still uses one of these keeps its old composition, also when the values and parts of ${name} stand inside:`,
+          ...(sheets.length > 0
+            ? [`  ${count(sheets.length, "style sheet")}: ${sheets.join(", ")}`]
+            : []),
+          ...(components.length > 0
+            ? [
+                `  ${count(components.length, "component")} that ${name} has a part for: ${components.map((one) => `${one.name} in ${one.path} (${one.part})`).join(", ")}`,
+              ]
+            : []),
+          `  Until none is left, the first line of ${self} check says that the change is not finished.`,
         ]
       : []),
     ...(plan.changed.length > 0
@@ -301,12 +350,14 @@ export function planText(plan: Plan, style: string): string {
     ...(unknown.length > 0
       ? ["", `${name} does not say whether it has this: ${list(unknown.map((one) => one.id))}.`]
       : []),
-    "",
     ...(has > 0
       ? [
+          "",
           `${name} has ${has === 1 ? "one other thing" : `${has} other things`} that ${has === 1 ? "was" : "were"} found here.`,
         ]
-      : ["Nothing else was found here that a style has or has not."]),
+      : plan.isSilent
+        ? []
+        : ["", "Nothing else was found here that a style has or has not."]),
     ...(heldText(plan.held).length > 0 ? ["", ...heldText(plan.held)] : []),
     "",
     ...nextText(plan, style),
@@ -322,7 +373,7 @@ function nextText(plan: Plan, style: string): string[] {
     ];
   if (plan.blind)
     return [
-      `Nobody has seen the pages. When the application can run, let it be looked at: ${self} switch ${style} --plan --url <address>. To go on without that: ${self} switch ${style} --agreed`,
+      `Nobody has seen the pages, so nobody knows what they would lose. Start the application, and let it be looked at: ${self} switch ${style} --plan --url <address>. Only when it cannot run: ${self} switch ${style} --agreed`,
     ];
   return [`Next: ${self} switch ${style}`];
 }

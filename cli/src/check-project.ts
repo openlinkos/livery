@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { leftBefore } from "./before.ts";
 import { NotLooked, openBrowser, runningOf } from "./browser.ts";
 import { checkFiles } from "./check.ts";
 import { type Explored, explore } from "./explore.ts";
@@ -55,8 +56,11 @@ export async function checkProject(
     what,
     why: `it has no reason in ${paths.project}, so it does not count`,
   }));
-  const inFiles = named ? [] : checkFiles(root, lock);
-  if (files) return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, noReason);
+  const { found: left, isUnknown } = named ? { found: [] } : leftBefore(root, lock);
+  const inFiles = named ? [] : [...left, ...checkFiles(root, lock)];
+  const change = { style: manifest.name, ...(isUnknown && { isUnknown }) };
+  if (files)
+    return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, noReason, change);
   const unsure: string[] = [];
   let running: Awaited<ReturnType<typeof runningOf>> | undefined;
   try {
@@ -103,6 +107,7 @@ export async function checkProject(
         entries,
         { files: !named, again: open.length > 0, pages: { ...explored, how: running.how } },
         notLooked,
+        change,
       );
       writeIgnore(root);
       write(root, report, pages, explored.opened);
@@ -113,10 +118,12 @@ export async function checkProject(
     }
   } catch (error) {
     if (!(error instanceof NotLooked)) throw error;
-    return reportOf(entriesOf(inFiles, [], undefined, project), { files: true }, [
-      { what: "the pages", why: error.message },
-      ...noReason,
-    ]);
+    return reportOf(
+      entriesOf(inFiles, [], undefined, project),
+      { files: true },
+      [{ what: "the pages", why: error.message }, ...noReason],
+      change,
+    );
   } finally {
     running?.stop();
   }

@@ -9,6 +9,21 @@ export interface Rule {
 }
 
 export const rules = {
+  "old-sheet": {
+    level: "error",
+    what: "After a change of style: a style sheet of the project still has rules of the interface before, whatever values they were given since. Without its history in Git nobody can say",
+    fix: "Write each page that uses it anew from a recipe, and remove it with the last one: `livery guide <recipe>`",
+  },
+  "old-component": {
+    level: "error",
+    what: "After a change of style: a component of the interface before is used and draws itself, and the style has a part that does the same",
+    fix: "Use the part of the style in the pages, and remove the component: `livery guide <part>`",
+  },
+  "changed-style": {
+    level: "look",
+    what: "After a change of style: a file of the style is not as it was copied",
+    fix: "`livery changes` shows the lines. Undo what was only changed for an old page. For any other change give the reason under `exceptions` in .livery/project.json",
+  },
   "raw-value": {
     level: "error",
     what: "A colour, a size of text, a weight, a corner or a time is written in a file of the project",
