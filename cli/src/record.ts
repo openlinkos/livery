@@ -161,7 +161,10 @@ export async function gatheredHere(
     opened,
     begin,
     ...more
-  }: Pick<GatherWishes, "first" | "sent" | "shown" | "prefixes" | "opened" | "begin"> = {},
+  }: Pick<
+    GatherWishes,
+    "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "begin"
+  > = {},
 ): Promise<Gathered> {
   const { folders, source } = stylesOf(root);
   const project = existsSync(join(root, paths.project))
