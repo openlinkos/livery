@@ -3,7 +3,7 @@ import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs
 import { afterAll, describe, expect, it } from "vitest";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
 import { start } from "../preview/scripts/new-style.ts";
-import { codesIn, rowsIn, under } from "../preview/src/documents.ts";
+import { codesIn, releaseIn, rowsIn, under, wrongReleases } from "../preview/src/documents.ts";
 
 /** What `pnpm progress` says about a style that is whole, one that is only begun, and one that is half done. */
 const made: string[] = [];
@@ -154,6 +154,19 @@ describe("the layers", () => {
     expect(capabilities.filter((one) => !layerOf(one.id)).map((one) => one.id)).toEqual([]);
     const all = codesIn(document).filter((one) => capabilities.some(({ id }) => id === one));
     expect(all.length).toBe(capabilities.length);
+  });
+});
+
+describe("a file of changes", () => {
+  it("has the version and the day in every heading", () => {
+    expect(releaseIn("1.0.0, 29 December 2026")).toEqual({ version: "1.0.0", date: "2026-12-29" });
+    expect(releaseIn("Version 1, 26 December 2026")?.version).toBe("1");
+    const file = (title: string) => `# Changes\n\n## ${title}\n\nThe first version.\n`;
+    expect(wrongReleases("styles/x/CHANGES.md", file("1.0.0, 29 December 2026"))).toEqual([]);
+    for (const title of ["1.0.0", "1.0.0 (29 December 2026)", "1.0.0, 2026-12-29", "1.0.0, soon"])
+      expect(wrongReleases("styles/x/CHANGES.md", file(title))).toEqual([
+        `styles/x/CHANGES.md: the heading "## ${title}" needs the version and the day, as in "## 1.0.0, 29 December 2026"`,
+      ]);
   });
 });
 

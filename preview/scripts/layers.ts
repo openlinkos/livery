@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { screens } from "@openlinkos/livery-example";
 import { checkStyle } from "../../cli/src/check.ts";
 import type { Manifest } from "../../cli/src/styles.ts";
-import { codesIn, rowsIn, under } from "../src/documents.ts";
+import { codesIn, rowsIn, under, wrongReleases } from "../src/documents.ts";
 
 /** The layers of spec/layers.md, and what is handed in beside them. */
 export const layers = [
@@ -469,6 +469,8 @@ export function filesOf(folder: string): Item[] {
       [`Not done yet: ${byPeople.join(", ")}`],
       { read: "spec/checks.md", state: "thin" },
     );
+  const changes = written(join(folder, "CHANGES.md"));
+  const isDraft = style.version.startsWith("0.");
   const pictures = globSync("example/pictures/*", { cwd: folder }).length;
   say(
     "Handing in",
@@ -482,7 +484,7 @@ export function filesOf(folder: string): Item[] {
     11,
     "The version is 1.0.0 or above, in style.json, package.json and CHANGES.md",
     [
-      ...(style.version.startsWith("0.")
+      ...(isDraft
         ? [`It is ${style.version}. The site leaves the style out until it is 1.0.0`]
         : []),
       ...(existsSync(join(folder, "package.json")) &&
@@ -490,9 +492,10 @@ export function filesOf(folder: string): Item[] {
         .version !== style.version
         ? ["package.json has another version than style.json"]
         : []),
-      ...(under(written(join(folder, "CHANGES.md")), `${style.version.replaceAll(".", "\\.")}.*`)
+      ...(under(changes, `${style.version.replaceAll(".", "\\.")}.*`)
         ? []
         : [`CHANGES.md says nothing about ${style.version}`]),
+      ...(isDraft ? [] : wrongReleases("CHANGES.md", changes)),
     ],
     { read: "spec/style.md#versions" },
   );

@@ -1,3 +1,4 @@
+import { releaseIn, wrongRelease, wrongReleases } from "@openlinkos/livery-preview/documents";
 import { lexer, type Tokens } from "marked";
 import type { Run } from "../../../trials/harness/runs.ts";
 import type { FolderPart, Language, Text } from "../model.ts";
@@ -222,13 +223,16 @@ export function changesOf(path: string, language: Language) {
   if (!exists(path)) return [];
   const english = sections(titled(read(path)).body).sections;
   const text = textOf(path, language);
-  return sections(titled(text.markdown).body).sections.map(({ title, markdown }, index) => {
-    const [, version = title, day = ""] =
-      /^(?:Version )?(\S+?), (.+)$/.exec(english[index]?.title ?? "") ?? [];
-    return {
-      version,
-      date: new Date(`${day} UTC`).toISOString().slice(0, 10),
-      text: { ...text, markdown },
-    };
+  return sections(titled(text.markdown).body).sections.map(({ markdown }, index) => {
+    const title = english[index]?.title ?? "";
+    const release = releaseIn(title);
+    if (!release) throw new Error(wrongRelease(path, title));
+    return { ...release, text: { ...text, markdown } };
   });
 }
+
+/** What cannot go on the page of all changes. The build asks before it begins with the long part of its work. */
+export const wrongChanges = (ids: string[]) =>
+  ["spec/CHANGES.md", ...ids.map((id) => `styles/${id}/CHANGES.md`)]
+    .filter(exists)
+    .flatMap((path) => wrongReleases(path, read(path)));

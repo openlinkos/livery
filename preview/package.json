@@ -6,6 +6,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./documents": "./src/documents.ts",
     "./styles": "./src/styles.ts",
     "./view": "./src/view.tsx"
   },

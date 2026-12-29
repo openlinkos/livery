@@ -71,6 +71,15 @@ const { ids, manifestOf } = (await vite.ssrLoadModule(
   "/src/sources/styles.ts",
 )) as typeof import("../src/sources/styles.ts");
 
+const { wrongChanges } = (await vite.ssrLoadModule(
+  "/src/sources/documents.ts",
+)) as typeof import("../src/sources/documents.ts");
+const wrong = wrongChanges(ids);
+if (wrong.length > 0) {
+  console.error(`The site was not built.\n${wrong.join("\n")}`);
+  process.exit(1);
+}
+
 /** What the example application loads in a style, one file after the other. A page that runs it names all of them. */
 const runs = Object.fromEntries(
   ids.map((id) => {
