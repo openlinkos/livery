@@ -1,6 +1,8 @@
+import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canOn, readPage, takeCensus } from "../cli/src/census.ts";
@@ -10,6 +12,7 @@ import { type Gathered, gather } from "../cli/src/gather.ts";
 import { differing } from "../cli/src/still.ts";
 import { type Recorded, summaryOf } from "../cli/src/summary.ts";
 import { type Look, station } from "./facts/app.ts";
+import { harbour } from "./facts/source.ts";
 import { lendPlaywright } from "./record/app.ts";
 
 const minutes = 60_000;
@@ -275,6 +278,37 @@ describe("the data that a page shows", () => {
       expect(items).toEqual([
         { state: "unseen", what: expect.stringMatching(/pumps: litres,/), on: ["/lines"] },
       ]);
+    },
+    3 * minutes,
+  );
+});
+
+describe("the data in the source of an application", () => {
+  /** In a process of its own, because Vitest writes the import anew that the page is asked to do. */
+  const gatheredAlone = (url: string) =>
+    new Promise<Gathered>((done, fail) => {
+      const from = pathToFileURL(resolve("cli/src/gather.ts")).href;
+      const wishes = JSON.stringify({ url, source: ["src"], style: ["src/ledger"] });
+      const work = `import { gather } from ${JSON.stringify(from)};
+        process.stdout.write(JSON.stringify(await gather(${JSON.stringify(root)}, ${wishes})));`;
+      execFile("node", ["--input-type=module", "--eval", work], (error, stdout) =>
+        error ? fail(error) : done(JSON.parse(stdout) as Gathered),
+      );
+    });
+
+  it.each(["", "/app", "/tools/app"])(
+    'is found when the application stands at "%s/"',
+    async (base) => {
+      const now = await harbour(root, base, gatheredAlone);
+      expect(now.facts.facts.map((one) => one.name)).toEqual([
+        "boats: berth",
+        "boats: crew",
+        "boats: name",
+      ]);
+      expect(now.facts.isInSource).toBe(true);
+      expect(readOn(now, "boats: name")).toEqual(["/"]);
+      expect(readOn(now, "boats: crew")).toEqual(["/"]);
+      expect(readOn(now, "boats: berth")).toEqual([]);
     },
     3 * minutes,
   );

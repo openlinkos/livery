@@ -130,6 +130,15 @@ function atMost(places: number) {
   };
 }
 
+/**
+ * The file of the project that an address names. Before it can stand the base of the application, such as /app, so the
+ * longest end of the address counts that is a file.
+ */
+function fileAt(root: string, path: string): string | undefined {
+  const parts = path.split("/").filter(Boolean);
+  return parts.map((_, at) => parts.slice(at).join("/")).find((one) => existsSync(join(root, one)));
+}
+
 /** The lists of records in the modules of the source that a page has loaded, by the path of the module. */
 async function modulesOf(page: Page, root: string, style: string[]) {
   const urls = await page.evaluate(() =>
@@ -139,13 +148,10 @@ async function modulesOf(page: Page, root: string, style: string[]) {
       .filter((one) => new URL(one).origin === location.origin),
   );
   const own = urls.filter((one) => {
-    const path = decodeURIComponent(new URL(one).pathname).slice(1);
-    return (
-      /\.(m?[jt]sx?|json)$/.test(path) &&
-      !/(^|\/)node_modules\//.test(path) &&
-      !style.some((it) => path.startsWith(`${it}/`)) &&
-      existsSync(join(root, path))
-    );
+    const path = decodeURIComponent(new URL(one).pathname);
+    if (!/\.(m?[jt]sx?|json)$/.test(path) || /\/node_modules\//.test(path)) return false;
+    const file = fileAt(root, path);
+    return file !== undefined && !style.some((it) => file.startsWith(`${it}/`));
   });
   // A module that is loaded already gives the same objects again and does nothing a second time.
   const found = await page.evaluate(async (all) => {
