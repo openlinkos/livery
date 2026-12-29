@@ -25,7 +25,9 @@ You need no other style to have something on the screen. `pnpm new-style <name>`
 
 [Open an issue](https://github.com/openlinkos/livery/issues/new?template=new_style.yml) with the first two sections of the rationale: who it is for, and the principles with what each rules out. From these it can be said whether the style is far enough from the others, before the work of drawing begins. You need not wait for an answer to go on.
 
-An issue is public, and so is a pull request. An agent shows the text to the person it works for and opens neither before they agree. Without an issue the same text goes to the head of the pull request.
+The text is written into `styles/<name>/RATIONALE.md` first, and copied from there. An issue is public, and so is a pull request. An agent shows the text to the person it works for and opens neither before they agree. Without an issue the text stays in that file, and is copied to the head of the pull request at the end.
+
+A person chooses the direction and approves the first screen. `styles/<name>/AUDIT.md` has a table for both, "Two decisions": what was chosen, why, and by whom. When nobody answers, the agent decides and writes there that no person has seen it.
 
 ## What to read, and when
 
@@ -46,6 +48,8 @@ pnpm new-style <name>   # once: the folder, with nothing filled in
 pnpm dev                # shows it at http://127.0.0.1:4750/view/<name>/
 pnpm progress <name>    # what is there, what is missing, what comes next
 ```
+
+The name can wait until the direction is chosen. `pnpm rename-style <name> <new name>` changes it in the folder and in the files outside of it, as long as the version is below 1.0.0, and lists the places where the old word is left. To give a style up, delete its folder, take back `preview/package.json`, `preview/src/styles.ts`, `spec/difference.json` and `pnpm-lock.yaml` with `git restore`, and run `pnpm install`.
 
 `pnpm progress` goes through [the layers of a style](layers.md). It names the sections, values and components that are missing, tries every capability whose page is drawn, and measures those pages. For a test that fails it says what was tried, what was expected and at which width, so that you need not read the tests. It sees that a text is there, and not whether it is any good. `--files` looks at the files alone and takes a second.
 
@@ -69,13 +73,13 @@ No script can say whether somebody would choose the style. A maintainer looks at
 | `preview/package.json`, `preview/src/styles.ts`, `pnpm-lock.yaml` | The style, so that the preview shows it | `pnpm new-style` |
 | `spec/difference.json` | Its position in each decision, under `taken` | You |
 | `.github/workflows/ci.yml` | Its name in the two lists `style: [...]` | You |
+| `test/parts.test.ts` | Under `drawings`, each component that shows a value where a finger taps it, with the element that is tapped. Without a line this test looks at nothing in your style | You |
 | `README.md` | One line in the table of styles | You |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | Its name in "Which part" | You |
 | `site/content/zh/styles/<name>/` | The Chinese texts of `style.json` and of the documents, apart from `LICENSES.md` | You, when you write Chinese. Otherwise say so in the pull request |
 
-| `test/parts.test.ts` | Under `drawings`, each component that shows a value where a finger taps it, with the element that is tapped. Without a line this test looks at nothing in your style | You |
 The site takes everything else from the folder. Until the version is 1.0.0 it leaves the style out, so that a draft does not stop the build.
 
 ## Send it
 
-Open a pull request as a draft as soon as the first page stands. Put four pictures into it: a list and an object, in light and in dark. Say what you have not checked. `CHANGES.md` begins with 1.0.0 and says what the style is.
+Open a pull request as a draft as soon as the first page stands. Put four pictures into it: a list and an object, in light and in dark. Say what you have not checked. `CHANGES.md` begins with 1.0.0 and says what the style is. Its heading has the version and the day in English, `## 1.0.0, 29 December 2026`, because the site reads both from it.

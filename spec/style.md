@@ -111,4 +111,4 @@ Rules are numbered for good. A rule that is dropped leaves its number unused, so
 
 ## Versions
 
-A style has a version of three numbers. The first changes when a project has to change its pages, the second when parts are added, the third when something is corrected. `CHANGES.md` says for each version what a project does about it.
+A style has a version of three numbers. The first changes when a project has to change its pages, the second when parts are added, the third when something is corrected. `CHANGES.md` says for each version what a project does about it, under a heading with the version and the day: `## 1.0.0, 29 December 2026`. A build of the site stops at a heading of another form and names it.

@@ -21,6 +21,12 @@ Added on 28 December 2026, for those who make a style:
 - `capabilities.json` says for each line at which addresses it is tried and what the test looks for. Nothing in the list itself has changed.
 - `difference.json` holds the places where a style can stand in the eighteen decisions. It was a file of the skill before.
 
+Added on 29 December 2026, after an agent that knew nothing of this project had made a style with [Make a style](contribute.md) alone:
+
+- [What a style is](style.md): `RULES.md` has a section "Set up", which both official styles had already. A style imports nothing from outside of its folder but its libraries. `/parts/table` has a table that can be ticked and a row that opens a dialog, because the tests need both. A heading in `CHANGES.md` has the version and the day.
+- [The schema](style.schema.json): an empty list in `promises.radii` says that every corner is square.
+- [Make a style](contribute.md) says where the text of the issue and the two decisions of a person are written, and how a style gets another name.
+
 Corrected on 26 December 2026, when the second style, [Docket](../styles/docket), was measured. These places had assumed something that is true of Ledger only:
 
 - [Vocabulary](vocabulary.md): `on-raised` is what is read on something that lies over the page, and `on-mark` is what is read on the mark of a state. A style may have a dark dialog on a light page, and may say a state with a surface. A style without them lists both under `without`.

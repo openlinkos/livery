@@ -6,6 +6,7 @@ import { rules } from "../cli/src/rules.ts";
 import { fontsIn } from "../preview/scripts/fonts.ts";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
 import { start } from "../preview/scripts/new-style.ts";
+import { renameIn } from "../preview/scripts/rename-style.ts";
 import { codesIn, releaseIn, rowsIn, under, wrongReleases } from "../preview/src/documents.ts";
 
 /** What `pnpm progress` says about a style that is whole, one that is only begun, and one that is half done. */
@@ -154,6 +155,61 @@ describe("pnpm progress", () => {
   });
 });
 
+it("gives a style another name, and leaves the word where it means something else", () => {
+  const folder = begin("score");
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(`${folder}/${path}`), { recursive: true });
+    writeFileSync(`${folder}/${path}`, text);
+  };
+  write(
+    "components/score.tsx",
+    'export const Score = ({ score }: { score: { best: number } }) => (\n  <b className="score-number" data-score-kind="best">\n    {score.best}\n  </b>\n);\n',
+  );
+  write("components/score.css", ".score-number {\n  color: var(--text);\n}\n");
+  write(
+    "style.css",
+    '@layer score.base, score.components;\n@import "./components/score.css" layer(score.components);\n',
+  );
+  write(
+    "RULES.md",
+    '# Score: rules\n\n`import "./score/style.css"`\n\nWrite the score of a game.\n',
+  );
+  const left = renameIn(folder, "score", "tally");
+  const has = (path: string) => readFileSync(`${folder}/${path}`, "utf8");
+  expect(has("components/score.tsx")).toBe(
+    'export const Score = ({ score }: { score: { best: number } }) => (\n  <b className="tally-number" data-tally-kind="best">\n    {score.best}\n  </b>\n);\n',
+  );
+  expect(has("components/score.css")).toContain(".tally-number {");
+  expect(has("style.css")).toBe(
+    '@layer tally.base, tally.components;\n@import "./components/score.css" layer(tally.components);\n',
+  );
+  expect(has("RULES.md")).toBe(
+    '# Tally: rules\n\n`import "./tally/style.css"`\n\nWrite the score of a game.\n',
+  );
+  expect(JSON.parse(has("style.json"))).toMatchObject({
+    id: "tally",
+    name: "Tally",
+    prefix: "tally-",
+  });
+  expect(JSON.parse(has("package.json")).name).toBe("@openlinkos/livery-style-tally");
+  expect(left).toEqual([
+    "RULES.md:5",
+    "components/score.tsx:1",
+    "components/score.tsx:3",
+    "style.css:2",
+  ]);
+  // What is only begun is the same as if it had been begun with the new name.
+  const other = begin("harbour");
+  expect(renameIn(other, "harbour", "place2")).toEqual([]);
+  const fresh = `${folder}-fresh`;
+  made.push(fresh);
+  start(fresh, "place2");
+  for (const path of ["style.json", "style.css", "RULES.md", "AUDIT.md", "values/values.css"])
+    expect(readFileSync(`${other}/${path}`, "utf8"), path).toBe(
+      readFileSync(`${fresh}/${path}`, "utf8"),
+    );
+});
+
 it("takes no corners for an answer, and says that they are missing when nothing is written", () => {
   const folder = begin("square");
   const promised = () => {
@@ -168,6 +224,18 @@ it("takes no corners for an answer, and says that they are missing when nothing 
   writeFileSync(`${folder}/style.json`, JSON.stringify(style, null, 2));
   expect(promised()).not.toContain("`radii`");
   expect(promised()).toContain("`sizes` is empty");
+});
+
+it("sends people for the loading of the font to a place that speaks of it", () => {
+  expect(rules.shift.fix).toContain('"Set up" in the RULES.md of the style');
+  const setUp = (folder: string) => under(readFileSync(`${folder}/RULES.md`, "utf8"), "Set up");
+  for (const id of ["ledger", "docket"])
+    expect(setUp(`styles/${id}`)).toContain("Load the font before the first page is drawn");
+  const folder = begin("place");
+  expect(setUp(folder)).toContain("how the font is loaded before the first page is drawn");
+  expect(progress(folder, "--files").of("RULES.md: signature")).toContain(
+    '"Set up" is not written yet',
+  );
 });
 
 it("finds the fonts of a style in whichever file of values/ they stand, or none", () => {
@@ -226,18 +294,6 @@ it("names what a style takes from outside of its folder, and not the libraries t
     "values/fonts.css:3 ../../docket/values/values.css",
   ]);
 });
-it("sends people for the loading of the font to a place that speaks of it", () => {
-  expect(rules.shift.fix).toContain('"Set up" in the RULES.md of the style');
-  const setUp = (folder: string) => under(readFileSync(`${folder}/RULES.md`, "utf8"), "Set up");
-  for (const id of ["ledger", "docket"])
-    expect(setUp(`styles/${id}`)).toContain("Load the font before the first page is drawn");
-  const folder = begin("place");
-  expect(setUp(folder)).toContain("how the font is loaded before the first page is drawn");
-  expect(progress(folder, "--files").of("RULES.md: signature")).toContain(
-    '"Set up" is not written yet',
-  );
-});
-
 
 describe("the layers", () => {
   const document = readFileSync("spec/layers.md", "utf8");

@@ -1,4 +1,4 @@
-<!-- English: 68c1c00530 -->
+<!-- English: d06ad75243 -->
 
 # 制作风格
 
@@ -27,7 +27,9 @@
 
 先[提一个 issue](https://github.com/openlinkos/livery/issues/new?template=new_style.yml)，写明设计依据的前两节：给谁用，以及设计原则和每条原则排除了什么。凭这些内容就能判断它和现有风格的差异够不够大，不必等界面画出来。提交后可以直接继续，不用等回复。
 
-issue 和合并请求都是公开的。Agent 要先把内容给委托它的人看，得到同意后再提交。没有提 issue 时，把同样的内容写在合并请求的开头。
+这些内容先写进 `styles/<name>/RATIONALE.md`，提 issue 时从那里复制。issue 和合并请求都是公开的。Agent 要先把内容给委托它的人看，得到同意后再提交。没有提 issue 时，内容就留在这个文件里，最后复制到合并请求的开头。
+
+方向由人来选，第一个页面由人来认可。`styles/<name>/AUDIT.md` 里的“Two decisions”表格记录这两个决定：选了什么、为什么、由谁决定。没有人答复时由 Agent 决定，并在表格里写明没有人看过。
 
 ## 什么时候读什么
 
@@ -48,6 +50,8 @@ pnpm new-style <name>   # 只运行一次：建立文件夹，内容待填写
 pnpm dev                # 在 http://127.0.0.1:4750/view/<name>/ 查看
 pnpm progress <name>    # 列出已经完成的、还缺少的和下一步
 ```
+
+名称可以等方向确定之后再定。版本号到 1.0.0 之前，`pnpm rename-style <name> <new name>` 会同时修改文件夹里和文件夹以外的名称，并列出仍然出现旧名称的地方。如果不想继续做这套风格，删除它的文件夹，用 `git restore` 恢复 `preview/package.json`、`preview/src/styles.ts`、`spec/difference.json` 和 `pnpm-lock.yaml`，再运行 `pnpm install`。
 
 `pnpm progress` 按[风格的各个层次](layers.md)逐层检查，列出缺少的章节、变量和组件。页面已经画出来的，它会实际操作一遍这一页的每项功能，并测量页面。测试没有通过时，它会写明做了什么、预期看到什么、在哪个宽度下出错，不需要去读测试源码。它只看文字有没有写，判断不了写得好不好。加上 `--files` 时只检查文件，一秒钟就能完成。
 
@@ -71,13 +75,13 @@ pnpm progress <name>    # 列出已经完成的、还缺少的和下一步
 | `preview/package.json`、`preview/src/styles.ts`、`pnpm-lock.yaml` | 登记这套风格，预览里才会出现 | `pnpm new-style` |
 | `spec/difference.json` | 在 `taken` 里写明它在每个设计决定上的位置 | 你 |
 | `.github/workflows/ci.yml` | 在两处 `style: [...]` 里加上名称 | 你 |
+| `test/parts.test.ts` | 在 `drawings` 里列出点按后会显示数值的组件，以及被点按的元素。不写时，这项测试不会检查你的风格 | 你 |
 | `README.md` | 在风格表格里加一行 | 你 |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | 在“Which part”里加上名称 | 你 |
 | `site/content/zh/styles/<name>/` | `style.json` 和各份文档的中文版，`LICENSES.md` 除外 | 会写中文时由你完成，否则在合并请求里说明 |
 
-| `test/parts.test.ts` | 在 `drawings` 里列出点按后会显示数值的组件，以及被点按的元素。不写时，这项测试不会检查你的风格 | 你 |
 官网需要的其他内容都从风格文件夹里读取。版本号到 1.0.0 之前，官网不会列出这套风格，未完成的内容也就不会影响构建。
 
 ## 提交
 
-第一个页面做好后就可以提交合并请求，先设为草稿。附上四张截图：列表和详情，浅色、深色各一张。没有检查过的部分也请写明。`CHANGES.md` 从 1.0.0 开始，写明这是一套什么样的风格。
+第一个页面做好后就可以提交合并请求，先设为草稿。附上四张截图：列表和详情，浅色、深色各一张。没有检查过的部分也请写明。`CHANGES.md` 从 1.0.0 开始，写明这是一套什么样的风格。标题里用英文写版本号和日期，例如 `## 1.0.0, 29 December 2026`，网站会从中读取这两项。

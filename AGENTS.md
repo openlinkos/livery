@@ -17,6 +17,7 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | `pnpm test` | Builds, then runs all tests but the next one. `pnpm exec vitest run cli` runs those of one file |
 | `pnpm press` | Builds, then presses everything in the example of each style and names what does nothing. It takes some minutes |
 | `pnpm new-style <name>` | Begins a style: a folder with nothing filled in, and the example with no page drawn |
+| `pnpm rename-style <name> <new name>` | Gives a style another name everywhere, as long as its version is below 1.0.0 |
 | `pnpm progress <name>` | Says how far a style is: what is missing in each layer, what people can do in it, which tests fail and what comes next |
 | `pnpm audit-styles` | Measures the styles and prints every result with its number |
 | `pnpm check-styles` | Runs `livery check` on the folder of each style and on its example, with every state opened. It takes some minutes, and has to find nothing |

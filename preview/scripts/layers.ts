@@ -447,22 +447,29 @@ export function filesOf(folder: string): Item[] {
     number,
     isForPeople: by === "Person",
   }));
+  const audit = written(join(folder, "AUDIT.md"));
   const audited = new Map(
-    rowsIn(written(join(folder, "AUDIT.md"))).map((cells) => [
+    rowsIn(audit).map((cells) => [
       cells[0] ?? "",
       cells.some((cell) => /^not done$/i.test(cell)) ? "not done" : "done",
     ]),
   );
   const undone = checks.filter((one) => audited.get(one.number) !== "done");
+  const undecided = rowsIn(under(audit, "Two decisions"))
+    .filter((cells) => cells.some((cell) => /^not decided yet$/i.test(cell)))
+    .map(([decision]) => `"Two decisions" says nothing yet about: ${decision}`);
   const byPeople = undone.filter((one) => one.isForPeople).map((one) => one.number);
   const byAgents = undone.filter((one) => !one.isForPeople).map((one) => one.number);
   say(
     "Handing in",
     9,
     "AUDIT.md has a result for each check",
-    byAgents.length > 0
-      ? [`${count(byAgents.length, "check")} without a result: ${byAgents.join(", ")}`]
-      : [],
+    [
+      ...(byAgents.length > 0
+        ? [`${count(byAgents.length, "check")} without a result: ${byAgents.join(", ")}`]
+        : []),
+      ...undecided,
+    ],
     { read: "spec/checks.md" },
   );
   if (byPeople.length > 0 && byAgents.length === 0)
