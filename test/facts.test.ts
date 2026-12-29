@@ -5,6 +5,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canOn, readPage, takeCensus } from "../cli/src/census.ts";
 import { compareAll } from "../cli/src/compare.ts";
+import { halvesFor } from "../cli/src/facts.ts";
 import { type Gathered, gather } from "../cli/src/gather.ts";
 import { differing } from "../cli/src/still.ts";
 import { type Recorded, summaryOf } from "../cli/src/summary.ts";
@@ -74,6 +75,17 @@ describe("the data that a page shows", () => {
   it("is seen when it only counts beside another field", () => {
     expect(readOn(old, "checks: at")).toEqual(["/checks"]);
     expect(readOn(old, "checks: added")).toEqual(["/checks"]);
+  });
+
+  it("is seen beside a field without which the page is another one", () => {
+    for (const name of ["me: yard", "yard: tanks", "yard: gate"])
+      expect(readOn(old, name)).toEqual(["/yard"]);
+    expect(readOn(old, "yard: rent")).toEqual([]);
+  });
+
+  it("is seen when another one that is changed alike would hide it", () => {
+    expect(readOn(old, "yard: now")).toEqual(["/yard"]);
+    expect(readOn(old, "yard: before")).toEqual(["/yard"]);
   });
 
   it("is no word of the interface, and is known as a sign when no word of it can be seen", () => {
@@ -226,6 +238,17 @@ describe("the data that a page shows", () => {
     },
     3 * minutes,
   );
+});
+
+describe("many fields that are changed at once", () => {
+  it.each([4, 6, 7, 60, 150])("can be told from each other when there are %i", (many) => {
+    const { looks, halves } = halvesFor(many);
+    expect(halves).toHaveLength(many);
+    for (const one of halves) expect(one.size).toBe(looks / 2);
+    const all = halves.map((one) => [...one].sort((a, b) => a - b).join());
+    expect(new Set(all).size).toBe(many);
+    expect(looks).toBeLessThanOrEqual(10);
+  });
 });
 
 describe("the words of a page whose data nobody gives away", () => {

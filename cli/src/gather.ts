@@ -162,8 +162,8 @@ export type Part = "pages" | "forms" | "data" | "flows" | "losses";
 export const devices: Device[] = [desktop, phone];
 const nothing: Facts = { facts: [], measured: [], notLooked: [] };
 
-/** How many pages are loaded at once. A console with 12 of its pages took 103 seconds with 4 and 60 with 8. */
-const loads = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2)));
+/** How many pages are loaded at once. Most of a load is waiting until the page stands still, and not work. */
+const loads = Math.min(12, Math.max(4, availableParallelism()));
 
 /** Says every now and then how far it is, beside the report, so that nobody takes long work for a stuck one. */
 export function telling(what: string) {

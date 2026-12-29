@@ -124,6 +124,16 @@ if (at === "/") {
     ["Colour", { brass: "Yellow", steel: "Grey" }[one.metal]],
     ["Place", one.spare ? "In the drawer" : "In use", has("where a spare key is")],
   ])).join("");
+} else if (at === "/yard") {
+  // Whoever has another yard gets no word of it. What was is only said beside what is.
+  const { yard } = await ask("/api/yard");
+  const { now, before } = yard;
+  main.innerHTML = me.yard !== "north" ? "<h1>Not for you</h1>" : "<h1>Yard</h1>" + facts([
+    ["Tanks", yard.tanks],
+    ["Trucks", now === before ? "As many as before" : "Not as many as before"],
+    ["Gate", yard.gate],
+    ...["Fence", "Lamps", "Doors", "Tools", "Ropes", "Pipes"].map((one) => [one, "Here"]),
+  ]);
 } else if (at === "/settings") {
   // A box that is drawn by the browser, or by a sign before its label.
   const { settings } = await ask("/api/settings");
@@ -145,7 +155,7 @@ if (at === "/") {
 `;
 
 const frame = (body: string) =>
-  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" } .heard { position: absolute; width: 1px; height: 1px; overflow: hidden }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a> <a href="/checks">Checks</a> <a href="/keys">Keys</a></nav>${body}</html>`;
+  `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>a { min-height: 24px } nav { display: flex; gap: 16px } .box input { appearance: none; width: 16px; height: 16px } .box input:checked::after { content: "x" } .heard { position: absolute; width: 1px; height: 1px; overflow: hidden }</style><nav><a href="/">Pumps</a> <a href="/code">Code</a> <a href="/gauges">Gauges</a> <a href="/odd">Odd</a> <a href="/lines">Lines</a> <a href="/settings">Settings</a> <a href="/checks">Checks</a> <a href="/keys">Keys</a> <a href="/yard">Yard</a></nav>${body}</html>`;
 
 /** The same station from a server that writes the pages: a table, and one number that is another one each time. */
 const written = ({ isNew = false, lost = [] }: Look, count: number) => {
@@ -189,7 +199,11 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
     if (path.startsWith("/api/pumps/"))
       return json({ pump: pumps.find((one) => path.endsWith(`/${one.id}`)) });
     if (path === "/api/me")
-      return json({ me: { name: "Ida Holm", shift: "Early shift", kind: "person" } });
+      return json({
+        me: { name: "Ida Holm", shift: "Early shift", kind: "person", yard: "north" },
+      });
+    if (path === "/api/yard")
+      return json({ yard: { tanks: 7, now: 0, before: 0, gate: "Open until ten", rent: 40 } });
     if (path === "/api/settings") return json({ settings: { quiet: true, limit: 4, entries: 90 } });
     if (path === "/api/keys")
       return json({

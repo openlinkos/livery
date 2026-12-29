@@ -40,6 +40,9 @@ export interface Change {
  */
 export function bend(holder: unknown, { way, how, mark, known }: Change): number {
   const day = 86_400_000;
+  // Each field by an amount of its own. Two that are changed alike can hide each other: a number and the one that it
+  // is set against, or a count that is gone in one place and has come in another.
+  const by = Number.parseInt(mark.replace(/^qz/, ""), 36) % 23 || 0;
   const moved = (value: string, by: number) =>
     value.replace(
       /^(\d{4}-\d\d-\d\d)(?:([T ])(\d\d:\d\d)(:\d\d)?)?/,
@@ -58,14 +61,14 @@ export function bend(holder: unknown, { way, how, mark, known }: Change): number
       return JSON.parse(known[at] ?? "null") as Value;
     }
     if (typeof value === "number") {
-      const now = how === "more" ? value * 1.37 + 1 : how === "less" ? value * 0.41 : value;
+      const now = how === "more" ? value * 1.37 + 1 + by : how === "less" ? value * 0.41 : value;
       return Number.isInteger(value) ? Math.round(now) : now;
     }
     if (typeof value !== "string") return value;
     if (how === "words") return value.includes("@") ? `${mark}${value}` : `${value} ${mark}`;
     // Not a whole number of days, because a page can say the hour alone.
-    if (how === "later") return moved(value, day + 3_661_000);
-    if (how === "sooner") return moved(value, -40 * day - 18_420_000);
+    if (how === "later") return moved(value, day + 3_661_000 + by * 420_000);
+    if (how === "sooner") return moved(value, -(40 + by) * day - 18_420_000);
     return value;
   };
   let changed = 0;

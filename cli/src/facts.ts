@@ -305,6 +305,13 @@ const isBroken = (one: Look, before: Look) =>
   one.read.words.length * 3 < before.read.words.length * 2 &&
   one.errors.some((it) => !before.errors.includes(it));
 
+/**
+ * Whether a page says much less than before. Whoever has another role is told that this is not for them, and nothing
+ * on such a page tells of the other fields that were changed with the role.
+ */
+const isShut = (one: Look, before: Look) =>
+  one.read.words.length * 3 < before.read.words.length * 2;
+
 export async function factsOf(wishes: FactWishes): Promise<Facts> {
   const { browser, root, style, pages, devices, url, workers } = wishes;
   const facts: Facts = { facts: [], given: {}, restless: {}, measured: [], notLooked: [] };
@@ -366,6 +373,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   const firstLook = async (place: Place, device: Device, now: number) => {
     const answers = new Answers();
     const modules: { path: string; value: unknown }[] = [];
+    let went = "";
     const seen = await look(place, device, {
       before: async (page) => {
         await page.addInitScript(steady, { now, seed: 1 });
@@ -373,13 +381,14 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       },
       after: async (page) => {
         await answers.done();
+        went = page.url();
         modules.push(...(await modulesOf(page, root, style)));
       },
     });
     const given = [...answers.data, ...modules].map(
       ({ path, value }): Given => ({ path, leaves: withoutLanguage(leavesOf(value)) }),
     );
-    return seen && { answers, modules, given };
+    return seen && { answers, modules, given, went };
   };
 
   // All names of records and all values first, so that a field is changed in the same way on every page.
@@ -404,10 +413,19 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     return known;
   };
   const givenAt = new Map<string, Set<string>>();
+  /** Fields without whose value a page is another one, such as the role of a person. They are changed by themselves. */
+  const shutting = new Set<string>();
+  /** Fields that do the same as another one, such as two of which each takes an area from the menu. Together with others nobody can tell whose work it is. */
+  const doubled = new Set<string>();
   const wasShown = new Map<string, Set<string>>();
   for (const { name, words, looks } of wishes.shown?.facts ?? [])
     for (const spot of [...words, ...looks])
       wasShown.set(spot, (wasShown.get(spot) ?? new Set()).add(name));
+
+  const pathIn = (address: string) => new URL(address, url).pathname.replace(/\/$/, "");
+  const isAt = (went: string, address: string) => pathIn(went) === pathIn(url + address);
+  /** Pages at a width that lead to another one, which shows the same whoever comes from where. */
+  const leadsTo = new Map<string, string>();
 
   /** Tries every field that the page is given, or only some of them. */
   const measure = async (place: Place, device: Device, only?: string[]) => {
@@ -416,7 +434,14 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     const now = Math.min(Date.now(), Math.floor(Date.now() / 60_000) * 60_000 + 50_000);
     const seen = await firstLook(place, device, now);
     if (!seen) return;
-    const { answers, modules } = seen;
+    const { answers, modules, went } = seen;
+    // An address can lead on to another page, such as that for signing in for somebody who has done so.
+    const target = pages.find(({ address }) => address !== place.address && isAt(went, address));
+    if (target && !isAt(went, place.address)) {
+      facts.measured.push(spot);
+      leadsTo.set(spot, placeOf(target, device));
+      return;
+    }
     const sources = fields.in(seen.given);
     const isModule = new Set(modules.map((one) => one.path));
     const given = givenAt.get(spot) ?? new Set();
@@ -508,9 +533,12 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     const findMarks = async (some: Field[]): Promise<void> => {
       if (some.length === 0) return;
       const marked = await again(some.map((field) => ({ field, how: "words" })));
-      if (isBroken(marked, base) && some.length > 1) {
-        await inHalves(some, findMarks);
-        return;
+      if (isShut(marked, base)) {
+        if (some.length > 1) {
+          await inHalves(some, findMarks);
+          return;
+        }
+        for (const { name } of some) shutting.add(name);
       }
       const text = marked.read.words.join("\n").toLowerCase();
       for (const one of some)
@@ -519,7 +547,18 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           own.add(one);
         }
     };
-    await findMarks(here.filter((one) => one.hows[0] === "words" && !own.has(one)));
+    /** The names of the objects in the address. When such a name is another one, the page is of nothing. */
+    const objects = new Set(
+      place.address
+        .split("/")
+        .filter(Boolean)
+        .map((one) => JSON.stringify(decodeURIComponent(one))),
+    );
+    /** What is better changed by itself, because with others it would stand in their way. */
+    const isApart = ({ name, known }: Field) =>
+      shutting.has(name) || doubled.has(name) || known.some((one) => objects.has(one));
+    const marks = here.filter((one) => one.hows[0] === "words" && !own.has(one));
+    await findMarks(marks.filter((one) => !isApart(one)));
 
     /** A mark is found wherever it stands. Anything else can stand in a restless part without anybody knowing. */
     const isMarked = ({ hows }: Field) => hows[0] === "words";
@@ -557,6 +596,13 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
         unsure.add(field);
         return;
       }
+      if (isShut(one, base) && shutting.has(field.name)) {
+        // It has done that on another page, so once is enough.
+        read.add(field);
+        if (isSaid(field, how, one, changeOf(one, "words"))) own.add(field);
+        return;
+      }
+      if (isShut(one, base)) shutting.add(field.name);
       const kinds = ["words", "looks"] as const;
       if (kinds.some((kind) => isDifferent(changeOf(one, kind)))) {
         const twice = await again([{ field, how }]);
@@ -583,120 +629,182 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       if (!read.has(field) && (isMaybe || isHidden(field))) unsure.add(field);
     };
     /** Changes many at once. When nothing is different then, none of them is shown. */
+    const isWithout = async (some: Field[], turn: number): Promise<boolean> => {
+      const all = await again(some.map((field) => ({ field, how: howOf(field, turn) })));
+      const changes = [changeOf(all, "words"), changeOf(all, "looks")];
+      if (changes.some((one) => isDifferent(one) || one.isMaybe)) return false;
+      for (const one of some) if (isHidden(one)) unsure.add(one);
+      return true;
+    };
     const search = async (some: Field[], turn: number): Promise<void> => {
       const [only] = some;
       if (!only) return;
       if (some.length === 1) return alone(only, turn);
-      const all = await again(some.map((field) => ({ field, how: howOf(field, turn) })));
-      const changes = [changeOf(all, "words"), changeOf(all, "looks")];
-      if (!changes.some((one) => isDifferent(one) || one.isMaybe)) {
-        for (const one of some) if (isHidden(one)) unsure.add(one);
-        return;
-      }
-      await inHalves(some, (half) => search(half, turn));
+      if (!(await isWithout(some, turn))) await inHalves(some, (half) => search(half, turn));
     };
+    /** Which of these make another page of it, each by itself. */
+    const shuttingIn = async (some: Field[], turn: number): Promise<Field[]> => {
+      if (some.length === 0) return [];
+      const all = await again(some.map((field) => ({ field, how: howOf(field, turn) })));
+      if (!isShut(all, base)) return [];
+      if (some.length === 1) return some;
+      const found: Field[] = [];
+      await inHalves(some, async (half) => {
+        found.push(...(await shuttingIn(half, turn)));
+      });
+      return found;
+    };
+    const isSeen = (one: Field) => read.has(one) || looks.has(one);
     /**
      * Changes each of these in half of some looks, and takes what is different in just these looks for its work. That
      * is four looks or more in which it has to be there, and as many in which it must not. It gives back those of
-     * which nothing was found, or not enough.
+     * which nothing was found, and those that have to be changed by themselves.
      */
-    const atOnce = async (some: Field[], turn: number): Promise<Field[]> => {
-      if (some.length < 3) return some;
+    const atOnce = async (
+      all: Field[],
+      turn: number,
+      round: number,
+      suspects: Map<string, Field[]>,
+    ): Promise<{ open: Field[]; single: Field[] }> => {
+      // Others are changed together each time.
+      const some = all.map((_, at) => all[(at + round * 7) % all.length] as Field);
       const { looks: many, halves } = halvesFor(some.length);
+      const halfOf = new Map(some.map((field, at) => [field, halves[at] ?? new Set<number>()]));
       const seen = await Promise.all(
         Array.from({ length: many }, (_, look) =>
           again(
             some
-              .filter((_, at) => halves[at]?.has(look))
+              .filter((field) => halfOf.get(field)?.has(look))
               .map((field) => ({ field, how: howOf(field, turn) })),
           ),
         ),
       );
-      if (seen.some((one) => isBroken(one, base))) return some;
+      const isWithin = (field: Field, looks: Set<number>) =>
+        [...(halfOf.get(field) ?? [])].every((look) => looks.has(look));
+      const shut = new Set(seen.flatMap((one, at) => (isShut(one, base) ? [at] : [])));
+      if (shut.size > 0) {
+        // It is one of those that were changed in no other look than these.
+        const near = some.filter((one) => isWithin(one, shut));
+        const found = await shuttingIn(near, turn);
+        for (const { name } of found) shutting.add(name);
+        if (found.length > 0)
+          return { open: some.filter((one) => !found.includes(one)), single: found };
+      }
       /** In which looks each piece is another one. */
       const whenOf = (piecesOf: (one: Look) => string[]) => {
-        const when = new Map<string, number[]>();
+        const when = new Map<string, Set<number>>();
         for (const [look, one] of seen.entries())
-          for (const piece of piecesOf(one)) when.set(piece, [...(when.get(piece) ?? []), look]);
+          for (const piece of piecesOf(one))
+            when.set(piece, (when.get(piece) ?? new Set()).add(look));
         return [...when];
       };
-      const piecesIn = (one: Look) => {
+      const words = whenOf((one) => {
         const { pieces, around } = changeOf(one, "words");
         return [...pieces, ...around.map((it) => `~${it}`)];
-      };
-      const words = whenOf(piecesIn);
-      const single = whenOf((one) => wordsIn(changeOf(one, "words").pieces));
+      });
+      const numbers = whenOf((one) => wordsIn(changeOf(one, "words").pieces));
       const signs = whenOf((one) => {
         const { pieces, around } = changeOf(one, "looks");
         return [...pieces, ...around];
       });
-      return some.filter((field, at) => {
-        const half = halves[at] ?? new Set();
-        const how = howOf(field, turn);
-        const isOwn = ([, when]: [string, number[]]) =>
-          when.length === half.size && when.every((it) => half.has(it));
-        const ownOf = (all: [string, number[]][]) => all.filter(isOwn).map(([piece]) => piece);
+      const single = new Set<Field>();
+      for (const field of some) {
+        const half = halfOf.get(field) ?? new Set();
+        const ownOf = (all: [string, Set<number>][]) =>
+          all
+            .filter(([, when]) => when.size === half.size && isWithin(field, when))
+            .map(([piece]) => piece);
         const pieces = ownOf(words);
-        const change = {
-          pieces: pieces.filter((it) => !it.startsWith("~")),
-          around: pieces.filter((it) => it.startsWith("~")).map((it) => it.slice(1)),
-          isMaybe: false,
-        };
-        const said = ownOf(single);
+        const said = ownOf(numbers);
         if (pieces.length + said.length > 0) read.add(field);
         else if (ownOf(signs).length > 0) looks.add(field);
-        const example = seen[[...half][0] ?? 0] as Look;
-        if (
-          read.has(field) &&
-          (isSaid(field, how, example, change) ||
-            isSaid(field, how, example, { pieces: said, around: [], isMaybe: false }))
-        )
+        const isValue = (pieces: string[]) =>
+          isSaid(field, howOf(field, turn), seen[[...half][0] ?? 0] as Look, {
+            pieces: pieces.filter((it) => !it.startsWith("~")),
+            around: pieces.filter((it) => it.startsWith("~")).map((it) => it.slice(1)),
+            isMaybe: false,
+          });
+        if (!isSeen(field)) continue;
+        if (isValue(pieces) || isValue(said)) {
           own.add(field);
-        if (own.has(field)) return false;
-        // Something is there only in some of its looks, because another change has hidden it in the others.
-        const isPartly = words.some(
-          ([, when]) => when.length < half.size && when.every((it) => half.has(it)),
+          continue;
+        }
+        // Words can be gone by what others do as well, or only be there while another field is not changed.
+        const unclear = words
+          .filter(([, when]) => isWithin(field, when) || [...when].every((it) => half.has(it)))
+          .map(([piece]) => piece);
+        if (read.has(field) ? isValue(unclear) : unclear.length > 0) single.add(field);
+      }
+      // What two fields do each by itself is there in more looks than one of them is changed in, and what they only do
+      // together in fewer. The one that hides another is left out the next time.
+      const pieces = [...words, ...signs];
+      // What is not there any more was the work of one that is left out now.
+      for (const piece of [...suspects.keys()])
+        if (!pieces.some(([it]) => it === piece)) suspects.delete(piece);
+      for (const [piece, when] of pieces) {
+        const near = some.filter((one) => isWithin(one, when));
+        const known = near.filter(isSeen);
+        const told = new Set(known.flatMap((one) => [...(halfOf.get(one) ?? [])]));
+        if (told.size === when.size) {
+          suspects.delete(piece);
+          continue;
+        }
+        // Whoever does it was changed in each of its looks, this time and the times before. When there is nobody, it
+        // was hidden in some looks by what another one did, and in those where it is to be seen it was changed.
+        const isOf = (one: Field) => [...when].every((look) => halfOf.get(one)?.has(look));
+        const all =
+          near.length > 0 || some.some((one) => isSeen(one) && isOf(one))
+            ? near
+            : some.filter(isOf);
+        const others = all.filter(
+          (one) => !isSeen(one) && (suspects.get(piece)?.includes(one) ?? true),
         );
-        // The page says something else because of it, and not yet for certain that it says the value itself.
-        const isUnsaid = read.has(field) && how !== "flip" && (turn === 1 || !field.hows[1]);
-        return isPartly || isUnsaid || !(read.has(field) || looks.has(field));
-      });
+        suspects.set(piece, others);
+        if (others.length <= 4) for (const one of others) single.add(one);
+      }
+      return {
+        open: some.filter((one) => !isSeen(one) && !single.has(one)),
+        single: [...single],
+      };
     };
+    /** The value of these could not be read among the others in the first way. */
+    const later: Field[] = [];
     for (const turn of [0, 1]) {
       const left = here
         .filter((one) => one.hows[turn] && !own.has(one))
+        // What can only be on or off is never read itself, so that it says something is enough.
+        .filter((one) => turn === 0 || !read.has(one) || !one.hows.includes("flip"))
         // Others stand together the second time.
         .sort((one, two) => (turn === 0 ? 0 : (sides.get(one) ?? 0) - (sides.get(two) ?? 0)));
-      // What the page shows at another width, or what most pages show, it mostly shows here too. Before it is called
-      // missing it is looked for by itself.
-      const isExpected = ({ name }: Field) => {
-        const { words, looks } = of(name);
-        const isOnMost = facts.measured.length > 4 && words.size * 2 > facts.measured.length;
-        return (
-          only !== undefined ||
-          wasShown.get(spot)?.has(name) ||
-          isOnMost ||
-          devices.some((it) => [words, looks].some((all) => all.has(placeOf(place, it))))
-        );
-      };
-      // Nobody can tell on a page whose parts come and go what belongs to what.
-      const isOrderly = !restless.words.isOpen && !chance.words.isOpen;
-      // The second time only for those that have done something, and for those that should have.
-      const some =
-        turn === 0
-          ? left
-          : left.filter((one) => read.has(one) || looks.has(one) || isExpected(one));
-      const open = new Set(isOrderly ? await atOnce(some, turn) : some);
-      const rest = left.filter((one) => open.has(one) || !some.includes(one));
-      const alones = rest.filter((one) => read.has(one) || looks.has(one) || isExpected(one));
-      await Promise.all([
-        search(
-          rest.filter((one) => !alones.includes(one)),
-          turn,
-        ),
-        inTurn(alones, workers, (one) => alone(one, turn)),
-      ]);
+      const single = left.filter(isApart);
+      let open = left.filter((one) => !single.includes(one));
+      /** Who can have done what nobody is known for, by what is different. */
+      const suspects = new Map<string, Field[]>();
+      // Most of what a page is given it does not show, and one look says so of all of it.
+      if (turn > 0 && open.length > 3 && (await isWithout(open, turn))) open = [];
+      for (let round = 0; round < 6 && open.length > 3; round++) {
+        const many = open.length;
+        const found = await atOnce(open, turn, round, suspects);
+        open = found.open;
+        // What has done something and not said its value is changed in another way the second time.
+        const isLater = (one: Field) => turn === 0 && isSeen(one) && one.hows[1] !== undefined;
+        for (const one of found.single) (isLater(one) ? later : single).push(one);
+        const near = new Set([...suspects.values()].flat());
+        const far = open.filter((one) => !near.has(one));
+        if (far.length > 0 && (await isWithout(far, turn)))
+          open = open.filter((one) => near.has(one));
+        // So many do the same that it is in every look. Halves of halves tell them apart sooner.
+        else if (round > 0 && open.length * 3 > many * 2) break;
+      }
+      const isKnown = new Set(single.filter(isSeen));
+      await Promise.all([search(open, turn), inTurn(single, workers, (one) => alone(one, turn))]);
+      for (const one of single) if (isSeen(one) && !isKnown.has(one)) doubled.add(one.name);
     }
+    await inTurn(
+      later.filter((one) => !own.has(one)),
+      workers,
+      (one) => alone(one, 0),
+    );
     for (const one of read) of(one.name).words.add(spot);
     for (const one of own) of(one.name).own.add(spot);
     for (const one of looks) of(one.name).looks.add(spot);
@@ -712,7 +820,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   // More shapes than places to load in, so that nobody waits for the last look at one page.
   const failed = new Set<string>();
   let [done, waiting] = [0, pages.length * devices.length];
-  await inTurn(shapes, 2 * workers, async (some) => {
+  const inShape = async (some: { place: Place; device: Device }[]) => {
     /** What is shown at another width and was not found here. */
     const missedAt = (place: Place, device: Device) => {
       const spot = placeOf(place, device);
@@ -745,9 +853,21 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           why: (error as Error).message.split("\n")[0] ?? "",
         });
       }
-  });
+  };
+  // What the first page shows of the person who is signed in need not be found on each of the others.
+  const [start, ...others] = shapes;
+  // The one that takes longest does not begin last, because its pages wait for each other.
+  others.sort((one, other) => other.length - one.length);
+  if (start) await inShape(start);
+  await inTurn(others, 2 * workers, inShape);
 
-  facts.measured = facts.measured.filter((one) => !failed.has(one)).sort();
+  for (const [spot, target] of leadsTo) {
+    if (failed.has(target)) failed.add(spot);
+    givenAt.set(spot, givenAt.get(target) ?? new Set());
+    for (const { words, own, looks, unsure } of found.values())
+      for (const all of [words, own, looks, unsure]) if (all.has(target)) all.add(spot);
+  }
+  facts.measured = [...new Set(facts.measured)].filter((one) => !failed.has(one)).sort();
 
   const names = fields.all.sort();
   facts.facts = names.map((name) => {

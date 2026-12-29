@@ -357,6 +357,17 @@ describe("the data of an application", () => {
     expect(holder.items.map((one) => one.state)).toEqual(["open", "open"]);
   });
 
+  it("is changed by another amount than any field beside it", () => {
+    const [now, before] = ["qz001", "qz002"].map((mark) => {
+      const holder = { many: 0 };
+      bend(holder, { way: ["many"], how: "more", mark, known: ["0"] });
+      return holder.many;
+    });
+    expect(now).toBeGreaterThan(0);
+    expect(before).toBeGreaterThan(0);
+    expect(now).not.toBe(before);
+  });
+
   it("is moved to another day and another hour, in the form in which it is written", () => {
     const days = {
       on: ["2026-01-31", "2026-01-31T09:05Z", "2026-01-31T23:30:10.250+08:00", "soon"],
@@ -364,8 +375,8 @@ describe("the data of an application", () => {
     changed(days, ["on", "[]"], "later");
     expect(days.on).toEqual([
       "2026-02-01",
-      "2026-02-01T10:06Z",
-      "2026-02-02T00:31:11.250+08:00",
+      "2026-02-01T10:13Z",
+      "2026-02-02T00:38:11.250+08:00",
       "soon",
     ]);
   });
