@@ -219,6 +219,8 @@ export async function running<Result>(
       ),
     );
   });
+  // Until the application runs, nothing waits for this. Node ends the command for a rejection that nothing waits for.
+  closed.catch(() => undefined);
   let at: Running | undefined;
   try {
     at = await runningOf(root, url, project);

@@ -85,6 +85,9 @@ const local = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?::\d+)
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Servers colour what they print.
 const colours = /\u001b\[[\d;]*m/g;
 
+/** What to do when the application was not found. Every command that opens pages takes the address in the same way. */
+const again = "then run this command again with --url <address>.";
+
 /** The application: where it was said to run, or started with the script of the project and stopped afterwards. */
 export async function runningOf(
   root: string,
@@ -96,14 +99,14 @@ export async function runningOf(
     const at = named.replace(/\/$/, "");
     if (await answers(at)) return { url: at, how: `at ${at}`, stop: () => undefined };
     if (said || !start)
-      throw new NotLooked(`Nothing answers at ${at}. Start the application first.`);
+      throw new NotLooked(`Nothing answers at ${at}. Start the application, ${again}`);
   }
   const scripts = packageOf(root)?.scripts ?? {};
   const script = ["dev", "start", "serve", "preview"].find((one) => scripts[one]);
   const command = start ?? (script && `${managerOf(root)} run ${script}`);
   if (!command)
     throw new NotLooked(
-      `package.json has no script that starts the application. Start it yourself and name its address: livery check --url http://localhost:3000. Or write it into ${paths.project} as "start".`,
+      `package.json has no script that starts the application. Start it yourself, ${again} Or write the command that starts it into ${paths.project} as "start".`,
     );
   const isWindows = process.platform === "win32";
   const child = spawn(command, {
@@ -148,6 +151,6 @@ export async function runningOf(
   stop();
   const last = printed.trim().split("\n").slice(-3).join(" / ");
   throw new NotLooked(
-    `"${command}" named no address at which the application runs.${last ? ` It said: ${last}` : ""} Start it yourself and name its address: livery check --url http://localhost:3000`,
+    `"${command}" named no address at which the application runs.${last ? ` It said: ${last}` : ""} Start it yourself, ${again}`,
   );
 }
