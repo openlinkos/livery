@@ -75,6 +75,57 @@ const kinds = [
   "Note",
 ];
 
+/**
+ * What a sensor looks at decides which other choices its form has, and two of these bring fields of their own. The last
+ * kind has neither of the two. The old interface has the choices of the browser. The new ones have buttons with a list,
+ * and a sign stands in each button beside what is chosen. While a list is open, the form stays within reach or not. A
+ * list that is explained says more of an option than the button does, and marks the one that is chosen.
+ */
+const sensor = (
+  look: "old" | "open" | "covered" | "explained",
+) => `<form aria-label="New sensor"></form><script>
+const isOld = ${look === "old"};
+const isCovered = ${look === "covered" || look === "explained"};
+const isExplained = ${look === "explained"};
+const form = document.querySelector("form");
+const kinds = ["Web page", ...Array.from({ length: 26 }, (_, at) => "Probe " + (at + 1)), "Group"];
+const chosen = { Kind: "Web page", Method: "Get", Answer: "Be there" };
+const options = { Kind: kinds, Method: ["Get", "Post"], Answer: ["Be there", "Have a word in it"] };
+const choice = (name) => isOld
+  ? '<p><label>' + name + ' <select name="' + name + '">' + options[name].map((one) => '<option' + (one === chosen[name] ? " selected" : "") + '>' + one + "</option>").join("") + "</select></label></p>"
+  : '<p><span id="' + name + '">' + name + '</span> <button type="button" role="combobox" aria-expanded="false" aria-controls="list" aria-labelledby="' + name + '" data-of="' + name + '">' + chosen[name] + '<svg aria-hidden="true" width="9" height="9"><text>▼</text></svg></button></p>';
+const field = (name) => '<p><label>' + name + ' <input name="' + name + '"></label></p>';
+const draw = () => {
+  const own = chosen.Kind === "Web page"
+    ? [choice("Method"), chosen.Method === "Post" ? field("Words to send") : "", choice("Answer"), chosen.Answer === "Be there" ? "" : field("Word to find")]
+    : chosen.Kind === "Group" ? [] : [field("Port")];
+  form.innerHTML = [field("Name"), choice("Kind"), ...own, "<button>Add</button>"].join("");
+};
+const take = (name, value) => { chosen[name] = value; draw(); };
+form.addEventListener("change", (event) => { if (event.target.matches("select")) take(event.target.name, event.target.value); });
+const close = () => {
+  document.querySelector("#list")?.remove();
+  document.querySelector("[aria-expanded=true]")?.setAttribute("aria-expanded", "false");
+  form.removeAttribute("aria-hidden");
+};
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+form.addEventListener("click", (event) => {
+  const button = event.target.closest("[role=combobox]");
+  close();
+  if (!button) return;
+  button.setAttribute("aria-expanded", "true");
+  const name = button.dataset.of;
+  const list = Object.assign(document.createElement("div"), { id: "list" });
+  list.setAttribute("role", "listbox");
+  list.innerHTML = options[name].map((one) => '<div role="option"' + (isExplained ? ' aria-selected="' + (one === chosen[name]) + '"' : "") + '><b>' + one + "</b>" + (isExplained ? " <small>One of them</small>" : "") + "</div>").join("");
+  list.addEventListener("click", ({ target }) => { close(); take(name, target.closest("[role=option]").querySelector("b").textContent); });
+  document.querySelector("main").append(list);
+  if (isCovered) form.setAttribute("aria-hidden", "true");
+});
+form.addEventListener("submit", (event) => event.preventDefault());
+draw();
+</script>`;
+
 /** Pages that nothing leads to. A test names them. */
 const others: Record<string, string> = {
   // What is asked for depends on the kind, and the kinds stand in a list that opens. It takes a moment to go away.
@@ -100,6 +151,10 @@ list.addEventListener("click", (event) => {
 });
 document.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
 </script>`,
+  "/sensor": sensor("old"),
+  "/sensor-open": sensor("open"),
+  "/sensor-covered": sensor("covered"),
+  "/sensor-explained": sensor("explained"),
   // The filter of a list is a choice, and the address says what is chosen. One of its options opens a form, and
   // another one shows two days that work at once. Without anything chosen the page takes longest.
   "/log": `<div id="filters"></div><div id="own"></div>

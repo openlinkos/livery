@@ -32,6 +32,10 @@ async function close(page: Page) {
 
 async function opened(page: Page, place: Locator): Promise<Locator> {
   const options = page.locator(shown);
+  // The list of another choice is open where a press on that one has led to this state.
+  const isOwn = (await place.getAttribute("aria-expanded")) === "true";
+  if (!isOwn && (await page.locator("[role=combobox][aria-expanded=true]").count()) > 0)
+    await close(page);
   if ((await options.count()) === 0) await place.click({ timeout });
   await options
     .first()
@@ -40,17 +44,37 @@ async function opened(page: Page, place: Locator): Promise<Locator> {
   return options;
 }
 
-/** Everything that can be chosen in a choice. Its first line is the name of an option, and what follows explains it. */
-async function namesOf(page: Page, place: Locator): Promise<string[]> {
-  if (await isNative(place))
-    return place.evaluate((one) =>
+/** The words that stand in a choice. An arrow beside them can be text too, and is hidden from those who are read to. */
+const wordsIn = (place: Locator) =>
+  place.evaluate((one) => {
+    if (one.matches("select")) return (one as HTMLSelectElement).selectedOptions[0]?.text ?? "";
+    if (one.matches("input")) return (one as HTMLInputElement).value;
+    const copy = one.cloneNode(true) as Element;
+    for (const sign of copy.querySelectorAll("[aria-hidden=true]")) sign.remove();
+    return copy.textContent ?? "";
+  });
+
+/**
+ * Everything that can be chosen in a choice, and what is chosen now. The first line of an option is its name, and what
+ * follows explains it. The button can say less than the option or more, and then the list says which one is chosen.
+ */
+async function namesOf(page: Page, place: Locator): Promise<{ names: string[]; now?: string }> {
+  const words = plain(await wordsIn(place));
+  if (await isNative(place)) {
+    const names = await place.evaluate((one) =>
       [...(one as HTMLSelectElement).options]
         .filter((it) => !it.disabled)
         .map((it) => it.text.replace(/\s+/g, " ").trim()),
     );
-  const names = (await (await opened(page, place)).allInnerTexts()).map(plain);
+    return { names, now: names.find((one) => one === words) };
+  }
+  const options = await opened(page, place);
+  const names = (await options.allInnerTexts()).map(plain);
+  const marks = await options.evaluateAll((all) =>
+    all.map((one) => one.getAttribute("aria-selected") === "true"),
+  );
   await close(page);
-  return names;
+  return { names, now: names.find((one) => one === words) ?? names[marks.indexOf(true)] };
 }
 
 /** Chooses an option. It says whether it was there. */
@@ -177,19 +201,15 @@ export async function choicesOf(
       // What stands as buttons beside each other is pressed like every other button.
       if (!(await place.evaluate((one) => one.matches("select, [role=combobox]")))) continue;
       if (!isFirst(key, isInForm)) continue;
-      const stood = await place.evaluate((one) =>
-        one.matches("select")
-          ? ((one as HTMLSelectElement).selectedOptions[0]?.text ?? "")
-          : (one.textContent ?? ""),
-      );
-      const names = [...new Set(await namesOf(page, place))].filter(Boolean);
+      const { names: all, now } = await namesOf(page, place);
+      const names = [...new Set(all)].filter(Boolean);
       if (names.length < 2) continue;
       const before = page.url();
       const option = (name: string): Option => ({ path: field.path, of: field.label, name });
       /** So many options have brought nothing new since the last one that did. */
       let same = 0;
       for (const name of names) {
-        if (name === plain(stood)) continue;
+        if (name === now) continue;
         if (same === most) break;
         same++;
         if (!(await takeOption(page, option(name)))) continue;
@@ -215,8 +235,8 @@ export async function choicesOf(
         found.push({ option: option(name), census, url });
         await uncovered();
       }
-      const back = names.find((one) => one === plain(stood));
-      if (back && (await takeOption(page, option(back)))) await settled(page);
+      // The choices after this one stand where they stood, and are there only with what was chosen at first.
+      if (now && (await takeOption(page, option(now)))) await settled(page);
     } catch {
       // Something lies over it, or it has gone with what was chosen before.
       notDone(key, isInForm);

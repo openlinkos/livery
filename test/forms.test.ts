@@ -2,10 +2,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { type Compared, compareWiring } from "../cli/src/compare.ts";
 import type { Flow } from "../cli/src/flows.ts";
 import { gather } from "../cli/src/gather.ts";
 import { entered, walkAll } from "../cli/src/record.ts";
-import { summaryOf } from "../cli/src/summary.ts";
+import { type Summary, summaryOf } from "../cli/src/summary.ts";
 import { formsServed } from "./forms/app.ts";
 import { lendPlaywright } from "./record/app.ts";
 
@@ -133,6 +134,34 @@ it("chooses every option of a choice, because the fields of a form can depend on
   expect(fieldsOf("Own time")).toEqual(["From"]);
   // The form behind the option is sent like every other one.
   expect(gathered.submits.map((one) => one.title)).toContain("Own time");
+}, 180_000);
+
+it("goes through the other choices of a form after a long list, and finds what they bring", async () => {
+  /** The same form in one interface or the other. */
+  const of = async (page: string) => {
+    const gathered = await formsServed(root, (url) =>
+      gather(root, { url, source: [], style: [], first: { [page]: "/sensor" } }),
+    );
+    return summaryOf(gathered);
+  };
+  const old = await of("/sensor");
+  const fields = old.forms.find((one) => one.title === "New sensor")?.fields ?? [];
+  const brought = ["Port", "Words to send", "Word to find"];
+  expect(fields.map((one) => one.label)).toEqual(expect.arrayContaining(brought));
+  const lostFields = (before: Summary, after: Summary) => {
+    const result: Compared = {
+      there: { wiring: 0, flows: 0, facts: 0 },
+      items: [],
+      differences: [],
+    };
+    compareWiring(before, after, result);
+    return result.items.map((one) => one.what).filter((one) => one.startsWith("The field"));
+  };
+  for (const page of ["/sensor-open", "/sensor-covered", "/sensor-explained"]) {
+    const now = await of(page);
+    expect(lostFields(old, now), page).toEqual([]);
+    expect(lostFields(now, old), page).toEqual([]);
+  }
 }, 180_000);
 
 it("does not take an address for a page because the menu beside it is another one", async () => {
