@@ -5,6 +5,9 @@ import { sha256 } from "./archive.ts";
 /** The files in which an interface is written. */
 const written = /\.(css|scss|less|ts|tsx|js|jsx|mjs|vue|svelte|astro|html)$/;
 const skipped = /^(node_modules|dist|build|out|coverage|\..+)$/;
+/** Whether `sources` would take a file with this path. */
+export const isSource = (path: string) =>
+  written.test(path) && !path.split("/").some((one) => skipped.test(one));
 
 export interface Source {
   /** Relative to the folder it was looked for in, with forward slashes. */

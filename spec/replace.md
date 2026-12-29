@@ -22,6 +22,8 @@ The command needs Node 22. It opens your application many times, so the project 
 
 Two styles do not let people do the same things. [What people can do](capabilities.md) lists what is in every style and what is not. Before a page changes, `livery switch <style> --plan` compares this list with what your application uses. From Ledger to Docket, for example, a list of all loans can no longer be put in the order of one column, because Docket keeps the loans of each state together.
 
+The plan also lists every page of your application, with the recipe of the new style that it becomes and what is on the page now. Below it stand the style sheets and components that have to be gone at the end.
+
 When something would be gone, the agent asks you one question that names all of it. You agree, have the project build one of these things itself, or choose another style. When nothing would be gone, you are not asked.
 
 ## When it is complete
@@ -33,8 +35,14 @@ When something would be gone, the agent asks you one question that names all of 
 | Wiring: where links lead, the fields of every form, what happens when a form is sent | `livery compare` | All of it is there |
 | Flows: what people come for every day, such as entering a loan or approving one | `livery compare` | Each can be done to its end, on a desk and on a phone |
 | Facts and capabilities: which field of the data stands on which page, which states are counted, how a list can be ordered | `livery compare` | Each is where it was, or has an answer: where it is now, or why it was left out |
-| The pages: nothing of the old style is left, and the measurements of the new one are kept | `livery check` | It ends with 0 |
+| The pages: each is composed from a recipe, nothing of the old interface is left, and the measurements of the new style are kept | `livery check` | It ends with 0 |
 | The tests of the project | The tests, and `livery compare` for what they expect | All pass. A test may take another way to the same thing, and it asks for no less |
+
+An agent can put the new values and buttons into the old components and leave the pages as they are. The colours are then new, and your pages still have their old composition. The first line of `livery check` tells you, for example:
+
+> The change to Docket is not finished: 13 style sheets have rules of the interface before and 12 components of it are used where Docket has a part.
+
+The names of the files stand below it. The command compares with the interface that Git has from before the change. When Git does not have it, the report says that nobody looked for this.
 
 ## What you get
 

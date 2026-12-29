@@ -12,23 +12,38 @@ export interface PartUsed {
   props: string[];
 }
 
-/** The names that a file takes from a folder, as the file itself calls them: { DocketList: "List" }. */
-function namesFrom(text: string, folder: string): Map<string, string> {
-  const found = new Map<string, string>();
-  for (const [, names = "", from = ""] of text.matchAll(
-    /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g,
+export interface Import {
+  /** The name in the file that takes it, and in the one that it comes from. */
+  own: string;
+  given: string;
+  from: string;
+}
+
+/** Everything that a file takes from others by its name, or as what the other one is: { given: "default" }. */
+export function importsIn(text: string): Import[] {
+  const found: Import[] = [];
+  for (const [, whole, names = "", from = ""] of text.matchAll(
+    /import\s+(?:type\s+)?(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\}\s*)?from\s*["']([^"']+)["']/g,
   )) {
-    if (!from.split("/").includes(folder)) continue;
+    if (whole) found.push({ own: whole, given: "default", from });
     for (const one of names.split(",")) {
       const [given = "", own] = one
         .trim()
         .replace(/^type\s+/, "")
         .split(/\s+as\s+/);
-      if (given) found.set(own ?? given, given);
+      if (given) found.push({ own: own ?? given, given, from });
     }
   }
   return found;
 }
+
+/** The names that a file takes from a folder, as the file itself calls them: { DocketList: "List" }. */
+export const namesFrom = (text: string, folder: string): Map<string, string> =>
+  new Map(
+    importsIn(text)
+      .filter((one) => one.given !== "default" && one.from.split("/").includes(folder))
+      .map((one) => [one.own, one.given]),
+  );
 
 /** The names of the properties of the tag that begins here. What stands inside of braces and quotes is skipped. */
 function propsAt(text: string, from: number): string[] {

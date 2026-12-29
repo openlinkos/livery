@@ -45,7 +45,15 @@ const said = (entries: Entry[]) => textOf({ ...report, entries, notLooked: [] },
 
 describe("a page with a planted mistake", () => {
   it("is there for every rule that is measured on a page", () => {
-    const inFiles = ["raw-value", "unknown-class", "undeclared-value", "old-style"];
+    const inFiles = [
+      "old-sheet",
+      "old-component",
+      "changed-style",
+      "raw-value",
+      "unknown-class",
+      "undeclared-value",
+      "old-style",
+    ];
     expect([...new Set(bad.map((one) => one.finds))].sort()).toEqual(
       Object.keys(rules)
         .filter((one) => !inFiles.includes(one))
