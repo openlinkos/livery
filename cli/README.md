@@ -14,7 +14,7 @@ It brings a style into a project, says how the parts of it are used, and checks 
 | `livery update [<version>]` | Takes a newer version of the style over and keeps what the project has changed in its copy |
 | `livery switch <style> [--plan] [--agreed]` | Says what the project does with its interface that the other style cannot do, or does in another way. When nothing would be gone, or with `--agreed`, it copies the style in |
 | `livery record` | Writes down what the interface does, before it is changed |
-| `livery compare` | Compares the interface as it is now with the record, and asks about what is not there |
+| `livery compare [<address>…] [--again]` | Compares the interface as it is now with the record, and asks about what is not there. After a change it opens only the pages again on which a changed file has an effect. `--again` opens all of them |
 | `livery compare --found <id> --why "…"`, `--drop <id> --why "…"` | Answers one of these questions: it is there in another place, or it is left out on purpose |
 
 `--json` prints what a program can read. A command ends with 0 when all is well, with 1 when it found something and with 2 when it could not do or see something. `livery check <folder>` with the folder of a style in it says what the specification asks for and the style does not have.
@@ -118,7 +118,30 @@ The record says which interface it is of: the one that the project had, or a sty
 
 Before it locks the record it takes a link, a field and the work of every button that sends a form away, one after the other, and sees whether the comparison notices. What it does not notice stands under "Not in the record", together with what could not be opened. Everything else is recorded, and the command ends with 2. `livery compare` lists the same things as not compared. After that only the steps of a flow may change.
 
-`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". At its beginning it says which interface was recorded, which flows have other steps than in the record, which were added, and whether the record was made more than once. At most 3,000 states are opened, and `--most` sets another number. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. When the steps of a flow do not lead to its end any more, the command goes through the form that sends the same now. When that leads to the end, the flow is done, and the report says by which way. The record also says what each step meant. When several fields have the name of a step now, such as an amount and its unit, the one of the same kind at the same place is taken. When nothing tells which one is meant and the flow does not reach its end, it is "not compared". The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed. Both commands load every page many times. For a console with 159 pages, `livery record` opened 685 states and took 13 minutes on a machine with 12 cores. `livery compare` opened 294 pages of the new interface and took 16 minutes. Both say at the end how long each part took. What was gathered is kept as long as the source is the same, and then only the flows are walked again.
+`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". At its beginning it says which interface was recorded, which flows have other steps than in the record, which were added, and whether the record was made more than once. At most 3,000 states are opened, and `--most` sets another number. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. When the steps of a flow do not lead to its end any more, the command goes through the form that sends the same now. When that leads to the end, the flow is done, and the report says by which way. The record also says what each step meant. When several fields have the name of a step now, such as an amount and its unit, the one of the same kind at the same place is taken. When nothing tells which one is meant and the flow does not reach its end, it is "not compared". The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed.### How long they take
+
+Both commands load every page many times, so the server decides how long that takes. A server for development can send a page in several hundred files. The report says when the server is the reason. This build is fast, and the command still sees which part of the source runs on a page:
+
+```sh
+vite build --sourcemap --minify false
+```
+
+Serve it with the same data behind it, and name its address with `--url`. When the data stands in modules of the source, the server for development is needed.
+
+Every minute both commands say how much is done and how long the rest of the part takes at this pace. They also say how long the parts after it took the last time.
+
+What was gathered is kept. When `livery compare` runs again after a change, it opens only the kinds of pages on which a changed file has an effect:
+
+| What has changed | Which pages are opened again |
+| --- | --- |
+| A file with functions or components | Those on which one of them ran. The browser counts that for every page and state |
+| A file that gives away a value, such as a list of columns | Those of every file that takes the value |
+| Rules for single classes in a `.css` file | Those that have an element with one of these classes |
+| Anything of which nobody can tell where it has an effect, such as `package.json`, the value of a variable in a sheet, or a file that does something when it is loaded | All |
+
+All pages are also opened when the server writes the pages itself, and when the application was built without source maps or made smaller. When a changed page lacks something now, the other pages are asked whether they show it. The flows are gone through each time.
+
+The report says which pages were opened now, for which files, and when the others were opened. As long as a page was not opened since the source has changed, the command does not end with 0. `livery compare --again` opens all pages, and that is the last step. `livery compare /orders` opens only this page with its states, and names the other pages on which a changed file has an effect.
 
 ## livery update
 

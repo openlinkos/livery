@@ -196,7 +196,7 @@ const loads = Math.min(12, Math.max(4, availableParallelism()));
 
 /** A page that is loaded in more files than this comes from a server for development. */
 const heavy = 100;
-const heavyWords = `Each page is loaded in more than ${heavy} files, as a server for development sends them. A version that was built answers several times faster: build the application, serve that with the same data behind it, and name its address with --url. Only when the data stands in the source itself, this server is needed.`;
+const heavyWords = `Each page is loaded in more than ${heavy} files, as a server for development sends them. A version that was built answers several times faster. Build it with source maps and without making it smaller, such as with vite build --sourcemap --minify false, serve it with the same data behind it, and name its address with --url. Only when the data stands in the source itself, this server is needed.`;
 /** Why it takes so long, when the server is the reason. */
 export const heavyText = ({ files, facts }: Pick<Gathered, "files" | "facts">): string[] =>
   files > heavy && !facts.isInSource ? [heavyWords] : [];

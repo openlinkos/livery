@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { build } from "vite";
 
 /** An application of which every page is a file of its own, as a server for development sends it. */
 export const parts: Record<string, string> = {
@@ -74,4 +75,21 @@ export function writeParts(root: string, changes: Record<string, string> = {}) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
+}
+
+/** Puts the application together into one script with its source map, and gives back its text. */
+export async function buildParts(root: string, name = "app.js", minify = false): Promise<string> {
+  await build({
+    root,
+    configFile: false,
+    logLevel: "silent",
+    resolve: { alias: { "/src": join(root, "src") } },
+    build: {
+      sourcemap: true,
+      minify,
+      emptyOutDir: false,
+      rollupOptions: { input: join(root, "src/app.js"), output: { entryFileNames: name } },
+    },
+  });
+  return readFileSync(join(root, "dist", name), "utf8");
 }

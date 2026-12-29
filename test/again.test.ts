@@ -7,7 +7,7 @@ import type { Compared } from "../cli/src/compare.ts";
 import type { Run } from "../cli/src/kept.ts";
 import { progressText } from "../cli/src/progress.ts";
 import { lendPlaywright, serveApp } from "./record/app.ts";
-import { parts, writeParts } from "./record/parts.ts";
+import { buildParts, parts, writeParts } from "./record/parts.ts";
 
 const minutes = 60_000;
 let root: string;
@@ -171,6 +171,38 @@ describe("a comparison after a change of some files", () => {
         "Every page was opened again, because nobody can tell where src/app.js",
       );
       expect(result().run.over).toEqual([]);
+      writeParts(root, { "package.json": JSON.stringify({ dependencies: { react: "19.2.1" } }) });
+      const built = await livery("compare");
+      expect(built.words).toContain("because package.json has changed");
+    },
+    4 * minutes,
+  );
+});
+
+describe("a comparison of an application that was built", () => {
+  it(
+    "knows by the source map which file runs where, and does not take an old build for one of now",
+    async () => {
+      const before = app;
+      writeParts(root);
+      await buildParts(root);
+      app = await serveApp(root, "/dist/app.js");
+      try {
+        const all = await livery("compare");
+        expect(result().run.opened, all.words).toHaveLength(5);
+        writeParts(root, change("src/pages/tides.js", "<h1>Tides", "<h1>High water"));
+        const old = await livery("compare");
+        expect(old.code).toBe(2);
+        expect(old.words).toContain(
+          "The application was built before src/pages/tides.js was changed",
+        );
+        await buildParts(root);
+        const { words } = await livery("compare");
+        expect(words).toContain("Opened now: 1 of 5 kinds of pages: /tides.");
+      } finally {
+        app.close();
+        app = before;
+      }
     },
     4 * minutes,
   );

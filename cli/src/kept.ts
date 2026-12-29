@@ -27,6 +27,8 @@ interface Kept {
   base: string;
   /** The source as it was. */
   files: Record<string, string>;
+  /** What decides how the source is built, each file as one word: one of them can hold a password. */
+  beside: Record<string, string>;
   seen: Seen;
   /** When each kind of page was opened last, and the source at that time as one word. */
   looked: Record<string, { on: string; key: string }>;
@@ -55,16 +57,30 @@ export interface Run {
 const isOfAll =
   /^(package(-lock)?\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|index\.html|[jt]sconfig.*\.json|\.env.*|(vite|next|nuxt|astro|svelte|tailwind|postcss|babel|webpack|rsbuild|rspack|unocss|uno)\.config\.\w+)$/;
 
-/** The source by its paths, with what decides how it is built. */
-function filesOf(root: string, folders: string[]): Record<string, string> {
-  const beside = readdirSync(root).filter((one) => isOfAll.test(one));
-  return Object.fromEntries([
-    ...beside.map((path) => [path, readFileSync(join(root, path), "utf8")]),
-    ...sources(root, folders, [], /\.json$/).map(({ path, text }) => [path, text]),
-  ]);
-}
+const filesOf = (root: string, folders: string[]): Record<string, string> =>
+  Object.fromEntries(sources(root, folders, [], /\.json$/).map(({ path, text }) => [path, text]));
+const besideOf = (root: string): Record<string, string> =>
+  Object.fromEntries(
+    readdirSync(root)
+      .filter((one) => isOfAll.test(one))
+      .map((one) => [one, sha256(readFileSync(join(root, one)))]),
+  );
 
 const keyOf = (value: unknown) => sha256(Buffer.from(JSON.stringify(value)));
+
+/** Where the source has another effect than in the run before. */
+function affectedSince(kept: Kept, { files, beside }: Pick<Kept, "files" | "beside">): Affected {
+  const affected = affectedBy(kept.files, files, kept.seen);
+  const changed = Object.keys({ ...kept.beside, ...beside }).filter(
+    (one) => kept.beside[one] !== beside[one],
+  );
+  if (changed.length === 0) return affected;
+  return {
+    shapes: Object.values(kept.gathered.shapes),
+    files: affected.files,
+    all: `${list(changed)} ${changed.length > 1 ? "have" : "has"} changed`,
+  };
+}
 
 /** The kinds of pages of an application. */
 export const kindsOf = (gathered: Gathered) =>
@@ -110,6 +126,7 @@ export async function gatheredHere(
 ): Promise<{ gathered: Gathered; run: Run }> {
   const { folders, source } = stylesOf(root);
   const files = filesOf(root, source);
+  const beside = besideOf(root);
   const project = existsSync(join(root, paths.project))
     ? readFileSync(join(root, paths.project), "utf8")
     : "";
@@ -122,7 +139,7 @@ export async function gatheredHere(
     most,
     more,
   ]);
-  const key = keyOf(files);
+  const key = keyOf([files, beside]);
   const path = `${paths.cache}/${as}.json`;
   const last = existsSync(join(root, path)) ? readJson<Kept>(join(root, path)) : undefined;
   const kept = !again && last?.base === base ? last : undefined;
@@ -153,7 +170,7 @@ export async function gatheredHere(
   let earlier: GatherWishes["earlier"];
   let waiting: string[] = [];
   if (kept && as === "after") {
-    affected = affectedBy(kept.files, files, kept.seen);
+    affected = affectedSince(kept, { files, beside });
     const { gathered } = kept;
     const { shapes } = gathered;
     // A page that could not be opened can have been too slow, so it is tried once more.
@@ -175,12 +192,12 @@ export async function gatheredHere(
     waiting = wanted.filter((one) => !now.includes(one)).sort();
     const isAll = kindsOf(gathered).every((one) => now.includes(one));
     if (now.length === 0) {
-      const same: Kept = { ...kept, files, waiting };
+      const same: Kept = { ...kept, files, beside, waiting };
       if (affected.files.length > 0) keep(same);
       return { gathered, run: runOf(same, [], { files: affected.files }) };
     }
     if (!isAll) earlier = { gathered, shapes: now };
-  } else if (kept && keyOf(kept.files) === key)
+  } else if (kept && keyOf([kept.files, kept.beside]) === key)
     return { gathered: kept.gathered, run: runOf(kept, [], { files: [] }) };
 
   const trace = as === "after" ? new Trace(Object.keys(files)) : undefined;
@@ -222,6 +239,7 @@ export async function gatheredHere(
   const now: Kept = {
     base,
     files,
+    beside,
     seen: earlier && kept ? together(kept.seen, seen, redone) : seen,
     looked: {
       ...(earlier && kept?.looked),

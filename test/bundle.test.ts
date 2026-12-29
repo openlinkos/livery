@@ -3,34 +3,16 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build } from "vite";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Bundle, bundleAt } from "../cli/src/bundle.ts";
-import { writeParts } from "./record/parts.ts";
+import { buildParts, writeParts } from "./record/parts.ts";
 
 let root: string;
 let bundle: Bundle;
 let text: string;
 const fileOf = (one: string) => /src\/.*$/.exec(one)?.[0];
 
-const built = async (name: string, minify: boolean) => {
-  await build({
-    root,
-    configFile: false,
-    logLevel: "silent",
-    resolve: { alias: { "/src": join(root, "src") } },
-    build: {
-      sourcemap: true,
-      minify,
-      emptyOutDir: false,
-      rollupOptions: {
-        input: join(root, "src/app.js"),
-        output: { entryFileNames: name },
-      },
-    },
-  });
-  return readFileSync(join(root, "dist", name), "utf8");
-};
+const built = (name: string, minify: boolean) => buildParts(root, name, minify);
 
 beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), "livery-bundle-"));
