@@ -147,12 +147,13 @@ export function wayTo(
 const plainOf = (sent: string) => sent.split(" with ")[0] ?? sent;
 
 /**
- * Other ways to the end of a flow that sends something: through each form that sends the same now, from where the flow
- * starts. The command has just sent these forms, so it knows what is pressed and filled in for them.
+ * Other ways to the end of a flow that sends something: through the same form as it is now, from where the flow
+ * starts. The command has just sent all forms, so it knows what is pressed and filled in for them. It is the same form
+ * when it sends the same request and has most of the fields. Two forms can save to one address.
  */
 export function otherWays(
   { submits, places }: Pick<Gathered, "submits" | "places">,
-  { goal, start, end }: Flow,
+  { goal, start, steps, end }: Flow,
   width: number,
 ): Step[][] {
   const wanted = [...(end.sends ?? [])].sort().join("\n");
@@ -163,8 +164,18 @@ export function otherWays(
       .filter((one) => one.width === width && one.address.split("?")[0] === from)
       .flatMap((one) => one.census.links)
       .find((one) => one.name && one.to === address)?.name;
+  const filled = steps.flatMap((one) =>
+    typeof one === "object" && "fill" in one ? [one.fill.trim().toLowerCase()] : [],
+  );
+  const isSame = ({ title, labels }: Gathered["submits"][number]) => {
+    const own = labels.map((one) => one.trim().toLowerCase());
+    return filled.length > 0
+      ? filled.filter((one) => own.includes(one)).length * 2 > filled.length
+      : goal.startsWith(title);
+  };
   return submits
     .filter((one) => (one.effect?.sends ?? []).map(plainOf).sort().join("\n") === wanted)
+    .filter(isSame)
     .sort((one, other) => Number(goal.startsWith(other.title)) - Number(goal.startsWith(one.title)))
     .flatMap(({ address, chain, steps }) => {
       const way = [...chain.map((one) => one.name), ...steps];

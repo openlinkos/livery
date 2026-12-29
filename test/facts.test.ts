@@ -5,7 +5,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canOn, readPage, takeCensus } from "../cli/src/census.ts";
 import { compareAll } from "../cli/src/compare.ts";
-import { halvesFor } from "../cli/src/facts.ts";
+import { type Facts, halvesFor } from "../cli/src/facts.ts";
 import { type Gathered, gather } from "../cli/src/gather.ts";
 import { differing } from "../cli/src/still.ts";
 import { type Recorded, summaryOf } from "../cli/src/summary.ts";
@@ -20,8 +20,8 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const gathered = (look: Look) =>
-  station(look, (url) => gather(root, { url, source: [], style: [] }));
+const gathered = (look: Look, shown?: Facts) =>
+  station(look, (url) => gather(root, { url, source: [], style: [], ...(shown && { shown }) }));
 
 /** On which pages of the large window something is read, by its name. */
 const readOn = ({ facts }: Gathered, name: string) =>
@@ -102,13 +102,16 @@ describe("the data that a page shows", () => {
   it(
     "is missed when only those who listen get it, and is said once for the menu",
     async () => {
-      const now = await gathered({
-        isNew: true,
-        lost: [
-          "limit for everybody but those who listen",
-          "keeper in the menu, on every other page",
-        ],
-      });
+      const now = await gathered(
+        {
+          isNew: true,
+          lost: [
+            "limit for everybody but those who listen",
+            "keeper in the menu, on every other page",
+          ],
+        },
+        old.facts,
+      );
       expect(compare(old, now).filter((one) => one.state !== "unseen")).toEqual([
         {
           state: "gone",
@@ -129,7 +132,7 @@ describe("the data that a page shows", () => {
     "is all there in an interface that only looks different",
     async () => {
       // The second place of a name is gone, and the name is there.
-      const now = await gathered({ isNew: true, lost: ["name below the list"] });
+      const now = await gathered({ isNew: true, lost: ["name below the list"] }, old.facts);
       expect(compare(old, now).filter((one) => one.state !== "unseen")).toEqual([]);
     },
     3 * minutes,
@@ -138,17 +141,20 @@ describe("the data that a page shows", () => {
   it(
     "is missed where it is gone, whatever else stands on the page",
     async () => {
-      const now = await gathered({
-        isNew: true,
-        lost: [
-          "state on the list",
-          "valves on the list",
-          "litres beside the code",
-          "litres beside the clock",
-          "limit beside the level",
-          "maker on the page of a pump",
-        ],
-      });
+      const now = await gathered(
+        {
+          isNew: true,
+          lost: [
+            "state on the list",
+            "valves on the list",
+            "litres beside the code",
+            "litres beside the clock",
+            "limit beside the level",
+            "maker on the page of a pump",
+          ],
+        },
+        old.facts,
+      );
       const items = compare(old, now);
       expect(items.filter((one) => one.state !== "unseen")).toEqual(
         expect.arrayContaining([
@@ -193,7 +199,7 @@ describe("the data that a page shows", () => {
   it(
     "is not compared when it is a number that only another amount would bring",
     async () => {
-      const now = await gathered({ isNew: true, lost: ["the pages of a long log"] });
+      const now = await gathered({ isNew: true, lost: ["the pages of a long log"] }, old.facts);
       expect(compare(old, now)).toContainEqual({
         state: "unseen",
         what: "settings: entries",
@@ -206,10 +212,13 @@ describe("the data that a page shows", () => {
   it(
     "is not there when only something that follows from it is",
     async () => {
-      const now = await gathered({
-        isNew: true,
-        lost: ["what a key says itself", "where a spare key is"],
-      });
+      const now = await gathered(
+        {
+          isNew: true,
+          lost: ["what a key says itself", "where a spare key is"],
+        },
+        old.facts,
+      );
       expect(compare(old, now).filter((one) => one.on.includes("/keys"))).toEqual([
         // The colour can be another way to say the metal, or not. Nobody but a person knows that.
         { state: "unseen", what: "keys: metal", on: ["/keys"] },
@@ -230,7 +239,7 @@ describe("the data that a page shows", () => {
     async () => {
       // Its lines come and go, and nobody can hold them still.
       expect(readOn(old, "pumps: litres")).not.toContain("/lines");
-      const now = await gathered({ isNew: true, lost: ["litres in the odd lines"] });
+      const now = await gathered({ isNew: true, lost: ["litres in the odd lines"] }, old.facts);
       const items = compare(old, now);
       expect(items).toEqual([
         { state: "unseen", what: expect.stringMatching(/pumps: litres,/), on: ["/lines"] },
@@ -260,7 +269,7 @@ describe("the words of a page whose data nobody gives away", () => {
   it(
     "are all there in an interface that only looks different, but for what changes by itself",
     async () => {
-      const now = await gathered({ isWritten: true, isNew: true });
+      const now = await gathered({ isWritten: true, isNew: true }, old.facts);
       expect(compare(old, now)).toEqual([{ state: "unseen", what: "Seen", on: ["/"] }]);
     },
     3 * minutes,
@@ -269,11 +278,14 @@ describe("the words of a page whose data nobody gives away", () => {
   it(
     "are missed when they are gone, and not compared when the same words stand elsewhere",
     async () => {
-      const now = await gathered({
-        isWritten: true,
-        isNew: true,
-        lost: ["valves on the list", "maker on the page of a pump"],
-      });
+      const now = await gathered(
+        {
+          isWritten: true,
+          isNew: true,
+          lost: ["valves on the list", "maker on the page of a pump"],
+        },
+        old.facts,
+      );
       expect(compare(old, now)).toEqual(
         expect.arrayContaining([
           { state: "gone", what: "Maker cannot be read there", on: ["/"] },

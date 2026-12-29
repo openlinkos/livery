@@ -372,7 +372,7 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
     const one = number ? (all[number - 1] ?? all.at(-1)) : (await inFront(all))[0];
     if (!one) throw new Error(`nothing that can be pressed is named "${name}"`);
     if (number ? all.length < number : all.length > 1)
-      unsure = `${all.length > 1 ? `${all.length} things are` : "only one thing is"} named "${name}", and ${number ? "the last" : "the one in front"} was pressed`;
+      unsure = `${all.length > 1 ? `${all.length} things are` : "only one thing is"} named "${name}", and ${number ? "the last" : one === all[0] ? "the first" : "the one in front"} was pressed`;
     // The list of a field that the browser draws cannot be pressed, and its entries are chosen in the field.
     const list = one.locator("xpath=ancestor::select");
     if (await one.evaluate((it) => it instanceof HTMLOptionElement)) {
