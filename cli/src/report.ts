@@ -265,13 +265,17 @@ export function reportOf(
   const errors = open.filter((one) => one.level === "error").length;
   const looks = open.length - errors;
   const excepted = entries.length - open.length;
-  const code = errors > 0 ? 1 : notLooked.length > 0 ? 2 : 0;
+  // Nothing is found where nothing is looked at, and that is not the same as in order.
+  const isUnseen = pages?.pages.length === 0;
+  const code = errors > 0 ? 1 : notLooked.length > 0 || isUnseen ? 2 : 0;
   const counted = [
     errors > 0
       ? count(errors, "error")
-      : code === 2
-        ? "Nothing found where it was looked"
-        : "No errors",
+      : isUnseen
+        ? "No page of the application was seen"
+        : code === 2
+          ? "Nothing found where it was looked"
+          : "No errors",
     looks > 0 && `${looks} to look at`,
     excepted > 0 && `${excepted} excepted with a reason`,
   ].filter(Boolean);

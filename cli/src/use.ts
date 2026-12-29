@@ -180,6 +180,7 @@ export async function use(
     store,
     release,
     to,
+    isNew: !isThere,
     ...(isThere && {
       replaces: names ? names.only : found.packages.map((one) => `"${one}"`),
     }),
