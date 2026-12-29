@@ -19,23 +19,28 @@ export interface FiguresProps {
   figures: { name: string; value: string; unit?: string; with?: ReactNode }[];
 }
 
-/** What a matter is judged by, as large numbers side by side. They say what is, and are not pressed. */
+/**
+ * What a matter is judged by, as large numbers side by side. They say what is, and are not pressed. How many stand in
+ * a row follows from the width of their place, so they can stand in a plane that is half as wide as the page.
+ */
 export function Figures({ figures }: FiguresProps) {
   return (
-    <dl className="docket-figures">
-      {figures.map((figure, index) => (
-        // Two numbers may have the same name and hold for different times.
-        <div key={`${figure.name}-${index}`}>
-          <dt>{figure.name}</dt>
-          <dd>
-            <b>
-              <Turning>{figure.value}</Turning>
-              {figure.unit && <small>{figure.unit}</small>}
-            </b>
-            {figure.with !== undefined && <span>{figure.with}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="docket-figures-place">
+      <dl className="docket-figures">
+        {figures.map((figure, index) => (
+          // Two numbers may have the same name and hold for different times.
+          <div key={`${figure.name}-${index}`}>
+            <dt>{figure.name}</dt>
+            <dd>
+              <b>
+                <Turning>{figure.value}</Turning>
+                {figure.unit && <small>{figure.unit}</small>}
+              </b>
+              {figure.with !== undefined && <span>{figure.with}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
