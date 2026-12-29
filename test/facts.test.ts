@@ -5,6 +5,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canOn, readPage, takeCensus } from "../cli/src/census.ts";
 import { compareAll } from "../cli/src/compare.ts";
+import { type Facts, halvesFor } from "../cli/src/facts.ts";
 import { type Gathered, gather } from "../cli/src/gather.ts";
 import { differing } from "../cli/src/still.ts";
 import { type Recorded, summaryOf } from "../cli/src/summary.ts";
@@ -19,8 +20,8 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const gathered = (look: Look) =>
-  station(look, (url) => gather(root, { url, source: [], style: [] }));
+const gathered = (look: Look, shown?: Facts) =>
+  station(look, (url) => gather(root, { url, source: [], style: [], ...(shown && { shown }) }));
 
 /** On which pages of the large window something is read, by its name. */
 const readOn = ({ facts }: Gathered, name: string) =>
@@ -76,6 +77,17 @@ describe("the data that a page shows", () => {
     expect(readOn(old, "checks: added")).toEqual(["/checks"]);
   });
 
+  it("is seen beside a field without which the page is another one", () => {
+    for (const name of ["me: yard", "yard: tanks", "yard: gate"])
+      expect(readOn(old, name)).toEqual(["/yard"]);
+    expect(readOn(old, "yard: rent")).toEqual([]);
+  });
+
+  it("is seen when another one that is changed alike would hide it", () => {
+    expect(readOn(old, "yard: now")).toEqual(["/yard"]);
+    expect(readOn(old, "yard: before")).toEqual(["/yard"]);
+  });
+
   it("is no word of the interface, and is known as a sign when no word of it can be seen", () => {
     // Beside the words of the interface stands a list, and that is data.
     expect(
@@ -90,13 +102,16 @@ describe("the data that a page shows", () => {
   it(
     "is missed when only those who listen get it, and is said once for the menu",
     async () => {
-      const now = await gathered({
-        isNew: true,
-        lost: [
-          "limit for everybody but those who listen",
-          "keeper in the menu, on every other page",
-        ],
-      });
+      const now = await gathered(
+        {
+          isNew: true,
+          lost: [
+            "limit for everybody but those who listen",
+            "keeper in the menu, on every other page",
+          ],
+        },
+        old.facts,
+      );
       expect(compare(old, now).filter((one) => one.state !== "unseen")).toEqual([
         {
           state: "gone",
@@ -117,7 +132,7 @@ describe("the data that a page shows", () => {
     "is all there in an interface that only looks different",
     async () => {
       // The second place of a name is gone, and the name is there.
-      const now = await gathered({ isNew: true, lost: ["name below the list"] });
+      const now = await gathered({ isNew: true, lost: ["name below the list"] }, old.facts);
       expect(compare(old, now).filter((one) => one.state !== "unseen")).toEqual([]);
     },
     3 * minutes,
@@ -126,17 +141,20 @@ describe("the data that a page shows", () => {
   it(
     "is missed where it is gone, whatever else stands on the page",
     async () => {
-      const now = await gathered({
-        isNew: true,
-        lost: [
-          "state on the list",
-          "valves on the list",
-          "litres beside the code",
-          "litres beside the clock",
-          "limit beside the level",
-          "maker on the page of a pump",
-        ],
-      });
+      const now = await gathered(
+        {
+          isNew: true,
+          lost: [
+            "state on the list",
+            "valves on the list",
+            "litres beside the code",
+            "litres beside the clock",
+            "limit beside the level",
+            "maker on the page of a pump",
+          ],
+        },
+        old.facts,
+      );
       const items = compare(old, now);
       expect(items.filter((one) => one.state !== "unseen")).toEqual(
         expect.arrayContaining([
@@ -178,10 +196,14 @@ describe("the data that a page shows", () => {
     expect(at("settings: entries")).toMatchObject({ words: settings, own: [] });
   });
 
+  it("is not read as it is where the interface has another word for it", () => {
+    expect(at("yard: mood")).toMatchObject({ words: ["/yard 1440", "/yard 390"], own: [] });
+  });
+
   it(
     "is not compared when it is a number that only another amount would bring",
     async () => {
-      const now = await gathered({ isNew: true, lost: ["the pages of a long log"] });
+      const now = await gathered({ isNew: true, lost: ["the pages of a long log"] }, old.facts);
       expect(compare(old, now)).toContainEqual({
         state: "unseen",
         what: "settings: entries",
@@ -192,12 +214,42 @@ describe("the data that a page shows", () => {
   );
 
   it(
+    "is there when the interface counts the records itself, if no other number is as large",
+    async () => {
+      const now = await gathered({ isNew: true, lost: ["the total of the checks"] }, old.facts);
+      const items = compare(old, now);
+      expect(items.filter((one) => one.on.includes("/keys"))).toEqual([]);
+      expect(items.filter((one) => one.on.includes("/checks"))).toEqual([
+        { state: "unseen", what: "all checks: total", on: ["/checks"] },
+      ]);
+    },
+    3 * minutes,
+  );
+
+  it(
+    "is there when it stands in a menu now, and the comparison says so",
+    async () => {
+      const lost: Look["lost"] = ["the gate and the tanks outside a menu"];
+      const now = await gathered({ isNew: true, lost }, old.facts);
+      expect(compare(old, now).filter((one) => one.on.includes("/yard"))).toEqual([]);
+      const record = { ...summaryOf(old), flows: [] } as unknown as Recorded;
+      expect(compareAll(record, summaryOf(now), []).differences).toContainEqual(
+        "yard: gate and yard: tanks are in a menu or a list on /yard now, and were on the page",
+      );
+    },
+    3 * minutes,
+  );
+
+  it(
     "is not there when only something that follows from it is",
     async () => {
-      const now = await gathered({
-        isNew: true,
-        lost: ["what a key says itself", "where a spare key is"],
-      });
+      const now = await gathered(
+        {
+          isNew: true,
+          lost: ["what a key says itself", "where a spare key is"],
+        },
+        old.facts,
+      );
       expect(compare(old, now).filter((one) => one.on.includes("/keys"))).toEqual([
         // The colour can be another way to say the metal, or not. Nobody but a person knows that.
         { state: "unseen", what: "keys: metal", on: ["/keys"] },
@@ -218,7 +270,7 @@ describe("the data that a page shows", () => {
     async () => {
       // Its lines come and go, and nobody can hold them still.
       expect(readOn(old, "pumps: litres")).not.toContain("/lines");
-      const now = await gathered({ isNew: true, lost: ["litres in the odd lines"] });
+      const now = await gathered({ isNew: true, lost: ["litres in the odd lines"] }, old.facts);
       const items = compare(old, now);
       expect(items).toEqual([
         { state: "unseen", what: expect.stringMatching(/pumps: litres,/), on: ["/lines"] },
@@ -226,6 +278,17 @@ describe("the data that a page shows", () => {
     },
     3 * minutes,
   );
+});
+
+describe("many fields that are changed at once", () => {
+  it.each([4, 6, 7, 60, 150])("can be told from each other when there are %i", (many) => {
+    const { looks, halves } = halvesFor(many);
+    expect(halves).toHaveLength(many);
+    for (const one of halves) expect(one.size).toBe(looks / 2);
+    const all = halves.map((one) => [...one].sort((a, b) => a - b).join());
+    expect(new Set(all).size).toBe(many);
+    expect(looks).toBeLessThanOrEqual(10);
+  });
 });
 
 describe("the words of a page whose data nobody gives away", () => {
@@ -237,7 +300,7 @@ describe("the words of a page whose data nobody gives away", () => {
   it(
     "are all there in an interface that only looks different, but for what changes by itself",
     async () => {
-      const now = await gathered({ isWritten: true, isNew: true });
+      const now = await gathered({ isWritten: true, isNew: true }, old.facts);
       expect(compare(old, now)).toEqual([{ state: "unseen", what: "Seen", on: ["/"] }]);
     },
     3 * minutes,
@@ -246,11 +309,14 @@ describe("the words of a page whose data nobody gives away", () => {
   it(
     "are missed when they are gone, and not compared when the same words stand elsewhere",
     async () => {
-      const now = await gathered({
-        isWritten: true,
-        isNew: true,
-        lost: ["valves on the list", "maker on the page of a pump"],
-      });
+      const now = await gathered(
+        {
+          isWritten: true,
+          isNew: true,
+          lost: ["valves on the list", "maker on the page of a pump"],
+        },
+        old.facts,
+      );
       expect(compare(old, now)).toEqual(
         expect.arrayContaining([
           { state: "gone", what: "Maker cannot be read there", on: ["/"] },

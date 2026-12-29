@@ -46,8 +46,8 @@ const nameOf = async (box: Locator) =>
     }),
   );
 
-/** The words of the first entry of an open list that can be chosen, after it was pressed. */
-async function choose(page: Page): Promise<string | undefined> {
+/** The words of the first entry of an open list that can be chosen, or of the one that is wanted, after it was pressed. */
+async function choose(page: Page, wanted?: string): Promise<string | undefined> {
   const options = page.locator(
     "[role=option]:visible:not([aria-disabled=true]):not([data-disabled]):not([aria-selected=true])",
   );
@@ -56,7 +56,8 @@ async function choose(page: Page): Promise<string | undefined> {
     .waitFor({ timeout: 1500 })
     .catch(() => undefined);
   const names = (await options.allInnerTexts()).map(plain);
-  const at = names.findIndex((one) => one && !nothing.test(one));
+  const same = wanted ? names.indexOf(wanted) : -1;
+  const at = same >= 0 ? same : names.findIndex((one) => one && !nothing.test(one));
   if (at < 0) return undefined;
   await options.nth(at).click();
   // Its first line is its name. What stands under it explains it.
@@ -68,6 +69,21 @@ export interface Hints {
   complaints?: Record<string, string>;
   /** Names of buttons that send a form, from the interface before. */
   known?: string[];
+  /** What was put into the same form of the interface before, by the label. A choice without a value was left alone. */
+  like?: Map<string, string>;
+}
+
+/** What somebody put into each field, from the steps that were written down. */
+export function valuesIn(steps: Step[]): Map<string, string> {
+  const values = new Map<string, string>();
+  for (const [at, one] of steps.entries()) {
+    const next = steps[at + 1];
+    if (typeof one === "object" && "fill" in one) values.set(one.fill, one.with);
+    // An earlier version of the command wrote a choice as two presses.
+    else if (typeof one === "object" && "press" in one && !values.has(one.press))
+      values.set(one.press, typeof next === "object" && "press" in next ? next.press : one.press);
+  }
+  return values;
 }
 
 /** The largest number that a complaint names, such as in "At least €64,000". */
@@ -83,8 +99,12 @@ async function fill(
   place: Locator,
   days: number,
   complaint: string,
+  like?: Map<string, string>,
 ): Promise<{ value?: string; steps: Step[] }> {
   const { label, kind } = field;
+  const wanted = complaint ? undefined : like?.get(label);
+  // Two forms can only be compared when the same is chosen in both, or the same is left as it stands.
+  if (kind === "choice" && like && !complaint && !wanted) return { steps: [] };
   switch (kind) {
     case "text":
     case "email":
@@ -97,7 +117,10 @@ async function fill(
         return all.find((it) => it.value.trim() && !it.disabled)?.value;
       });
       const value =
-        proposed ?? texts[kind] ?? (complaint ? simple : `Trial of ${label.slice(0, 24)}`);
+        wanted ??
+        proposed ??
+        texts[kind] ??
+        (complaint ? simple : `Trial of ${label.slice(0, 24)}`);
       if (await place.evaluate((one) => (one as HTMLElement).isContentEditable))
         await place.pressSequentially(value);
       else await place.fill(value);
@@ -122,10 +145,14 @@ async function fill(
       await place.press("Tab");
       return { value, steps: [{ fill: label, with: value }] };
     }
-    case "yes-no":
-      if (!field.required && !complaint) return { steps: [] };
+    case "yes-no": {
+      // Several boxes can be one field in one interface, and a field each in the other.
+      const isWanted = like && (like.has(label) || [...like.values()].includes(label));
+      if (!field.required && !complaint && !isWanted) return { steps: [] };
+      if (isWanted && (await place.isChecked().catch(() => false))) return { steps: [] };
       await place.click();
       return { steps: [{ press: label }] };
+    }
     case "file":
       await place.setInputFiles({
         name: "trial.txt",
@@ -140,16 +167,17 @@ async function fill(
             .filter((it) => !it.disabled && !it.selected && it.value)
             .map((it) => it.text),
         );
-        if (!names[0]) return { steps: [] };
-        await place.selectOption({ label: names[0] });
-        return { value: names[0], steps: [{ fill: label, with: names[0] }] };
+        const name = names.find((one) => plain(one) === wanted) ?? names[0];
+        if (!name) return { steps: [] };
+        await place.selectOption({ label: name });
+        return { value: name, steps: [{ fill: label, with: plain(name) }] };
       }
       if (await place.evaluate((one) => one.matches("[role=combobox]"))) {
         await place.click();
-        let value = await choose(page);
+        let value = await choose(page, wanted);
         if (!value) {
           await place.press("ArrowDown");
-          value = await choose(page);
+          value = await choose(page, wanted);
         }
         if (!value) {
           // Nothing to choose from. The open list would lie over the rest of the form.
@@ -157,15 +185,22 @@ async function fill(
             await page.keyboard.press("Escape");
           return { steps: [] };
         }
-        return { value, steps: [{ press: label }, { press: value }] };
+        return { value, steps: [{ fill: label, with: value }] };
       }
       // A set of buttons has one that is chosen already, more often than not.
-      if (await place.locator("[aria-checked=true], [aria-pressed=true], :checked").count())
+      const same = wanted
+        ? place.getByRole("radio", { name: wanted }).or(place.getByRole("button", { name: wanted }))
+        : undefined;
+      const isThere = same !== undefined && (await same.count()) > 0;
+      if (
+        !isThere &&
+        (await place.locator("[aria-checked=true], [aria-pressed=true], :checked").count())
+      )
         return { steps: [] };
-      const first = place.locator("[role=radio], [type=radio], button").first();
-      const value = plain(await first.innerText().catch(() => ""));
+      const first = (isThere ? same : place.locator("[role=radio], [type=radio], button")).first();
+      const value = await nameOf(first);
       await first.click();
-      return { value, steps: value ? [{ press: value }] : [] };
+      return { value, steps: value ? [{ fill: label, with: value }] : [] };
     }
     case "choices": {
       const box = place
@@ -256,6 +291,7 @@ export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise
         place,
         days + (complaints[field.label] ? 6 : 0),
         complaints[field.label] ?? "",
+        hints.like,
       );
       if (value) done.typed.push({ label: field.label, value });
       done.steps.push(...steps);
@@ -277,9 +313,25 @@ const tick: Attempt = async ({ kind, label }, place) => {
   await place.click({ timeout });
   return [{ press: label }];
 };
-const chooseAnother: Attempt = async ({ kind }, place) => {
-  if (kind !== "choice" || (await place.evaluate((one) => one.matches("select, [role=combobox]"))))
-    return [];
+const chooseAnother: Attempt = async ({ kind, label }, place) => {
+  if (kind !== "choice") return [];
+  if (await place.evaluate((one) => one.matches("select"))) {
+    const other = await place.evaluate(
+      (one) =>
+        [...(one as HTMLSelectElement).options].find(
+          (it) => !it.disabled && !it.selected && it.value,
+        )?.text,
+    );
+    if (!other) return [];
+    await place.selectOption({ label: other });
+    return [{ fill: label, with: plain(other) }];
+  }
+  if (await place.evaluate((one) => one.matches("[role=combobox]"))) {
+    await place.click({ timeout });
+    const other = await choose(place.page());
+    if (!other) await place.page().keyboard.press("Escape");
+    return other ? [{ fill: label, with: other }] : [];
+  }
   const others = place
     .locator("[type=radio], [role=radio], button[aria-pressed]")
     .and(place.page().locator(":not(:disabled, [aria-disabled=true], :checked)"))
@@ -288,7 +340,7 @@ const chooseAnother: Attempt = async ({ kind }, place) => {
   const other = others.first();
   const name = await nameOf(other);
   await other.click({ timeout });
-  return name ? [{ press: name }] : [];
+  return name ? [{ fill: label, with: name }] : [];
 };
 /** What stood there before has the form that is needed. A field that was empty takes a simple name, if any. */
 const write: Attempt = async ({ kind, label }, place, stood = simple) => {

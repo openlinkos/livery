@@ -1,3 +1,5 @@
+import type { Option } from "./options.ts";
+
 /**
  * What runs inside a page and measures it. `install` is sent there as text, so it knows nothing of this file
  * around it, and everything it needs stands in it. It changes nothing that a person could see.
@@ -26,7 +28,7 @@ export interface Control {
   /** Finds it again after the page was loaded anew. */
   path: string;
   name: string;
-  /** Controls that look the same and have the same name. Only the first of them is pressed. */
+  /** Controls that look the same and have the same name. In a list only the first of them is pressed. */
   key: string;
   /** Controls that look the same, such as the heads of columns. Only some of them are pressed. */
   group: string;
@@ -34,7 +36,11 @@ export interface Control {
   around: boolean;
   /** In a row of a list, which is one of many of its kind. */
   inRow: boolean;
-  kind: "layer" | "tab" | "fold" | "sort" | "button";
+  kind: "layer" | "tab" | "fold" | "sort" | "button" | "row";
+  /** Which one of those with this name on the page, counted from one. Only given when it is not the first. */
+  number?: number;
+  /** It is an option of a choice, and no control of its own. */
+  option?: Option;
 }
 
 export interface Seen {
@@ -42,7 +48,11 @@ export interface Seen {
   /** The surfaces that lie over the page. */
   layers: string[];
   words: string;
+  /** What the page itself says, without the menu around it. Empty when nothing says which part that is. */
+  main: string;
   title: string;
+  /** Addresses that were opened in a window of their own, or as a file, since the page was loaded. */
+  opens: string[];
 }
 
 export interface Frame {
@@ -132,8 +142,32 @@ export interface Tools {
 declare global {
   interface Window {
     __livery?: Tools;
-    __liveryShifts?: { value: number; node: Element | null; by: number }[];
+    __liveryOpens?: string[];
+    __liveryShifts?: { value: number; node: Element | null; by: number; came: Element | null }[];
   }
+}
+
+/**
+ * Writes down which addresses a script opens in a window of its own, or as a file. A button can lead somewhere as much
+ * as a link does. What belongs to another server is not opened, because nobody looks at it here.
+ */
+export function windows() {
+  const opens: string[] = [];
+  window.__liveryOpens = opens;
+  const isElsewhere = (address: string) => {
+    const { protocol, origin, href } = new URL(address, location.href);
+    if (!protocol.startsWith("http")) return false;
+    opens.push(href);
+    return origin !== location.origin;
+  };
+  const open = window.open.bind(window);
+  window.open = (address, ...rest) =>
+    address && isElsewhere(String(address)) ? null : open(address, ...rest);
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    const isOwn = this.hasAttribute("download") || this.target === "_blank";
+    if (!(isOwn && isElsewhere(this.href))) click.call(this);
+  };
 }
 
 /** Listens from the start for parts of the page that move by themselves. */
@@ -163,6 +197,74 @@ export function listen() {
       ),
     );
   };
+  /** In which picture each part of the page was drawn first. What is there since the beginning is in none of them. */
+  const drawnAt = new WeakMap<Node, Picture>();
+  let fresh: Node[] = [];
+  /** What came last, with its first picture. */
+  let late: { picture: Picture; nodes: Node[] }[] = [];
+  /** A picture, from its beginning to that of the next one. A slow machine takes long to draw one. */
+  interface Picture {
+    at: number;
+    until: number;
+  }
+  new MutationObserver((changes) => {
+    if (fresh.length === 0)
+      requestAnimationFrame((at) => {
+        const picture = { at, until: Number.POSITIVE_INFINITY };
+        requestAnimationFrame((next) => {
+          picture.until = next;
+        });
+        for (const one of fresh) drawnAt.set(one, picture);
+        late = [...late.slice(-20), { picture, nodes: fresh }];
+        fresh = [];
+      });
+    for (const { addedNodes } of changes) fresh.push(...addedNodes);
+  }).observe(document, { childList: true, subtree: true });
+  /** Two pictures that follow each other this fast are one for whoever looks at them. */
+  const oneLook = 8;
+  const isIn = ({ at, until }: Picture, time: number) =>
+    time > at - oneLook && time < Math.max(until, at + oneLook);
+  const isNew = (one: Node, time: number) => {
+    const picture = drawnAt.get(one);
+    return picture !== undefined && isIn(picture, time);
+  };
+  /**
+   * A box without a ground is not seen, only what stands in it. When all of that came in the same picture, the box
+   * has moved and nothing that anybody could see.
+   */
+  const wasSeen = (one: Node, time: number): boolean => {
+    if (isNew(one, time)) return false;
+    if (one instanceof Text) return Boolean(one.nodeValue?.trim());
+    if (!(one instanceof Element) || one.matches("script, style, template")) return false;
+    if (!one.checkVisibility()) return false;
+    const { backgroundColor, backgroundImage, borderTopWidth, borderLeftWidth, boxShadow } =
+      getComputedStyle(one);
+    const hasGround =
+      !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor) ||
+      backgroundImage !== "none" ||
+      boxShadow !== "none" ||
+      [borderTopWidth, borderLeftWidth].some((width) => Number.parseFloat(width) > 0);
+    if (hasGround || one.matches("img, svg, canvas, video, input, select, textarea")) return true;
+    return [...one.childNodes].some((child) => wasSeen(child, time));
+  };
+  /** The largest part above or beside it that came in the same picture and has pushed it away. */
+  const pusherOf = (moved: Element, time: number): Element | null => {
+    const box = moved.getBoundingClientRect();
+    const sizeOf = (one: Element) => {
+      const { width, height } = one.getBoundingClientRect();
+      return width * height;
+    };
+    const all = late
+      .filter(({ picture }) => isIn(picture, time))
+      .flatMap(({ nodes }) => nodes)
+      .map((one) => (one instanceof Element ? one : one.parentElement))
+      .filter((one): one is Element => one?.isConnected === true && !one.contains(moved))
+      .filter((one) => {
+        const { top, left, width, height } = one.getBoundingClientRect();
+        return width * height > 0 && !moved.contains(one) && (top < box.top || left < box.left);
+      });
+    return all.sort((one, other) => sizeOf(other) - sizeOf(one))[0] ?? null;
+  };
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & {
@@ -174,7 +276,10 @@ export function listen() {
         if (isOfFont(entry.startTime)) continue;
         // Something that was not there before has not moved.
         const moved = (entry.sources ?? []).filter(
-          (one) => one.previousRect.width > 0 && one.currentRect.width > 0,
+          ({ node, previousRect, currentRect }) =>
+            previousRect.width > 0 &&
+            currentRect.width > 0 &&
+            (!node?.isConnected || wasSeen(node, entry.startTime)),
         );
         const far = (one: (typeof moved)[number]) =>
           Math.abs(one.currentRect.top - one.previousRect.top) +
@@ -182,7 +287,12 @@ export function listen() {
         const [most] = moved.sort((one, other) => far(other) - far(one));
         if (!most) continue;
         const node = most.node instanceof Element ? most.node : (most.node?.parentElement ?? null);
-        window.__liveryShifts?.push({ value: entry.value, node, by: Math.round(far(most)) });
+        window.__liveryShifts?.push({
+          value: entry.value,
+          node,
+          by: Math.round(far(most)),
+          came: node && pusherOf(node, entry.startTime),
+        });
       }
     }).observe({ type: "layout-shift", buffered: true });
   } catch {
@@ -235,11 +345,11 @@ export function install() {
     const by = one.getAttribute("aria-labelledby");
     const labels = (one as HTMLInputElement).labels;
     return trim(
-      one.getAttribute("aria-label") ||
-        by
-          ?.split(" ")
-          .map((id) => document.getElementById(id)?.textContent ?? "")
-          .join(" ") ||
+      by
+        ?.split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" ") ||
+        one.getAttribute("aria-label") ||
         (labels?.length ? labels[0]?.textContent : "") ||
         (one.matches("input, select, textarea")
           ? one.getAttribute("placeholder") || one.getAttribute("name")
@@ -632,8 +742,12 @@ export function install() {
   };
 
   const isPainted = (one: Element) => {
-    const { backgroundColor, backgroundImage } = getComputedStyle(one);
-    return backgroundImage !== "none" || (colourOf(backgroundColor)[3] ?? 0) > 0.8;
+    const { backgroundColor, backgroundImage, backgroundSize } = getComputedStyle(one);
+    // A ground that only comes under the pointer has the size of nothing until then.
+    const isThere = backgroundSize
+      .split(",")
+      .some((size) => !/(^| )0(px|%)?( |$)/.test(size.trim()));
+    return (backgroundImage !== "none" && isThere) || (colourOf(backgroundColor)[3] ?? 0) > 0.8;
   };
   /** A surface of its own that lies over the page and does not hold the other one. */
   const surfaceOver = (one: Element, other: Element) => {
@@ -808,11 +922,21 @@ export function install() {
     if (wide <= 1 && !cause) return [];
     const one = cause ?? document.body;
     const by = Math.round(Math.max(wide, one.getBoundingClientRect().right - innerWidth));
+    // A mark or a button keeps its words in one line, and a whole sentence was put into it.
+    let line = one;
+    while (line.parentElement && past.includes(line.parentElement)) {
+      const { whiteSpace, display } = getComputedStyle(line.parentElement);
+      if (whiteSpace !== "nowrap" || !/^inline|flex/.test(display)) break;
+      line = line.parentElement;
+    }
+    const isLine =
+      getComputedStyle(one).whiteSpace === "nowrap" && trim(one.textContent).length > 20;
+    const why = isLine ? `, because ${short(line)} keeps its words in one line` : "";
     return [
       note(
         "overflow",
         one,
-        `It goes ${by}px past the window${wide > 1 ? ", and the page scrolls sideways" : ", where nobody can scroll to it"}`,
+        `It goes ${by}px past the window${why}${wide > 1 ? ", and the page scrolls sideways" : ", where nobody can scroll to it"}`,
         "Nothing goes past the window",
         { properties: ["width", "min-width", "white-space", "grid-template-columns"] },
       ),
@@ -1249,7 +1373,41 @@ export function install() {
         "button, summary, [role=button], [role=tab], [role=combobox], [role=menuitem], [role=menuitemradio], [aria-haspopup]",
       ),
     ];
-    return all.flatMap((one) => {
+    // A row that is pressed as a whole and holds no link is often the only way to a page.
+    const rows = [...from.querySelectorAll<HTMLElement>(inList)].flatMap((row): Control[] => {
+      const isPressed = row.tabIndex >= 0 || getComputedStyle(row).cursor === "pointer";
+      const isInside = row.parentElement?.closest(inList);
+      if (
+        !isPressed ||
+        isInside ||
+        !isShown(row) ||
+        isOff(row) ||
+        row.matches("[aria-selected=true]")
+      )
+        return [];
+      if (row.matches("button, [role=button]") || row.querySelector("a[href]")) return [];
+      // A press on a button in it is another matter, so its first words are pressed.
+      const free = [...row.children].find(
+        (it) => trim(it.textContent) && !it.querySelector("button, input, select, summary"),
+      );
+      // A row with a button that holds all of it is pressed there.
+      if (!free) return [];
+      const name = cutTo(trim(free.textContent), 48);
+      const list = row.closest("table, ul, ol, [role=table], [role=grid], [role=list]");
+      return [
+        {
+          ref: refOf(row),
+          path: pathOf(free),
+          name,
+          key: `row ${name.replace(/[\d.,:%]+/g, "#")}`,
+          group: `row ${list ? pathOf(list) : ""}`,
+          around: !top && Boolean(main) && !main?.contains(row),
+          inRow: true,
+          kind: "row",
+        },
+      ];
+    });
+    const pressed = all.flatMap((one): Control[] => {
       if (!isShown(one) || isOff(one) || one.matches("a[href]:not([aria-haspopup])")) return [];
       if (one.matches("[role=tab][aria-selected=true]")) return [];
       const box = one.getBoundingClientRect();
@@ -1279,6 +1437,7 @@ export function install() {
         },
       ];
     });
+    return [...pressed, ...rows];
   };
 
   /** What could be seen before anything was pressed. */
@@ -1491,7 +1650,9 @@ export function install() {
       url: location.href,
       layers,
       words: `${words}\n${states}`,
+      main: trim(document.querySelector("main, [role=main]")?.textContent),
       title: trim(document.querySelector("h1")?.textContent) || document.title,
+      opens: window.__liveryOpens ?? [],
     };
   };
 
@@ -1641,7 +1802,7 @@ export function install() {
         note(
           "shift",
           worst.node,
-          `It moved by ${worst.by}px while the page was loading`,
+          `It moved by ${worst.by}px while the page was loading${worst.came?.isConnected ? `, when ${elementOf(worst.came)} came` : ""}`,
           "Nothing that is in sight moves when the content comes",
           { properties: ["height", "min-height", "margin"] },
         ),
@@ -1721,14 +1882,15 @@ export function install() {
         return nodes.size;
       };
       // The name of a row leads to it. Where the whole row is pressed, it is what stands out in it. A row that
-      // leads nowhere, such as a step, has a word of the project and no name.
+      // leads nowhere, such as a step, has a word of the project and no name. Neither has one with a name that leads
+      // nowhere and a link such as "Show all" at its end.
       const rows = change(
-        [...document.querySelectorAll("main tbody tr, main li, main [role=row]")].flatMap(
-          (row) =>
-            row.querySelector("a[href]") ??
-            row.querySelector(":is(button, [role=button]) :is(b, strong)") ??
-            [],
-        ),
+        [...document.querySelectorAll("main tbody tr, main li, main [role=row]")].flatMap((row) => {
+          const link = row.querySelector("a[href]");
+          const head = row.querySelector(":scope > :is(th, [role=rowheader])");
+          if (link && head && trim(head.textContent) && !head.contains(link)) return [];
+          return link ?? row.querySelector(":is(button, [role=button]) :is(b, strong)") ?? [];
+        }),
       );
       // The title of a list is the project's own and stays short. That of an object is its name.
       return isObject ? rows + change(document.querySelectorAll("main h1")) : rows;

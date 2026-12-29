@@ -33,6 +33,10 @@ export interface Shape {
   path: string;
 }
 
+/** Whether a value names one object, as an identity with letters and digits does. A time, a span or a number does not. */
+const isName = (value: string) =>
+  /^(?=.*\d)(?=.*[a-z])[\w-]{6,}$/i.test(value) && !/^\d{4}-\d\d/.test(value);
+
 /**
  * Chooses the addresses that are opened: every page once, and of many objects of one kind two. Objects are known
  * by their parent address, below which there are more than three that the source does not name.
@@ -99,7 +103,13 @@ export class Addresses {
         return isOne ? ":one" : part;
       })
       .join("/");
-    const names = [...new URLSearchParams(query).keys()].sort().join("&");
-    return { key: names ? `${key}?${names}` : key, most: isObject && !names ? 2 : 1 };
+    const asked = [...new URLSearchParams(query)];
+    const names = asked
+      .map(([name]) => name)
+      .sort()
+      .join("&");
+    // An application can open an object with the query, such as ?rule=hr-e09d4f24, and one object is not like the next.
+    const isOpened = asked.length === 1 && isName(asked[0]?.[1] ?? "");
+    return { key: names ? `${key}?${names}` : key, most: (names ? isOpened : isObject) ? 2 : 1 };
   }
 }

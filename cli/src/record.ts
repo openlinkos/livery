@@ -26,6 +26,8 @@ import {
   type Gathered,
   type GatherWishes,
   gather,
+  isLate,
+  type Part,
   type Place,
   reopen,
   running,
@@ -35,7 +37,7 @@ import {
 import { type Held, heldText, together } from "./held.ts";
 import { stylesOf } from "./plan.ts";
 import { folder, keptInVain, paths, readProject, self, write, writeIgnore } from "./project.ts";
-import { count, list, UserError } from "./say.ts";
+import { count, lasting, list, UserError } from "./say.ts";
 import {
   namesOf,
   type Recorded,
@@ -46,6 +48,16 @@ import {
   targetOf,
 } from "./summary.ts";
 import { desktop, phone } from "./visit.ts";
+import {
+  begunText,
+  change,
+  type Drawn,
+  drawnWith,
+  mustBeOld,
+  ownInterface,
+  whichOf,
+  whichText,
+} from "./which.ts";
 
 export const recordPath = `${paths.record}/record.json`;
 
@@ -82,7 +94,15 @@ export interface RecordWishes {
   url?: string | undefined;
   again?: boolean | undefined;
   most?: number | undefined;
+  /** The record is made although some pages are drawn with the new style already. */
+  begun?: boolean | undefined;
 }
+
+/**
+ * How many states are opened when nobody says how many. A console with 136 pages has about 650, and opening them takes
+ * three of the ten minutes. What is not opened is not compared, and somebody has to go through that by hand.
+ */
+const enough = 3000;
 
 export interface Said {
   words: string;
@@ -137,7 +157,14 @@ export async function gatheredHere(
   root: string,
   wishes: RecordWishes,
   as: "before" | "after",
-  more: Pick<GatherWishes, "first" | "known" | "shown"> = {},
+  {
+    opened,
+    begin,
+    ...more
+  }: Pick<
+    GatherWishes,
+    "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "begin"
+  > = {},
 ): Promise<Gathered> {
   const { folders, source } = stylesOf(root);
   const project = existsSync(join(root, paths.project))
@@ -149,10 +176,10 @@ export async function gatheredHere(
       JSON.stringify([
         content.version,
         // What is gathered has another form since then, so what was kept before that is of no use.
-        "the data of a page is told from what it changes by itself",
+        "a page says with which style it is drawn",
         project,
         wishes.url ?? "",
-        wishes.most ?? 0,
+        wishes.most ?? enough,
         more,
         keyOf(root, source),
       ]),
@@ -166,9 +193,11 @@ export async function gatheredHere(
     url: wishes.url,
     source,
     style: folders,
-    most: wishes.most,
+    most: wishes.most ?? enough,
     pictures: `${paths.out}/${as}`,
     ...more,
+    ...(opened && { opened }),
+    ...(begin && { begin }),
   });
   write(root, path, JSON.stringify({ key, gathered }));
   return gathered;
@@ -333,23 +362,36 @@ async function prove(
   }
 
   const shapeOf = (address: string) => gathered.shapes[address] ?? address;
-  await inTurn(gathered.submits.filter(isAnything), workers, async (submit) => {
+  const keysOf = ({ chain }: Pick<Submit, "chain">) =>
+    chain.map(({ key, number }) => `${key} ${number ?? 1}`).join();
+  /** Tries it with a button that does nothing. Nothing is said when that came too late and can be tried again. */
+  const withDead = async (submit: Submit, isLast: boolean) => {
     const { title, button, shape } = submit;
     const place = gathered.places.find(
       (one) =>
         one.width === submit.width &&
         one.address === submit.address &&
-        one.chain.map((it) => it.key).join() === submit.chain.map((it) => it.key).join(),
+        keysOf(one) === keysOf(submit),
     );
-    const at = place?.census.forms.findIndex(
-      (one) => one.title === title && one.submit?.name === button,
+    const isOfTitle = place?.census.forms.map((one) => one.title === title) ?? [];
+    const named = place?.census.forms.findIndex(
+      (one, at) => isOfTitle[at] && one.submit?.name === button,
     );
+    // The button of some forms is only there when something was changed.
+    const at =
+      named === -1
+        ? place?.census.forms.findIndex((one, at) => isOfTitle[at] && !one.submit)
+        : named;
+    let isTooLate = false;
     await attempt(
       `"${button}" of "${title}" did nothing`,
-      (why) => unsure.set(submit, why),
+      (why) => {
+        isTooLate = !isLast && isLate(why);
+        if (!isTooLate) unsure.set(submit, why);
+      },
       async () => {
         if (!place || at === undefined || at < 0) return "its form was not found again";
-        const dead = await trySubmit(enter, place, at, { known: [], shapeOf, isDead: true });
+        const dead = await trySubmit(enter, place, at, { sent: [], shapeOf, isDead: true });
         if (!dead) return "its form was not there any more";
         if (dead.why) return dead.why;
         const submits = gathered.submits.map((one) => (one === submit ? dead : one));
@@ -361,102 +403,249 @@ async function prove(
         );
       },
     );
+    return isTooLate;
+  };
+  const late: Submit[] = [];
+  await inTurn(gathered.submits.filter(isAnything), workers, async (submit) => {
+    if (await withDead(submit, false)) late.push(submit);
   });
+  for (const submit of late) await withDead(submit, true);
   const isOfForm = (one: string) => Number(one.endsWith(" did nothing"));
   proof.sort((one, other) => isOfForm(one) - isOfForm(other) || one.localeCompare(other));
   return { proof, unproven, unsure };
 }
 
-const flowText = ({ goal, width, why }: Walked) => `  "${goal}" at ${width}: ${why}`;
+const flowText = ({ goal, width, why }: Pick<Walked, "goal" | "width" | "why">) =>
+  `  "${goal}" at ${width}: ${why}`;
+
+const partNames: Record<Part, string> = {
+  pages: "opening every page and what a press opens on it",
+  forms: "filling in and sending every form",
+  data: "changing each field of the data to see which page shows it",
+  flows: "going through the flows",
+  losses: "taking things away to see whether that is noticed",
+};
+
+/** Says beside the report which part of the work has begun, and afterwards how long each took. */
+export class Work {
+  private readonly parts: Part[];
+  private readonly began: { part: Part; at: number }[] = [];
+
+  constructor(parts: Part[]) {
+    this.parts = parts;
+  }
+
+  begin = (part: Part) => {
+    this.began.push({ part, at: Date.now() });
+    console.error(`${this.parts.indexOf(part) + 1} of ${this.parts.length}: ${partNames[part]}`);
+  };
+
+  /** Nothing when everything was known from an earlier run. */
+  get words(): string[] {
+    const [first] = this.began;
+    if (!first) return [];
+    const now = Date.now();
+    const each = this.began.map(
+      ({ part, at }, index) => `${part} ${lasting((this.began[index + 1]?.at ?? now) - at)}`,
+    );
+    return [`It took ${lasting(now - first.at)}: ${each.join(", ")}.`];
+  }
+}
+
+/** Which flows can be done, and which of them reach their end without their last step too. */
+async function tryFlows(enter: Explored["enter"], below: string, file: FlowsFile) {
+  const walked = await walkAll(enter, below, file);
+  const isDone = (flow: Flow) =>
+    walked.every((one) => one.goal !== flow.goal || one.why === undefined);
+  // A flow whose end is there without its last step would be passed by an interface that has lost it.
+  const done = { ...file, flows: file.flows.filter(isDone) };
+  const short = (await walkAll(enter, below, done, 1)).filter((one) => !one.why);
+  return { walked, short };
+}
+
+/**
+ * What was wrong with a flow at one width says nothing of the other. Of a draft the width that works is kept, because
+ * nobody has written it by hand.
+ */
+function worksOf(
+  flows: Flow[],
+  { walked, short }: Pick<Awaited<ReturnType<typeof tryFlows>>, "walked" | "short">,
+  isDraft: boolean,
+): Flow[] {
+  const isGood = (goal: string, width: number) =>
+    walked.some((one) => one.goal === goal && one.width === width && !one.why) &&
+    !short.some((one) => one.goal === goal && one.width === width);
+  return flows.flatMap((flow) => {
+    const good = devicesOf(flow).filter((one) => isGood(flow.goal, one.width));
+    if (good.length === devicesOf(flow).length) return [flow];
+    if (!isDraft || good.length === 0) return [];
+    return [{ ...flow, only: good[0]?.phone ? ("phone" as const) : ("desktop" as const) }];
+  });
+}
+
+/** Says what is wrong with flows that are not in the record, and what to do about it. */
+function wrongText({ walked, short }: Awaited<ReturnType<typeof tryFlows>>): string[] {
+  const failed = walked.filter((one) => one.why);
+  return [
+    ...(failed.length > 0
+      ? ["These cannot be done in the interface as it is now:", ...failed.map(flowText)]
+      : []),
+    ...(failed.some((one) => one.why?.includes("Kept from the server"))
+      ? [
+          `  What would change something on the server does not get there, so a flow can end with the request: "sends". When the data behind the application is only for trying, write "send": true at the top of ${flowsPath}, and it is let through.`,
+        ]
+      : []),
+    ...(short.length > 0
+      ? [
+          "These reach their end without their last step, so they would not notice when it is lost. Give each an end that is so only afterwards:",
+          ...short.map((one) => {
+            const whole = walked.find((it) => it.goal === one.goal && it.width === one.width);
+            const only = (whole?.texts ?? [])
+              .filter((it) => /\p{L}{3}/u.test(it) && !one.texts?.includes(it))
+              .slice(0, 4);
+            return `  "${one.goal}" at ${one.width}${only.length > 0 ? `. Only after its last step one can read: ${only.map((it) => `"${it}"`).join(", ")}` : ""}`;
+          }),
+        ]
+      : []),
+  ];
+}
+
+/** How a flow is written, for whoever adds the first one. */
+const flowHelp = [
+  '  "goal"   what somebody wants, in their words',
+  '  "start"  an address, such as "/orders"',
+  '  "steps"  names of what is pressed, { "fill": "Weight", "with": "4" } for a field of any kind, or { "key": "Enter" }',
+  '  "end"    what is true afterwards, of the data and not of how a page shows it: "at" an address (/orders/:one is any order), "reads" and "gone" words, "sends" requests such as "POST /api/orders", "keeps" names in the storage of the browser',
+  '  "onPhone" other steps at 390, or "only": "desktop"',
+];
+
+/** What the pages of a project are drawn with now, for `mustBeOld` and `whichOf`. */
+const prefixesOf = (root: string) => {
+  const { to, from } = change(root);
+  return [to, from].flatMap((one) => one?.manifest.prefix ?? []);
+};
+
+/**
+ * Goes through flows that somebody has written since the record was made, and puts them into it. The rest of the
+ * record stays as it is, so this takes a minute and not a quarter of an hour.
+ */
+async function addFlows(root: string, wishes: RecordWishes, record: Recorded): Promise<Said> {
+  const file = readFlows(root);
+  if (!file) throw new UserError(`${flowsPath} is gone. Take it back from Git.`);
+  mustBeWhole(file);
+  const known = new Map(record.flows.map((one) => [one.goal, one.sum]));
+  const fresh = file.flows.filter((one) => known.get(one.goal) !== sumOf(one));
+  const gone = [...known.keys()].filter((goal) => !file.flows.some((one) => one.goal === goal));
+  const goneText = gone.length
+    ? [
+        `The record has ${gone.map((one) => `"${one}"`).join(", ")}, and ${flowsPath} has not. Take ${gone.length > 1 ? "them" : "it"} back from Git: livery compare needs every flow of the record.`,
+      ]
+    : [];
+  const there = `The record is locked since ${record.on}. It is of ${whichText(record.which ?? { name: record.from })}.`;
+  if (fresh.length === 0)
+    return {
+      words: [
+        `${there} Every flow of ${flowsPath} is in it, so nothing was done.`,
+        ...goneText,
+        `The pages may be changed. Afterwards: ${self} compare`,
+        `Only while the old interface is still there, a new record can take its place: ${self} record --again`,
+      ].join("\n"),
+      code: gone.length > 0 ? 1 : 0,
+    };
+  const work = new Work(["flows"]);
+  work.begin("flows");
+  const { to } = change(root);
+  /** The new style, when the interface of the record was not drawn with it. */
+  const style =
+    record.which?.beside?.pages === 0 && !record.from.startsWith(to?.manifest.name ?? "")
+      ? to?.manifest
+      : undefined;
+  const { done } = await entered(root, wishes.url, async (enter, below) => {
+    for (const start of style ? new Set(fresh.map((one) => one.start)) : []) {
+      const opened = await enter(start, desktop);
+      const drawn = await opened.page.evaluate(drawnWith, [style?.prefix ?? ""]);
+      await opened.close();
+      if (drawn.length > 0)
+        throw new UserError(
+          `${start} is drawn with ${style?.name} now, so nobody can see whether the old interface could do this: ${fresh.map((one) => `"${one.goal}"`).join(", ")}. The record was not changed. Name the address at which the old interface still runs: ${self} record --url <address>. Or take these flows out of ${flowsPath}.`,
+        );
+    }
+    return tryFlows(enter, below, { ...file, flows: fresh });
+  });
+  const works = worksOf(fresh, done, false);
+  const isAdded = (goal: string) => works.some((one) => one.goal === goal);
+  if (works.length > 0) {
+    const flows = [
+      ...record.flows.filter((one) => !isAdded(one.goal)),
+      ...walkedIn(works, done.walked),
+    ];
+    lock(root, { ...record, flows });
+  }
+  const wrong = wrongText(done);
+  return {
+    words: [
+      there,
+      works.length > 0
+        ? `Added to it: ${works.map((one) => `"${one.goal}"`).join(", ")}. It has ${count(file.flows.length - (fresh.length - works.length), "flow")} now.`
+        : "Nothing was added to it.",
+      ...work.words,
+      ...goneText,
+      ...(wrong.length > 0
+        ? [
+            "",
+            `Not in the record, ${count(fresh.length - works.length, "flow")}. The rest of it is locked all the same.`,
+            ...wrong,
+            "",
+            `Correct them in ${flowsPath} while the old interface is still there, then: ${self} record. Or take them out.`,
+          ]
+        : ["", `Commit ${folder}. The pages may be changed. Afterwards: ${self} compare`]),
+    ].join("\n"),
+    code: wrong.length + gone.length > 0 ? 1 : 0,
+    data: done.walked.map(({ texts: _, ...one }) => one),
+  };
+}
+
+const lock = (root: string, record: Recorded) =>
+  write(root, recordPath, `${JSON.stringify({ sum: sumOfRecord(record), record }, null, 1)}\n`);
 
 /** Writes down what the interface does before it is changed. */
 export async function record(root: string, wishes: RecordWishes): Promise<Said> {
   writeIgnore(root);
-  if (existsSync(join(root, recordPath)) && !wishes.again) {
-    const { from, on } = readRecord(root);
-    throw new UserError(
-      `There is a record already, of ${from}, made on ${on}. Compare with it: ${self} compare. A new one is only worth something while the old interface is still there: ${self} record --again.`,
-    );
-  }
-  const gathered = await gatheredHere(root, wishes, "before");
-  const summary: Summary = summaryOf(gathered);
-  const file = readFlows(root);
-  const states = gathered.places.filter((one) => one.kind !== "page").length;
-  const looked = `${count(gathered.pages.length, "page")} and ${count(states, "state")} of them were opened, at 1440 and at 390, ${gathered.how}.`;
-  if (!file) {
-    const draft = draftOf(gathered);
-    writeFlows(root, draft);
-    return {
-      words: [
-        `${looked} The record is not made yet, because it needs the flows: what people come for, and how one knows that it is done.`,
-        "",
-        `${count(draft.flows.length, "flow")} ${draft.flows.length === 1 ? "is" : "are"} in ${flowsPath}, from the forms that could be sent:`,
-        ...draft.flows.map((one) => `  ${one.goal}`),
-        "",
-        "Correct these, and add what else people do here every day: find a record and read a fact of it, change its state, do one thing to several, take something back. Five to ten flows are enough. Each has:",
-        '  "goal"   what somebody wants, in their words',
-        '  "start"  an address, such as "/orders"',
-        '  "steps"  names of what is pressed, { "fill": "Weight", "with": "4" }, or { "key": "Enter" }',
-        '  "end"    what is true afterwards, of the data and not of how a page shows it: "at" an address (/orders/:one is any order), "reads" and "gone" words, "sends" requests such as "POST /api/orders", "keeps" names in the storage of the browser',
-        '  "onPhone" other steps at 390, or "only": "desktop"',
-        ...(summary.submits.some((one) => one.effect?.sends.length)
-          ? [
-              'Requests that change something are held back. When the data behind the application is only for trying, write "send": true at the top.',
-            ]
-          : []),
-        "",
-        `Then: ${self} record`,
-      ].join("\n"),
-      code: 1,
-    };
-  }
-  mustBeWhole(file);
-  const { done, held } = await entered(root, wishes.url, async (enter, below) => {
-    const walked = await walkAll(enter, below, file);
-    const none: Proof = { proof: [], unproven: [], unsure: new Map() };
-    if (walked.some((one) => one.why)) return { walked, short: [], ...none };
-    // A flow whose end is there without its last step would be passed by an interface that has lost it.
-    const short = (await walkAll(enter, below, file, 1)).filter((one) => !one.why);
-    if (short.length > 0) return { walked, short, ...none };
-    const made = recordedOf(root, gathered, summary, file.flows, walked);
-    return { walked, short, ...(await prove(enter, gathered, made)) };
+  const kept = existsSync(join(root, recordPath)) ? readRecord(root) : undefined;
+  if (kept && !wishes.again) return addFlows(root, wishes, kept);
+  const written = readFlows(root);
+  if (written) mustBeWhole(written);
+  const begun = begunText(root);
+  if (begun) console.error(begun);
+  const { source } = stylesOf(root);
+  const before = keyOf(root, source);
+  const work = new Work(["pages", "forms", "data", "flows", "losses"]);
+  const isOld = (pages: Drawn[]) => {
+    if (!wishes.begun) mustBeOld(root, pages, kept !== undefined);
+  };
+  const gathered = await gatheredHere(root, wishes, "before", {
+    prefixes: prefixesOf(root),
+    opened: isOld,
+    begin: work.begin,
   });
-  const { walked, short, unproven, unsure, proof } = done;
-  const failed = walked.filter((one) => one.why);
-  if (failed.length > 0)
-    return {
-      words: [
-        `The record was not made. ${count(failed.length, "flow")} cannot be done in the interface as it is now:`,
-        ...failed.map(flowText),
-        "",
-        ...(failed.some((one) => one.why?.includes("Kept from the server"))
-          ? [
-              `What would change something on the server does not get there, so a flow can end with the request: "sends". When the data behind the application is only for trying, write "send": true at the top of ${flowsPath}, and it is let through.`,
-              "",
-            ]
-          : []),
-        `Correct them in ${flowsPath}, then: ${self} record`,
-      ].join("\n"),
-      code: 1,
-      data: walked.map(({ texts: _, ...one }) => one),
-    };
-  if (short.length > 0)
-    return {
-      words: [
-        "The record was not made. These flows reach their end without their last step, so they would not notice when it is lost:",
-        ...short.map((one) => {
-          const whole = walked.find((it) => it.goal === one.goal && it.width === one.width);
-          const only = (whole?.texts ?? [])
-            .filter((it) => /\p{L}{3}/u.test(it) && !one.texts?.includes(it))
-            .slice(0, 4);
-          return `  "${one.goal}" at ${one.width}${only.length > 0 ? `. Only after its last step one can read: ${only.map((it) => `"${it}"`).join(", ")}` : ""}`;
-        }),
-        "",
-        `Give each an end that is so only afterwards, in ${flowsPath}. Then: ${self} record`,
-      ].join("\n"),
-      code: 1,
-      data: short.map(({ texts: _, ...one }) => one),
-    };
+  const pages = gathered.places.filter((one) => one.kind === "page" && one.width === desktop.width);
+  // What was gathered can have been kept from an earlier run.
+  isOld(pages);
+  const summary: Summary = summaryOf(gathered);
+  const isDraft = !written;
+  const file = written ?? draftOf(gathered);
+  const { done, held } = await entered(root, wishes.url, async (enter, below) => {
+    work.begin("flows");
+    const tried = await tryFlows(enter, below, file);
+    const flows = worksOf(file.flows, tried, isDraft);
+    work.begin("losses");
+    const made = recordedOf(root, gathered, summary, flows, tried.walked);
+    return { ...tried, flows, ...(await prove(enter, gathered, made)) };
+  });
+  const { flows, unproven, unsure, proof } = done;
+  const { walked } = done;
+  // Of a draft only what works is kept. What somebody has written stays, to be corrected.
+  if (isDraft) writeFlows(root, { ...file, flows });
   const seen: Gathered = {
     ...gathered,
     submits: gathered.submits.map((one) => {
@@ -466,8 +655,16 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
     notLooked: [...unproven, ...gathered.notLooked],
     held: together([gathered.held, held]),
   };
-  const made = recordedOf(root, seen, summaryOf(seen), file.flows, walked, proof);
-  write(root, recordPath, `${JSON.stringify({ sum: sumOfRecord(made), record: made }, null, 1)}\n`);
+  const which = whichOf(root, pages);
+  const made: Recorded = {
+    ...recordedOf(root, seen, summaryOf(seen), flows, walked, proof),
+    from: which.name,
+    which,
+    ...(kept && {
+      earlier: [...(kept.earlier ?? []), { on: kept.on, from: kept.which?.name ?? kept.from }],
+    }),
+  };
+  lock(root, made);
   const doubts = made.submits.flatMap((one) => {
     const why = doubtOf(one);
     return why
@@ -491,21 +688,43 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
   );
   const notLooked = [...doubts, ...notTold, ...made.notLooked];
   const shown = made.facts.facts.filter((one) => one.words.length + one.looks.length > 0).length;
+  const states = gathered.places.filter((one) => one.kind !== "page").length;
+  const wrong = isDraft ? [] : wrongText(done);
+  const notWorking = file.flows.filter((one) => !flows.some((it) => it.goal === one.goal));
+  const after = keyOf(root, source);
   return {
     words: [
-      `The record is made, and locked: ${recordPath}. ${looked}`,
+      `The record is made, and locked: ${recordPath}. It is of ${whichText(which)}.`,
+      `${count(gathered.pages.length, "page")} and ${count(states, "state")} of them were opened, at 1440 and at 390, ${gathered.how}.`,
+      ...(which.beside === undefined && change(root).to && which.name !== ownInterface
+        ? [
+            `Every page is drawn with ${which.name}. What the project had before that is not in this record.`,
+          ]
+        : []),
+      ...(begun ? [begun] : []),
+      ...(before !== after
+        ? [
+            `The source was changed while the record was made. When the application runs from the source, a part of the record can be of new pages. Then take the changes back, and once more: ${self} record --again`,
+          ]
+        : []),
       `  Wiring  ${count(Object.keys(made.links).length, "place")} to which something leads, ${count(
         made.forms.reduce((all, one) => all + one.fields.length, 0),
         "field",
       )}, ${count(made.submits.length - doubts.length, "form")} sent`,
-      `  Flows   ${file.flows.length}`,
+      `  Flows   ${flows.length}${isDraft ? ", drafted from the forms and the longest list" : ""}`,
       `  Facts   ${shown > 0 ? `${count(shown, "field")} of the data, each with the pages that show it${blind.length > 0 ? `, and on ${count(blind.length, "page")} without data the words of ${wordsKept}` : ""}` : `the words of ${wordsKept}, because the data itself could not be reached`}`,
+      ...work.words,
       ...(proof.length > 0
         ? [
             "",
             "To see whether it notices a loss, this was tried, and each time it did:",
-            "  every flow was tried without its last step",
-            ...proof.map((one) => `  ${one}`),
+            ...(flows.length > 0 ? ["  every flow was tried without its last step"] : []),
+            ...proof.filter((one) => !one.endsWith(" did nothing")).map((one) => `  ${one}`),
+            ...(proof.some((one) => one.endsWith(" did nothing"))
+              ? [
+                  `  the buttons of ${count(proof.filter((one) => one.endsWith(" did nothing")).length, "form")} did nothing. Their names are in the record, under "proof"`,
+                ]
+              : []),
           ]
         : []),
       ...(notLooked.length > 0
@@ -515,15 +734,53 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
             ...notLooked.map((one) => `  ${one.what}: ${one.why}`),
           ]
         : []),
+      ...(wrong.length > 0
+        ? [
+            "",
+            `Not in the record, ${count(notWorking.length, "flow")} of ${flowsPath}. Everything else is.`,
+            ...wrong,
+          ]
+        : []),
       ...(heldText(made.held).length > 0 ? ["", ...heldText(made.held)] : []),
       "",
       ...(keptInVain(root) ? [keptInVain(root)] : []),
-      `Commit ${folder}. Then change the pages. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
+      ...(isDraft || wrong.length > 0
+        ? [
+            "Do this next, before a page is changed, because it needs the old interface:",
+            isDraft
+              ? `1. Add to ${flowsPath} what people do here every day, and what no form does: find a record and read a fact of it, change its state, do one thing to several, take something back. Five flows are enough. Each has:`
+              : `1. Correct the flows named above in ${flowsPath}, or take them out.`,
+            ...(isDraft ? flowHelp.map((one) => `   ${one}`) : []),
+            ...(isDraft && summary.submits.some((one) => one.effect?.sends.length)
+              ? [
+                  '   Requests that change something are held back. When the data behind the application is only for trying, write "send": true at the top.',
+                ]
+              : []),
+            `2. ${self} record. It only tries the new flows and puts them into this record, which takes a minute.`,
+            `3. Commit ${folder}. From then on the pages may be changed. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
+          ]
+        : [
+            `Commit ${folder}. Then change the pages. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
+          ]),
     ].join("\n"),
-    code: notLooked.length > 0 ? 2 : 0,
+    code: wrong.length > 0 ? 1 : notLooked.length > 0 ? 2 : 0,
     data: made,
   };
 }
+
+/** Flows as they were walked, for the record. */
+const walkedIn = (flows: Flow[], walked: Walked[]): Recorded["flows"] =>
+  flows.flatMap((flow) =>
+    walked
+      .filter(
+        (one) => one.goal === flow.goal && devicesOf(flow).some(({ width }) => width === one.width),
+      )
+      .map(({ texts: _, ...one }) => ({
+        ...one,
+        sum: sumOf(flow),
+        way: one.width === phone.width ? (flow.onPhone ?? flow.steps) : flow.steps,
+      })),
+  );
 
 function recordedOf(
   root: string,
@@ -533,17 +790,13 @@ function recordedOf(
   walked: Walked[],
   proof: string[] = [],
 ): Recorded {
-  const { current } = stylesOf(root);
   return {
     livery: content.version,
     on: new Date().toISOString().slice(0, 10),
-    from: current ? `${current.manifest.name} ${current.manifest.version}` : "the interface before",
+    from: "",
     how: gathered.how,
     ...summary,
-    flows: walked.map(({ texts: _, ...one }) => ({
-      ...one,
-      sum: sumOf(flows.find((it) => it.goal === one.goal) as Flow),
-    })),
+    flows: walkedIn(flows, walked),
     proof,
     notLooked: gathered.notLooked,
     held: gathered.held,

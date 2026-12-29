@@ -1,36 +1,235 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { type Compared, compareWiring } from "../cli/src/compare.ts";
+import type { Flow } from "../cli/src/flows.ts";
 import { gather } from "../cli/src/gather.ts";
+import { entered, walkAll } from "../cli/src/record.ts";
+import { type Summary, summaryOf } from "../cli/src/summary.ts";
 import { formsServed } from "./forms/app.ts";
 import { lendPlaywright } from "./record/app.ts";
 
+let root: string;
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), "livery-forms-"));
+  lendPlaywright(root);
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
 it("fills a form in until its button can be pressed, although the form does not say what it needs", async () => {
-  const root = mkdtempSync(join(tmpdir(), "livery-forms-"));
-  try {
-    lendPlaywright(root);
-    const { submits } = await formsServed(root, (url) =>
-      gather(root, { url, source: [], style: [] }),
+  const { submits } = await formsServed(root, (url) =>
+    gather(root, { url, source: [], style: [] }),
+  );
+  const came = Object.fromEntries(
+    submits
+      .filter((one) => one.width === 1440)
+      .map((one) => [one.shape, one.why ?? (one.effect?.sends.join() || one.effect?.says)]),
+  );
+  expect(came).toEqual({
+    "/plan": "POST /api/plan with name, pump",
+    "/order": "POST /api/order with pump, words",
+    "/role": "POST /api/role with role",
+    "/rule": "POST /api/rule with name, pump, who",
+    "/agent": "POST /api/agent with name",
+    "/copy": "POST /api/copy with folder, words",
+    "/draft": ["North pump"],
+    "/team": "POST /api/team with person",
+    "/found":
+      '"Send" stays switched off. GET /api/found/users was kept from the server, so what it brings is not there',
+    "/late": "POST /api/late with name",
+    "/colour": "POST /api/colour with colour, size",
+    "/places": "POST /api/places with name, note",
+  });
+  // Nothing marks what a form needs but the button, which is off without it.
+  const asked = (shape: string) => submits.find((one) => one.shape === shape)?.asks;
+  expect(asked("/plan")).toEqual(["Name"]);
+  expect(asked("/copy")).toEqual(["Folder", "Words"]);
+  expect(asked("/colour")).toEqual([]);
+}, 180_000);
+
+it("chooses in a form what was chosen in the same form before, and leaves the rest as it stands", async () => {
+  const sent = [
+    {
+      title: "Form colour",
+      button: "Send",
+      labels: ["Colour", "Size"],
+      steps: [{ fill: "Colour", with: "Green" }, "Send"],
+    },
+    {
+      title: "Form places",
+      button: "Send",
+      labels: ["Name", "Note", "Place"],
+      steps: [{ fill: "Name", with: "Quay" }, { press: "South" }, "Send"],
+    },
+  ];
+  const { submits } = await formsServed(root, (url) =>
+    gather(root, { url, source: [], style: [], sent }),
+  );
+  const colour = submits.find((one) => one.shape === "/colour");
+  expect(colour?.steps).toEqual([{ fill: "Colour", with: "Green" }, "Send"]);
+  // What was chosen for one field with several boxes is a box of its own now.
+  const places = submits.find((one) => one.shape === "/places" && one.width === 1440);
+  expect(places?.effect?.sends).toEqual(["POST /api/places with name, note, south"]);
+}, 180_000);
+
+it("presses what stands in front, and fills in a field whatever it is made of", async () => {
+  const flow: Flow = {
+    goal: "Add a crate",
+    start: "/open",
+    steps: [
+      "Add crate",
+      { fill: "Name", with: "Rope" },
+      { fill: "Kind", with: "Tin" },
+      { fill: "Place", with: "Yard" },
+      "Add crate",
+    ],
+    end: { reads: ["Rope of tin of Yard"] },
+  };
+  const walked = await formsServed(root, (url) =>
+    entered(root, url, (enter, below) => walkAll(enter, below, { flows: [flow] })),
+  );
+  expect(walked.done.map((one) => one.why)).toEqual([undefined, undefined]);
+  // It says why nothing came of a press, and not only that it took too long.
+  const early = { ...flow, steps: ["Add crate", "Add crate"] };
+  const { done } = await formsServed(root, (url) =>
+    entered(root, url, (enter, below) => walkAll(enter, below, { flows: [early] })),
+  );
+  expect(done[0]?.why).toContain('"Add crate" is there and stays switched off');
+}, 180_000);
+
+/** Goes through pages of that application to which nothing leads. */
+const seenOn = (...pages: string[]) =>
+  formsServed(root, (url) =>
+    gather(root, {
+      url,
+      source: [],
+      style: [],
+      first: Object.fromEntries(pages.map((one) => [one, one])),
+    }),
+  );
+
+it("chooses every option of a choice, because the fields of a form can depend on it", async () => {
+  const gathered = await seenOn("/item", "/log?place=quay", "/log");
+  const { forms, links } = summaryOf(gathered);
+  const fieldsOf = (title: string) =>
+    forms.find((one) => one.title === title)?.fields.map((one) => one.label);
+  expect(fieldsOf("New item")).toEqual([
+    "Name",
+    "Kind",
+    "Word",
+    "Folder",
+    "Kept for",
+    // Two fields have the same label, and only this name tells one from the other.
+    "Unit",
+    // They come with the kind that is the last but one of 26.
+    "Number",
+    "Month",
+  ]);
+  // A list that is filtered with a choice has an address for it, and one of its options opens a form.
+  expect(Object.keys(links)).toContain("/log?person");
+  expect(Object.keys(links)).toContain("/log?range");
+  // Two days that are filled in work at once.
+  expect(Object.keys(links)).toContain("/log?since&until");
+  expect(fieldsOf("Own time")).toEqual(["From"]);
+  // The form behind the option is sent like every other one.
+  expect(gathered.submits.map((one) => one.title)).toContain("Own time");
+}, 180_000);
+
+it("goes through the other choices of a form after a long list, and finds what they bring", async () => {
+  /** The same form in one interface or the other. */
+  const of = async (page: string) => {
+    const gathered = await formsServed(root, (url) =>
+      gather(root, { url, source: [], style: [], first: { [page]: "/sensor" } }),
     );
-    const came = Object.fromEntries(
-      submits
-        .filter((one) => one.width === 1440)
-        .map((one) => [one.shape, one.why ?? (one.effect?.sends.join() || one.effect?.says)]),
-    );
-    expect(came).toEqual({
-      "/plan": "POST /api/plan with name, pump",
-      "/order": "POST /api/order with pump, words",
-      "/role": "POST /api/role with role",
-      "/rule": "POST /api/rule with name, pump, who",
-      "/agent": "POST /api/agent with name",
-      "/copy": "POST /api/copy with folder, words",
-      "/draft": ["North pump"],
-      "/team": "POST /api/team with person",
-      "/found":
-        '"Send" stays switched off. GET /api/found/users was kept from the server, so what it brings is not there',
-    });
-  } finally {
-    rmSync(root, { recursive: true, force: true });
+    return summaryOf(gathered);
+  };
+  const old = await of("/sensor");
+  const fields = old.forms.find((one) => one.title === "New sensor")?.fields ?? [];
+  const brought = ["Port", "Words to send", "Word to find"];
+  expect(fields.map((one) => one.label)).toEqual(expect.arrayContaining(brought));
+  const lostFields = (before: Summary, after: Summary) => {
+    const result: Compared = {
+      there: { wiring: 0, flows: 0, facts: 0 },
+      items: [],
+      differences: [],
+    };
+    compareWiring(before, after, result);
+    return result.items.map((one) => one.what).filter((one) => one.startsWith("The field"));
+  };
+  for (const page of ["/sensor-open", "/sensor-covered", "/sensor-explained"]) {
+    const now = await of(page);
+    expect(lostFields(old, now), page).toEqual([]);
+    expect(lostFields(now, old), page).toEqual([]);
   }
+}, 180_000);
+
+it("does not take an address for a page because the menu beside it is another one", async () => {
+  const { pages } = await seenOn("/setup", "/quay");
+  expect(pages).toContain("/setup");
+  expect(pages).not.toContain("/quay");
+}, 180_000);
+
+it("presses each of two buttons with one name, and sees a form that has only ticks of its own", async () => {
+  const { submits, places } = await seenOn("/twice");
+  const sent = submits.map(({ title, effect }) => [title, effect?.sends]);
+  expect(sent).toContainEqual(["Edit name", ["PATCH /api/name with name"]]);
+  expect(sent).toContainEqual(["Edit pump", ["PATCH /api/pump with pump"]]);
+  // The name says which of the two it is, so that somebody can press it again.
+  const names = places.filter((one) => one.width === 1440).map((one) => one.name);
+  expect(names).toContain('/twice, after "Edit" no. 2');
+}, 180_000);
+
+it("presses the same on another record when a form of before is missing", async () => {
+  const pages = ["/rules?of=r-10001a", "/rules?of=r-20002b"];
+  const titlesOf = (forms?: { title: string; shapes: string[] }[]) =>
+    formsServed(root, async (url) => {
+      const first = Object.fromEntries(pages.map((one) => [one, one]));
+      const { places } = await gather(root, {
+        url,
+        source: [],
+        style: [],
+        first,
+        ...(forms && { forms }),
+      });
+      return places.filter((one) => one.width === 1440).flatMap((one) => one.census.forms);
+    });
+  const titles = async (...all: Parameters<typeof titlesOf>) => [
+    ...new Set((await titlesOf(...all)).map((one) => one.title)),
+  ];
+  // One of a kind is enough, as long as nobody has said that there is more.
+  expect((await titles()).filter((one) => one.startsWith("Edit"))).toHaveLength(1);
+  const wanted = ["Edit pump", "Edit call"].map((title) => ({ title, shapes: ["/rules"] }));
+  expect(await titles(wanted)).toEqual(expect.arrayContaining(["Edit pump", "Edit call"]));
+}, 180_000);
+
+it("takes what is chosen in a row of a form for a field of it", async () => {
+  const { forms } = summaryOf(await seenOn("/rules?of=r-10001a"));
+  const labels = forms.find((one) => one.title === "Edit pump")?.fields.map((one) => one.label);
+  expect(labels).toEqual(["Name", "What Anna may do", "What Ben may do"]);
+}, 180_000);
+
+it("notices a form that says nothing when something is missing", async () => {
+  const { submits } = await seenOn("/watch", "/plan");
+  const watch = submits.find((one) => one.title === "New watch");
+  expect(watch?.silent).toBe(true);
+  expect(watch?.effect?.sends).toEqual(["POST /api/watch with name, pump"]);
+  // One whose button is off says it by that.
+  expect(submits.find((one) => one.title === "Form plan")?.silent).toBe(false);
+}, 180_000);
+
+it("finds the button of a form that works with a script of its own, and where a script leads", async () => {
+  const gathered = await seenOn("/setup", "/sheet", "/help");
+  const sheet = gathered.submits.find((one) => one.title === "Sheet");
+  expect([sheet?.button, sheet?.effect?.sends]).toEqual(["Publish", ["PUT /api/sheet with head"]]);
+  const setup = gathered.submits.find((one) => one.title === "Setup");
+  expect([setup?.button, setup?.effect?.sends]).toEqual([
+    "Save",
+    ["PATCH /api/setup with address"],
+  ]);
+  const { links } = summaryOf(gathered);
+  expect(Object.keys(links)).toContain("https://handbook.example.org/start");
+  expect(Object.keys(links)).toContain("/api/help/file");
+  // An address that sends on at once is where the button leads as well.
+  expect(Object.keys(links)).toContain("/gate");
 }, 180_000);

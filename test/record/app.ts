@@ -79,7 +79,7 @@ else if (at === "/orders") {
 } else page.innerHTML = "<h1>There is no such page</h1>";
 `;
 
-const html = `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>button, a, input { min-height: 24px } nav { display: flex; gap: 16px }</style><nav></nav><main></main><script type="module" src="/src/app.js"></script></html>`;
+const html = `<!doctype html><html lang="en"><title>Station</title><meta name="viewport" content="width=device-width"><style>button, a, input { min-height: 24px } nav { display: flex; gap: 16px }</style><nav></nav><aside><h2>Station east</h2></aside><main></main><script type="module" src="/src/app.js"></script></html>`;
 
 /** Writes the application into a folder. \`isNew\` is the interface after the change. */
 export function writeApp(root: string, { isNew = false, lost = [] as Lost[] } = {}) {

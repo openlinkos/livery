@@ -377,6 +377,21 @@ export const bad: Page[] = [
     body: `<div id="place"></div><p>Everything else</p><script>setTimeout(() => document.getElementById("place").classList.add("come"), 300)</script>`,
   },
   {
+    // Only the page can say what came, and without it nobody knows where to look.
+    name: "moves-when-something-comes",
+    finds: "shift",
+    says: /moved by \d+px while the page was loading, when div\.note "Paid yesterday" came/,
+    css: ".note { height: 180px; }",
+    body: `<div id="above"></div><p>Everything else</p><script>setTimeout(() => { document.getElementById("above").innerHTML = '<div class="note">Paid yesterday</div>'; }, 300)</script>`,
+  },
+  {
+    name: "a-sentence-in-a-mark",
+    finds: "overflow",
+    says: /because span\.mark keeps its words in one line/,
+    css: ".mark { display: inline-flex; padding: 4px 8px; background: light-dark(#ddd, #333); white-space: nowrap; }",
+    body: '<p><span class="mark">The machine has refused the certificate, so look at the account first</span></p>',
+  },
+  {
     name: "moves-when-the-font-comes",
     finds: "shift",
     says: /390 to 1440px/,
@@ -415,6 +430,23 @@ export const bad: Page[] = [
 ];
 
 export const good: Page[] = [
+  {
+    // The box moves, and everything in it is new. Nobody has seen anything move.
+    name: "another-page-takes-the-place-of-the-first",
+    css: ".wait { margin-top: 90px; }",
+    body: `<div id="all"><p class="wait">One moment</p></div><script>setTimeout(() => { document.getElementById("all").innerHTML = '<div><p style="height: 200px">Three crates of rope</p><p>Two of tape</p></div>'; }, 300)</script>`,
+  },
+  {
+    // The ground of a neighbour that comes only under the pointer covers nothing.
+    name: "a-count-over-the-edge-of-its-neighbour",
+    css: ".bar { display: flex; } .bar a { position: relative; width: 90px; padding-left: 24px; height: 48px; background: linear-gradient(#888, #888) 0 0 / 0 100% no-repeat; } .bar b { position: absolute; left: 80px; top: 0; padding: 0 4px; }",
+    body: '<nav class="bar" aria-label="Areas"><a href="/">Boats<b>12</b></a><a href="/">Crews</a></nav>',
+  },
+  {
+    name: "rows-with-a-word-of-the-project-and-a-link",
+    css: "td { white-space: nowrap; }",
+    body: '<table><thead><tr><th scope="col">Kind</th><th scope="col">Many</th><th scope="col">More</th></tr></thead><tbody><tr><th scope="row">Orders</th><td>12</td><td><a href="/">Show all</a></td></tr></tbody></table>',
+  },
   {
     name: "cut-with-a-sign",
     css: ".who { width: 90px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .lines { display: -webkit-box; width: 160px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .fades { width: 90px; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, #000 70%, transparent); }",
