@@ -504,6 +504,10 @@
   .docket-list tbody > tr > td[data-column] {
     text-align: left;
   }
+  /* Its words begin where those of the name do. */
+  .docket-list tbody > tr:has([data-ticks]) > td[data-column] {
+    padding-left: 40px;
+  }
   .docket-list td[data-column]::before {
     margin-right: 6px;
     color: var(--text-2);
