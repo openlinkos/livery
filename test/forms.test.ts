@@ -38,6 +38,7 @@ it("fills a form in until its button can be pressed, although the form does not 
       '"Send" stays switched off. GET /api/found/users was kept from the server, so what it brings is not there',
     "/late": "POST /api/late with name",
     "/colour": "POST /api/colour with colour, size",
+    "/places": "POST /api/places with name, note",
   });
   // Nothing marks what a form needs but the button, which is off without it.
   const asked = (shape: string) => submits.find((one) => one.shape === shape)?.asks;
@@ -54,12 +55,21 @@ it("chooses in a form what was chosen in the same form before, and leaves the re
       labels: ["Colour", "Size"],
       steps: [{ fill: "Colour", with: "Green" }, "Send"],
     },
+    {
+      title: "Form places",
+      button: "Send",
+      labels: ["Name", "Note", "Place"],
+      steps: [{ fill: "Name", with: "Quay" }, { press: "South" }, "Send"],
+    },
   ];
   const { submits } = await formsServed(root, (url) =>
     gather(root, { url, source: [], style: [], sent }),
   );
   const colour = submits.find((one) => one.shape === "/colour");
   expect(colour?.steps).toEqual([{ fill: "Colour", with: "Green" }, "Send"]);
+  // What was chosen for one field with several boxes is a box of its own now.
+  const places = submits.find((one) => one.shape === "/places" && one.width === 1440);
+  expect(places?.effect?.sends).toEqual(["POST /api/places with name, note, south"]);
 }, 180_000);
 
 it("presses what stands in front, and fills in a field whatever it is made of", async () => {
@@ -99,14 +109,27 @@ const seenOn = (...pages: string[]) =>
   );
 
 it("chooses every option of a choice, because the fields of a form can depend on it", async () => {
-  const gathered = await seenOn("/item", "/log");
+  const gathered = await seenOn("/item", "/log?place=quay", "/log");
   const { forms, links } = summaryOf(gathered);
   const fieldsOf = (title: string) =>
     forms.find((one) => one.title === title)?.fields.map((one) => one.label);
-  expect(fieldsOf("New item")).toEqual(["Name", "Kind", "Word", "Folder", "Number", "Month"]);
+  expect(fieldsOf("New item")).toEqual([
+    "Name",
+    "Kind",
+    "Word",
+    "Folder",
+    "Kept for",
+    // Two fields have the same label, and only this name tells one from the other.
+    "Unit",
+    // They come with the kind that is the last but one of 26.
+    "Number",
+    "Month",
+  ]);
   // A list that is filtered with a choice has an address for it, and one of its options opens a form.
   expect(Object.keys(links)).toContain("/log?person");
   expect(Object.keys(links)).toContain("/log?range");
+  // Two days that are filled in work at once.
+  expect(Object.keys(links)).toContain("/log?since&until");
   expect(fieldsOf("Own time")).toEqual(["From"]);
   // The form behind the option is sent like every other one.
   expect(gathered.submits.map((one) => one.title)).toContain("Own time");
@@ -126,6 +149,35 @@ it("presses each of two buttons with one name, and sees a form that has only tic
   // The name says which of the two it is, so that somebody can press it again.
   const names = places.filter((one) => one.width === 1440).map((one) => one.name);
   expect(names).toContain('/twice, after "Edit" no. 2');
+}, 180_000);
+
+it("presses the same on another record when a form of before is missing", async () => {
+  const pages = ["/rules?of=r-10001a", "/rules?of=r-20002b"];
+  const titlesOf = (forms?: { title: string; shapes: string[] }[]) =>
+    formsServed(root, async (url) => {
+      const first = Object.fromEntries(pages.map((one) => [one, one]));
+      const { places } = await gather(root, {
+        url,
+        source: [],
+        style: [],
+        first,
+        ...(forms && { forms }),
+      });
+      return places.filter((one) => one.width === 1440).flatMap((one) => one.census.forms);
+    });
+  const titles = async (...all: Parameters<typeof titlesOf>) => [
+    ...new Set((await titlesOf(...all)).map((one) => one.title)),
+  ];
+  // One of a kind is enough, as long as nobody has said that there is more.
+  expect((await titles()).filter((one) => one.startsWith("Edit"))).toHaveLength(1);
+  const wanted = ["Edit pump", "Edit call"].map((title) => ({ title, shapes: ["/rules"] }));
+  expect(await titles(wanted)).toEqual(expect.arrayContaining(["Edit pump", "Edit call"]));
+}, 180_000);
+
+it("takes what is chosen in a row of a form for a field of it", async () => {
+  const { forms } = summaryOf(await seenOn("/rules?of=r-10001a"));
+  const labels = forms.find((one) => one.title === "Edit pump")?.fields.map((one) => one.label);
+  expect(labels).toEqual(["Name", "What Anna may do", "What Ben may do"]);
 }, 180_000);
 
 it("notices a form that says nothing when something is missing", async () => {

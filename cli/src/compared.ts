@@ -30,7 +30,7 @@ import {
   walkAll,
 } from "./record.ts";
 import { count, short, UserError } from "./say.ts";
-import { namesOf, type Recorded, summaryOf } from "./summary.ts";
+import { namesOf, type Recorded, shapeIn, summaryOf } from "./summary.ts";
 import { desktop, phone, wordsOf } from "./visit.ts";
 import { whichText } from "./which.ts";
 
@@ -114,6 +114,9 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       steps,
     })),
     shown: record.facts,
+    forms: record.forms
+      .filter((one) => one.title)
+      .map(({ title, on }) => ({ title, shapes: [...new Set(on.map(shapeIn))] })),
   });
   const summary = summaryOf(gathered);
   work.begin("flows");

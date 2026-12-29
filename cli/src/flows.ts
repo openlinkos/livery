@@ -317,7 +317,10 @@ export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places"
     .flatMap((list) =>
       list.census.rows.flatMap(({ to }) => {
         const name = list.census.links.find((one) => one.to.split("?")[0] === to)?.name;
-        const heading = pages.find((one) => one.address === to)?.names.headings[0];
+        // The menu beside the pages can have headings too, and they say nothing of the record.
+        const heading = pages
+          .find((one) => one.address === to)
+          ?.names.headings.find((one) => !list.names.headings.includes(one));
         return name && heading ? [{ from: list.address, to, name, heading }] : [];
       }),
     );

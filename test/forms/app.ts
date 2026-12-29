@@ -58,18 +58,32 @@ const forms: Record<string, { html: string; isReady: string; beside?: string }> 
     html: `<label>Colour <select name="colour"><option value="">Choose</option><option>Red</option><option>Green</option></select></label><label>Size <select name="size"><option>Small</option><option>Large</option></select></label>`,
     isReady: "data.colour",
   },
+  // Each box is a field here. In another interface they are one field with several boxes.
+  "/places": {
+    html: `<label>Name <input name="name"></label><label>Note <input name="note"></label><label><input type="checkbox" name="north" value="yes"> North</label><label><input type="checkbox" name="south" value="yes"> South</label>`,
+    isReady: "data.name",
+  },
   // The project keeps from the server what this form would show, so there is nothing to choose.
   "/found": { html: `<p id="users">Nobody was found</p>`, isReady: "data.user" },
 };
+
+/** Some of the fields come only with the last ones. */
+const kinds = [
+  "Password",
+  ...Array.from({ length: 23 }, (_, at) => `Key ${at + 1}`),
+  "Card",
+  "Note",
+];
 
 /** Pages that nothing leads to. A test names them. */
 const others: Record<string, string> = {
   // What is asked for depends on the kind, and the kinds stand in a list that opens. It takes a moment to go away.
   "/item": `<form aria-label="New item"><label>Name <input name="name"></label>
 <span id="kind">Kind</span> <button type="button" role="combobox" aria-labelledby="kind" aria-expanded="false" aria-controls="kinds">Password</button>
-<div role="listbox" id="kinds" hidden>${["Password", "Card", "Note"].map((one) => `<div role="option">${one}</div>`).join("")}</div>
+<div role="listbox" id="kinds" hidden>${kinds.map((one) => `<div role="option">${one}</div>`).join("")}</div>
 <div id="more"><label>Word <input name="word"></label></div>
-<label>Folder <select name="folder"><option>Home</option><option>Work</option></select></label><button>Add</button></form><script>
+<label>Folder <select name="folder"><option>Home</option><option>Work</option></select></label>
+<span id="kept">Kept for</span> <input type="number" name="kept" aria-labelledby="kept"> <select name="unit" aria-label="Unit" aria-labelledby="kept"><option>Days</option><option>Years</option></select><button>Add</button></form><script>
 const [kind, list, more] = ["[role=combobox]", "#kinds", "#more"].map((one) => document.querySelector(one));
 const open = (is) => {
   if (is) list.hidden = false;
@@ -82,20 +96,30 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape") op
 list.addEventListener("click", (event) => {
   kind.textContent = event.target.textContent;
   open(false);
-  more.innerHTML = { Password: '<label>Word <input name="word"></label>', Card: '<label>Number <input name="number"></label><label>Month <input name="month"></label>', Note: "" }[kind.textContent];
+  more.innerHTML = { Password: '<label>Word <input name="word"></label>', Card: '<label>Number <input name="number"></label><label>Month <input name="month"></label>', Note: "" }[kind.textContent] ?? '<label>Word <input name="word"></label>';
 });
 document.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
 </script>`,
-  // The filter of a list is a choice, and the address says what is chosen. One of its options opens a form.
-  "/log": `<label>Person <select id="person"><option value="">Everybody</option><option value="anna">Anna</option></select></label>
-<label>Time <select id="time"><option value="">Always</option><option value="day">Today</option><option value="own">Own time</option></select></label><div id="own"></div>
+  // The filter of a list is a choice, and the address says what is chosen. One of its options opens a form, and
+  // another one shows two days that work at once. Without anything chosen the page takes longest.
+  "/log": `<div id="filters"></div><div id="own"></div>
 <table><tr><td>Anna went in</td></tr></table><script>
-const set = (name, value) => { const to = new URL(location); to.searchParams.set(name, value); history.replaceState(null, "", to); };
-document.querySelector("#person").addEventListener("change", (event) => set("person", event.target.value));
-document.querySelector("#time").addEventListener("change", (event) => {
-  document.querySelector("#own").innerHTML = event.target.value === "own" ? '<form aria-label="Own time"><label>From <input name="from"></label><button>Take</button></form>' : "";
-  if (event.target.value === "day") set("range", "day");
-});
+const set = (name, value) => { const to = new URL(location); to.searchParams.set(name, value); if (/since|until/.test(name)) to.searchParams.delete("range"); history.replaceState(null, "", to); };
+const own = {
+  own: '<form aria-label="Own time"><label>From <input name="from"></label><button>Take</button></form>',
+  days: '<label>First day <input type="date" name="since"></label><label>Last day <input type="date" name="until"></label>',
+};
+const draw = () => {
+  document.querySelector("#filters").innerHTML = '<label>Person <select id="person"><option value="">Everybody</option><option value="anna">Anna</option></select></label><label>Time <select id="time"><option value="">Always</option><option value="day">Today</option><option value="own">Own time</option><option value="days">Between two days</option></select></label>';
+  document.querySelector("#person").addEventListener("change", (event) => set("person", event.target.value));
+  document.querySelector("#time").addEventListener("change", (event) => {
+    document.querySelector("#own").innerHTML = own[event.target.value] ?? "";
+    for (const one of document.querySelectorAll("[type=date]")) one.addEventListener("change", () => set(one.name, one.value));
+    if (event.target.value === "day") set("range", "day");
+  });
+};
+if (location.search) draw();
+else fetch("/api/log").then(draw);
 </script>`,
   // Its button is never off, and says nothing when there is no box ticked.
   "/watch": `<form aria-label="New watch"><label>Name <input name="name" required></label><label><input type="checkbox" name="pump" value="North"> North</label><label><input type="checkbox" name="pump" value="South"> South</label><button>Add</button></form><p role="status"></p><script>
@@ -133,6 +157,25 @@ for (const one of document.querySelectorAll("[role=radio]")) one.addEventListene
 for (const form of document.querySelectorAll("form")) form.addEventListener("submit", async (event) => {
   event.preventDefault();
   await fetch("/api/" + form.id, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ [form.id]: "new" }) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was saved";
+});
+</script>`,
+  // The same button changes a rule, and what a rule has depends on its kind. A member stands in a row of the form.
+  "/rules": `<p id="of"></p><button id="edit">Edit</button><p role="status"></p><dialog><form><div id="fields"></div><button>Save</button></form></dialog><script>
+const of = new URLSearchParams(location.search).get("of") ?? "";
+const kinds = {
+  "r-10001a": ["Edit pump", '<label>Name <input name="name"></label><table><tbody><tr><td>Anna</td><td><select name="may" aria-label="What Anna may do"><option>Look</option><option>Change</option></select></td></tr><tr><td>Ben</td><td><select name="ben" aria-label="What Ben may do"><option>Look</option><option>Change</option></select></td></tr></tbody></table>'],
+  "r-20002b": ["Edit call", '<label>Address <input name="address"></label>'],
+};
+const [title, fields] = kinds[of] ?? ["Edit", ""];
+document.querySelector("#of").textContent = "Rule " + title;
+const dialog = document.querySelector("dialog");
+dialog.setAttribute("aria-label", title);
+document.querySelector("#fields").innerHTML = fields;
+document.querySelector("#edit").addEventListener("click", () => dialog.showModal());
+document.querySelector("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await fetch("/api/rules", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) }).catch(() => undefined);
   document.querySelector("[role=status]").textContent = "It was saved";
 });
 </script>`,
@@ -203,7 +246,9 @@ export async function formsServed<Result>(root: string, work: (url: string) => P
   const server = createServer((request, response) => {
     const at = new URL(request.url ?? "/", "http://forms").pathname;
     if (at.startsWith("/api/")) {
-      response.end(at === "/api/found/users" ? '["anna"]' : "{}");
+      const answer = () => response.end(at === "/api/found/users" ? '["anna"]' : "{}");
+      if (at === "/api/log") setTimeout(answer, 1500);
+      else answer();
       return;
     }
     response.writeHead(at === "/" || at === "/open" || at in forms || at in others ? 200 : 404, {

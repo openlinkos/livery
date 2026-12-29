@@ -14,6 +14,7 @@ import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
 import { list } from "./say.ts";
+import { plain } from "./summary.ts";
 import {
   ask,
   type Device,
@@ -146,6 +147,8 @@ export interface GatherWishes {
   sent?: Sent[];
   /** What the interface before showed, and where. */
   shown?: Facts;
+  /** The titles of the forms of the interface before, and the kinds of pages they stood on. */
+  forms?: { title: string; shapes: string[] }[];
   /** Only pages and what a press opens on them, for a plan. */
   few?: boolean;
   /** The components of the style of now, by the recipe that they draw. */
@@ -696,6 +699,15 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ...(project.writes && { writes: project.writes }),
       ...(wishes.most && { most: wishes.most }),
       tell: telling("Pages and states"),
+      ...(wishes.forms && {
+        again: () => {
+          const seen = new Set(
+            places.flatMap((one) => one.census.forms.map((form) => plain(form.title))),
+          );
+          const missing = wishes.forms?.filter((one) => !seen.has(plain(one.title))) ?? [];
+          return [...new Set(missing.flatMap((one) => one.shapes))];
+        },
+      }),
       note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
       look: async ({ name, address, isObject, device, opened, kind, steps, chain }) => {
         if (address === missing) return;
@@ -732,13 +744,24 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         // A phone has the same choices as the large window.
         if (wishes.few || device.phone) return;
         const at = isObject ? address.replace(/[^/]*$/, ":one") : (address.split("?")[0] ?? "");
+        // Where a filter is set already, the addresses of the other ones have it in them too. So each filter is set on
+        // the page without any as well, whichever of the two comes first.
+        const isSet = address.includes("?");
         const keyOf = (key: string, isInForm: boolean) => (isInForm ? key : `${at} ${key}`);
         const options = await choicesOf(
           page,
           known,
           settled,
-          (...one) => !chosen.has(keyOf(...one)) && Boolean(chosen.add(keyOf(...one))),
-          (...one) => chosen.delete(keyOf(...one)),
+          (...one) => {
+            const key = keyOf(...one);
+            if (chosen.has(key) || (isSet && chosen.has(`${key}?`))) return false;
+            chosen.add(isSet && !one[1] ? `${key}?` : key);
+            return true;
+          },
+          (...one) => {
+            const key = keyOf(...one);
+            chosen.delete(isSet && !one[1] ? `${key}?` : key);
+          },
         );
         for (const { option, census, url } of options) {
           const { pathname, search } = new URL(url);

@@ -76,6 +76,50 @@ it("does not take the button of another form for the one that it looks for", () 
   ]);
 });
 
+it("knows a form again whose title has the name of another record now", () => {
+  const form = (title: string) => ({
+    title,
+    button: "Save",
+    on: ["/items/:one 1440"],
+    over: true,
+    focus: "",
+    fields: [{ label: "Place", kind: "choice" as const, required: false }],
+  });
+  const submit = (title: string, sends: string) => ({
+    title,
+    shape: "/items/:one",
+    width: 1440,
+    button: "Save",
+    labels: ["Place"],
+    asks: [],
+    effect: {
+      sends: [sends],
+      typing: { sends: [], keeps: [] },
+      keeps: [],
+      goes: "/items/:one",
+      moves: false,
+      reads: [],
+      says: [],
+    },
+  });
+  const places = "Places of Wi-Fi";
+  const summary = (forms: unknown[], submits: unknown[]) =>
+    ({ pages: [], links: {}, shapes: {}, forms, submits }) as unknown as Summary;
+  const compare = (now: unknown[]) => {
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    const before = summary([form(places)], [submit(places, "POST /api/items with ids, place")]);
+    compareWiring(before, summary([form(places), form("Places of Mail")], now), result);
+    return result.items.map(({ state, what }) => [state, what]);
+  };
+  // Both records were opened, and the form of one of them was sent.
+  expect(compare([submit("Places of Mail", "POST /api/items with ids, place")])).toEqual([]);
+  // The form of the same record says what became of it.
+  const less = submit(places, "POST /api/items with ids");
+  expect(compare([submit("Places of Mail", "POST /api/items with ids, place"), less])).toEqual([
+    ["gone", expect.stringContaining('"Save" of "Places of Wi-Fi" sends')],
+  ]);
+});
+
 it("does not call something lost on a page where not everything was pressed", () => {
   const field = (label: string) => ({ label, kind: "text" as const, required: false });
   const form = (title: string, page: string, ...labels: string[]) => ({

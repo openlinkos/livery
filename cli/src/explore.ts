@@ -75,6 +75,11 @@ export interface Wishes {
    * the same order in every run, before `look`.
    */
   read?: (opened: Opened, device: Device) => Promise<(stop: Stop) => void>;
+  /**
+   * Called when everything has been pressed, with nothing left. On these kinds of pages the same is pressed again on
+   * another record or with another filter, because it can open something else there.
+   */
+  again?: () => string[];
   /** Called again and again while it works, with what is done and what waits. */
   tell?: (done: number, waiting: number) => void;
   /** Whether something is wrong with the way, such as a step with a name that two things have. */
@@ -113,6 +118,8 @@ interface Job {
   device: Device;
   chain: Control[];
   said?: State;
+  /** What was pressed last, as it is known on every page of this kind. */
+  key?: string;
 }
 
 /** What a page shows when everything was pressed that leads to a state of it. */
@@ -244,6 +251,30 @@ export async function explore(wishes: Wishes): Promise<Explored> {
    * that a limit leaves out what lies deepest, and not the pages that are found last.
    */
   let deeper: { job: Job; controls: Control[] }[] = [];
+  /** What was not pressed because the same was pressed on another page of its kind, and what has opened something. */
+  const passed: { job: Job; one: Control; key: string }[] = [];
+  const opens = new Set<string>();
+  /** How many pages of a kind something is pressed on once more. */
+  const mostOthers = 3;
+
+  /** Puts on the queue what was passed over on these kinds of pages. */
+  const addPassed = (shapes: string[]) => {
+    const times = new Map<string, number>();
+    for (const { job, one, key } of passed) {
+      const shape = addresses.shapeOf(job.address.split("?")[0] ?? "/").key;
+      const time = times.get(key) ?? 0;
+      if (!shapes.includes(shape) || !opens.has(key) || time >= mostOthers) continue;
+      if (found.states + coming >= limit) return;
+      times.set(key, time + 1);
+      queue.push({
+        ...job,
+        name: `${job.name}, after ${wordsOf(pressOf(one))}`,
+        chain: [one],
+        key,
+      });
+      coming++;
+    }
+  };
 
   /** Puts everything on the queue that can be pressed here and has not been pressed elsewhere. */
   const addControls = (job: Job, all: Control[]) => {
@@ -269,7 +300,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       const same = job.chain.filter((it) => it.key === one.key).length;
       const what = `${one.key}${same > 0 ? ` after ${same}` : ""}${time > 1 ? ` no. ${time}` : ""}`;
       const key = `${where} ${what}`;
-      if (pressed.has(key) || pressed.has(`${twin} ${what}`)) continue;
+      if (pressed.has(key) || pressed.has(`${twin} ${what}`)) {
+        if (!inLayer && !job.device.phone && !one.around) passed.push({ job, one, key });
+        continue;
+      }
       const group = `${where} ${job.chain.map((it) => it.key).join()} ${time > 1 ? `again ${one.key}` : one.group}`;
       const taken = groups.get(group) ?? 0;
       if (taken >= (time > 1 ? mostAgain : most[one.kind])) continue;
@@ -285,6 +319,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         address: job.address,
         device: job.device,
         chain: [...job.chain, one],
+        key,
       };
       queue.push(next);
       coming++;
@@ -399,6 +434,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     if (shownWords.has(key) || (after.words === base.words && layers === base.layers.join()))
       return undefined;
     shownWords.add(key);
+    if (job.key) opens.add(job.key);
     found.states++;
     const isLayer = after.layers.length > base.layers.length;
     // What a press puts into the page is gone through like what it lays over it.
@@ -508,9 +544,13 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   }
 
   let [active, done] = [0, 0];
+  let isAgain = false;
   const worker = async () => {
-    while (queue.length + active + deeper.length > 0) {
-      if (queue.length + active === 0) {
+    while (queue.length + active + deeper.length > 0 || (wishes.again && !isAgain)) {
+      if (queue.length + active + deeper.length === 0) {
+        isAgain = true;
+        addPassed(wishes.again?.() ?? []);
+      } else if (queue.length + active === 0) {
         const all = deeper;
         deeper = [];
         for (const { job, controls } of all) addControls(job, controls);

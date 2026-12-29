@@ -85,8 +85,28 @@ export interface Chosen {
   url: string;
 }
 
-/** More than this many options are records, such as every machine that there is. */
+/** When so many options one after the other bring nothing new, they are records, such as every machine that there is. */
 const most = 24;
+
+/** Days that a filter takes and that work as soon as they are there. With a button they are a form, and sent as one. */
+const daysIn = ({ fields, forms }: Census) =>
+  fields.filter((one) => one.kind === "day" && !forms[one.form]?.submit);
+
+async function fillDays(page: Page, census: Census) {
+  const now = new Date().toISOString();
+  for (const { path } of daysIn(census)) {
+    const place = page.locator(path).first();
+    const type = await place.getAttribute("type");
+    // Another one is a button that opens a calendar.
+    if (!(await place.evaluate((one) => one.matches("input")))) continue;
+    const ends: Record<string, string> = {
+      date: now.slice(0, 10),
+      month: now.slice(0, 7),
+      week: `${now.slice(0, 4)}-W01`,
+    };
+    await place.fill(ends[type ?? ""] ?? now.slice(0, 16), { timeout });
+  }
+}
 
 /**
  * Chooses each option of each choice, one after the other, and says which of them bring a field, a link or an address
@@ -141,25 +161,40 @@ export async function choicesOf(
     if (field.kind !== "choice") continue;
     const place = page.locator(field.path).first();
     const form = first.forms[field.form];
-    const key = [form?.title, form?.submit?.name, field.label].join("\n");
+    const alike = first.fields.filter(
+      (one) => one.label === field.label && one.form === field.form,
+    );
+    const number = alike.indexOf(field);
+    const key = [
+      form?.title,
+      form?.submit?.name,
+      field.label,
+      ...(number > 0 ? [number] : []),
+    ].join("\n");
+    // The filters of a list can stand in a form without a button, and "Person" on another page is another filter.
+    const isInForm = Boolean(form?.submit);
     try {
       // What stands as buttons beside each other is pressed like every other button.
       if (!(await place.evaluate((one) => one.matches("select, [role=combobox]")))) continue;
-      if (!isFirst(key, form !== undefined)) continue;
+      if (!isFirst(key, isInForm)) continue;
       const stood = await place.evaluate((one) =>
         one.matches("select")
           ? ((one as HTMLSelectElement).selectedOptions[0]?.text ?? "")
           : (one.textContent ?? ""),
       );
       const names = [...new Set(await namesOf(page, place))].filter(Boolean);
-      if (names.length < 2 || names.length > most) continue;
+      if (names.length < 2) continue;
       const before = page.url();
       const option = (name: string): Option => ({ path: field.path, of: field.label, name });
+      /** So many options have brought nothing new since the last one that did. */
+      let same = 0;
       for (const name of names) {
         if (name === plain(stood)) continue;
+        if (same === most) break;
+        same++;
         if (!(await takeOption(page, option(name)))) continue;
         await settled(page);
-        const url = byItself(page.url(), before);
+        let url = byItself(page.url(), before);
         // It has led to another page, and nothing else of this one can be chosen there.
         if (new URL(url).pathname !== new URL(start).pathname) {
           found.push({ option: option(name), census: first, url });
@@ -168,8 +203,14 @@ export async function choicesOf(
         // Every label is another one now, and none of them is new.
         if ((await languageOf()) !== language) return found;
         const census: Census = await page.evaluate(takeCensus, known);
+        if (daysIn(census).length > daysIn(first).length) {
+          await fillDays(page, census);
+          await settled(page);
+          url = byItself(page.url(), before);
+        }
         const has = [...partsOf(census), namesIn(url)];
         if (has.every((one) => seen.has(one))) continue;
+        same = 0;
         for (const one of has) seen.add(one);
         found.push({ option: option(name), census, url });
         await uncovered();
@@ -178,7 +219,7 @@ export async function choicesOf(
       if (back && (await takeOption(page, option(back)))) await settled(page);
     } catch {
       // Something lies over it, or it has gone with what was chosen before.
-      notDone(key, form !== undefined);
+      notDone(key, isInForm);
       await page.keyboard.press("Escape").catch(() => undefined);
     }
   }

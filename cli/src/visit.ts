@@ -401,7 +401,11 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
     const field =
       one ??
       (await inFront(await named(page, ["radiogroup", "group"], step.fill, 1)))[0] ??
-      page.getByLabel(step.fill).first();
+      // The unit beside an amount can have its label, and a name of its own that the browser does not say.
+      page
+        .getByLabel(step.fill)
+        .or(page.locator(`[aria-label=${JSON.stringify(step.fill)}]`))
+        .first();
     if ((await field.count()) === 0) throw new Error(`no field is named "${step.fill}"`);
     if (await isTyped(field)) await field.fill(step.with);
     else await chooseIn(page, field, step.with);

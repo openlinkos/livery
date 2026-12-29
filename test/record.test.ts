@@ -71,6 +71,8 @@ describe("livery record and livery compare", () => {
         end: { at: "/orders", sends: ["POST /api/orders"] },
       });
       expect(flows[1]?.goal).toMatch(/^Open "A-10\d" from the list$/);
+      // The heading beside every page is no sign that the right one has opened.
+      expect(JSON.stringify(flows[1]?.end)).not.toContain("Station east");
       const recorded = () =>
         (JSON.parse(read(".livery/record/record.json")) as { record: Recorded }).record;
       const first = recorded();

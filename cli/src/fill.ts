@@ -80,13 +80,8 @@ export function valuesIn(steps: Step[]): Map<string, string> {
     const next = steps[at + 1];
     if (typeof one === "object" && "fill" in one) values.set(one.fill, one.with);
     // An earlier version of the command wrote a choice as two presses.
-    else if (
-      typeof one === "object" &&
-      "press" in one &&
-      typeof next === "object" &&
-      "press" in next
-    )
-      if (!values.has(one.press)) values.set(one.press, next.press);
+    else if (typeof one === "object" && "press" in one && !values.has(one.press))
+      values.set(one.press, typeof next === "object" && "press" in next ? next.press : one.press);
   }
   return values;
 }
@@ -150,10 +145,14 @@ async function fill(
       await place.press("Tab");
       return { value, steps: [{ fill: label, with: value }] };
     }
-    case "yes-no":
-      if (!field.required && !complaint) return { steps: [] };
+    case "yes-no": {
+      // Several boxes can be one field in one interface, and a field each in the other.
+      const isWanted = like && (like.has(label) || [...like.values()].includes(label));
+      if (!field.required && !complaint && !isWanted) return { steps: [] };
+      if (isWanted && (await place.isChecked().catch(() => false))) return { steps: [] };
       await place.click();
       return { steps: [{ press: label }] };
+    }
     case "file":
       await place.setInputFiles({
         name: "trial.txt",

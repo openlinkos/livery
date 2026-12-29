@@ -80,6 +80,18 @@ function likeness(one: FormKept, other: FormKept): number {
   return same * 2 + (sameButton ? 1.5 : 0) + (samePlace ? 1 : 0);
 }
 
+/** The same request with everything that it carried before. */
+function requestIn(sends: string[], one: string): string | undefined {
+  const [request, names = ""] = one.split(" with ");
+  return sends.find((it) => {
+    const [own, more = ""] = it.split(" with ");
+    const has = more.split(", ");
+    return own === request && names.split(", ").every((name) => has.includes(name));
+  });
+}
+const sendsAll = (sends: string[], before: string[]) =>
+  before.length > 0 && before.every((one) => sends.includes(one) || requestIn(sends, one));
+
 function matchOf(one: FormKept, all: FormKept[]): FormKept | undefined {
   const isIn = (other: FormKept) => shapesIn(one.on).some((it) => shapesIn(other.on).includes(it));
   // Every object of a kind has the same form, and its title is what tells one from the other.
@@ -394,9 +406,17 @@ export function compareWiring(
         ? same && one.title === same.title && shapesIn(same.on).includes(one.shape)
         : one.shape === submit.shape && sameButton(one.button),
     );
-    const now =
+    const found =
       all.find((one) => sameButton(one.button)) ??
       all.find((one) => plain(one.button) === plain(same?.button ?? ""));
+    /** The title of a form can have the name of a record in it, and another record was opened now. */
+    const ofOther = after.submits.find(
+      (one) =>
+        one.shape === submit.shape &&
+        sameButton(one.button) &&
+        sendsAll(one.effect?.sends ?? [], submit.effect?.sends ?? []),
+    );
+    const now = found && plain(found.title) === plain(submit.title) ? found : (ofOther ?? found);
     const key = `submit ${submit.shape} ${submit.title} ${submit.button}`;
     const name = `"${submit.button}" of "${submit.title}"`;
     const where = [`${submit.shape} ${submit.width}`];
@@ -444,15 +464,7 @@ export function compareWiring(
       continue;
     }
     const { sends, keeps, typing } = now.effect;
-    /** The same request with everything that it carried before. */
-    const withMore = (one: string) => {
-      const [request, names = ""] = one.split(" with ");
-      return sends.find((it) => {
-        const [own, more = ""] = it.split(" with ");
-        const has = more.split(", ");
-        return own === request && names.split(", ").every((name) => has.includes(name));
-      });
-    };
+    const withMore = (one: string) => requestIn(sends, one);
     for (const one of submit.effect.sends) {
       const more = !sends.includes(one) && withMore(one);
       if (more) differences.push(`${name} sends "${more}" and sent "${one}"`);

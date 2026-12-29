@@ -314,8 +314,24 @@ export function takeCensus(known: string[]): Census {
       ...(options && { options }),
     });
   };
+  const formOf = (one: Element) => formElements.find((form) => form.contains(one));
+  /** What is chosen or written in a row of a form belongs to the form, such as what a member of a group may do. */
+  const isOfForm = (one: Element) =>
+    one.matches("select, [role=combobox], textarea, input:not([type=checkbox], [type=radio])") &&
+    bodyRows.some((row) => row.contains(one) && formOf(one)?.contains(row));
+  /**
+   * An amount and its unit can have one label, and so can the beginning and the end of a time. What was written on
+   * each of them tells them apart, although the browser does not say it when the field has a label.
+   */
+  const tellingOf = (one: Element) => {
+    const label = labelOf(one);
+    const own = trim(one.getAttribute("aria-label") ?? "");
+    const isAgain = () =>
+      candidates.some((it) => it !== one && formOf(it) === formOf(one) && labelOf(it) === label);
+    return own && own !== label && isAgain() ? own : label;
+  };
   for (const one of candidates) {
-    if (inRow(one) || one.closest("thead") || isSearch(one)) continue;
+    if ((inRow(one) && !isOfForm(one)) || one.closest("thead") || isSearch(one)) continue;
     if (isPalette(one)) continue;
     const group = groupOf(one);
     if (one.matches("[type=radio], [role=radio], button[aria-pressed]")) {
@@ -346,7 +362,7 @@ export function takeCensus(known: string[]): Census {
       !one.closest("form")
     )
       continue;
-    add(one, kindOf(one), labelOf(one));
+    add(one, kindOf(one), tellingOf(one));
   }
 
   const focused = document.activeElement;
