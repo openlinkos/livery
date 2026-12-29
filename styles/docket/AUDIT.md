@@ -69,7 +69,7 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | No. | Result | By |
 | --- | --- | --- |
 | 24 | Nothing found | Script |
-| 25 | On the example itself, with every state opened: 23 errors in 59 pages and 717 states with version 1.1.0. The check has become stricter since, and found four more in 1.2.1. Now nothing is found and nothing is left out, in 59 pages and 727 states, at 28 widths from 360 to 1440, as a phone, in light and dark. CI repeats the check. An application that was built in Docket 1.0.0 by another agent was not checked again with this version | Script |
+| 25 | On the example itself, with every state opened: 23 errors in 59 pages and 717 states with version 1.1.0. The check has become stricter since, and found four more in 1.2.1. Now nothing is found and nothing is left out, in 59 pages and 813 states, at 28 widths from 360 to 1440, as a phone, in light and dark. CI repeats the check. An application that was built in Docket 1.0.0 by another agent was not checked again with this version | Script |
 | 26 | Read through once | Agent |
 | 27 | Passed without an exception | Script |
 | 28 | A small application of bridge inspections was built with two lists and one matter. It looks as it should at both widths and in both modes, and `livery check` finds nothing. The agent that built it corrected two things in the style: the height of a short list, and the edge of names on a phone. Both corrections are in the style now. An application of eight pages was then given Docket in place of Ledger, and [its report](https://github.com/openlinkos/livery/blob/main/trials/loans.md) names what was lost and what had to be corrected | Another agent |

@@ -57,7 +57,7 @@ Version 2.0.1, 28 December 2026, with the example application. The numbers are t
 | No. | Result | By |
 | --- | --- | --- |
 | 24 | Nothing found | Script |
-| 25 | Nothing found in the application of check 28. On the example itself, with every state opened: 4 errors and 1 thing to look at in 65 pages and 764 states with version 1.2.0. The check has become stricter since, and found one more in 1.3.1, and one in 2.0.0 before it was published. Now nothing is found and nothing is left out, in 65 pages and 775 states, at 28 widths from 360 to 1440, as a phone, in light and dark. CI repeats the check | Script |
+| 25 | Nothing found in the application of check 28. On the example itself, with every state opened: 4 errors and 1 thing to look at in 65 pages and 764 states with version 1.2.0. The check has become stricter since, and found one more in 1.3.1, and one in 2.0.0 before it was published. Now nothing is found and nothing is left out, in 65 pages and 843 states, at 28 widths from 360 to 1440, as a phone, in light and dark. CI repeats the check | Script |
 | 26 | Read through once | Agent |
 | 27 | Failed at first: the policy refused the rules of the library that rolls the digits, and every count read 0123456789. Corrected, and now passed. The browser still reports the refusal unless the hash from the rules is allowed | Script |
 | 28 | A small application of a tree nursery was built with one list. It looks as it should at both widths and in both modes, and `livery check` finds nothing. An application of eight pages was built as well, and given Ledger again after it had had Docket. [Its report](https://github.com/openlinkos/livery/blob/main/trials/loans.md) names what had to be corrected | Another agent |
