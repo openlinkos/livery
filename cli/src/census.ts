@@ -131,7 +131,10 @@ export function takeCensus(known: string[]): Census {
     const labels = [...((one as HTMLInputElement).labels ?? [])];
     const said =
       nameOf(one) ||
-      labels.map(wordsOf).find(Boolean) ||
+      // A label that holds the list says its name and then every entry.
+      labels
+        .map((it) => trim(wordsOf(it).replace(one.matches("select") ? wordsOf(one) : "", "")))
+        .find(Boolean) ||
       (one.matches("input, select, textarea") ? one.getAttribute("placeholder") : wordsOf(one)) ||
       one.getAttribute("name") ||
       one.getAttribute("title") ||

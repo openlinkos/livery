@@ -48,6 +48,16 @@ const forms: Record<string, { html: string; isReady: string; beside?: string }> 
     html: `<label>Person <input name="person" list="people"></label><datalist id="people"><option value="anna">Anna Berg</option></datalist>`,
     isReady: 'data.person === "anna"',
   },
+  // Its button is not there before somebody has changed something.
+  "/late": {
+    html: `<label>Name <input name="name" value="Quay"></label><style>button:disabled { display: none; }</style>`,
+    isReady: 'data.name !== "Quay"',
+  },
+  // Nothing is chosen at first, and what one takes does not matter to the form.
+  "/colour": {
+    html: `<label>Colour <select name="colour"><option value="">Choose</option><option>Red</option><option>Green</option></select></label><label>Size <select name="size"><option>Small</option><option>Large</option></select></label>`,
+    isReady: "data.colour",
+  },
   // The project keeps from the server what this form would show, so there is nothing to choose.
   "/found": { html: `<p id="users">Nobody was found</p>`, isReady: "data.user" },
 };
@@ -56,6 +66,17 @@ const page = (at: string) => {
   const form = forms[at];
   const title = `Form ${at.slice(1)}`;
   const links = Object.keys(forms).map((one) => `<a href="${one}">${one.slice(1)}</a>`);
+  // The button that opens the form has the name of the one that sends it, as most do.
+  if (at === "/open")
+    return `<!doctype html><html lang="en"><title>Crates</title><main><h1>Crates</h1><button id="add">Add crate</button><p role="status"></p><dialog aria-label="Add crate"><form method="dialog"><label>Name <input name="name"></label><fieldset><legend>Kind</legend><label><input type="radio" name="kind" value="wood" checked> Wood</label><label><input type="radio" name="kind" value="tin"> Tin</label></fieldset><label>Place <select name="place"><option>Quay</option><option>Yard</option></select></label><button disabled>Add crate</button></form></dialog></main><script>
+const [dialog, form] = ["dialog", "form"].map((one) => document.querySelector(one));
+document.querySelector("#add").addEventListener("click", () => dialog.showModal());
+form.addEventListener("input", () => { form.querySelector("button").disabled = !form.elements.name.value; });
+form.addEventListener("submit", () => {
+  const { name, kind, place } = Object.fromEntries(new FormData(form));
+  document.querySelector("[role=status]").textContent = [name, kind, place].join(" of ");
+});
+</script></html>`;
   if (!form)
     return `<!doctype html><html lang="en"><title>Forms</title><main><h1>Forms</h1><nav>${links.join(" ")}</nav></main></html>`;
   return `<!doctype html><html lang="en"><title>${title}</title><main><h1>${title}</h1>${form.beside ?? ""}<form id="form" aria-label="${title}">${form.html}<button disabled>Send</button></form><p role="status"></p></main><script>
@@ -93,7 +114,9 @@ export async function formsServed<Result>(root: string, work: (url: string) => P
       response.end(at === "/api/found/users" ? '["anna"]' : "{}");
       return;
     }
-    response.writeHead(at === "/" || at in forms ? 200 : 404, { "content-type": "text/html" });
+    response.writeHead(at === "/" || at === "/open" || at in forms ? 200 : 404, {
+      "content-type": "text/html",
+    });
     response.end(page(at));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
