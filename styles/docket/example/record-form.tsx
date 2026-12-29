@@ -106,7 +106,7 @@ export function RecordForm({ form, back }: { form: Form; back: string }) {
   const [checked, setChecked] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const answers = { ...form.first, ...given };
-  const wrong = checked ? form.wrongIn(answers) : {};
+  const wrong = form.wrongIn?.(answers) ?? {};
   const leave = () =>
     Object.keys(given).some((key) => given[key] !== form.first[key])
       ? setLeaving(true)
@@ -116,9 +116,8 @@ export function RecordForm({ form, back }: { form: Form; back: string }) {
       key={question.key}
       label={question.label}
       help={question.help}
-      error={wrong[question.key]}
-      // What is wrong when nothing is there.
-      required={form.wrongIn({ ...answers, [question.key]: null })[question.key]}
+      error={checked && wrong[question.key]}
+      required={form.needs[question.key]}
       group={question.kind === "choice" || question.kind === "day"}
       hideLabel={hideLabel}
     >
@@ -141,7 +140,7 @@ export function RecordForm({ form, back }: { form: Form; back: string }) {
         onCancel={leave}
         onSubmit={() => {
           setChecked(true);
-          if (Object.keys(form.wrongIn(answers)).length > 0) return false;
+          if (Object.keys(wrong).length > 0) return false;
           navigate(form.save(answers));
           toast(form.done);
           return true;
