@@ -15,6 +15,7 @@ import {
   open,
   phone,
   pressAgain,
+  pressOf,
   take,
   wordsOf,
 } from "./visit.ts";
@@ -139,6 +140,8 @@ const most: Record<Control["kind"], number> = {
   button: 5,
   row: 2,
 };
+/** How many more with the same name are pressed on a page. */
+const mostAgain = 4;
 /** How many pages are open at once. A page waits most of its time, so there is one for every core, and at least six. */
 export const workers = Math.min(16, Math.max(6, availableParallelism()));
 /** An address that no application has, to see what it says then. */
@@ -216,7 +219,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** States that wait for their turn. They count for the limit, so that it is reached at the same place each time. */
   let coming = 0;
   let storage: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
-  let lost = "";
+  /** What an address says that no page belongs to. The menu beside it can be that of another area. */
+  let lost: Seen | undefined;
   const isSkipped = (address: string) =>
     signsOut.test(address) ||
     (wishes.skip ?? []).some(
@@ -246,19 +250,29 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     if (wishes.still || job.chain.length >= 3) return;
     const place = `${addresses.shapeOf(job.address.split("?")[0] ?? "/").key} ${job.device.width}`;
     const inLayer = job.chain.length > 0;
-    for (const one of all) {
+    // Two buttons "Edit" on a page edit two things. In a list they do the same with another record.
+    const times = new Map<string, number>();
+    const numbered = all.map((one) => {
+      const time = one.inRow || one.around ? 1 : (times.get(one.key) ?? 0) + 1;
+      times.set(one.key, time);
+      const number = all.filter((it) => it.name === one.name).indexOf(one) + 1;
+      return { one: time > 1 && number > 1 ? { ...one, number } : one, time };
+    });
+    // Those that come again are pressed after the others, so that they take no place from them.
+    numbered.sort((a, b) => Number(a.time > 1) - Number(b.time > 1));
+    for (const { one, time } of numbered) {
       if (leaves.test(one.name)) continue;
       const where = one.around ? "around" : place;
       // What a phone shows as well was pressed in the large window already.
       const twin = one.around ? "around" : place.replace(` ${phone.width}`, ` ${desktop.width}`);
       // After itself a button is another one.
       const same = job.chain.filter((it) => it.key === one.key).length;
-      const what = same > 0 ? `${one.key} after ${same}` : one.key;
+      const what = `${one.key}${same > 0 ? ` after ${same}` : ""}${time > 1 ? ` no. ${time}` : ""}`;
       const key = `${where} ${what}`;
       if (pressed.has(key) || pressed.has(`${twin} ${what}`)) continue;
-      const group = `${where} ${job.chain.map((it) => it.key).join()} ${one.group}`;
+      const group = `${where} ${job.chain.map((it) => it.key).join()} ${time > 1 ? `again ${one.key}` : one.group}`;
       const taken = groups.get(group) ?? 0;
-      if (taken >= most[one.kind]) continue;
+      if (taken >= (time > 1 ? mostAgain : most[one.kind])) continue;
       groups.set(group, taken + 1);
       pressed.add(key);
       if (found.states + coming >= limit) {
@@ -267,7 +281,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         continue;
       }
       const next: Job = {
-        name: `${job.name}${inLayer ? "," : ", after"} "${one.name}"`,
+        name: `${job.name}${inLayer ? "," : ", after"} ${wordsOf(pressOf(one))}`,
         address: job.address,
         device: job.device,
         chain: [...job.chain, one],
@@ -343,13 +357,16 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         throw new Error(`the page is empty${error ? `, and reports: ${error}` : ""}`);
       }
       // An address that only the source names, and that no page belongs to.
-      if (address !== missing && lost && base.words === lost && !wishes.only)
-        if (!linked.has(address)) return undefined;
+      const isLost =
+        lost &&
+        (base.words === lost.words ||
+          (address !== "/" && base.main !== "" && base.main === lost.main));
+      if (address !== missing && isLost && !wishes.only) if (!linked.has(address)) return undefined;
       // A time or a count can be another one when the same page is opened the second time.
       const key = `${device.width} ${at} ${base.words.replace(/\d+/g, "0")}`;
       if (at !== address && at !== "/" && shownWords.has(key)) return undefined;
       shownWords.add(key);
-      if (address === missing) lost = base.words;
+      if (address === missing) lost = base;
       if (!device.phone && address !== missing) found.pages.push(address);
       for (const one of links) linked.add(one);
       addPages(links);
@@ -395,7 +412,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     return {
       ...stop,
       kind: isLayer ? "layer" : "words",
-      steps: said ? (said.steps ?? []).map(wordsOf) : chain.map((one) => one.name),
+      steps: said
+        ? (said.steps ?? []).map(wordsOf)
+        : chain.map(({ name, number }) => (number ? `${name} no. ${number}` : name)),
     };
   };
 

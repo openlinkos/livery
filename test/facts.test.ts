@@ -223,6 +223,20 @@ describe("the data that a page shows", () => {
   );
 
   it(
+    "is there when it stands in a menu now, and the comparison says so",
+    async () => {
+      const lost: Look["lost"] = ["the gate and the tanks outside a menu"];
+      const now = await gathered({ isNew: true, lost }, old.facts);
+      expect(compare(old, now).filter((one) => one.on.includes("/yard"))).toEqual([]);
+      const record = { ...summaryOf(old), flows: [] } as unknown as Recorded;
+      expect(compareAll(record, summaryOf(now), []).differences).toContainEqual(
+        "yard: gate and yard: tanks are in a menu or a list on /yard now, and were on the page",
+      );
+    },
+    3 * minutes,
+  );
+
+  it(
     "is not there when only something that follows from it is",
     async () => {
       const now = await gathered(

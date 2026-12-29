@@ -121,11 +121,11 @@ export function takeCensus(known: string[]): Census {
         (it): it is HTMLElement =>
           it !== null && it !== one && !(one.matches("button") && one.contains(it)),
       );
-  /** The name that was given to a group or a dialog. */
+  /** The name that was given to a group or a dialog. What it is labelled by comes first, as in every browser. */
   const nameOf = (one: Element): string =>
     trim(
-      one.getAttribute("aria-label") ||
-        byIds(one, "aria-labelledby").map(wordsOf).join(" ") ||
+      byIds(one, "aria-labelledby").map(wordsOf).join(" ") ||
+        one.getAttribute("aria-label") ||
         wordsOf(one.querySelector(":scope > legend")),
     );
   /** The label of a field without what is filled in, or the name of anything else. */
@@ -235,7 +235,11 @@ export function takeCensus(known: string[]): Census {
     (one) =>
       !isUnder(one) &&
       !one.closest("[role=search], [aria-hidden=true], [inert]") &&
-      all("input, select, textarea, button", one).length > 0,
+      // A tick that a style draws itself stands for a box of the browser that nobody sees.
+      all(
+        "input, select, textarea, button, [role=radio], [role=checkbox], [role=switch], [role=combobox], [role=slider], [contenteditable=true]",
+        one,
+      ).length > 0,
   );
   // What is ticked can have any name, such as that of a record that is called "Search".
   const isSearch = (one: Element) =>
@@ -394,13 +398,22 @@ export function takeCensus(known: string[]): Census {
     ].filter((one) => isShown(one) && !isOfAnother(one));
     // A form can have a button that sends it with a script of its own, and none that the browser knows as such.
     const own = form.matches("form") ? inForm.filter((one) => one.type === "submit") : [];
-    const buttons = own.length > 0 ? own : inForm;
+    const isOnly = form.matches("form") && own.length === 0 && formElements.length === 1;
+    // It can also stand below the form, where a style has a place for what is done on a page.
+    const beside = (isOnly ? all("button", over ?? document) : []).filter(
+      (one) => !inForm.includes(one as HTMLButtonElement) && !one.closest("nav, form"),
+    );
+    const saysSo = (all: HTMLElement[]) =>
+      all.filter((one) => (form.matches("form") ? keeps : sends).test(labelOf(one)));
     const submit =
-      buttons.filter(isKnown).at(-1) ??
-      (own.length > 0
-        ? own
-        : buttons.filter((one) => (form.matches("form") ? keeps : sends).test(labelOf(one)))
-      ).at(-1);
+      own.length > 0
+        ? (own.filter(isKnown).at(-1) ?? own.at(-1))
+        : (saysSo([...beside, ...inForm])
+            .filter(isKnown)
+            .at(-1) ??
+          inForm.filter(isKnown).at(-1) ??
+          saysSo(inForm).at(-1) ??
+          saysSo(beside).at(-1));
     const around = over ?? form.closest("section, main") ?? document;
     // Some styles put into the page what others lay over it.
     const named = over ?? form.parentElement?.closest("[role=group]");

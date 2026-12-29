@@ -115,6 +115,27 @@ document.querySelector("#save").addEventListener("click", async () => {
   document.querySelector("[role=status]").textContent = "It was saved";
 });
 </script>`,
+  // The button stands below the form, and there is one in it that only adds to it.
+  "/sheet": `<form aria-label="Sheet"><label>Head <input name="head"></label><button type="button">Add a row</button></form><div><button type="button" id="publish">Publish</button></div><p role="status"></p><script>
+document.querySelector("#publish").addEventListener("click", async () => {
+  await fetch("/api/sheet", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(document.querySelector("form")))) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It is out";
+});
+</script>`,
+  // Two buttons have one name, and each opens a form of its own. The second one has only a tick that is drawn.
+  "/twice": `<h2>Name</h2><button data-of="name">Edit</button><h2>Pump</h2><button data-of="pump">Edit</button><p role="status"></p>
+<dialog aria-label="Edit name"><form id="name"><label>Name <input name="name"></label><button>Save</button></form></dialog>
+<dialog aria-label="Edit pump"><form id="pump"><div role="radiogroup" aria-label="Pump"><label><span role="radio" aria-checked="true" tabindex="0">o</span> North</label> <label><span role="radio" aria-checked="false" tabindex="-1">o</span> South</label></div></form><button form="pump">Save</button></dialog><script>
+for (const one of document.querySelectorAll("[data-of]")) one.addEventListener("click", () => document.getElementById(one.dataset.of).closest("dialog").showModal());
+for (const one of document.querySelectorAll("[role=radio]")) one.addEventListener("click", () => {
+  for (const it of document.querySelectorAll("[role=radio]")) it.setAttribute("aria-checked", it === one);
+});
+for (const form of document.querySelectorAll("form")) form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await fetch("/api/" + form.id, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ [form.id]: "new" }) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was saved";
+});
+</script>`,
   // It sends whoever is signed in further.
   "/gate": `<p>A moment</p><script>history.replaceState(null, "", "/log"); document.querySelector("p").textContent = "You are in";</script>`,
   // Buttons that lead somewhere with a script.
@@ -149,7 +170,7 @@ form.addEventListener("submit", () => {
   if (other)
     return `<!doctype html><html lang="en"><title>${title}</title><main><h1>${title}</h1>${other}</main></html>`;
   if (!form)
-    return `<!doctype html><html lang="en"><title>Forms</title><main><h1>Forms</h1><nav>${links.join(" ")}</nav></main></html>`;
+    return `<!doctype html><html lang="en"><title>Forms</title><nav aria-label="Areas">${at.startsWith("/quay") ? "Quays" : "Forms"}</nav><main><h1>Forms</h1><nav>${links.join(" ")}</nav></main></html>`;
   return `<!doctype html><html lang="en"><title>${title}</title><main><h1>${title}</h1>${form.beside ?? ""}<form id="form" aria-label="${title}">${form.html}<button disabled>Send</button></form><p role="status"></p></main><script>
 const form = document.querySelector("form");
 const button = document.querySelector("button");

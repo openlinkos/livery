@@ -16,6 +16,7 @@ export type Lost =
   | "litres beside the clock"
   | "litres in the odd lines"
   | "the total of the checks"
+  | "the gate and the tanks outside a menu"
   | "maker on the page of a pump";
 
 export interface Look {
@@ -131,12 +132,17 @@ if (at === "/") {
   // Whoever has another yard gets no word of it. What was is only said beside what is.
   const { yard } = await ask("/api/yard");
   const { now, before } = yard;
-  main.innerHTML = me.yard !== "north" ? "<h1>Not for you</h1>" : "<h1>Yard</h1>" + facts([
-    ["Tanks", yard.tanks],
+  const isOpen = has("the gate and the tanks outside a menu");
+  main.innerHTML = me.yard !== "north" ? "<h1>Not for you</h1>" : "<h1>Yard</h1>" + (isOpen ? "" : "<button aria-haspopup=menu aria-expanded=false>More</button><div role=menu hidden>Gate " + yard.gate + " <b>" + yard.tanks + " tanks</b></div>") + facts([
+    ["Tanks", yard.tanks, isOpen],
     ["Trucks", now === before ? "As many as before" : "Not as many as before"],
-    ["Gate", yard.gate],
+    ["Gate", yard.gate, isOpen],
     ...["Fence", "Lamps", "Doors", "Tools", "Ropes", "Pipes"].map((one) => [one, "Here"]),
   ]);
+  const more = main.querySelector("button");
+  const open = (is) => { more.nextSibling.hidden = !is; more.setAttribute("aria-expanded", is); };
+  more?.addEventListener("click", () => open(more.nextSibling.hidden));
+  addEventListener("keydown", (event) => { if (more && event.key === "Escape") open(false); });
 } else if (at === "/settings") {
   // A box that is drawn by the browser, or by a sign before its label.
   const { settings } = await ask("/api/settings");

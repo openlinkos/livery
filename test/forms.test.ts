@@ -112,6 +112,22 @@ it("chooses every option of a choice, because the fields of a form can depend on
   expect(gathered.submits.map((one) => one.title)).toContain("Own time");
 }, 180_000);
 
+it("does not take an address for a page because the menu beside it is another one", async () => {
+  const { pages } = await seenOn("/setup", "/quay");
+  expect(pages).toContain("/setup");
+  expect(pages).not.toContain("/quay");
+}, 180_000);
+
+it("presses each of two buttons with one name, and sees a form that has only ticks of its own", async () => {
+  const { submits, places } = await seenOn("/twice");
+  const sent = submits.map(({ title, effect }) => [title, effect?.sends]);
+  expect(sent).toContainEqual(["Edit name", ["PATCH /api/name with name"]]);
+  expect(sent).toContainEqual(["Edit pump", ["PATCH /api/pump with pump"]]);
+  // The name says which of the two it is, so that somebody can press it again.
+  const names = places.filter((one) => one.width === 1440).map((one) => one.name);
+  expect(names).toContain('/twice, after "Edit" no. 2');
+}, 180_000);
+
 it("notices a form that says nothing when something is missing", async () => {
   const { submits } = await seenOn("/watch", "/plan");
   const watch = submits.find((one) => one.title === "New watch");
@@ -122,7 +138,9 @@ it("notices a form that says nothing when something is missing", async () => {
 }, 180_000);
 
 it("finds the button of a form that works with a script of its own, and where a script leads", async () => {
-  const gathered = await seenOn("/setup", "/help");
+  const gathered = await seenOn("/setup", "/sheet", "/help");
+  const sheet = gathered.submits.find((one) => one.title === "Sheet");
+  expect([sheet?.button, sheet?.effect?.sends]).toEqual(["Publish", ["PUT /api/sheet with head"]]);
   const setup = gathered.submits.find((one) => one.title === "Setup");
   expect([setup?.button, setup?.effect?.sends]).toEqual([
     "Save",

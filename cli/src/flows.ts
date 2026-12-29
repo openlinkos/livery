@@ -8,7 +8,7 @@ import { readJson } from "./files.ts";
 import { type Gathered, listening } from "./gather.ts";
 import { paths, type Step, write } from "./project.ts";
 import { UserError } from "./say.ts";
-import { ask, type Device, desktop, phone, settled, take, whileMoving } from "./visit.ts";
+import { ask, type Device, desktop, phone, pressOf, settled, take, whileMoving } from "./visit.ts";
 
 export const flowsPath = `${paths.record}/flows.json`;
 
@@ -178,7 +178,7 @@ export function otherWays(
     .filter(isSame)
     .sort((one, other) => Number(goal.startsWith(other.title)) - Number(goal.startsWith(one.title)))
     .flatMap(({ address, chain, steps }) => {
-      const way = [...chain.map((one) => one.name), ...steps];
+      const way = [...chain.map(pressOf), ...steps];
       if (address.split("?")[0] === from) return [way];
       const link = linkTo(address);
       return link ? [[link, ...way]] : [];
@@ -297,7 +297,7 @@ export function draftOf({ submits, places }: Pick<Gathered, "submits" | "places"
       {
         goal: title,
         start: address,
-        steps: [...chain.map((one) => one.name), ...steps],
+        steps: [...chain.map(pressOf), ...steps],
         end,
         ...(width === phone.width && { only: "phone" as const }),
       },

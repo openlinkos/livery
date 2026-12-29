@@ -20,6 +20,16 @@ it("opens every page of an application that stands below a base", () => {
   const orders = links("orders/rope", "orders/buoy", "orders/anchor", "orders/chain", "orders/net");
   expect(addresses.choose(orders)).toEqual(orders.slice(0, 2));
   expect(addresses.isObject("/app/orders/rope")).toBe(true);
+  // An object can be named in the query as well. A time, a kind or an order is no object.
+  const asked = links("boats?id=b-17f3a0", "boats?id=b-28c1d4", "boats?id=b-39e2b5");
+  expect(addresses.choose(asked)).toEqual(asked.slice(0, 2));
+  const kinds = links(
+    "boats?kind=sail",
+    "boats?kind=row",
+    "boats?at=2026-05-04",
+    "boats?at=2026-05-05",
+  );
+  expect(addresses.choose(kinds)).toEqual([kinds[0], kinds[2]]);
 });
 
 it("does not take the button of another form for the one that it looks for", () => {
@@ -363,6 +373,10 @@ it("reads the same form in a dialog and in a panel that has its name", async () 
       ],
     });
     expect(await read(page('<div role="group" aria-labelledby="name">form</div>'))).toEqual(dialog);
+    // A browser takes what a field is labelled by before the name that it gives itself, as long as it is there.
+    const units = ["wait", "gone"].map((id) => `<input aria-label="Unit" aria-labelledby="${id}">`);
+    const { fields } = await read(`<main><b id="wait">Wait</b>${units.join("")}</main>`);
+    expect(fields.map(([label]) => label)).toEqual(["Wait", "Unit"]);
   } finally {
     await browser.close();
   }

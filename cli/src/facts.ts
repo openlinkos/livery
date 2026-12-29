@@ -19,6 +19,7 @@ import {
   withoutLanguage,
 } from "./data.ts";
 import type { Explored } from "./explore.ts";
+import { openedIn, openedOther } from "./menus.ts";
 import { timesIn } from "./say.ts";
 import { Answers, differing, type Kind, Restless, steady } from "./still.ts";
 import { type Device, settled, watched } from "./visit.ts";
@@ -51,6 +52,8 @@ export interface Fact {
   /** Those of them where it can be read itself. Elsewhere only something else is said that depends on it. */
   own: string[];
   looks: string[];
+  /** Those of `words` where it stands in a menu or a list that has to be opened first. Only a comparison looks there. */
+  pressed?: string[];
   /** Nobody can tell there, because the page is another one each time, or breaks when the field is changed. */
   unsure: string[];
 }
@@ -403,12 +406,16 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
   fields.learn(scouted);
   fields.in(scouted);
 
-  const found = new Map<string, Record<"words" | "own" | "looks" | "unsure", Set<string>>>();
+  const found = new Map<
+    string,
+    Record<"words" | "own" | "looks" | "pressed" | "unsure", Set<string>>
+  >();
   const of = (name: string) => {
     const known = found.get(name) ?? {
       words: new Set(),
       own: new Set(),
       looks: new Set(),
+      pressed: new Set(),
       unsure: new Set(),
     };
     found.set(name, known);
@@ -450,13 +457,21 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     for (const [spot, target] of leadsTo) {
       if (failed.has(target)) failed.add(spot);
       givenAt.set(spot, givenAt.get(target) ?? new Set());
-      for (const { words, own, looks, unsure } of found.values())
-        for (const all of [words, own, looks, unsure]) if (all.has(target)) all.add(spot);
+      for (const one of found.values())
+        for (const all of Object.values(one)) if (all.has(target)) all.add(spot);
     }
   };
 
-  /** Tries every field that the page is given, or only some of them. */
-  const measure = async (place: Place, device: Device, only?: string[]) => {
+  /**
+   * Tries every field that the page is given, or only some of them. With `isSingle` each is changed by itself, and it
+   * gives back those that the page shows.
+   */
+  const measure = async (
+    place: Place,
+    device: Device,
+    only?: string[],
+    isSingle = false,
+  ): Promise<Set<string> | undefined> => {
     const spot = placeOf(place, device);
     // So late in a minute that no other one begins while the page is loaded.
     const now = Math.min(Date.now(), Math.floor(Date.now() / 60_000) * 60_000 + 50_000);
@@ -480,13 +495,14 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       .filter((name) => !only || only.includes(name))
       .sort()
       .map((name) => fields.get(name));
-    if (here.length === 0) return;
+    if (here.length === 0) return new Set();
 
     /** The page once more, with some fields changed. */
     const again = async (
       changes: { field: Field; how: How }[],
       seed = 1,
       inAnswers = new Map<string, Change[]>(),
+      after?: (page: Page) => Promise<unknown>,
     ): Promise<Look> => {
       const inModules = new Map<string, Change[]>();
       for (const { field, how } of changes)
@@ -501,6 +517,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           await answers.give(page, inAnswers);
           await bendModules(page, inModules);
         },
+        ...(after && { after }),
       });
       if (!seen) throw new Error("the page is no page any more");
       return seen;
@@ -590,7 +607,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     /** What is better changed by itself, because with others it would stand in their way. */
     const isApart = ({ name, known }: Field) =>
       shutting.has(name) || doubled.has(name) || known.some((one) => objects.has(one));
-    const marks = here.filter((one) => one.hows[0] === "words" && !own.has(one));
+    const marks = isSingle ? [] : here.filter((one) => one.hows[0] === "words" && !own.has(one));
     await findMarks(marks.filter((one) => !isApart(one)));
 
     /** A mark is found wherever it stands. Anything else can stand in a restless part without anybody knowing. */
@@ -661,6 +678,16 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       const isMaybe = !isMarked(field) && changeOf(one, "words").isMaybe;
       if (!read.has(field) && (isMaybe || isHidden(field))) unsure.add(field);
     };
+    if (isSingle) {
+      // Twice the same is no chance. What cannot be told is no proof against it.
+      for (const turn of [0, 1])
+        await inTurn(
+          here.filter((one) => one.hows[turn] && !read.has(one) && !looks.has(one)),
+          workers,
+          (one) => alone(one, turn),
+        );
+      return new Set([...read, ...looks, ...unsure].map((one) => one.name));
+    }
     /** Changes many at once. When nothing is different then, none of them is shown. */
     const isWithout = async (some: Field[], turn: number): Promise<boolean> => {
       const all = await again(some.map((field) => ({ field, how: howOf(field, turn) })));
@@ -874,10 +901,53 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           }
         },
       );
+    // Another interface can have it in a menu, or in a list of options, where this one has it on the page.
+    const lost = (wasShown.get(spot) ?? []).filter(
+      (one) => !isAround(one, wishes.shown?.measured ?? []),
+    );
+    const isLost = (field: Field) => {
+      const was = lost.find((one) => one.name === field.name);
+      return was && !unsure.has(field) && !(was.own.includes(spot) ? own : isShown).has(field);
+    };
+    const isShown = new Set([...read, ...looks]);
+    const left = here.filter(isLost);
+    if (left.length > 0) {
+      const menusWith = async (some: Field[], turn = 0) => {
+        let menus = new Map<string, string[]>();
+        const changes = some.map((field) => ({ field, how: howOf(field, turn) }));
+        const look = await again(changes, 1, undefined, async (page) => {
+          menus = await openedIn(page);
+        });
+        return { menus, look };
+      };
+      const [first, second] = [await menusWith([]), await menusWith([])];
+      const moving = new Set(openedOther(first.menus, second.menus).map((one) => one.slice(1)));
+      const hunt = async (some: Field[], turn: number): Promise<void> => {
+        const [only] = some;
+        if (!only) return;
+        const { menus, look } = await menusWith(some, turn);
+        const pieces = openedOther(first.menus, menus).filter((one) => !moving.has(one.slice(1)));
+        // On a page that says much less, there can be a menu less as well.
+        if (pieces.length === 0 && !isOther(look)) return;
+        if (some.length > 1) return inHalves(some, (half) => hunt(half, turn));
+        if (pieces.length === 0) return;
+        read.add(only);
+        of(only.name).pressed.add(spot);
+        if (isSaid(only, howOf(only, turn), look, { pieces, around: [], isMaybe: false }))
+          own.add(only);
+      };
+      if (first.menus.size > 0)
+        for (const turn of [0, 1])
+          await hunt(
+            left.filter((one) => one.hows[turn] && isLost(one) && !of(one.name).pressed.has(spot)),
+            turn,
+          );
+    }
     for (const one of read) of(one.name).words.add(spot);
     for (const one of own) of(one.name).own.add(spot);
     for (const one of looks) of(one.name).looks.add(spot);
     for (const one of unsure) of(one.name).unsure.add(spot);
+    return new Set([...read, ...looks].map((one) => one.name));
   };
 
   // Pages with the same shape after each other, because what one has shown need not be looked for again on the next.
@@ -925,6 +995,37 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
           why: (error as Error).message.split("\n")[0] ?? "",
         });
       }
+    if (!wishes.shown) await confirm(some);
+  };
+  /**
+   * Among many fields that are changed at once, something that the page does by itself can fall together with one of
+   * them. What only one width has shown, and not by its value, is tried by itself. What was chance would be missed in
+   * every comparison.
+   */
+  const confirm = async (some: { place: Place; device: Device }[]) => {
+    if (devices.length < 2) return;
+    const doubted = new Map<string, Set<string>>();
+    for (const { place, device } of some) {
+      const spot = placeOf(place, device);
+      const others = devices.map((it) => placeOf(place, it)).filter((it) => it !== spot);
+      for (const name of givenAt.get(spot) ?? []) {
+        const { words, own, looks } = of(name);
+        const isElse = others.some((it) => words.has(it) || looks.has(it));
+        if (words.has(spot) && !own.has(spot) && !isElse)
+          doubted.set(spot, (doubted.get(spot) ?? new Set()).add(name));
+      }
+    }
+    const isOpen = new Set<string>();
+    for (const { place, device } of some) {
+      const spot = placeOf(place, device);
+      const names = [...(doubted.get(spot) ?? [])];
+      if (names.length === 0 || leadsTo.has(spot)) continue;
+      const shown = await measure(place, device, names, true).catch(() => undefined);
+      if (!shown) isOpen.add(spot);
+      for (const one of shown ?? []) doubted.get(spot)?.delete(one);
+    }
+    for (const [spot, names] of doubted)
+      if (!isOpen.has(spot)) for (const one of names) of(one).words.delete(spot);
   };
   // What the first page shows of the person who is signed in need not be found on each of the others.
   const [start, ...others] = shapes;
@@ -957,7 +1058,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
 
   const names = fields.all.sort();
   facts.facts = names.map((name) => {
-    const { words, own, looks, unsure } = of(name);
+    const { words, own, looks, pressed, unsure } = of(name);
     const [how] = fields.get(name).hows;
     return {
       name,
@@ -965,6 +1066,7 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       words: [...words].sort(),
       own: [...own].sort(),
       looks: [...looks].filter((at) => !words.has(at)).sort(),
+      ...(pressed.size > 0 && { pressed: [...pressed].sort() }),
       unsure: [...unsure].filter((at) => !words.has(at)).sort(),
     };
   });

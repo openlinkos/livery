@@ -703,6 +703,17 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
       now: [],
       why: "The record was made by an earlier version of the command, which could not tell the data from what a page changes by itself. Make it once more where the old interface is: record --again",
     });
+  /** What stood on a page and stands in a menu of it now. It is there, and somebody has to open something to read it. */
+  const inMenus = new Map<string, string[]>();
+  for (const { name, pressed = [] } of isOld ? [] : after.facts.facts) {
+    const was = before.facts.facts.find((one) => one.name === name);
+    for (const shape of shapesIn(pressed.filter((one) => !was?.pressed?.includes(one))))
+      inMenus.set(shape, [...(inMenus.get(shape) ?? []), name]);
+  }
+  for (const [shape, names] of inMenus)
+    result.differences.push(
+      `${list(names)} ${names.length > 1 ? "are" : "is"} in a menu or a list on ${shape} now, and ${names.length > 1 ? "were" : "was"} on the page`,
+    );
   const missing = isOld
     ? []
     : [...missingFacts(before, after, there), ...missingWords(before, after, there)];

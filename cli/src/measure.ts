@@ -28,7 +28,7 @@ export interface Control {
   /** Finds it again after the page was loaded anew. */
   path: string;
   name: string;
-  /** Controls that look the same and have the same name. Only the first of them is pressed. */
+  /** Controls that look the same and have the same name. In a list only the first of them is pressed. */
   key: string;
   /** Controls that look the same, such as the heads of columns. Only some of them are pressed. */
   group: string;
@@ -37,6 +37,8 @@ export interface Control {
   /** In a row of a list, which is one of many of its kind. */
   inRow: boolean;
   kind: "layer" | "tab" | "fold" | "sort" | "button" | "row";
+  /** Which one of those with this name on the page, counted from one. Only given when it is not the first. */
+  number?: number;
   /** It is an option of a choice, and no control of its own. */
   option?: Option;
 }
@@ -46,6 +48,8 @@ export interface Seen {
   /** The surfaces that lie over the page. */
   layers: string[];
   words: string;
+  /** What the page itself says, without the menu around it. Empty when nothing says which part that is. */
+  main: string;
   title: string;
   /** Addresses that were opened in a window of their own, or as a file, since the page was loaded. */
   opens: string[];
@@ -341,11 +345,11 @@ export function install() {
     const by = one.getAttribute("aria-labelledby");
     const labels = (one as HTMLInputElement).labels;
     return trim(
-      one.getAttribute("aria-label") ||
-        by
-          ?.split(" ")
-          .map((id) => document.getElementById(id)?.textContent ?? "")
-          .join(" ") ||
+      by
+        ?.split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" ") ||
+        one.getAttribute("aria-label") ||
         (labels?.length ? labels[0]?.textContent : "") ||
         (one.matches("input, select, textarea")
           ? one.getAttribute("placeholder") || one.getAttribute("name")
@@ -1646,6 +1650,7 @@ export function install() {
       url: location.href,
       layers,
       words: `${words}\n${states}`,
+      main: trim(document.querySelector("main, [role=main]")?.textContent),
       title: trim(document.querySelector("h1")?.textContent) || document.title,
       opens: window.__liveryOpens ?? [],
     };

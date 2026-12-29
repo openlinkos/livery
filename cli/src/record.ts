@@ -359,6 +359,8 @@ async function prove(
   }
 
   const shapeOf = (address: string) => gathered.shapes[address] ?? address;
+  const keysOf = ({ chain }: Pick<Submit, "chain">) =>
+    chain.map(({ key, number }) => `${key} ${number ?? 1}`).join();
   /** Tries it with a button that does nothing. Nothing is said when that came too late and can be tried again. */
   const withDead = async (submit: Submit, isLast: boolean) => {
     const { title, button, shape } = submit;
@@ -366,7 +368,7 @@ async function prove(
       (one) =>
         one.width === submit.width &&
         one.address === submit.address &&
-        one.chain.map((it) => it.key).join() === submit.chain.map((it) => it.key).join(),
+        keysOf(one) === keysOf(submit),
     );
     const isOfTitle = place?.census.forms.map((one) => one.title === title) ?? [];
     const named = place?.census.forms.findIndex(

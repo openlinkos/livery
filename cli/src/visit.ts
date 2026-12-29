@@ -283,6 +283,10 @@ async function named(
   return [];
 }
 
+/** The step that presses it once more, whoever reads the step. */
+export const pressOf = ({ name, number }: Pick<Control, "name" | "number">): Step =>
+  number ? { press: name, number } : name;
+
 export const wordsOf = (step: Step) =>
   typeof step === "string"
     ? `"${step}"`
@@ -416,7 +420,9 @@ export async function pressAgain({ page }: Opened, one: Control): Promise<boolea
   const here = await ask(page, "controls");
   const same =
     here.find((it) => it.path === one.path && it.key === one.key) ??
-    here.find((it) => it.key === one.key);
+    (one.number
+      ? here.filter((it) => it.name === one.name)[one.number - 1]
+      : here.find((it) => it.key === one.key));
   if (!same) return false;
   await press(page.locator(same.path).first(), 2500);
   return true;
