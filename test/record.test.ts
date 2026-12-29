@@ -239,6 +239,9 @@ describe("livery record and livery compare", () => {
       const head = /^1\. (g\w+) {2}3 fields had to be filled in, and their form is sent without/m;
       const group = head.exec(words)?.[1] ?? "";
       expect(group, words).not.toBe("");
+      // What was dropped before is back. The report says that once, and not that it is still missing as well.
+      expect(words).toMatch(/left this out, and it is there again: Put the records of all states/);
+      expect(words).not.toContain("it is still not there");
       expect(words).toMatch(
         /3 in "Add order" on \/orders\/new: .* Most likely in src\/app\.js:\d+/,
       );

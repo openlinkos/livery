@@ -169,8 +169,9 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   const own = beside ?? current;
   const names = compareNames(record.names, namesOf(gathered));
   write(root, namesPath, `${lostText(names)}\n`);
-  const earlier = readDropped(root).filter((one) => !one.back && one.signs?.length);
   const back = markBack(root, (one) => Boolean(one.signs?.every((it) => isThere(it, summary))));
+  // Read after that, so what has just come back is marked and not among them.
+  const still = readDropped(root).filter((one) => !one.back && one.signs?.length);
   const result: Result = {
     ...compareAll(
       record,
@@ -194,7 +195,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     unseen: record.notLooked,
     held: together([gathered.held, held]),
     back: back.map((one) => one.what),
-    still: earlier.filter((one) => !back.includes(one)).map((one) => one.what),
+    still: still.map((one) => one.what),
     names: names.length,
     tests: relaxed(record.expected ?? {}, expectedOf(root)),
     ...(readLock(root) && { pictured: picturedOf(root, stylesOf(root).source) !== undefined }),
