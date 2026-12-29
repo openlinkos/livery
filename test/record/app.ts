@@ -107,18 +107,26 @@ export function lendPlaywright(root: string) {
   symlinkSync(resolve("node_modules/playwright"), join(root, "node_modules/playwright"));
 }
 
-export async function serveApp(root: string): Promise<{ url: string; close: () => void }> {
+/** `asked` holds the address of every page that was loaded. */
+export async function serveApp(
+  root: string,
+): Promise<{ url: string; asked: string[]; close: () => void }> {
+  const asked: string[] = [];
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://localhost").pathname;
     if (path.startsWith("/src/"))
       response
         .writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" })
         .end(readFileSync(join(root, path)));
-    else response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
+    else {
+      asked.push(path);
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
+    }
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    asked,
     close: () => {
       server.closeAllConnections();
       server.close();

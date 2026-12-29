@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { sha256 } from "./archive.ts";
@@ -25,10 +25,8 @@ import {
 } from "./flows.ts";
 import {
   type Gathered,
-  type GatherWishes,
-  gather,
+  heavyText,
   isLate,
-  type Part,
   type Place,
   reopen,
   running,
@@ -36,9 +34,11 @@ import {
   trySubmit,
 } from "./gather.ts";
 import { type Held, heldText, together } from "./held.ts";
+import { gatheredHere } from "./kept.ts";
 import { stylesOf } from "./plan.ts";
+import { Work } from "./progress.ts";
 import { folder, keptInVain, paths, readProject, self, write, writeIgnore } from "./project.ts";
-import { count, lasting, list, UserError } from "./say.ts";
+import { count, list, UserError } from "./say.ts";
 import {
   namesOf,
   type Recorded,
@@ -99,12 +99,6 @@ export interface RecordWishes {
   begun?: boolean | undefined;
 }
 
-/**
- * How many states are opened when nobody says how many. A console with 136 pages has about 650, and opening them takes
- * three of the ten minutes. What is not opened is not compared, and somebody has to go through that by hand.
- */
-const enough = 3000;
-
 export interface Said {
   words: string;
   code: number;
@@ -142,67 +136,18 @@ export async function walkAll(
   enter: Explored["enter"],
   below: string,
   { flows, send = false }: FlowsFile,
-  { without = 0, before = [] }: { without?: number; before?: Before[] } = {},
+  { without = 0, before = [], work }: { without?: number; before?: Before[]; work?: Work } = {},
 ): Promise<Walked[]> {
   const walked: Walked[] = [];
   const all = flows.flatMap((flow) => devicesOf(flow).map((device) => ({ flow, device })));
+  const isDone = work?.countdown("Flows at a width", all.length);
   // Where something is sent, one can change what the next one finds on the server, so they go one after the other.
   await inTurn([...all.entries()], send ? 1 : workers, async ([at, { flow, device }]) => {
     const own = before.find((one) => one.goal === flow.goal && one.width === device.width);
     walked[at] = await walk(enter, flow, device, below, { send, without, before: own });
+    isDone?.();
   });
   return walked;
-}
-
-/** What was gathered is kept as long as the source is the same, because it takes minutes. */
-export async function gatheredHere(
-  root: string,
-  wishes: RecordWishes,
-  as: "before" | "after",
-  {
-    opened,
-    begin,
-    ...more
-  }: Pick<
-    GatherWishes,
-    "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "begin"
-  > = {},
-): Promise<Gathered> {
-  const { folders, source } = stylesOf(root);
-  const project = existsSync(join(root, paths.project))
-    ? readFileSync(join(root, paths.project), "utf8")
-    : "";
-  const path = `${paths.cache}/${as}.json`;
-  const key = sha256(
-    Buffer.from(
-      JSON.stringify([
-        content.version,
-        // What is gathered has another form since then, so what was kept before that is of no use.
-        "a step says which of several fields with one name it means",
-        project,
-        wishes.url ?? "",
-        wishes.most ?? enough,
-        more,
-        keyOf(root, source),
-      ]),
-    ),
-  );
-  const kept = existsSync(join(root, path))
-    ? readJson<{ key: string; gathered: Gathered }>(join(root, path))
-    : undefined;
-  if (kept?.key === key && !wishes.again) return kept.gathered;
-  const gathered = await gather(root, {
-    url: wishes.url,
-    source,
-    style: folders,
-    most: wishes.most ?? enough,
-    pictures: `${paths.out}/${as}`,
-    ...more,
-    ...(opened && { opened }),
-    ...(begin && { begin }),
-  });
-  write(root, path, JSON.stringify({ key, gathered }));
-  return gathered;
 }
 
 /** Takes something out of a page and keeps it out, also when the page is drawn again. */
@@ -257,6 +202,7 @@ async function prove(
   enter: Explored["enter"],
   gathered: Gathered,
   record: Recorded,
+  work: Work,
 ): Promise<Proof> {
   const proof: string[] = [];
   const unproven: NotLooked[] = [];
@@ -306,7 +252,7 @@ async function prove(
   // The link that is in the fewest places, so that few pages have to be opened.
   const known = [...new Set(Object.values(gathered.shapes))];
   const target = (to: string) => targetOf(to, gathered.shapes, known);
-  const reached = new Set(gathered.reached.map(target));
+  const reached = new Set(gathered.reached.map((one) => target(one.to)));
   const holding = (one: Place, wanted: string) =>
     one.census.links.some((it) => target(it.to) === wanted);
   const links = Object.keys(record.links)
@@ -408,8 +354,11 @@ async function prove(
     return isTooLate;
   };
   const late: Submit[] = [];
-  await inTurn(gathered.submits.filter(isAnything), workers, async (submit) => {
+  const submits = gathered.submits.filter(isAnything);
+  const isDone = work.countdown("Forms whose button did nothing", submits.length);
+  await inTurn(submits, workers, async (submit) => {
     if (await withDead(submit, false)) late.push(submit);
+    isDone();
   });
   for (const submit of late) await withDead(submit, true);
   const isOfForm = (one: string) => Number(one.endsWith(" did nothing"));
@@ -420,48 +369,14 @@ async function prove(
 const flowText = ({ goal, width, why }: Pick<Walked, "goal" | "width" | "why">) =>
   `  "${goal}" at ${width}: ${why}`;
 
-const partNames: Record<Part, string> = {
-  pages: "opening every page and what a press opens on it",
-  forms: "filling in and sending every form",
-  data: "changing each field of the data to see which page shows it",
-  flows: "going through the flows",
-  losses: "taking things away to see whether that is noticed",
-};
-
-/** Says beside the report which part of the work has begun, and afterwards how long each took. */
-export class Work {
-  private readonly parts: Part[];
-  private readonly began: { part: Part; at: number }[] = [];
-
-  constructor(parts: Part[]) {
-    this.parts = parts;
-  }
-
-  begin = (part: Part) => {
-    this.began.push({ part, at: Date.now() });
-    console.error(`${this.parts.indexOf(part) + 1} of ${this.parts.length}: ${partNames[part]}`);
-  };
-
-  /** Nothing when everything was known from an earlier run. */
-  get words(): string[] {
-    const [first] = this.began;
-    if (!first) return [];
-    const now = Date.now();
-    const each = this.began.map(
-      ({ part, at }, index) => `${part} ${lasting((this.began[index + 1]?.at ?? now) - at)}`,
-    );
-    return [`It took ${lasting(now - first.at)}: ${each.join(", ")}.`];
-  }
-}
-
 /** Which flows can be done, and which of them reach their end without their last step too. */
-async function tryFlows(enter: Explored["enter"], below: string, file: FlowsFile) {
-  const walked = await walkAll(enter, below, file);
+async function tryFlows(enter: Explored["enter"], below: string, file: FlowsFile, work: Work) {
+  const walked = await walkAll(enter, below, file, { work });
   const isDone = (flow: Flow) =>
     walked.every((one) => one.goal !== flow.goal || one.why === undefined);
   // A flow whose end is there without its last step would be passed by an interface that has lost it.
   const done = { ...file, flows: file.flows.filter(isDone) };
-  const short = (await walkAll(enter, below, done, { without: 1 })).filter((one) => !one.why);
+  const short = (await walkAll(enter, below, done, { without: 1, work })).filter((one) => !one.why);
   return { walked, short };
 }
 
@@ -572,8 +487,8 @@ async function addFlows(root: string, wishes: RecordWishes, record: Recorded): P
           `${start} is drawn with ${style?.name} now, so nobody can see whether the old interface could do this: ${fresh.map((one) => `"${one.goal}"`).join(", ")}. The record was not changed. Name the address at which the old interface still runs: ${self} record --url <address>. Or take these flows out of ${flowsPath}.`,
         );
     }
-    return tryFlows(enter, below, { ...file, flows: fresh });
-  });
+    return tryFlows(enter, below, { ...file, flows: fresh }, work);
+  }).finally(() => work.end());
   const works = worksOf(fresh, done, false);
   const isAdded = (goal: string) => works.some((one) => one.goal === goal);
   if (works.length > 0) {
@@ -621,14 +536,14 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
   if (begun) console.error(begun);
   const { source } = stylesOf(root);
   const before = keyOf(root, source);
-  const work = new Work(["pages", "forms", "data", "flows", "losses"]);
+  const work = new Work(["pages", "forms", "data", "flows", "losses"], { root, as: "before" });
   const isOld = (pages: Drawn[]) => {
     if (!wishes.begun) mustBeOld(root, pages, kept !== undefined);
   };
-  const gathered = await gatheredHere(root, wishes, "before", {
+  const { gathered } = await gatheredHere(root, wishes, "before", {
     prefixes: prefixesOf(root),
     opened: isOld,
-    begin: work.begin,
+    work,
   });
   const pages = gathered.places.filter((one) => one.kind === "page" && one.width === desktop.width);
   // What was gathered can have been kept from an earlier run.
@@ -638,12 +553,13 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
   const file = written ?? draftOf(gathered);
   const { done, held } = await entered(root, wishes.url, async (enter, below) => {
     work.begin("flows");
-    const tried = await tryFlows(enter, below, file);
+    const tried = await tryFlows(enter, below, file, work);
     const flows = worksOf(file.flows, tried, isDraft);
     work.begin("losses");
     const made = recordedOf(root, gathered, summary, flows, tried.walked);
-    return { ...tried, flows, ...(await prove(enter, gathered, made)) };
+    return { ...tried, flows, ...(await prove(enter, gathered, made, work)) };
   });
+  work.end({ isWhole: true });
   const { flows, unproven, unsure, proof } = done;
   const { walked } = done;
   // Of a draft only what works is kept. What somebody has written stays, to be corrected.
@@ -716,6 +632,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
       `  Flows   ${flows.length}${isDraft ? ", drafted from the forms and the longest list" : ""}`,
       `  Facts   ${shown > 0 ? `${count(shown, "field")} of the data, each with the pages that show it${blind.length > 0 ? `, and on ${count(blind.length, "page")} without data the words of ${wordsKept}` : ""}` : `the words of ${wordsKept}, because the data itself could not be reached`}`,
       ...work.words,
+      ...heavyText(gathered),
       ...(proof.length > 0
         ? [
             "",

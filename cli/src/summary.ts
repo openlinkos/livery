@@ -186,7 +186,7 @@ export function summaryOf(gathered: Gathered): Summary {
     for (const one of forms)
       if (one.title === title && one.on.some((it) => shapeIn(it) === shape))
         for (const field of one.fields) if (asks.includes(field.label)) field.required = true;
-  for (const address of gathered.reached) lead(address, "");
+  for (const { to } of gathered.reached) lead(to, "");
   const shapeAt = (address: string) => shapes[address] ?? address;
   const can = Object.fromEntries(
     [...seenOn(gathered)].map(([id, all]) => [

@@ -63,6 +63,8 @@ export interface OpenOptions extends GuardWishes {
   first?: boolean;
   /** Kept from a first visit, so that whoever signed in stays signed in. */
   storage?: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
+  /** Follows the page from before it opens. What it gives back is called before the window closes. */
+  follow?: ((page: Page) => Promise<() => Promise<void>>) | undefined;
 }
 
 export interface Opened {
@@ -85,7 +87,7 @@ export interface Opened {
 export async function open(
   browser: Browser,
   address: string,
-  { device = desktop, mode = "light", first = false, storage, ...wishes }: OpenOptions = {},
+  { device = desktop, mode = "light", first = false, storage, follow, ...wishes }: OpenOptions = {},
 ): Promise<Opened> {
   const context = await browser.newContext({
     viewport: { width: device.width, height: device.height },
@@ -104,6 +106,11 @@ export async function open(
   await watched(page, 250);
   await page.addInitScript(install);
   if (first) await fontsLate(page);
+  const followed = await follow?.(page);
+  const close = async () => {
+    await followed?.();
+    await context.close();
+  };
   let errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message.split("\n")[0] ?? "An error"));
   page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
@@ -113,7 +120,7 @@ export async function open(
       throw new Error(`the server answers with ${answer.status()}`);
     await settled(page);
   } catch (error) {
-    await context.close();
+    await close();
     throw error;
   }
   own.stands();
@@ -130,7 +137,7 @@ export async function open(
       page.evaluate(() => {
         if (window.__liveryWatch) window.__liveryWatch.wait = 0;
       }),
-    close: () => context.close(),
+    close,
   };
 }
 

@@ -14,22 +14,23 @@ import {
   walk,
   wayTo,
 } from "./flows.ts";
+import { heavyText } from "./gather.ts";
 import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
+import { gatheredHere, kindsOf, type Run } from "./kept.ts";
 import { picturedOf } from "./look.ts";
 import { stylesOf } from "./plan.ts";
+import { Work } from "./progress.ts";
 import { paths, readLock, type Step, self, write, writeIgnore } from "./project.ts";
 import {
   entered,
-  gatheredHere,
   type RecordWishes,
   readRecord,
   recordPath,
   type Said,
-  Work,
   walkAll,
 } from "./record.ts";
-import { count, short, UserError } from "./say.ts";
+import { count, list, short, UserError } from "./say.ts";
 import { namesOf, type Recorded, shapeIn, summaryOf } from "./summary.ts";
 import { desktop, phone, wordsOf } from "./visit.ts";
 import { whichText } from "./which.ts";
@@ -70,6 +71,8 @@ interface Result extends Compared {
   names: number;
   /** Tests that expect something else than before. */
   tests: Relaxed[];
+  /** Which pages this comparison has opened, and which it has taken from the one before. */
+  run?: Run & { kinds: number };
   /** Whether every kind of page was pictured beside the style since the source changed. Without a style there is nothing beside it. */
   pictured?: boolean;
 }
@@ -83,6 +86,8 @@ export interface CompareWishes extends RecordWishes {
   /** Items that are there, in another place or in another form. */
   found?: string[] | undefined;
   why?: string | undefined;
+  /** Pages that are opened again, whatever has changed. The others are not. */
+  only?: string[] | undefined;
 }
 
 /** Compares the interface as it is now with the record, or takes an answer to what it asked. */
@@ -103,9 +108,9 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
 
   writeIgnore(root);
   const { beside, current } = stylesOf(root);
-  const work = new Work(["pages", "forms", "data", "flows"]);
-  const gathered = await gatheredHere(root, wishes, "after", {
-    begin: work.begin,
+  const work = new Work(["pages", "forms", "data", "flows"], { root, as: "after" });
+  const { gathered, run } = await gatheredHere(root, wishes, "after", {
+    work,
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),
     sent: record.submits.map(({ title, button, labels, steps }) => ({
       title,
@@ -127,7 +132,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   /** Flows that the steps in the file do not lead to the end of any more, and what does. */
   const ways: { goal: string; width: number; way: Step[] }[] = [];
   const { done: walked, held } = await entered(root, wishes.url, async (enter, below) => {
-    const all = await walkAll(enter, below, flows, { before: record.flows });
+    const all = await walkAll(enter, below, flows, { before: record.flows, work });
     for (const [at, { goal, width, why }] of all.entries()) {
       const flow = flows.flows.find((one) => one.goal === goal);
       if (!why || !flow) continue;
@@ -174,6 +179,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     to: own ? `${own.manifest.name} ${own.manifest.version}` : "The interface",
     recorded: record.on,
     pages: gathered.pages.length,
+    run: { ...run, kinds: kindsOf(gathered).length },
     notLooked: gathered.notLooked,
     unseen: record.notLooked,
     held: together([gathered.held, held]),
@@ -185,7 +191,11 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   };
   write(root, testsPath, `${testsText(result.tests)}\n`);
   write(root, resultPath, result);
-  return report(result, readAnswers(root), work.words);
+  work.end({ isWhole: run.since === undefined });
+  return report(result, readAnswers(root), [
+    ...work.words,
+    ...(run.since === undefined ? heavyText(gathered) : []),
+  ]);
 }
 
 /** Which interface the record is of. One of an earlier version named the style that was copied in, whatever was drawn. */
@@ -348,7 +358,10 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
       : `  ${one.id}  ${one.what}.${where}${now}`;
   };
   const isUnpictured = result.pictured === false;
-  const code = lost.length > 0 ? 1 : unseen.length + notLooked.length > 0 || isUnpictured ? 2 : 0;
+  /** Kinds of pages of which nobody has seen what the source of now makes of them. */
+  const over = result.run?.over.length ?? 0;
+  const code =
+    lost.length > 0 ? 1 : unseen.length + notLooked.length + over > 0 || isUnpictured ? 2 : 0;
   // What has nothing in its place asks for less, so it comes first.
   const changed = result.tests
     .flatMap((one) => pairsOf(one).map((pair) => ({ path: one.path, pair })))
@@ -356,6 +369,7 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
     .map(({ path, pair }) => `  ${path}: ${pair}`);
   const words = [
     `${result.to} as it is now, beside the record from ${result.recorded}, which is of ${result.which ?? result.from}. ${count(result.pages, "page")}, at 1440 and at 390.`,
+    ...(result.run ? runText(result.run) : []),
     lineOf("wiring"),
     lineOf("flows"),
     lineOf("facts"),
@@ -440,9 +454,59 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
     `Pictures from before and after: ${paths.out}/before, ${paths.out}/after. Names that are not where they were, for a search: ${namesPath} (${result.names}).`,
     ...took,
     "",
-    ...nextOf({ open, isUnpictured, notLooked: notLooked.length }),
+    ...nextOf({ open, isUnpictured, notLooked: notLooked.length, over }),
   ].join("\n");
   return { words, code, data: { ...result, answers } };
+}
+
+/** Some of these, and how many more there are. */
+const someOf = (all: string[], most = 8) =>
+  all.length > most ? `${all.slice(0, most).join(", ")} and ${all.length - most} more` : list(all);
+
+/** "2026-12-29 06:41", on the clock of whoever reads it. */
+const timeText = (on: string) => {
+  const one = new Date(on);
+  const two = (number: number) => String(number).padStart(2, "0");
+  return `${one.getFullYear()}-${two(one.getMonth() + 1)}-${two(one.getDate())} ${two(one.getHours())}:${two(one.getMinutes())}`;
+};
+
+/** Which pages were opened now and which were not, so that nobody takes an earlier result for one of now. */
+export function runText({
+  opened,
+  files,
+  all,
+  over,
+  waiting,
+  since,
+  kinds,
+}: Run & { kinds: number }) {
+  const kindsText = (many: number) => count(many, "kind of page", "kinds of pages");
+  const changed = files.map(
+    ({ path, shapes }) =>
+      `  ${path}: ${shapes.length > 0 ? someOf(shapes) : "nothing of it runs on a page that was opened"}`,
+  );
+  if (!since) return all ? [`Every page was opened again, because ${all}.`] : [];
+  const stay = kinds - opened.length;
+  return [
+    ...(opened.length > 0
+      ? [`Opened now: ${opened.length} of ${kindsText(kinds)}: ${someOf(opened)}.`]
+      : [
+          `No page was opened now.${files.length === 0 ? " No file has changed since they were opened." : ""}`,
+        ]),
+    ...(changed.length > 0
+      ? [
+          "Changed since the comparison before, with the pages on which it has an effect:",
+          ...changed.slice(0, 10),
+          ...(changed.length > 10 ? [`  and ${changed.length - 10} more files`] : []),
+        ]
+      : []),
+    `Not opened now: ${kindsText(stay)}. What is said of them was seen at ${timeText(since)}${stay > 1 ? " or later" : ""}${over.length > 0 ? `, and the source has changed since for ${over.length === stay ? "all" : over.length} of them` : ""}.`,
+    ...(waiting.length > 0
+      ? [
+          `Of these a changed file has an effect on ${someOf(waiting)}. They are out of date: ${self} compare`,
+        ]
+      : []),
+  ];
 }
 
 /** What to do now, as the last lines, because those are read. */
@@ -450,10 +514,12 @@ function nextOf({
   open,
   isUnpictured,
   notLooked,
+  over,
 }: {
   open: Item[];
   isUnpictured: boolean;
   notLooked: number;
+  over: number;
 }): string[] {
   const flows = open.some((one) => one.layer === "flows");
   const others = open.some((one) => one.layer !== "flows");
@@ -470,11 +536,20 @@ function nextOf({
           `  ${self} compare --drop <id> --why "the reason, which the next change of style will read"`,
         ]
       : []),
-    ...(open.length > 0 ? [`Then once more: ${self} compare`] : []),
+    ...(open.length > 0
+      ? [
+          `Then once more: ${self} compare. It opens only the pages on which a changed file has an effect, where that can be told.`,
+        ]
+      : []),
     ...(open.length === 0 && isUnpictured
       ? [`Next: ${self} look. Then once more: ${self} compare`]
       : []),
-    ...(open.length === 0 && !isUnpictured
+    ...(open.length === 0 && !isUnpictured && over > 0
+      ? [
+          `Nothing is open. ${count(over, "kind of page was", "kinds of pages were")} not opened since the source has changed, so this is not the last word. Compare all of them once: ${self} compare --again`,
+        ]
+      : []),
+    ...(open.length === 0 && !isUnpictured && over === 0
       ? [
           notLooked > 0
             ? "Nothing is lost as far as it was seen. What could not be opened is not compared: try it by hand, and say so."

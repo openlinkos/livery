@@ -4,17 +4,28 @@ import { join } from "node:path";
 import type { ElementHandle, Locator, Page } from "playwright";
 import { openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, canOn, type KnownForm, readPage, takeCensus } from "./census.ts";
-import { type Explored, explore, missing, type NotLooked as Open, workers } from "./explore.ts";
-import { type Facts, factsOf, inTurn } from "./facts.ts";
+import {
+  type Explored,
+  explore,
+  type Known,
+  missing,
+  notPressed,
+  type NotLooked as Open,
+  type Reached,
+  workers,
+} from "./explore.ts";
+import { type Facts, factsOf, inTurn, type Learned, nothingLearned } from "./facts.ts";
 import { complaintsOf, fillIn, goOn, valuesIn } from "./fill.ts";
-import type { Held } from "./held.ts";
+import { type Held, together } from "./held.ts";
 import type { Control } from "./measure.ts";
 import { choicesOf, type Option } from "./options.ts";
 import { countPage, type PageCount } from "./page.ts";
+import { Work } from "./progress.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
 import { list } from "./say.ts";
 import { isSameLabel, plain } from "./summary.ts";
+import type { Trace } from "./trace.ts";
 import {
   ask,
   type Device,
@@ -120,7 +131,7 @@ export interface Gathered {
   places: Place[];
   pages: string[];
   /** Addresses that something leads to when it is pressed, and that is no link. */
-  reached: string[];
+  reached: Reached[];
   /** The addresses with the same page behind them, by address. */
   shapes: Record<string, string>;
   orders: Order[];
@@ -134,6 +145,16 @@ export interface Gathered {
   held: Held;
   /** Said in the report, so that nobody wonders which application was looked at. */
   how: string;
+  /** How many files a page is loaded in, at most. */
+  files: number;
+  /** What a later run has to know when it looks at some of the pages again. */
+  known: Omit<Known, "around"> & { around: Record<string, string>; learned: Learned };
+}
+
+/** What an earlier run has gathered, and the kinds of pages that are looked at again. The others stay as they are. */
+export interface Earlier {
+  gathered: Gathered;
+  shapes: string[];
 }
 
 export interface GatherWishes {
@@ -159,13 +180,13 @@ export interface GatherWishes {
   prefixes?: string[];
   /** Called when all pages were opened, before anything is done that takes longer. It can end the work. */
   opened?: (pages: Pick<Place, "address" | "drawn">[]) => void;
-  /** Called at the beginning of each part of the work. */
-  begin?: (part: Part) => void;
+  /** Is told which part of the work begins and how far it is. */
+  work?: Work;
   most?: number | undefined;
+  /** Writes down which files of the source run on each page. */
+  trace?: Trace | undefined;
+  earlier?: Earlier | undefined;
 }
-
-/** The parts of the work, in the order in which they are done. */
-export type Part = "pages" | "forms" | "data" | "flows" | "losses";
 
 export const devices: Device[] = [desktop, phone];
 const nothing: Facts = { facts: [], measured: [], notLooked: [] };
@@ -173,15 +194,12 @@ const nothing: Facts = { facts: [], measured: [], notLooked: [] };
 /** How many pages are loaded at once. Most of a load is waiting until the page stands still, and not work. */
 const loads = Math.min(12, Math.max(4, availableParallelism()));
 
-/** Says every now and then how far it is, beside the report, so that nobody takes long work for a stuck one. */
-export function telling(what: string) {
-  let last = Date.now();
-  return (done: number, waiting: number) => {
-    if (Date.now() - last < 60_000 || waiting <= 0) return;
-    last = Date.now();
-    console.error(`  ${what}: ${done} done, ${waiting} more are known.`);
-  };
-}
+/** A page that is loaded in more files than this comes from a server for development. */
+const heavy = 100;
+const heavyWords = `Each page is loaded in more than ${heavy} files, as a server for development sends them. A version that was built answers several times faster: build the application, serve that with the same data behind it, and name its address with --url. Only when the data stands in the source itself, this server is needed.`;
+/** Why it takes so long, when the server is the reason. */
+export const heavyText = ({ files, facts }: Pick<Gathered, "files" | "facts">): string[] =>
+  files > heavy && !facts.isInSource ? [heavyWords] : [];
 
 /** An application that runs, with a browser beside it. Both are closed when the work is done. */
 export async function running<Result>(
@@ -673,19 +691,63 @@ async function noughtsOf(
   }
 }
 
+/** What stays as an earlier run has found it, because its pages are not looked at again. */
+function keptOf({ gathered, shapes }: Earlier): Gathered {
+  const again = new Set(shapes);
+  const isKept = (address: string) =>
+    !again.has(
+      gathered.shapes[address] ?? gathered.shapes[address.split("?")[0] ?? "/"] ?? address,
+    );
+  const ofShape = <One extends { shape: string }>(all: One[]) =>
+    all.filter((one) => !again.has(one.shape));
+  const { known, facts } = gathered;
+  const unpressed = gathered.unpressed.filter((one) => !again.has(one));
+  return {
+    ...gathered,
+    places: ofShape(gathered.places),
+    pages: gathered.pages.filter(isKept),
+    reached: gathered.reached.filter((one) => isKept(one.on)),
+    orders: ofShape(gathered.orders),
+    noughts: ofShape(gathered.noughts),
+    submits: ofShape(gathered.submits),
+    notLooked: gathered.notLooked.filter((one) =>
+      one.on ? isKept(one.on) : !one.what.endsWith(notPressed) || unpressed.length > 0,
+    ),
+    unpressed,
+    facts,
+    known: {
+      ...known,
+      around: Object.fromEntries(Object.entries(known.around).filter(([, on]) => isKept(on))),
+    },
+  };
+}
+
 /** Opens everything of an application and writes down what is there. */
 export async function gather(root: string, wishes: GatherWishes): Promise<Gathered> {
   const project = readProject(root);
-  return running(root, wishes.url, project, async (browser, at) => {
-    const places: Place[] = [];
+  const work = wishes.work ?? new Work([]);
+  const gathering = running(root, wishes.url, project, async (browser, at) => {
+    const kept = wishes.earlier && keptOf(wishes.earlier);
+    const isKept = new Set<Place>(kept?.places);
+    const places: Place[] = [...(kept?.places ?? [])];
     const notLooked: Open[] = [];
     const sent = wishes.sent ?? [];
-    const known = knownIn(sent);
+    const words = knownIn(sent);
     if (wishes.pictures) {
-      rmSync(join(root, wishes.pictures), { recursive: true, force: true });
+      if (!kept) rmSync(join(root, wishes.pictures), { recursive: true, force: true });
       mkdirSync(join(root, wishes.pictures), { recursive: true });
     }
-    const shapes: Record<string, string> = { ...wishes.first };
+    const shapes: Record<string, string> = { ...kept?.shapes, ...wishes.first };
+    /** The pages to open before others: those of the interface before, and those that are looked at again. */
+    const first = [
+      ...new Set([...Object.keys(wishes.first ?? {}), ...(wishes.earlier?.gathered.pages ?? [])]),
+    ].filter(
+      (one) =>
+        !wishes.earlier ||
+        wishes.earlier.shapes.includes(shapes[one] ?? one) ||
+        // One that the interface before had and this one has not can have come back.
+        !wishes.earlier.gathered.pages.includes(one),
+    );
     const start = new URL(at.url).pathname.replace(/\/$/, "");
     /** An address below the start of the application, which is not always the root of its server. */
     const below = (address: string) =>
@@ -694,10 +756,10 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         : address === start
           ? "/"
           : address;
-    wishes.begin?.("pages");
+    wishes.work?.begin("pages");
     /** The choices that were gone through, and the addresses to which an option of one leads. */
     const chosen = new Set<string>();
-    const chosenTo: string[] = [];
+    const chosenTo: Reached[] = [];
     /** Every option that was chosen on a page itself. */
     const taken: { address: string; control: Control }[] = [];
     /** What to press again because something of the interface before is not there, as far as it was looked at. */
@@ -740,24 +802,32 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       kind: "button",
       option,
     });
+    let files = 0;
     const explored = await explore({
       browser,
       url: at.url,
       routes: routesOf(root, wishes.source, wishes.style),
-      first: Object.keys(wishes.first ?? {}),
+      first,
+      ...(kept && { known: { ...kept.known, around: Object.keys(kept.known.around) } }),
+      trace: wishes.trace,
       ...(project.states && { states: project.states }),
       ...(project.skip && { skip: project.skip }),
       ...(project.signIn && { signIn: project.signIn }),
       ...(project.reads && { reads: project.reads }),
       ...(project.writes && { writes: project.writes }),
       ...(wishes.most && { most: wishes.most }),
-      tell: telling("Pages and states"),
+      tell: work.telling("Pages and states"),
       ...(wishes.forms && { again: (shapeOf) => lacking(wishes.forms ?? [], shapeOf) }),
-      note: (words) => notLooked.push({ what: "a state of project.json", why: words }),
+      note: (words, on) => notLooked.push({ what: "a state of project.json", why: words, on }),
       look: async ({ name, address, isObject, device, opened, kind, steps, chain }) => {
         if (address === missing) return;
         const { page } = opened;
-        const census = await page.evaluate(takeCensus, known);
+        if (kind === "page") {
+          const many = await page.evaluate(() => performance.getEntriesByType("resource").length);
+          if (files <= heavy && many > heavy && !kept) console.error(`  ${heavyWords}`);
+          files = Math.max(files, many);
+        }
+        const census = await page.evaluate(takeCensus, words);
         for (const one of [...census.links, ...census.rows]) one.to = below(one.to);
         census.can = canOn(census.can, isObject);
         const names = await page.evaluate(countPage);
@@ -765,7 +835,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           kind === "page" && wishes.recipes
             ? (project.kinds?.[address] ?? (await ask(page, "kind", wishes.recipes)))
             : undefined;
-        const { words } = kind === "page" ? await page.evaluate(readPage, false) : { words: [] };
+        const read = kind === "page" ? await page.evaluate(readPage, false) : { words: [] };
         places.push({
           name,
           address,
@@ -777,7 +847,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           chain,
           census,
           names,
-          words,
+          words: read.words,
           drawn: await page.evaluate(drawnWith, wishes.prefixes ?? []),
         });
         if (wishes.pictures && kind === "page")
@@ -793,7 +863,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         // the page without any as well, whichever of the two comes first.
         const isSet = address.includes("?");
         const keyOf = (key: string, isInForm: boolean) => (isInForm ? key : `${at} ${key}`);
-        const options = await choicesOf(page, known, settled, {
+        const options = await choicesOf(page, words, settled, {
           isFirst: (...one) => {
             const key = keyOf(...one);
             if (chosen.has(key) || (isSet && chosen.has(`${key}?`))) return false;
@@ -810,7 +880,8 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         });
         for (const { option, census, url } of options) {
           const { pathname, search } = new URL(url);
-          if (below(pathname + search) !== below(address)) chosenTo.push(below(pathname + search));
+          const to = below(pathname + search);
+          if (to !== below(address)) chosenTo.push({ to, on: address });
           places.push({
             name: `${name}, "${option.of}" is "${option.name}"`,
             address,
@@ -843,26 +914,39 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     for (const one of explored.pages) shapes[one] = shapeOf(one);
     places.sort((one, other) => one.name.localeCompare(other.name) || other.width - one.width);
     wishes.opened?.(places.filter((one) => one.kind === "page" && one.width === desktop.width));
+    const known: Gathered["known"] = {
+      tried: [...new Set([...(kept?.known.tried ?? []), ...explored.tried])],
+      linked: explored.linked,
+      around: { ...kept?.known.around, ...explored.around },
+      learned: kept?.known.learned ?? nothingLearned(),
+    };
     const gathered: Gathered = {
       places,
-      pages: explored.pages,
-      reached: [...explored.reached, ...chosenTo],
+      pages: [...new Set([...(kept?.pages ?? []), ...explored.pages])].sort(),
+      reached: [...(kept?.reached ?? []), ...explored.reached, ...chosenTo],
       shapes,
-      orders: [],
-      noughts: [],
-      submits: [],
+      orders: [...(kept?.orders ?? [])],
+      noughts: [...(kept?.noughts ?? [])],
+      submits: [...(kept?.submits ?? [])],
       facts: nothing,
-      notLooked: [...explored.notLooked, ...notLooked],
-      unpressed: [...new Set(explored.unpressed.map(shapeOf))],
+      notLooked: [...(kept?.notLooked ?? []), ...explored.notLooked, ...notLooked],
+      unpressed: [...new Set([...(kept?.unpressed ?? []), ...explored.unpressed.map(shapeOf)])],
       held: explored.held(),
       how: at.how,
+      files,
+      known,
     };
+    const finish = (): Gathered => ({
+      ...gathered,
+      held: kept ? together([kept.held, explored.held()]) : explored.held(),
+    });
     const deviceOf = (one: Place) => (one.width === phone.width ? phone : desktop);
-    const fail = (what: string, error: unknown) =>
-      gathered.notLooked.push({ what, why: (error as Error).message.split("\n")[0] ?? "" });
+    const fail = (what: string, error: unknown, on: string) =>
+      gathered.notLooked.push({ what, why: (error as Error).message.split("\n")[0] ?? "", on });
+    const fresh = places.filter((one) => !isKept.has(one));
 
     // One list of each page is enough, and the one without a filter shows everything.
-    const lists = places.filter(
+    const lists = fresh.filter(
       (one) => one.kind === "page" && one.census.rows.length > 2 && !one.address.includes("?"),
     );
     const isFirst = (one: Place, at: number, all: Place[]) =>
@@ -874,7 +958,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         const noughts = await noughtsOf(explored, one, deviceOf(one));
         if (noughts) gathered.noughts.push(noughts);
       } catch (error) {
-        fail(`the order of ${one.name}`, error);
+        fail(`the order of ${one.name}`, error, one.address);
       }
     });
     gathered.orders.sort(
@@ -883,12 +967,12 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         other.width - one.width ||
         one.label.localeCompare(other.label),
     );
-    if (wishes.few) return { ...gathered, held: explored.held() };
+    if (wishes.few) return finish();
 
-    wishes.begin?.("forms");
+    wishes.work?.begin("forms");
     const seen = new Set<string>();
     // On a phone only those that were not found in the large window.
-    const forms = [...places]
+    const forms = [...fresh]
       .sort((one, other) => other.width - one.width)
       .flatMap((one) => one.census.forms.map((form, at) => ({ one, form, at })))
       .filter(({ one, form, at }) => {
@@ -900,41 +984,54 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       });
     /** On a machine with much to do something can come too late. Alone it has all the time that it needs. */
     const again: typeof forms = [];
+    const isDone = work.countdown("Forms", forms.length);
     await inTurn(forms, workers, async (it) => {
       const submit = await trySubmit(explored.enter, it.one, it.at, { sent, shapeOf }).catch(
         () => "late" as const,
       );
       if (submit === "late" || isLate(submit?.why)) again.push(it);
       else if (submit) gathered.submits.push(submit);
+      isDone();
     });
     for (const { one, form, at } of again)
       try {
         const submit = await trySubmit(explored.enter, one, at, { sent, shapeOf });
         if (submit) gathered.submits.push(submit);
       } catch (error) {
-        fail(`what "${form.title}" sends`, error);
+        fail(`what "${form.title}" sends`, error, one.address);
       }
     // Which one was ready first is not the same in every run.
     const placeOf = (one: Submit) => [one.shape, one.address, one.title, one.button].join(" ");
     gathered.submits.sort((one, other) => placeOf(one).localeCompare(placeOf(other)));
 
-    wishes.begin?.("data");
-    gathered.facts = await factsOf({
+    wishes.work?.begin("data");
+    const withData = (all: string[]) =>
+      all
+        .filter((one) => !one.includes("?"))
+        .map((address) => ({ address, shape: shapeOf(address) }));
+    const { facts, learned } = await factsOf({
       root,
       browser,
       style: wishes.style,
-      pages: explored.pages
-        .filter((one) => !one.includes("?"))
-        .map((address) => ({ address, shape: shapeOf(address) })),
+      pages: withData(explored.pages),
       devices,
       enter: explored.enter,
       guard: explored.guard,
       url: at.url,
       workers: loads,
       shown: wishes.shown,
-      tell: telling("Pages at a width of which the data is known"),
+      telling: work.telling,
+      trace: wishes.trace,
+      ...(kept && {
+        earlier: { facts: kept.facts, learned: known.learned, pages: withData(kept.pages) },
+      }),
     });
-    return { ...gathered, held: explored.held() };
+    gathered.facts = facts;
+    known.learned = learned;
+    return finish();
+  });
+  return gathering.finally(() => {
+    if (!wishes.work) work.end();
   });
 }
 

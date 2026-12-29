@@ -282,7 +282,8 @@ async function run() {
       return;
     }
     case "compare": {
-      if (rest.length === 0) {
+      const only = rest.filter((one) => one.startsWith("/") && !existsSync(one));
+      if (rest.length === only.length) {
         const { words, code, data } = await compared(root, {
           url: values.url,
           again: values.again,
@@ -290,6 +291,7 @@ async function run() {
           drop: values.drop,
           found: values.found,
           why: values.why,
+          only,
         });
         say(words, data);
         process.exitCode = code;
