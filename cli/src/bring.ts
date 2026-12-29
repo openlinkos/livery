@@ -10,13 +10,14 @@ import {
   type Lock,
   managerOf,
   packageOf,
+  packagesBelow,
   paths,
   readLock,
   sourceOf,
   write,
   writeIgnore,
 } from "./project.ts";
-import { UserError } from "./say.ts";
+import { list, UserError } from "./say.ts";
 import { isCopied, newest, type Store, type StyleRelease } from "./store.ts";
 import { type Manifest, manifestIn, styleAt, textIn } from "./styles.ts";
 
@@ -42,12 +43,31 @@ export async function releaseOf(
   return { id, ...release };
 }
 
-/** Says what is missing for a style, before anything is written. */
-export function mustBeReact(root: string) {
-  if (!packageOf(root))
-    throw new UserError(
-      `There is no package.json in ${root}. The components of a style are written in React. For a new project make one first, for example with: npm create vite@latest . -- --template react-ts. For an existing project go into its folder. Then run this again.`,
-    );
+/** What to say when the command runs in a folder without a package.json, such as the root of a repository that has a server beside the interface. */
+function elsewhereText(root: string, words: string): string {
+  const none = `There is no package.json in ${root}`;
+  const below = packagesBelow(root);
+  if (below.length === 0)
+    return `${none}. The components of a style are written in React. For a new project make one first, for example with: npm create vite@latest . -- --template react-ts. For an existing project go into its folder. Then run this again.`;
+  const names = below.map(({ path, react }) => `${path}${react ? " (with React)" : ""}`);
+  const there = `${none}, but there is one in ${list(names.length > 8 ? [...names.slice(0, 8), `${names.length - 8} more folders`] : names)}.`;
+  const { path, react } = below[0] ?? {};
+  if (!react)
+    return `${there} None of them has React, and the components of a style are written in it. For a new interface make a project first, for example with: npm create vite@latest web -- --template react-ts. Then run this again in its folder.`;
+  // The one file was downloaded into this folder, and nobody needs it here.
+  const isHere =
+    isBuilt && realpathSync(dirname(fileURLToPath(import.meta.url))) === realpathSync(root);
+  const tool = basename(fileURLToPath(import.meta.url));
+  return `${there} Run this again in the folder of the interface, for example: ${
+    isHere
+      ? `mv ${tool} ${path}/ && cd ${path} && node ${tool} ${words}`
+      : `cd ${path} && livery ${words}`
+  }. Nothing was changed.`;
+}
+
+/** Says what is missing for a style, before anything is written. `words` is how the command was called. */
+export function mustBeReact(root: string, words: string) {
+  if (!packageOf(root)) throw new UserError(elsewhereText(root, words));
   const { react, other } = frameworkOf(root);
   if (react) return;
   throw new UserError(

@@ -162,7 +162,7 @@ export async function use(
   store: Store,
   { to, as, planned = false }: UseOptions = {},
 ): Promise<string> {
-  mustBeReact(root);
+  mustBeReact(root, `use ${wanted}`);
   // Nothing is written when the command cannot leave itself in the project.
   toolHere();
   const release = await releaseOf(store, wanted);

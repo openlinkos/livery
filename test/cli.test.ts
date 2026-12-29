@@ -253,6 +253,33 @@ describe("livery use", () => {
     expect(livery("use", "ledger").said).toContain("There is no package.json");
     expect(readdirSync(project)).toEqual(["src"]);
   });
+
+  it("names the folder of the interface when the project has it below its root", () => {
+    rmSync(join(project, "package.json"));
+    write("server/package.json", JSON.stringify({ name: "server" }));
+    write("node_modules/react/package.json", JSON.stringify({ name: "react" }));
+    const none = livery("use", "ledger").said;
+    expect(none).toContain("but there is one in server.");
+    expect(none).toContain("None of them has React");
+    // What cannot be read is no reason to stop.
+    write("broken/package.json", "{");
+    write("apps/desk/package.json", JSON.stringify(fresh));
+    for (const word of ["use", "switch"]) {
+      const { status, said } = livery(word, "ledger");
+      expect(status).toBe(2);
+      expect(said).toContain("but there is one in apps/desk (with React), broken and server.");
+      expect(said).toContain(`cd apps/desk && livery ${word} ledger`);
+      expect(said).not.toContain("node_modules");
+      expect(said).not.toContain("npm create");
+    }
+    expect(readdirSync(project).sort()).toEqual([
+      "apps",
+      "broken",
+      "node_modules",
+      "server",
+      "src",
+    ]);
+  });
 });
 
 describe("the one file of the command", () => {
@@ -292,6 +319,16 @@ describe("the one file of the command", () => {
     const guide = await run(".livery/livery.mjs", "guide", "list");
     expect(guide.said).toContain("ListPage");
     expect((await run(".livery/livery.mjs", "check", "--files")).status).toBe(0);
+  });
+
+  it("says how to take it along to the folder of the interface", async () => {
+    const { origin, close } = await serve();
+    rmSync(join(project, "package.json"));
+    write("web/package.json", JSON.stringify(fresh));
+    copyFileSync("cli/dist/livery.mjs", join(project, "livery.mjs"));
+    const { said } = await run("livery.mjs", "use", "ledger", "--from", origin);
+    close();
+    expect(said).toContain("mv livery.mjs web/ && cd web && node livery.mjs use ledger");
   });
 
   it("refuses an archive that is not what the index says", async () => {
