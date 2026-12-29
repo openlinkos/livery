@@ -17,6 +17,7 @@ import {
 } from "./bring.ts";
 import { content } from "./content.ts";
 import { find, sources } from "./files.ts";
+import { tooOldFor } from "./library.ts";
 import { type Interface, interfaceOf, type Lock, readLock, self, sourceOf } from "./project.ts";
 import { count, list, UserError } from "./say.ts";
 import { order, type Store } from "./store.ts";
@@ -42,6 +43,17 @@ const numbered = (steps: (string | string[] | false)[]) =>
 const added = ({ lock, notes }: Brought) =>
   `Also written: .livery/ (this command, and what was copied), three skills in .claude/skills and .agents/skills, and a section in ${list(notes)}. Commit all of it before you change anything in ${lock.path}.`;
 
+/** The line for the settings of TypeScript, when the type check would stop at a file of the style without it. */
+function libraryStep(root: string, { lock, manifest, files }: Brought): string[] | false {
+  const old = tooOldFor(root, lock.path, files);
+  return (
+    old !== undefined && [
+      `${manifest.name} uses methods of ${old.needs}, and ${old.file} has ${old.has}, so the type check stops at files of ${manifest.name}. ${old.isThere ? "Change this line of" : "Add this line to"} its compilerOptions. Only the type check reads it:`,
+      old.line,
+    ]
+  );
+}
+
 function forNew(root: string, brought: Brought, found: Interface): string {
   const { lock, manifest, files } = brought;
   const recipes = partsOf(manifest)
@@ -58,6 +70,7 @@ function forNew(root: string, brought: Brought, found: Interface): string {
     numbered([
       `Read ${whereSkill("livery-build-ui")}. It has the rules, the recipes and the steps.`,
       lines.length > 0 && ["Install what the components are built on:", ...lines],
+      libraryStep(root, brought),
       `Set the style up as this says: ${self} guide start`,
       [
         `Build each page from a recipe. For its properties and an example: ${self} guide <recipe>`,
@@ -120,6 +133,7 @@ function forExisting(
         `When the project has no Playwright: ${browserLine(root)}`,
       ],
       lines.length > 0 && ["Install what the components are built on:", ...lines],
+      libraryStep(root, brought),
       `Set the style up as this says: ${self} guide start`,
       [
         "Compose every page anew from a recipe, one by one as the plan lists them. Shared components with the new style inside are not enough: the pages would keep their old composition.",

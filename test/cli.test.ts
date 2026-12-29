@@ -195,6 +195,20 @@ describe("livery use", () => {
       expect(livery("--help").said).toContain(`livery ${name}`);
   });
 
+  it("names the line of tsconfig.json with which the type check knows what the style uses", () => {
+    const settings = JSON.stringify({ compilerOptions: { target: "ES2020" }, include: ["src"] });
+    write("tsconfig.json", settings);
+    for (const kind of ["--new", "--existing"]) {
+      const { said } = livery("use", "docket", kind);
+      expect(said).toContain("Docket uses methods of ES2023, and tsconfig.json has ES2020");
+      expect(said).toContain('   "lib": ["ES2023", "DOM", "DOM.Iterable"]\n');
+      expect(read("tsconfig.json")).toBe(settings);
+      for (const left of ["src/docket", ".livery"])
+        rmSync(join(project, left), { recursive: true });
+    }
+    expect(livery("use", "ledger").said).not.toContain("tsconfig.json");
+  });
+
   it("can be told what the project is", () => {
     expect(livery("use", "ledger", "--existing").said).toContain(" record");
   });
