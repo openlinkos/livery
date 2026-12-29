@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkProject } from "../cli/src/check-project.ts";
 import type { Lock, ProjectFile } from "../cli/src/project.ts";
+import { textOf } from "../cli/src/report.ts";
 import { documentOf } from "./check/pages.ts";
 import { served } from "./check/served.ts";
 
@@ -118,3 +119,36 @@ it("excepts a cause at the places that the project names, and nowhere without a 
     },
   ]);
 }, 60_000);
+
+describe("an application with one page", () => {
+  const cut = "p { width: 60px; overflow: hidden; white-space: nowrap; }";
+  const yard = (script = "", css = "") =>
+    documentOf({ name: "yard", css, body: `<p>Twelve metres of rope</p>${script}` });
+  const checkAll = (answer: () => string, project: ProjectFile = {}) => {
+    writeFileSync(join(root, ".livery/project.json"), JSON.stringify(project));
+    return served(answer, (url) => checkProject(root, lock, { url }));
+  };
+
+  it("is looked at when every address shows it", async () => {
+    const { code, verdict, entries } = await checkAll(() => yard("", cut));
+    expect(verdict).toContain("Looked at the source, 1 page");
+    expect(entries.map((one) => [one.rule, ...(one.pages ?? [])])).toEqual([
+      ["truncated", expect.any(String), "/"],
+    ]);
+    expect(code).toBe(1);
+  }, 60_000);
+
+  it("is looked at when every address leads to it", async () => {
+    const lead = `<script>if (location.pathname !== "/yard") location.replace("/yard")</script>`;
+    const { verdict } = await checkAll(() => yard(lead));
+    expect(verdict).toContain("Looked at the source, 1 page");
+  }, 60_000);
+
+  it("is not passed when no page was seen", async () => {
+    const report = await checkAll(() => yard(), { skip: ["/"] });
+    expect(report.code).toBe(2);
+    expect(report.verdict).toMatch(/^No page of the application was seen/);
+    expect(textOf(report)).not.toContain("No errors");
+    expect(textOf(report)).toContain("`skip` in .livery/project.json");
+  }, 60_000);
+});

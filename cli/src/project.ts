@@ -39,6 +39,8 @@ export interface Lock {
   replaces: string[];
   /** The folder of the old style. It is there until the last page has changed. */
   old?: string;
+  /** The project had no interface when the style came, so nothing can be lost and nothing has to be recorded. */
+  new?: true;
   /** The SHA-256 of every file as it was copied. */
   files: Record<string, string>;
 }

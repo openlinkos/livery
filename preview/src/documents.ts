@@ -23,6 +23,27 @@ export const rowsIn = (markdown: string): string[][] =>
         .map((cell) => cell.trim()),
     );
 
+/** A heading in a file of changes, such as `1.0.0, 29 December 2026`. Nothing when it has another form. */
+export function releaseIn(title: string): { version: string; date: string } | undefined {
+  const [, version = "", day = ""] =
+    /^(?:Version )?(\S+), (\d{1,2} [A-Z][a-z]+ \d{4})$/.exec(title.trim()) ?? [];
+  const at = new Date(`${day} UTC`);
+  return version && !Number.isNaN(at.valueOf())
+    ? { version, date: at.toISOString().slice(0, 10) }
+    : undefined;
+}
+
+/** What is wrong with a heading that `releaseIn` cannot read, and how it is written. */
+export const wrongRelease = (path: string, title: string) =>
+  `${path}: the heading "## ${title}" needs the version and the day, as in "## 1.0.0, 29 December 2026"`;
+
+/** The headings in a file of changes from which nobody can tell the version and the day. */
+export const wrongReleases = (path: string, markdown: string): string[] =>
+  [...markdown.replace(/^```[\s\S]*?^```/gm, "").matchAll(/^## (.+)$/gm)]
+    .map((match) => match[1] ?? "")
+    .filter((title) => !releaseIn(title))
+    .map((title) => wrongRelease(path, title));
+
 /** The words between backticks. */
 export const codesIn = (markdown: string): string[] =>
   [...markdown.matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? "");

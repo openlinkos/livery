@@ -142,7 +142,8 @@ export function mustBeOld(root: string, pages: Drawn[], hasRecord: boolean) {
 export function begunText(root: string): string | undefined {
   const files = begunIn(root);
   const { to } = change(root);
-  if (!to || files.length === 0 || !readLock(root)?.replaces) return undefined;
+  const lock = readLock(root);
+  if (!to || files.length === 0 || !lock || lock.new) return undefined;
   return `${count(files.length, "file")} of the source ${files.length === 1 ? "takes" : "take"} parts from ${nameOf(to)} already (${list(files.slice(0, 3))}${files.length > 3 ? ` and ${files.length - 3} more` : ""}). The record is only worth something when the application that is opened is still the old one.`;
 }
 
@@ -150,7 +151,7 @@ export function begunText(root: string): string | undefined {
 export function unrecorded(root: string): string | undefined {
   const lock = readLock(root);
   // Only a project that had an interface before has something that can be lost.
-  if (!lock?.replaces || existsSync(join(root, paths.record, "record.json"))) return undefined;
+  if (!lock || lock.new || existsSync(join(root, paths.record, "record.json"))) return undefined;
   const isOldThere = lock.old !== undefined && existsSync(join(root, lock.old));
   if (!isOldThere && begunIn(root).length > 0) return undefined;
   return `This project has an interface, and there is no record of what it does. Make it before you change a page, and wait until it says that the record is locked: ${self} record`;

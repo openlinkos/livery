@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { wrongParts } from "../preview/scripts/parts.ts";
 import { type Served, servePreview } from "../preview/scripts/serve.ts";
@@ -25,6 +26,34 @@ const drawings: Record<string, [part: string, element: string][]> = {
   ],
 };
 
+/**
+ * The name of a row at /parts/table that opens a dialog of the same name. The rows are tried from the last one up,
+ * because the test goes to the row above it and back.
+ */
+async function opening(page: Page): Promise<string> {
+  const buttons = page.locator(
+    "tbody tr button:not([role], [aria-haspopup], [aria-label], [aria-pressed])",
+  );
+  await page.locator("tbody tr").first().waitFor();
+  for (const button of (await buttons.all()).reverse()) {
+    const [, name = ""] = /^- button "(.+?)"/.exec(await button.ariaSnapshot()) ?? [];
+    if (!name) continue;
+    await button.click();
+    const dialog = page.getByRole("dialog", { name });
+    const isOpen = await dialog.waitFor({ timeout: 1000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!isOpen) continue;
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    return name;
+  }
+  throw new Error(
+    "No row at /parts/table opens a dialog that has the name of the row. spec/style.md says under The example what the table there needs.",
+  );
+}
+
 /** The site shows each component from these addresses. */
 describe.each(styles)("$name", ({ id }) => {
   const { components, own } = JSON.parse(readFileSync(`styles/${id}/style.json`, "utf8")) as Record<
@@ -41,12 +70,8 @@ describe.each(styles)("$name", ({ id }) => {
     const context = await served.open(1440, "light");
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
-    // A row that opens a dialog, and what is written at its end.
-    const [name, end] = {
-      ledger: ["Logistics", /^\d+$/],
-      docket: ["Emperor colony count", /^–$|^\d+$/],
-    }[id as "ledger" | "docket"] as [string, RegExp];
     await page.goto(`${served.origin}/view/${id}/parts/table`);
+    const name = await opening(page);
     const button = page.getByRole("button", { name, exact: true });
     const row = page.getByRole("row").filter({ has: button });
     const dialog = page.getByRole("dialog", { name });
@@ -61,7 +86,12 @@ describe.each(styles)("$name", ({ id }) => {
       await expect.poll(focused).toBe(true);
     };
 
-    await row.getByRole("cell").filter({ hasText: end }).last().click();
+    // At the end of the row, where words stand that cannot be pressed themselves.
+    await row
+      .getByRole("cell")
+      .filter({ hasText: /\S/, hasNot: page.locator("button, a, input, [role=checkbox]") })
+      .last()
+      .click();
     await closes();
 
     // The arrow keys go over it as over the names that are links.
@@ -82,6 +112,11 @@ describe.each(styles)("$name", ({ id }) => {
       .locator("thead")
       .filter({ has: page.getByRole("checkbox") })
       .last();
+    await head.waitFor({ timeout: 5000 }).catch(() => {
+      throw new Error(
+        "No table at /parts/table has a box in its head that ticks every row. spec/style.md says under The example what the table there needs.",
+      );
+    });
     // In Docket the columns of the sample can be sorted. Here they are as if they could not.
     await head.evaluate((one) => {
       for (const button of one.querySelectorAll("th button:not([role=checkbox])"))

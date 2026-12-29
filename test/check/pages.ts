@@ -592,6 +592,13 @@ export const good: Page[] = [
     body: `<ul><li onclick="this.querySelector('a').click()"><a href="#rope">Rope</a> <span>12 metres</span></li></ul>`,
   },
   {
+    // It hangs on the bar at the foot. The focus scrolls the page, and the surface is put back at the bar after that.
+    name: "focus-that-moves-its-surface",
+    css: "html { scroll-padding-block-end: 220px; } body { padding-bottom: 80px; } .far { height: 1600px; } .bar { position: fixed; inset: auto 0 0; height: 56px; padding: 16px 24px; background: var(--plane); } .surface { position: absolute; left: 24px; padding: 8px; background: var(--plane); }",
+    body: `<div class="far"></div><div class="surface"><button>Sign out</button></div><div class="bar">Mara Lind</div>
+      <script>const it = document.querySelector(".surface"); const put = () => requestAnimationFrame(() => { it.style.top = scrollY + innerHeight - 130 + "px"; }); it.style.top = innerHeight - 130 + "px"; addEventListener("scroll", put); addEventListener("resize", put);</script>`,
+  },
+  {
     name: "ground-as-focus",
     css: ".item { background: var(--plane); border: 0; } .item:focus-visible { outline: none; background: var(--ink); color: var(--plane); }",
     body: '<button class="item">Rope</button>',

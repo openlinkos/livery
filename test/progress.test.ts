@@ -1,9 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { rules } from "../cli/src/rules.ts";
+import { fontsIn } from "../preview/scripts/fonts.ts";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
 import { start } from "../preview/scripts/new-style.ts";
-import { codesIn, rowsIn, under } from "../preview/src/documents.ts";
+import { renamedPlaces, renameIn } from "../preview/scripts/rename-style.ts";
+import { codesIn, releaseIn, rowsIn, under, wrongReleases } from "../preview/src/documents.ts";
 
 /** What `pnpm progress` says about a style that is whole, one that is only begun, and one that is half done. */
 const made: string[] = [];
@@ -59,6 +63,7 @@ describe("pnpm progress", () => {
     expect(said.of("`promises` in style.json")).toContain(
       "`longest` is empty. The longest movement in milliseconds.",
     );
+    expect(said.of("`promises` in style.json")).toContain("`radii` is empty. Every corner");
     // Whatever it says to read is there.
     const read = [...new Set(said.items.flatMap((one) => (one.read ? [one.read] : [])))];
     const lost = read.filter((one) => {
@@ -106,6 +111,11 @@ describe("pnpm progress", () => {
       "open: components/button.css:3 #334455",
     );
 
+    // One part is for this example alone.
+    expect(said.of("imports that lead out of the style")).toBe(
+      "open: components/link.tsx @openlinkos/livery-example: it is not under `dependencies` in package.json",
+    );
+
     // The parts: one is shown, one is not, and one does not exist.
     expect(said.of("names in style.json that lead nowhere")).toBe(
       "open: style.json search: components/search.tsx does not exist",
@@ -145,6 +155,152 @@ describe("pnpm progress", () => {
   });
 });
 
+it("gives a style another name, and leaves the word where it means something else", () => {
+  const folder = begin("score");
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(`${folder}/${path}`), { recursive: true });
+    writeFileSync(`${folder}/${path}`, text);
+  };
+  write(
+    "components/score.tsx",
+    'export const Score = ({ score }: { score: { best: number } }) => (\n  <b className="score-number" data-score-kind="best">\n    {score.best}\n  </b>\n);\n',
+  );
+  write("components/score.css", ".score-number {\n  color: var(--text);\n}\n");
+  write(
+    "style.css",
+    '@layer score.base, score.components;\n@import "./components/score.css" layer(score.components);\n',
+  );
+  write(
+    "RULES.md",
+    '# Score: rules\n\n`import "./score/style.css"`\n\nWrite the score of a game.\n',
+  );
+  const left = renameIn(folder, "score", "tally");
+  const has = (path: string) => readFileSync(`${folder}/${path}`, "utf8");
+  expect(has("components/score.tsx")).toBe(
+    'export const Score = ({ score }: { score: { best: number } }) => (\n  <b className="tally-number" data-tally-kind="best">\n    {score.best}\n  </b>\n);\n',
+  );
+  expect(has("components/score.css")).toContain(".tally-number {");
+  expect(has("style.css")).toBe(
+    '@layer tally.base, tally.components;\n@import "./components/score.css" layer(tally.components);\n',
+  );
+  expect(has("RULES.md")).toBe(
+    '# Tally: rules\n\n`import "./tally/style.css"`\n\nWrite the score of a game.\n',
+  );
+  expect(JSON.parse(has("style.json"))).toMatchObject({
+    id: "tally",
+    name: "Tally",
+    prefix: "tally-",
+  });
+  expect(JSON.parse(has("package.json")).name).toBe("@openlinkos/livery-style-tally");
+  expect(left).toEqual([
+    "RULES.md:5",
+    "components/score.tsx:1",
+    "components/score.tsx:3",
+    "style.css:2",
+  ]);
+  const places = (name: string) =>
+    `"positions": { "score": "By points" }, "taken": { "ledger": "score", "${name}": "score" }`;
+  expect(renamedPlaces(places("score"), "score", "tally")).toBe(places("tally"));
+  // What is only begun is the same as if it had been begun with the new name.
+  const other = begin("harbour");
+  expect(renameIn(other, "harbour", "place2")).toEqual([]);
+  const fresh = `${folder}-fresh`;
+  made.push(fresh);
+  start(fresh, "place2");
+  for (const path of ["style.json", "style.css", "RULES.md", "AUDIT.md", "values/values.css"])
+    expect(readFileSync(`${other}/${path}`, "utf8"), path).toBe(
+      readFileSync(`${fresh}/${path}`, "utf8"),
+    );
+});
+
+it("takes no corners for an answer, and says that they are missing when nothing is written", () => {
+  const folder = begin("square");
+  const promised = () => {
+    const { stdout } = spawnSync("node", ["preview/scripts/progress.ts", folder, "--files"], {
+      encoding: "utf8",
+    });
+    return stdout;
+  };
+  expect(promised()).toContain("`radii` is empty");
+  const style = JSON.parse(readFileSync(`${folder}/style.json`, "utf8"));
+  style.promises.radii = [];
+  writeFileSync(`${folder}/style.json`, JSON.stringify(style, null, 2));
+  expect(promised()).not.toContain("`radii`");
+  expect(promised()).toContain("`sizes` is empty");
+});
+
+it("sends people for the loading of the font to a place that speaks of it", () => {
+  expect(rules.shift.fix).toContain('"Set up" in the RULES.md of the style');
+  const setUp = (folder: string) => under(readFileSync(`${folder}/RULES.md`, "utf8"), "Set up");
+  for (const id of ["ledger", "docket"])
+    expect(setUp(`styles/${id}`)).toContain("Load the font before the first page is drawn");
+  const folder = begin("place");
+  expect(setUp(folder)).toContain("how the font is loaded before the first page is drawn");
+  expect(progress(folder, "--files").of("RULES.md: signature")).toContain(
+    '"Set up" is not written yet',
+  );
+});
+
+it("finds the fonts of a style in whichever file of values/ they stand, or none", () => {
+  const folder = begin("letters");
+  expect(fontsIn(folder)).toBe("");
+  cpSync("styles/ledger/fonts", `${folder}/fonts`, { recursive: true });
+  const values = readFileSync(`${folder}/values/values.css`, "utf8");
+  const font = "@font-face { font-family: Own; src: url('../fonts/geist-latin.woff2'); }";
+  writeFileSync(`${folder}/values/values.css`, `${font}\n${values}`);
+  expect(fontsIn(folder)).toMatch(
+    /^@font-face \{ font-family: Own; src: url\("data:font\/woff2;base64,[\w+/=]+"\); \}$/,
+  );
+  expect(fontsIn("styles/ledger")).not.toContain("../fonts");
+});
+
+it("names what a style takes from outside of its folder, and not the libraries that it names", () => {
+  const folder = begin("abroad");
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(`${folder}/${path}`), { recursive: true });
+    writeFileSync(`${folder}/${path}`, text);
+  };
+  write(
+    "components/menu.tsx",
+    [
+      'import { Menu } from "@base-ui/react/menu";',
+      'import { flushSync } from "react-dom";',
+      'import { app } from "../lib/app.ts";',
+      '// import { text } from "@openlinkos/livery-example";',
+      'export const from = "from here";',
+      "",
+      "import {",
+      "  text,",
+      '} from "@openlinkos/livery-example";',
+      'export { words } from "../example/words.ts";',
+      'export type { Row } from "../../ledger/components/table.tsx";',
+      'const late = () => import("cmdk");',
+      'import { App } from "../example";',
+    ].join("\n"),
+  );
+  write(
+    "values/fonts.css",
+    '@font-face { src: url("../fonts/own.woff2"); }\n.x { background: url(data:image/png;base64,AA); }\n@import "../../docket/values/values.css";\n@import "base.css";\n@import "far.css";\n',
+  );
+  const { stdout } = spawnSync("node", ["cli/bin/livery.js", "check", folder, "--json"], {
+    encoding: "utf8",
+  });
+  const counts = JSON.parse(stdout) as {
+    what: string;
+    found: { path: string; line: number; words: string }[];
+  }[];
+  const { found = [] } = counts.find((one) => one.what.startsWith("imports")) ?? {};
+  expect(found.map(({ path, line, words }) => `${path}:${line} ${words.split(": ")[0]}`)).toEqual([
+    "components/menu.tsx:7 @openlinkos/livery-example",
+    "components/menu.tsx:10 ../example/words.ts",
+    "components/menu.tsx:11 ../../ledger/components/table.tsx",
+    "components/menu.tsx:12 cmdk",
+    "components/menu.tsx:13 ../example",
+    "values/fonts.css:3 ../../docket/values/values.css",
+    "values/fonts.css:5 far.css",
+  ]);
+});
+
 describe("the layers", () => {
   const document = readFileSync("spec/layers.md", "utf8");
 
@@ -154,6 +310,19 @@ describe("the layers", () => {
     expect(capabilities.filter((one) => !layerOf(one.id)).map((one) => one.id)).toEqual([]);
     const all = codesIn(document).filter((one) => capabilities.some(({ id }) => id === one));
     expect(all.length).toBe(capabilities.length);
+  });
+});
+
+describe("a file of changes", () => {
+  it("has the version and the day in every heading", () => {
+    expect(releaseIn("1.0.0, 29 December 2026")).toEqual({ version: "1.0.0", date: "2026-12-29" });
+    expect(releaseIn("Version 1, 26 December 2026")?.version).toBe("1");
+    const file = (title: string) => `# Changes\n\n## ${title}\n\nThe first version.\n`;
+    expect(wrongReleases("styles/x/CHANGES.md", file("1.0.0, 29 December 2026"))).toEqual([]);
+    for (const title of ["1.0.0", "1.0.0 (29 December 2026)", "1.0.0, 2026-12-29", "1.0.0, soon"])
+      expect(wrongReleases("styles/x/CHANGES.md", file(title))).toEqual([
+        `styles/x/CHANGES.md: the heading "## ${title}" needs the version and the day, as in "## 1.0.0, 29 December 2026"`,
+      ]);
   });
 });
 

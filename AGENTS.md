@@ -17,12 +17,13 @@ For people and for agents. [README.md](README.md) says what Livery is, and [the 
 | `pnpm test` | Builds, then runs all tests but the next one. `pnpm exec vitest run cli` runs those of one file |
 | `pnpm press` | Builds, then presses everything in the example of each style and names what does nothing. It takes some minutes |
 | `pnpm new-style <name>` | Begins a style: a folder with nothing filled in, and the example with no page drawn |
+| `pnpm rename-style <name> <new name>` | Gives a style another name everywhere, as long as its version is below 1.0.0 |
 | `pnpm progress <name>` | Says how far a style is: what is missing in each layer, what people can do in it, which tests fail and what comes next |
 | `pnpm audit-styles` | Measures the styles and prints every result with its number |
-| `pnpm check-styles` | Runs `livery check` on the example of each style with every state opened. It takes some minutes, and has to find nothing |
+| `pnpm check-styles` | Runs `livery check` on the folder of each style and on its example, with every state opened. It takes some minutes, and has to find nothing |
 | `pnpm pictures --out <folder>` | Takes pictures of every screen at 1440 and 390 pixels, in light and dark. `--style` and `--screen` narrow it |
 | `pnpm pair <new> <other> --out <folder>` | Takes the pictures of the tests that compare two styles: values exchanged, and grey without text |
-| `node cli/bin/livery.js check styles/<name>` | Finds what a style lacks, and values and classes that nothing uses |
+| `node cli/bin/livery.js check styles/<name>` | Finds what a style lacks, what it imports from outside of its folder, and values and classes that nothing uses |
 | `node trials/run.ts` | Prepares a trial with an agent and scores it. [trials/README.md](trials/README.md) says how one goes |
 | `pnpm --filter ./site run serve` | Serves the built site on <http://127.0.0.1:4761> under the headers of the server |
 | `pnpm --filter ./site run texts` | Lists the Chinese texts that are missing or older than the English ones |

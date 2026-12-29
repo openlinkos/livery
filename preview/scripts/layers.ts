@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { screens } from "@openlinkos/livery-example";
 import { checkStyle } from "../../cli/src/check.ts";
 import type { Manifest } from "../../cli/src/styles.ts";
-import { codesIn, rowsIn, under } from "../src/documents.ts";
+import { codesIn, rowsIn, under, wrongReleases } from "../src/documents.ts";
 
 /** The layers of spec/layers.md, and what is handed in beside them. */
 export const layers = [
@@ -47,7 +47,8 @@ export type Style = Manifest & {
   promises: {
     sizes: unknown[];
     weights: unknown[];
-    radii: unknown[];
+    /** Nothing until somebody has written it. An empty list says that every corner is square. */
+    radii?: unknown[];
     rows: { screen: string; selector: string; count: number };
     mainAction: string;
     longest: number;
@@ -345,7 +346,8 @@ export function filesOf(folder: string): Item[] {
     5,
     "`promises` in style.json, which the measurements hold the style to",
     [
-      ...(["sizes", "weights", "radii"] as const).filter((key) => promises[key].length === 0),
+      ...(["sizes", "weights"] as const).filter((key) => promises[key].length === 0),
+      ...(promises.radii ? [] : ["radii"]),
       ...(promises.rows.selector && promises.rows.count ? [] : ["rows"]),
       ...(promises.mainAction ? [] : ["mainAction"]),
       ...(promises.longest ? [] : ["longest"]),
@@ -357,6 +359,7 @@ export function filesOf(folder: string): Item[] {
   const places: Record<string, [Layer, number]> = {
     "documents or sections that are missing": ["Handing in", 1],
     "names in style.json that lead nowhere": ["Components", 5],
+    "imports that lead out of the style": ["Components", 5],
     "values in style.json that are not declared": ["Foundations", 5],
     "values written outside of values/": ["Foundations", 5],
     "values that nothing uses": ["Foundations", 9],
@@ -373,7 +376,7 @@ export function filesOf(folder: string): Item[] {
     const found = all.filter((one) => !one.words.startsWith("it has no section"));
     const [layer, step] = places[what] ?? ["Handing in", 11];
     if (layer === "Foundations" && !begun.values) continue;
-    if (layer === "Components" && !begun.components) continue;
+    if (layer === "Components" && !begun.components && !begun.recipes) continue;
     say(
       layer,
       step,
@@ -429,9 +432,10 @@ export function filesOf(folder: string): Item[] {
   say(
     "Content and words",
     8,
-    "RULES.md: signature, rules, what to avoid",
+    "RULES.md: signature, set up, rules, what to avoid",
     [
       ...(wordsIn(under(rules, "Signature")) < 6 ? ['"Signature" is not written yet'] : []),
+      ...(wordsIn(under(rules, "Set up")) < 6 ? ['"Set up" is not written yet'] : []),
       ...(/^\d+\. .*\bMUST\b/m.test(under(rules, "Rules"))
         ? []
         : ['"Rules" has no numbered rule with MUST or MUST NOT']),
@@ -443,22 +447,29 @@ export function filesOf(folder: string): Item[] {
     number,
     isForPeople: by === "Person",
   }));
+  const audit = written(join(folder, "AUDIT.md"));
   const audited = new Map(
-    rowsIn(written(join(folder, "AUDIT.md"))).map((cells) => [
+    rowsIn(audit).map((cells) => [
       cells[0] ?? "",
       cells.some((cell) => /^not done$/i.test(cell)) ? "not done" : "done",
     ]),
   );
   const undone = checks.filter((one) => audited.get(one.number) !== "done");
+  const undecided = rowsIn(under(audit, "Two decisions"))
+    .filter((cells) => cells.some((cell) => /^not decided yet$/i.test(cell)))
+    .map(([decision]) => `"Two decisions" says nothing yet about: ${decision}`);
   const byPeople = undone.filter((one) => one.isForPeople).map((one) => one.number);
   const byAgents = undone.filter((one) => !one.isForPeople).map((one) => one.number);
   say(
     "Handing in",
     9,
     "AUDIT.md has a result for each check",
-    byAgents.length > 0
-      ? [`${count(byAgents.length, "check")} without a result: ${byAgents.join(", ")}`]
-      : [],
+    [
+      ...(byAgents.length > 0
+        ? [`${count(byAgents.length, "check")} without a result: ${byAgents.join(", ")}`]
+        : []),
+      ...undecided,
+    ],
     { read: "spec/checks.md" },
   );
   if (byPeople.length > 0 && byAgents.length === 0)
@@ -469,6 +480,8 @@ export function filesOf(folder: string): Item[] {
       [`Not done yet: ${byPeople.join(", ")}`],
       { read: "spec/checks.md", state: "thin" },
     );
+  const changes = written(join(folder, "CHANGES.md"));
+  const isDraft = style.version.startsWith("0.");
   const pictures = globSync("example/pictures/*", { cwd: folder }).length;
   say(
     "Handing in",
@@ -482,7 +495,7 @@ export function filesOf(folder: string): Item[] {
     11,
     "The version is 1.0.0 or above, in style.json, package.json and CHANGES.md",
     [
-      ...(style.version.startsWith("0.")
+      ...(isDraft
         ? [`It is ${style.version}. The site leaves the style out until it is 1.0.0`]
         : []),
       ...(existsSync(join(folder, "package.json")) &&
@@ -490,9 +503,10 @@ export function filesOf(folder: string): Item[] {
         .version !== style.version
         ? ["package.json has another version than style.json"]
         : []),
-      ...(under(written(join(folder, "CHANGES.md")), `${style.version.replaceAll(".", "\\.")}.*`)
+      ...(under(changes, `${style.version.replaceAll(".", "\\.")}.*`)
         ? []
         : [`CHANGES.md says nothing about ${style.version}`]),
+      ...(isDraft ? [] : wrongReleases("CHANGES.md", changes)),
     ],
     { read: "spec/style.md#versions" },
   );

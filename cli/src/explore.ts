@@ -419,17 +419,19 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         const [error] = opened.errors();
         throw new Error(`the page is empty${error ? `, and reports: ${error}` : ""}`);
       }
-      // An address that only the source names, and that no page belongs to.
+      // An address that only the source names, and that no page belongs to. The start is a page in any case: an
+      // application with one page shows it at every address.
       const isLost =
         lost &&
-        (base.words === lost.words ||
-          (address !== "/" && base.main !== "" && base.main === lost.main));
+        address !== "/" &&
+        (base.words === lost.words || (base.main !== "" && base.main === lost.main));
       if (address !== missing && isLost && !wishes.only) if (!linked.has(address)) return undefined;
       // A time or a count can be another one when the same page is opened the second time.
       const key = `${device.width} ${at} ${base.words.replace(/\d+/g, "0")}`;
       if (at !== address && at !== "/" && shownWords.has(key)) return undefined;
-      shownWords.add(key);
+      // What an unknown address leads to is still looked at under its own address.
       if (address === missing) lost = base;
+      else shownWords.add(key);
       if (!device.phone && address !== missing) found.pages.push(address);
       for (const one of links) linked.add(one);
       addPages(links);

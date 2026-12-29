@@ -102,6 +102,18 @@ it("reminds whoever asks for a recipe, until there is a record", async () => {
   expect((await livery("guide", "list")).words).not.toContain("Make it before you change");
 });
 
+it("reminds nobody in a project that had no interface when the style came", async () => {
+  rmSync(join(root, "src"), { recursive: true });
+  rmSync(join(root, ".livery"), { recursive: true });
+  write("src/main.tsx", "export const App = () => null;\n");
+  const { words } = await livery("use", "ledger");
+  expect(words).toContain("This project has no interface yet.");
+  expect(unrecorded(root)).toBeUndefined();
+  expect((await livery("guide", "list")).words).not.toContain("This project has an interface");
+  write("src/pages/pumps.tsx", changed);
+  expect(begunText(root)).toBeUndefined();
+});
+
 it(
   "makes no record of an interface that is half the new one",
   async () => {

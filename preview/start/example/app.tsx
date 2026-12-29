@@ -1,5 +1,9 @@
-import { useAddress } from "@openlinkos/livery-example";
+import { go, href, onHistory, useAddress } from "@openlinkos/livery-example";
+import { useEffect } from "react";
 import { NotDrawn } from "../../../preview/src/content.tsx";
+import { connect } from "../lib/app.ts";
+
+connect({ href, go });
 
 /**
  * The example application in this style. No page of it is drawn yet: at each address `NotDrawn` shows the
@@ -8,6 +12,8 @@ import { NotDrawn } from "../../../preview/src/content.tsx";
  */
 export function App() {
   const { path } = useAddress();
+  // The browser's own Back and Forward. A style that shows a step as a movement puts it around `change()`.
+  useEffect(() => onHistory((change) => change()), []);
   switch (path) {
     // case "/experiments":
     //   return <Experiments />;

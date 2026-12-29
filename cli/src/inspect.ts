@@ -284,6 +284,22 @@ export class Inspector {
     await drawn(page);
   }
 
+  /**
+   * Where it stands when the page has come to rest. The focus can scroll the page, and a surface that hangs on a
+   * button is put back beside it only after that.
+   */
+  private async placed(page: Page, ref: number, first: Box): Promise<Box> {
+    let box = first;
+    for (let [frames, still] = [0, 0]; frames < 12 && still < 2; frames++) {
+      await drawn(page);
+      const now = await ask(page, "box", ref);
+      if (!now) break;
+      still = now.x === box.x && now.y === box.y ? still + 1 : 0;
+      box = now;
+    }
+    return box;
+  }
+
   /** Every kind of control once on each ground: whether one can see that it has the focus, and read it then. */
   private async focus(stop: Stop, width: number, mode: Mode, before: Set<string>) {
     const { page } = stop.opened;
@@ -295,15 +311,15 @@ export class Inspector {
     for (const one of all) {
       const at = await ask(page, "focus", one.ref);
       if (!at?.visible) continue;
-      const [left, top] = [Math.max(0, at.box.x - 8), Math.max(0, at.box.y - 8)];
+      const box = await this.placed(page, one.ref, at.box);
+      const [left, top] = [Math.max(0, box.x - 8), Math.max(0, box.y - 8)];
       const clip = {
         x: left,
         y: top,
-        width: Math.min(size.width, at.box.x + at.box.width + 8) - left,
-        height: Math.min(size.height, at.box.y + at.box.height + 8, top + 400) - top,
+        width: Math.min(size.width, box.x + box.width + 8) - left,
+        height: Math.min(size.height, box.y + box.height + 8, top + 400) - top,
       };
       if (clip.width < 4 || clip.height < 4) continue;
-      await drawn(page);
       const found = await this.contrastOf(page, "focus", one.ref);
       const after = await page.screenshot({ clip });
       await ask(page, "blur");
@@ -311,7 +327,7 @@ export class Inspector {
       const without = await page.screenshot({ clip });
       const { strong, any, most } = await this.pictures.apart(without, after);
       // A line of one pixel along half of the edge is the least that one finds without looking for it.
-      const needed = Math.min(at.box.width, 400) + Math.min(at.box.height, 400);
+      const needed = Math.min(box.width, 400) + Math.min(box.height, 400);
       if (strong < needed) {
         const measured =
           any === 0

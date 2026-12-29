@@ -94,6 +94,11 @@ export async function checkProject(
         ...noReason,
         ...unsure.sort().map((one) => ({ what: "a state of project.json", why: one })),
       ];
+      if (explored.pages.length === 0 && explored.notLooked.length === 0)
+        notLooked.unshift({
+          what: "the pages",
+          why: `${running.url} led to none. Look at \`skip\` in ${paths.project}, or name an address: \`livery check /orders\``,
+        });
       const report = reportOf(
         entries,
         { files: !named, again: open.length > 0, pages: { ...explored, how: running.how } },

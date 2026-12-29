@@ -183,12 +183,14 @@ export interface Wish {
   to?: string | undefined;
   replaces?: string[];
   old?: string;
+  /** The project has no interface yet. */
+  isNew?: boolean;
 }
 
 /** Copies a style into the project and writes down what was copied. */
 export async function bring(
   root: string,
-  { store, release, to, replaces, old }: Wish,
+  { store, release, to, replaces, old, isNew }: Wish,
 ): Promise<Brought> {
   const { id, version } = release;
   const files = await store.files(id, version, release.sha256 || undefined);
@@ -216,6 +218,7 @@ export async function bring(
     source,
     replaces: replaces ?? [],
     ...(old && { old }),
+    ...(isNew && { new: true }),
     files: Object.fromEntries(copied.map(([one, data]) => [one, sha256(data)])),
   };
   const brought = settle(root, lock, files);

@@ -108,7 +108,7 @@
         "radii": {
           "type": "array",
           "items": { "type": "number" },
-          "description": "Every corner in pixels, apart from round ends."
+          "description": "Every corner in pixels, apart from round ends. An empty list when every corner is square."
         },
         "rows": {
           "type": "object",

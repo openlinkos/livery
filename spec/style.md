@@ -50,6 +50,7 @@ It is what a program reads and what an agent opens first. [The schema](style.sch
 4. Every state is designed: at rest, under the pointer, pressed, with the focus, chosen, disabled, busy, wrong, empty.
 5. Styles MUST NOT be written into the page while it runs. The CSS is in files, in cascade layers, so that a rule of the project wins without being more specific.
 6. A style has every component of the vocabulary, or names it under `without` and says what to use instead. It MAY have components of its own.
+7. A style MUST NOT import anything from outside of its folder but the libraries under `dependencies` in its `package.json`. A project gets a copy of the folder without `example/`, so whatever comes from there is missing in it. Words and records come to a component as properties. What the whole style needs from the application, such as the way to another address, comes through a file in `lib/` that the project connects once. `pnpm new-style` puts a `lib/app.ts` there for this.
 
 ## Recipes
 
@@ -63,6 +64,8 @@ A project composes its pages from the recipes. Where a page of the project fits 
 
 - `/parts` shows every component under `components` and `own` in `style.json`, each in its states.
 - `/parts/<name>` shows one of them alone, under the name that it has in `style.json`. What lies over a page, such as a dialog, is open there.
+
+The tests open `/parts/table` and need two things in it. One table can be ticked, with a box in its head for all rows. And one row, not the first, has a name that is a button and not a link: it opens a dialog with the same name, and a click on any words of the row does the same.
 
 The words and the data of these examples are those of the example application.
 
@@ -97,14 +100,15 @@ State the decision, then the reason, then what was given up. A reason ends at a 
 
 ## Rules
 
-`RULES.md` is what an agent keeps at hand while it works. It has three parts:
+`RULES.md` is what an agent keeps at hand while it works. It has four parts:
 
 1. **Signature.** One sentence without colour words that says how the style is recognised.
-2. **Rules.** Numbered, each with MUST or MUST NOT, its reason, and a wrong and a right example where the wrong one is likely.
-3. **Avoid.** What an agent tends to add and the style does not have.
+2. **Set up.** What a project does once before its first page: what it imports and connects, how the font is loaded so that the words do not change after the first page is drawn, and what is left to the project. `livery guide start` prints it.
+3. **Rules.** Numbered, each with MUST or MUST NOT, its reason, and a wrong and a right example where the wrong one is likely.
+4. **Avoid.** What an agent tends to add and the style does not have.
 
 Rules are numbered for good. A rule that is dropped leaves its number unused, so that a reference to a rule stays true.
 
 ## Versions
 
-A style has a version of three numbers. The first changes when a project has to change its pages, the second when parts are added, the third when something is corrected. `CHANGES.md` says for each version what a project does about it.
+A style has a version of three numbers. The first changes when a project has to change its pages, the second when parts are added, the third when something is corrected. `CHANGES.md` says for each version what a project does about it, under a heading with the version and the day: `## 1.0.0, 29 December 2026`. A build of the site stops at a heading of another form and names it.
