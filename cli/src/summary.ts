@@ -6,8 +6,10 @@ import type { Gathered, Noughts, Order, Submit } from "./gather.ts";
 import type { Held } from "./held.ts";
 import type { Inventory } from "./inventory.ts";
 import type { PageCount } from "./page.ts";
+import type { Step } from "./project.ts";
 import { timesIn } from "./say.ts";
 import { seenOn } from "./uses.ts";
+import type { Which } from "./which.ts";
 
 /** A page without the names of objects, and the width: "/orders/:one 1440". */
 export type Spot = string;
@@ -56,10 +58,15 @@ export interface Recorded extends Summary {
   /** The version of the command. */
   livery: string;
   on: string;
-  /** Such as "Ledger 1.2.0", or "the interface" when it was made without Livery. */
+  /** Such as "Ledger 1.2.0", or "the interface that the project had" when it was made without Livery. */
   from: string;
+  /** Which interface was looked at. A record of an earlier version does not say it. */
+  which?: Which;
+  /** Records that this one took the place of. */
+  earlier?: { on: string; from: string }[];
   how: string;
-  flows: (Walked & { sum: string })[];
+  /** `way` are the steps, so that it can be said what was changed in them since. */
+  flows: (Walked & { sum: string; way?: Step[] })[];
   /** What was broken on purpose, and that it was noticed. */
   proof: string[];
   notLooked: Gathered["notLooked"];

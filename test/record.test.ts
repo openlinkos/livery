@@ -27,7 +27,8 @@ const livery = (...words: string[]) =>
       [resolve("cli/bin/livery.js"), ...words, "--url", app.url],
       { cwd: root, encoding: "utf8", maxBuffer: 2 ** 26 },
       (error, stdout, stderr) =>
-        done({ code: error ? Number(error.code) : 0, words: stdout + stderr }),
+        // How far it is comes on stderr meanwhile, so what is said at the end stands last here too.
+        done({ code: error ? Number(error.code) : 0, words: stderr + stdout }),
     );
   });
 const itemsNow = () =>
@@ -57,41 +58,53 @@ describe("livery record and livery compare", () => {
   };
 
   it(
-    "drafts the flows, and refuses those that cannot be done or that prove nothing",
+    "locks the record in one run, and takes flows into it that are added afterwards",
     async () => {
-      const drafted = await livery("record");
-      expect(drafted.words).toContain("The record is not made yet");
-      expect(drafted.code).toBe(1);
+      const made = await livery("record");
+      expect(made.words).toContain("The record is made, and locked");
+      expect(made.words).toContain("It is of the interface that the project had");
+      expect(made.words).toContain("Do this next, before a page is changed");
+      expect(made.code, made.words).toBe(0);
       const { flows } = readFlows();
       expect(flows[0]).toMatchObject({
         start: "/orders/new",
         end: { at: "/orders", sends: ["POST /api/orders"] },
       });
       expect(flows[1]?.goal).toMatch(/^Open "A-10\d" from the list$/);
+      const recorded = () =>
+        (JSON.parse(read(".livery/record/record.json")) as { record: Recorded }).record;
+      const first = recorded();
+      expect(first.proof).toHaveLength(3);
+      expect(Object.keys(first.links)).toEqual(expect.arrayContaining(["/orders/:one", "/help"]));
+      const remark = first.facts.facts.find((one) => one.name === "orders: remark");
+      expect(remark?.words).toEqual(["/orders/:one 1440", "/orders/:one 390"]);
 
+      // A flow that cannot be done, or proves nothing, is not taken. The record stays as it was.
       writeFlows({ flows: [...flows, { ...send, steps: ["Sent it"] }] });
       const broken = await livery("record");
       expect(broken.code).toBe(1);
       expect(broken.words).toContain('"Send an order" at 1440: step 1');
       expect(broken.words).toContain('There is "Mark as sent"');
-
       writeFlows({ flows: [...flows, { ...send, end: { reads: ["Dun Harbour"] } }] });
       const weak = await livery("record");
       expect(weak.code).toBe(1);
       expect(weak.words).toContain('"It left the station today"');
+      expect(recorded()).toEqual(first);
 
       writeFlows({ flows: [...flows, send] });
-      const made = await livery("record");
-      expect(made.words).toContain("The record is made, and locked");
-      expect(made.code).toBe(0);
-      const { record } = JSON.parse(read(".livery/record/record.json")) as { record: Recorded };
-      expect(record.proof).toHaveLength(3);
-      expect(Object.keys(record.links)).toEqual(expect.arrayContaining(["/orders/:one", "/help"]));
-      const remark = record.facts.facts.find((one) => one.name === "orders: remark");
-      expect(remark?.words).toEqual(["/orders/:one 1440", "/orders/:one 390"]);
+      const added = await livery("record");
+      expect(added.words).toContain('Added to it: "Send an order"');
+      expect(added.code, added.words).toBe(0);
+      const { flows: walked, ...rest } = recorded();
+      const { flows: before, ...others } = first;
+      expect(rest).toEqual(others);
+      expect(walked).toHaveLength(before.length + 2);
+      // Only the flow was tried. The pages were not opened once more.
+      expect(added.words).toMatch(/It took \d+ s: flows/);
+
       const again = await livery("record");
-      expect(again.words).toContain("There is a record already");
-      expect(again.code).toBe(2);
+      expect(again.words).toContain("so nothing was done");
+      expect(again.code).toBe(0);
     },
     8 * minutes,
   );
@@ -131,6 +144,14 @@ describe("livery record and livery compare", () => {
       expect(code, words).toBe(0);
       expect(words).toContain("0 lost");
       expect(words).toContain("0 without an answer");
+      // Which interface was recorded stands at the top, and so does what was changed in the record since.
+      expect(words.split("\n").find((one) => one.includes("beside the record"))).toContain(
+        "which is of the interface that the project had",
+      );
+      const since = words.slice(words.indexOf("Changed since the record was locked"));
+      expect(since).toMatch(/"[^"]+": was "?Add order"?, is "?Enter order"?/);
+      expect(since).toMatch(/"Open "A-10\d" from the list": was nothing, is "?Due"?/);
+      expect(since.split("\n\n")[0]).not.toContain("Send an order");
       expect(words).toMatch(/"Open "A-10\d" from the list" takes 2 steps at 1440 and took 1/);
       expect(words.trim().split("\n").at(-1)).toContain("Everything has an answer");
     },

@@ -4,12 +4,12 @@ import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } 
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import { readJson } from "./files.ts";
-import { flowsPath, mustBeWhole, readFlows, sumOf, wayTo } from "./flows.ts";
+import { type Flow, flowsPath, mustBeWhole, readFlows, sumOf, wayTo } from "./flows.ts";
 import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
 import { picturedOf } from "./look.ts";
 import { stylesOf } from "./plan.ts";
-import { paths, readLock, self, write, writeIgnore } from "./project.ts";
+import { paths, readLock, type Step, self, write, writeIgnore } from "./project.ts";
 import {
   entered,
   gatheredHere,
@@ -17,10 +17,13 @@ import {
   readRecord,
   recordPath,
   type Said,
+  Work,
   walkAll,
 } from "./record.ts";
 import { count, short, UserError } from "./say.ts";
 import { namesOf, type Recorded, summaryOf } from "./summary.ts";
+import { phone, wordsOf } from "./visit.ts";
+import { whichText } from "./which.ts";
 
 const resultPath = `${paths.out}/compare.json`;
 const answersPath = `${paths.record}/answers.json`;
@@ -38,6 +41,10 @@ type Answers = Record<string, Answer>;
 
 interface Result extends Compared {
   from: string;
+  /** The same with the commit, and with the style that was there already. */
+  which?: string;
+  /** What was changed in the record and its flows since it was locked. */
+  since?: string[];
   to: string;
   recorded: string;
   pages: number;
@@ -85,12 +92,20 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
 
   writeIgnore(root);
   const { beside, current } = stylesOf(root);
+  const work = new Work(["pages", "forms", "data", "flows"]);
   const gathered = await gatheredHere(root, wishes, "after", {
+    begin: work.begin,
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),
-    known: record.submits.map((one) => one.button),
+    sent: record.submits.map(({ title, button, labels, steps }) => ({
+      title,
+      button,
+      labels,
+      steps,
+    })),
     shown: record.facts,
   });
   const summary = summaryOf(gathered);
+  work.begin("flows");
   const { done: walked, held } = await entered(root, wishes.url, (enter, below) =>
     walkAll(enter, below, flows),
   );
@@ -118,6 +133,8 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       gathered.unpressed,
     ),
     from: record.from,
+    which: recordedText(record, own && `${own.manifest.name} ${own.manifest.version}`),
+    since: sinceText(record, flows.flows),
     to: own ? `${own.manifest.name} ${own.manifest.version}` : "The interface",
     recorded: record.on,
     pages: gathered.pages.length,
@@ -132,7 +149,57 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   };
   write(root, testsPath, `${testsText(result.tests)}\n`);
   write(root, resultPath, result);
-  return report(result, readAnswers(root));
+  return report(result, readAnswers(root), work.words);
+}
+
+/** Which interface the record is of. One of an earlier version named the style that was copied in, whatever was drawn. */
+function recordedText({ which, from }: Recorded, now: string | undefined): string {
+  if (which) return whichText(which);
+  return from === now
+    ? `an interface that it calls ${from}, as the project had that style already when the record was made`
+    : from;
+}
+
+const wordsOfStep = (step: Step) => wordsOf(step).replace(/^the key /, "key ");
+
+/** What is another thing than when the record was locked. Nobody reads the history of the files for it. */
+function sinceText({ flows: before, earlier, on }: Recorded, now: Flow[]): string[] {
+  const byWords = new Map<string, number[]>();
+  for (const { goal, width, way } of before) {
+    const flow = now.find((one) => one.goal === goal);
+    const steps = flow && (width === phone.width ? (flow.onPhone ?? flow.steps) : flow.steps);
+    if (!way || !steps || JSON.stringify(way) === JSON.stringify(steps)) continue;
+    const [old, own] = [way.map(wordsOfStep), steps.map(wordsOfStep)];
+    // Most steps are the same, so only what is different between them is said.
+    let from = 0;
+    while (from < Math.min(old.length, own.length) && old[from] === own[from]) from++;
+    let to = 0;
+    while (to < Math.min(old.length, own.length) - from && old.at(-1 - to) === own.at(-1 - to))
+      to++;
+    const part = (all: string[]) => all.slice(from, all.length - to).join(" > ") || "nothing";
+    const words = `"${goal}": was ${part(old)}, is ${part(own)}`;
+    byWords.set(words, [...(byWords.get(words) ?? []), width]);
+  }
+  const added = now.filter((one) => !before.some(({ goal }) => goal === one.goal));
+  return [
+    ...(earlier ?? []).map(
+      (one) =>
+        `The record was made once more, on ${on}. An earlier one, from ${one.on}, was of ${one.from}. This comparison knows only the later one.`,
+    ),
+    ...(byWords.size > 0
+      ? [
+          `The steps of ${count(byWords.size, "flow")} are others than in the record. The goal, the start and the end are the same:`,
+          ...[...byWords].map(
+            ([words, widths]) => `  ${words}${widths.length > 1 ? "" : ` (at ${widths[0]})`}`,
+          ),
+        ]
+      : []),
+    ...(added.length > 0
+      ? [
+          `Not in the record, so nobody knows whether the interface before could do it: ${added.map((one) => `"${one.goal}"`).join(", ")}.`,
+        ]
+      : []),
+  ];
 }
 
 /** Writes an answer down. The browser is not opened for it. */
@@ -197,7 +264,7 @@ const headOf: Record<Layer, string> = {
   facts: "Facts and capabilities",
 };
 
-function report(result: Result, answers: Answers): Said {
+function report(result: Result, answers: Answers, took: string[] = []): Said {
   const { there, items, differences, notLooked } = result;
   const isOpen = (one: Item) => !answers[one.id] && one.state !== "moved";
   const lineOf = (layer: Layer) => {
@@ -240,13 +307,20 @@ function report(result: Result, answers: Answers): Said {
     .sort((one, other) => Number(/^was /.test(one.pair)) - Number(/^was /.test(other.pair)))
     .map(({ path, pair }) => `  ${path}: ${pair}`);
   const words = [
-    `${result.to} beside the record of ${result.from} from ${result.recorded}: ${count(result.pages, "page")}, at 1440 and at 390.`,
+    `${result.to} as it is now, beside the record from ${result.recorded}, which is of ${result.which ?? result.from}. ${count(result.pages, "page")}, at 1440 and at 390.`,
     lineOf("wiring"),
     lineOf("flows"),
     lineOf("facts"),
     ...(isUnpictured
       ? [
           "Pictures: not compared. The source has changed since every kind of page was last put beside the style.",
+        ]
+      : []),
+    ...((result.since ?? []).length > 0
+      ? [
+          "",
+          "Changed since the record was locked:",
+          ...(result.since ?? []).map((one) => `  ${one}`),
         ]
       : []),
     ...(shown.length > 0
@@ -309,6 +383,7 @@ function report(result: Result, answers: Answers): Said {
     ...(heldText(result.held).length > 0 ? ["", ...heldText(result.held)] : []),
     "",
     `Pictures from before and after: ${paths.out}/before, ${paths.out}/after. Names that are not where they were, for a search: ${namesPath} (${result.names}).`,
+    ...took,
     "",
     ...nextOf({ open, isUnpictured, notLooked: notLooked.length }),
   ].join("\n");

@@ -120,8 +120,8 @@ it(
   "sends every form with livery record and livery compare, and the server keeps its data",
   async () => {
     const url = ["--url", app.url];
-    const drafted = await livery("record", ...url);
-    isUntouched(drafted.words);
+    const { words } = await livery("record", ...url);
+    isUntouched(words);
     const { flows } = read<FlowsFile>("record/flows.json");
     expect(flows).toMatchObject([
       // Its dialog takes no press that comes sooner than a person can press, and one field has a largest number.
@@ -139,16 +139,18 @@ it(
     // The page says that the server cannot be reached, and that is no way to know that the work is done.
     expect(JSON.stringify(flows)).not.toContain("cannot be reached");
 
-    const { words } = await livery("record", ...url);
-    isUntouched(words);
     expect(words).toContain("The record is made, and locked");
     // The server looks at a file as soon as it is chosen. The button sends the same again, and a dead one does not.
-    expect(words).toContain('"Check file" of "Import pumps" did nothing');
-    expect(words).toContain('"Add" of "Add a pump" did nothing');
-    expect(words).toContain('"Show" of "Find" did nothing');
+    const { record } = read<{ record: Recorded }>("record/record.json");
+    expect(record.proof).toEqual(
+      expect.arrayContaining([
+        '"Check file" of "Import pumps" did nothing',
+        '"Add" of "Add a pump" did nothing',
+        '"Show" of "Find" did nothing',
+      ]),
+    );
     expect(words).not.toContain("Not in the record");
     expect(words).toContain("Kept from the server");
-    const { record } = read<{ record: Recorded }>("record/record.json");
     expect(record.submits.find((one) => one.title === "Import pumps")?.effect).toMatchObject({
       sends: ["POST /api/import with lines"],
       typing: { sends: ["POST /api/import with lines"] },
@@ -181,7 +183,6 @@ it(
   async () => {
     const url = ["--url", app.url];
     app.lost = ["button"];
-    await livery("record", ...url);
     const { words, code } = await livery("record", ...url);
     isUntouched(words);
     expect(code).toBe(2);
@@ -189,7 +190,8 @@ it(
     expect(words).toContain(
       'what "Save" of "Shift" on /shift does: this was tried when the record was made, and nothing that the command can see was different: "Save" of "Shift" did nothing',
     );
-    expect(words).toContain('"Order" of "Order a pump" did nothing');
+    const { record } = read<{ record: Recorded }>("record/record.json");
+    expect(record.proof).toContain('"Order" of "Order a pump" did nothing');
     const same = await livery("compare", ...url);
     expect(same.words).toContain("0 lost, 1 not compared");
     expect(same.words).toContain('Not compared: What "Save" of "Shift" does.');
@@ -231,7 +233,7 @@ it(
     expect(app.came).not.toContain("POST /api/pumps/p-100/pause");
     write("record/flows.json", { send: true, flows: [flow] } satisfies FlowsFile);
     const sent = await livery("record", "--url", app.url);
-    expect(sent.words).toContain("The record is made, and locked");
+    expect(sent.words).toContain('Added to it: "Pause a pump"');
     expect(app.came.filter((one) => /pumps/.test(one))).toEqual(["POST /api/pumps/p-100/pause"]);
   },
   8 * minutes,
