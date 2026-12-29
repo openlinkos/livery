@@ -126,10 +126,11 @@ describe("livery record and livery compare", () => {
     async () => {
       writeApp(root, { isNew: true });
       const other = await livery("compare");
-      // A button has another name. The way through the flow has to be corrected, and nothing is lost.
-      expect(other.code, other.words).toBe(1);
-      expect(other.words).toContain('There is "Enter order"');
-      expect(itemsNow().every((one) => one.layer === "flows")).toBe(true);
+      // A button has another name. The command has sent the form with it, so it knows the way.
+      expect(other.code, other.words).toBe(0);
+      const ways = other.words.slice(other.words.indexOf("Done by another way"));
+      expect(ways.split("\n\n")[0]).toMatch(/"Add order": .* > "?Enter order"?$/m);
+      // Somebody can write the way down as well, and make it longer.
       const { flows } = readFlows();
       writeFlows({
         flows: flows.map(({ steps, ...one }) => ({

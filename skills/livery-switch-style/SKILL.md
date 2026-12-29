@@ -5,11 +5,11 @@ description: Give a project that has an interface another Livery style, bring a 
 
 # Give a project another Livery style
 
-`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record`, and `livery compare` after a change, open every page many times and take several minutes: give them a long time limit, or run them in the background.
+`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record`, and `livery compare` after a change, open every page many times. For a large product each takes ten minutes or more: run them in the background and wait for their end.
 
 ## Rules
 
-1. **Make the record before you change a page.** Afterwards nothing can show what was lost.
+1. **No page changes until `livery record` says that the record is locked.** Afterwards nothing can show what was lost. While it runs, read. Do not write.
 2. **What the project does stays:** its data, addresses, permissions and texts, every link, every field, and what every form sends.
 3. **Every page is composed anew from a recipe of the new style.** The old composition with new components belongs to neither style.
 4. **Never change `record.json`, or the goal, start or end of a flow, to make a comparison pass.** The steps of a flow may become others.
@@ -22,8 +22,16 @@ description: Give a project that has an interface another Livery style, bring a 
 1. Commit everything. Run the build and the tests of the project, and note what fails already.
 2. **Plan:** `livery switch <style> --plan`. It opens the pages and says what the new style cannot do, what it does in another way, which recipe each page becomes, what the project had changed in the old style, and what an earlier change left out that can come back. When something will be gone, ask the person the question that it prints.
 3. **Copy:** `livery switch <style>`, or with `--agreed` when the person was asked. The new style stands beside the old one, and no page has changed.
-4. **Record:** `livery record`. The first run drafts `.livery/record/flows.json` from the forms. Add what people do here every day, five to ten flows with an end that can be checked. Run it again until it says that the record is locked. Under "Not in the record" stands what it could not see: try that by hand now, and once more after the change. Commit.
-5. **Change the pages.** Put the sheet of the new style in place of the old one. Take the recipes from the plan, and read `livery guide <recipe>` before the first page of each. Begin with the frame, the list that people open most, and the object it leads to. Then the other pages, each with `livery check --page /its/address`. At the end remove the folder of the old style and the packages that only it needed.
+4. **Record:** `livery record`. One run writes down the pages, the forms and the data, drafts flows from the forms into `.livery/record/flows.json`, and locks all of it. Read the guides of the recipes in the plan while it runs. Then, with the old interface still there:
+   - Add to `flows.json` what people do here every day and no form shows, about five flows with an end that can be checked. Run `livery record` once more. It only tries the new flows and takes a minute.
+   - Under "Not in the record" stands what it could not see. Try that by hand now, and once more after the change.
+   - Commit.
+5. **Change the pages.** Put the sheet of the new style in place of the old one. Take the recipes from the plan, and read `livery guide <recipe>` before the first page of each. Begin with the frame, the list that people open most, and the object it leads to. Then the other pages, each with `livery check --page /its/address`. For each page:
+   - **On a phone nothing goes missing.** Give every column of a list its place at 390, such as `phone: "under"` in Docket. Leave one out there only when the page of the object shows it.
+   - **What a page waits for keeps its place.** When a page asks for its parts one after the other, show it as loading until those that stand above others are there.
+   - **A mark or a button holds a few words.** A sentence, an error or a long identifier stands beside it as text.
+
+   At the end remove the folder of the old style and the packages that only it needed.
 6. **Compare:** `livery compare`. Go through what it lists: bring it back, or answer it.
    - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
    - `livery compare --drop <id> --why "…"` when it is gone on purpose. A link, a field or what a form does is only dropped when the person has said so.
@@ -37,6 +45,7 @@ With up to five pages and no form that sends something, the plan can be read fro
 
 ## When it does not run by itself
 
+- The change has begun, and there is no record: `livery record` names the commit from which the old interface can still be started beside this folder.
 - The application is not found: name it with `--url <address>`, or write `start` into `.livery/project.json`. `livery guide states` says how, also for signing in and for states that no press reaches.
 - No command changes the data of the application. Forms are filled in and sent, and what would change something is kept from the server. A flow can end with that request: `"sends": ["POST /api/orders"]`. When it has to reach the server, use data that is only for trying, and write `"send": true` into `flows.json`.
 - A page stays empty because it asks for its data with POST: name that request under `reads` in `.livery/project.json`. The end of each report says which ones were kept back.

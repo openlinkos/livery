@@ -4,7 +4,16 @@ import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } 
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import { readJson } from "./files.ts";
-import { type Flow, flowsPath, mustBeWhole, readFlows, sumOf, wayTo } from "./flows.ts";
+import {
+  type Flow,
+  flowsPath,
+  mustBeWhole,
+  otherWays,
+  readFlows,
+  sumOf,
+  walk,
+  wayTo,
+} from "./flows.ts";
 import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
 import { picturedOf } from "./look.ts";
@@ -22,7 +31,7 @@ import {
 } from "./record.ts";
 import { count, short, UserError } from "./say.ts";
 import { namesOf, type Recorded, summaryOf } from "./summary.ts";
-import { phone, wordsOf } from "./visit.ts";
+import { desktop, phone, wordsOf } from "./visit.ts";
 import { whichText } from "./which.ts";
 
 const resultPath = `${paths.out}/compare.json`;
@@ -45,6 +54,8 @@ interface Result extends Compared {
   which?: string;
   /** What was changed in the record and its flows since it was locked. */
   since?: string[];
+  /** Flows that are done by another way now than the steps say, with that way. */
+  ways?: string[];
   to: string;
   recorded: string;
   pages: number;
@@ -106,9 +117,26 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   });
   const summary = summaryOf(gathered);
   work.begin("flows");
-  const { done: walked, held } = await entered(root, wishes.url, (enter, below) =>
-    walkAll(enter, below, flows),
-  );
+  /** Flows that the steps in the file do not lead to the end of any more, and what does. */
+  const ways: { goal: string; width: number; way: Step[] }[] = [];
+  const { done: walked, held } = await entered(root, wishes.url, async (enter, below) => {
+    const all = await walkAll(enter, below, flows);
+    for (const [at, { goal, width, why }] of all.entries()) {
+      const flow = flows.flows.find((one) => one.goal === goal);
+      if (!why || !flow) continue;
+      const { send } = flows;
+      for (const way of otherWays(gathered, flow, width)) {
+        const device = width === phone.width ? phone : desktop;
+        const other = { ...flow, steps: way, onPhone: way };
+        const now = await walk(enter, other, device, below, { ...(send && { send }) });
+        if (now.why) continue;
+        all[at] = now;
+        ways.push({ goal, width, way });
+        break;
+      }
+    }
+    return all;
+  });
   /** Why a flow could not be done, with the name of what leads to its end now. */
   const withWay = ({ why, ...one }: (typeof walked)[number]) => {
     const flow = flows.flows.find((it) => it.goal === one.goal);
@@ -135,6 +163,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     from: record.from,
     which: recordedText(record, own && `${own.manifest.name} ${own.manifest.version}`),
     since: sinceText(record, flows.flows),
+    ways: waysText(ways),
     to: own ? `${own.manifest.name} ${own.manifest.version}` : "The interface",
     recorded: record.on,
     pages: gathered.pages.length,
@@ -161,6 +190,18 @@ function recordedText({ which, from }: Recorded, now: string | undefined): strin
 }
 
 const wordsOfStep = (step: Step) => wordsOf(step).replace(/^the key /, "key ");
+
+/** The other ways, each once for both widths. */
+function waysText(ways: { goal: string; width: number; way: Step[] }[]): string[] {
+  const byWords = new Map<string, number[]>();
+  for (const { goal, width, way } of ways) {
+    const words = `"${goal}": ${way.map(wordsOfStep).join(" > ")}`;
+    byWords.set(words, [...(byWords.get(words) ?? []), width]);
+  }
+  return [...byWords].map(
+    ([words, widths]) => `${words}${widths.length > 1 ? "" : ` (at ${widths[0]})`}`,
+  );
+}
 
 /** What is another thing than when the record was locked. Nobody reads the history of the files for it. */
 function sinceText({ flows: before, earlier, on }: Recorded, now: Flow[]): string[] {
@@ -321,6 +362,13 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
           "",
           "Changed since the record was locked:",
           ...(result.since ?? []).map((one) => `  ${one}`),
+        ]
+      : []),
+    ...((result.ways ?? []).length > 0
+      ? [
+          "",
+          `Done by another way than the steps in ${flowsPath} say. The same form leads to the same end now, and nothing has to be corrected:`,
+          ...(result.ways ?? []).map((one) => `  ${one}`),
         ]
       : []),
     ...(shown.length > 0

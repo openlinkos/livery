@@ -197,3 +197,63 @@ for (const hasForm of [true, false])
       3 * minutes,
     );
   });
+
+describe("the flows that are drafted", () => {
+  const formOn = (address: string, title: string, sends: string[]) =>
+    ({
+      title,
+      address,
+      shape: address,
+      width: 1440,
+      chain: [],
+      button: "Save",
+      labels: [],
+      asks: [],
+      effect: { sends, keeps: sends.length > 0 ? [] : ["view"], goes: address, says: [] },
+      steps: ["Save"],
+      said: [],
+    }) as unknown as Gathered["submits"][number];
+  const pageWith = (address: string, rows: number) =>
+    ({
+      address,
+      shape: address,
+      kind: "page",
+      width: 1440,
+      names: { headings: [address] },
+      census: { rows: Array.from({ length: rows }, () => ({})), links: [] },
+    }) as unknown as Gathered["places"][number];
+
+  it("are few, of forms that change something, from the longest lists", () => {
+    const parts = Array.from({ length: 12 }, (_, at) => `part-${at}`);
+    const flows = draftOf({
+      submits: [
+        formOn("/part-3", "Keep this view", []),
+        ...parts.flatMap((one) => [
+          formOn(`/${one}`, `Add to ${one}`, [`POST /api/${one}`]),
+          formOn(`/${one}`, `Move in ${one}`, [`POST /api/${one}/moves`]),
+        ]),
+      ],
+      places: parts.map((one, at) => pageWith(`/${one}`, at)),
+    }).flows;
+    expect(flows).toHaveLength(8);
+    // Two of a page are two things that people come for, as long as they send something else.
+    expect(flows.map((one) => one.start)).toEqual(
+      ["8", "8", "9", "9", "10", "10", "11", "11"].map((at) => `/part-${at}`),
+    );
+    expect(flows.every((one) => one.end.sends)).toBe(true);
+  });
+
+  it("have one form of many pages of the same kind", () => {
+    const loans = Array.from({ length: 9 }, (_, at) =>
+      formOn(`/loans/${at}`, `Loan ${at}`, ["PATCH /api/loans/:one"]),
+    );
+    const flows = draftOf({
+      submits: [
+        ...loans,
+        ...Array.from({ length: 7 }, (_, at) => formOn(`/p${at}`, `P${at}`, [`POST /api/p${at}`])),
+      ],
+      places: [],
+    }).flows;
+    expect(flows.filter((one) => one.start.startsWith("/loans/"))).toHaveLength(1);
+  });
+});
