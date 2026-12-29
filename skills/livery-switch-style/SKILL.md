@@ -5,7 +5,7 @@ description: Give a project that has an interface another Livery style, bring a 
 
 # Give a project another Livery style
 
-`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record`, and `livery compare` after a change, can take ten minutes: run them in the background and wait for the end.
+`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record`, the first `livery compare` and `livery compare --again` open every page and can take ten minutes or more: run them in the background and wait for the end.
 
 ## Rules
 
@@ -26,7 +26,12 @@ description: Give a project that has an interface another Livery style, bring a 
 1. Commit everything. Run the build and the tests of the project, and note what fails.
 2. **Plan:** `livery switch <style> --plan`. It lists every page with the recipe that it becomes, what has to be gone at the end, and what the new style cannot do. Ask the person what it tells you to ask.
 3. **Copy:** `livery switch <style>`, or with `--agreed` when the person was asked. It stands beside the old one.
-4. **Record:** `livery record`. It locks pages, forms, data and a few flows. Then, with the old interface still there:
+4. **Record:** build the project as it is now and serve it, then `livery record --url <address>`. It locks pages, forms, data and a few flows.
+   - **Run `livery record` and `livery compare` against a built version, not against a server for development.** Both load every page many times, and a server for development can send one page in several hundred files. On a console with 160 pages a comparison took 39 minutes with such a server, and 14 and a half with the built version. Serve the built version with the same data behind it.
+   - **Build with source maps, and do not minify,** for example with `vite build --sourcemap --minify false`. From this `livery compare` knows which files of the source a page uses. Otherwise it opens all pages again after every change. When the build stops at a file of the new style, install the packages that `livery switch` has listed first.
+   - When the data stands in files of the source and no server sends it, use the server for development. The commands find such data only there.
+
+   Then, with the old interface still there:
    - Add about five flows to `.livery/record/flows.json`: what people do here every day. `livery record` then tries only these.
    - Try by hand what stands under "Not in the record", now and after the change. Commit.
 5. **Change the pages.** Set the new style up: `livery guide start`. Begin with the frame, the list that people open most, and the object it leads to. Then go through the plan page by page. Read `livery guide <recipe>` before the first page of each recipe, and write the page from it. For each page run `livery check --page /its/address`, and see to these:
@@ -35,12 +40,13 @@ description: Give a project that has an interface another Livery style, bring a 
    - **A mark or a button holds a few words.** A sentence or a long identifier is text.
 
    Remove an old style sheet or component with the last page that uses it, and at the end the folder and the packages of the old style.
-6. **Compare:** `livery compare`. Go through what it lists: bring it back, or answer it.
+6. **Compare:** build again, then `livery compare --url <address>`. Go through what it lists: bring it back, or answer it.
    - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
    - `livery compare --drop <id> --why "…"` when it is gone on purpose. A link, a field or what a form does is only dropped when the person has said so.
+   - After a change, build again and run the same `livery compare`. It opens only the pages on which a changed file has an effect, and says which. Keep the same address, because with another one it opens all pages.
 7. **Check:** `livery check` until it ends with 0. When its first line says that the change is not finished, go back to step 5. Then the tests of the project.
 8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.
-9. `livery compare` once more, as the last command. It ends with 0 when everything has an answer and the pictures show the pages of now.
+9. **Compare all pages once more** before you say that the change is done: build again, then `livery compare --again --url <address>`, as the last command. The comparisons after a change have opened only some of the pages. This one ends with 0 when everything has an answer and the pictures show the pages of now.
 
 ## A small project
 

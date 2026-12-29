@@ -25,7 +25,7 @@
 }
 ```
 
-- **start** is the command that starts the application. Without it the script `dev`, `start`, `serve` or `preview` is run. **url** is the address of an application that runs already.
+- **start** is the command that starts the application. Without it the script `dev`, `start`, `serve` or `preview` is run. **url** is the address of an application that runs already. `livery record` and `livery compare` take less time with a built version than with a server for development: give them its address with `--url`. The skill `livery-switch-style` says how to build it.
 - **signIn** is done once before everything else. Use an account for tests, never one of a person.
 - A **step** is the name of something to press, as a screen reader says it. `{ "press": "Edit", "number": 2 }` is the second one with that name. `{ "fill": "Name", "with": "Rope" }` fills a field and takes a `number` too, and `{ "key": "Escape" }` presses a key.
 - `livery look "second step of the order"` takes a state by its name.
