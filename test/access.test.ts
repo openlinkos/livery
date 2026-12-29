@@ -33,7 +33,8 @@ describe.each(styles)("$name", ({ id }) => {
     const page = await open("/experiments");
     await page.getByRole("checkbox", { name: /Ozone column/ }).focus();
     await page.keyboard.press("Space");
-    const pause = page.getByRole("button", { name: "Pause", exact: true });
+    // What acts on the ticked ones is in a toolbar. A row may have a button of the same name for itself.
+    const pause = page.getByRole("toolbar").getByRole("button", { name: "Pause", exact: true });
     await pause.focus();
     await page.keyboard.press("Enter");
     await pause.waitFor({ state: "detached" });

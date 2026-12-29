@@ -73,6 +73,7 @@ No script can say whether somebody would choose the style. A maintainer looks at
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | Its name in "Which part" | You |
 | `site/content/zh/styles/<name>/` | The Chinese texts of `style.json` and of the documents, apart from `LICENSES.md` | You, when you write Chinese. Otherwise say so in the pull request |
 
+| `test/parts.test.ts` | Under `drawings`, each component that shows a value where a finger taps it, with the element that is tapped. Without a line this test looks at nothing in your style | You |
 The site takes everything else from the folder. Until the version is 1.0.0 it leaves the style out, so that a draft does not stop the build.
 
 ## Send it

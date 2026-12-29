@@ -75,6 +75,7 @@ pnpm progress <name>    # 列出已经完成的、还缺少的和下一步
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | 在“Which part”里加上名称 | 你 |
 | `site/content/zh/styles/<name>/` | `style.json` 和各份文档的中文版，`LICENSES.md` 除外 | 会写中文时由你完成，否则在合并请求里说明 |
 
+| `test/parts.test.ts` | 在 `drawings` 里列出点按后会显示数值的组件，以及被点按的元素。不写时，这项测试不会检查你的风格 | 你 |
 官网需要的其他内容都从风格文件夹里读取。版本号到 1.0.0 之前，官网不会列出这套风格，未完成的内容也就不会影响构建。
 
 ## 提交

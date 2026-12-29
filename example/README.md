@@ -41,6 +41,8 @@ A style imports all of it from `@openlinkos/livery-example` and changes none of 
 
 `useAddress` gives the present address, `go` leads to another one, and `href` makes the address that a link has. Put a link in the page as `<a href={href(to)}>`, and call `go(to)` when it is pressed without a key held down.
 
+Call `onHistory((change) => change())` once, when the application is first drawn. Until then the page does not follow the Back and Forward of the browser. A style that shows a step as a movement starts it there and calls `change` inside it. The `example/app.tsx` of a new style has the plain form.
+
 A list keeps in its address what was chosen in it. `setQuery` changes that, and `useQueryOf` reads it. The preview and the tests use these names:
 
 | In the address | It means |

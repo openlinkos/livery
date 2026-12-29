@@ -65,6 +65,8 @@ A project composes its pages from the recipes. Where a page of the project fits 
 - `/parts` shows every component under `components` and `own` in `style.json`, each in its states.
 - `/parts/<name>` shows one of them alone, under the name that it has in `style.json`. What lies over a page, such as a dialog, is open there.
 
+The tests open `/parts/table` and need two things in it. One table can be ticked, with a box in its head for all rows. And one row, not the first, has a name that is a button and not a link: it opens a dialog with the same name, and a click on any words of the row does the same.
+
 The words and the data of these examples are those of the example application.
 
 Everything in the example that looks as if it could be pressed does something real with the data in memory. What cannot work in an example is left out of it.
