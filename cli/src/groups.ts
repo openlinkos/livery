@@ -231,7 +231,7 @@ export function groupLines(
           causes.map((one) => one.name),
           Math.max(most, 9),
         ),
-        "Something that was pressed or chosen on these pages led there. Now nothing did that was tried.",
+        "Something that was pressed or chosen on these pages led there. Nothing that was tried now leads there.",
         "Do: choose the same on each page by hand and look at the address. Where it does not change, write what was chosen into it again, under the same name.",
       ];
     case "links":
@@ -240,7 +240,7 @@ export function groupLines(
           `${someOf(
             causes.map((one) => one.name),
             most,
-          )}. Something that was pressed led there. Now nothing did that was tried`,
+          )}. Something that was pressed led there. Nothing that was tried now leads there`,
           "Do: go there by hand from the page above it. Where that is not possible any more, bring it back.",
         ];
       return [
