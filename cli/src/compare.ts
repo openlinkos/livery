@@ -72,7 +72,9 @@ export function spotsText(spots: Spot[], most = 4): string {
 
 /** How well two forms fit each other, by what one fills in there. */
 function likeness(one: FormKept, other: FormKept): number {
-  const same = one.fields.filter((it) => fieldIn(other.fields, it.label)).length;
+  const same = one.fields.filter(
+    (it) => fieldIn(other.fields, it.label) || renamedIn(one, other, it) || asBoxes(other, it),
+  ).length;
   const sameButton = one.button && plain(one.button) === plain(other.button);
   const samePlace = shapesIn(one.on).some((it) => shapesIn(other.on).includes(it));
   return same * 2 + (sameButton ? 1.5 : 0) + (samePlace ? 1 : 0);
@@ -92,10 +94,43 @@ function isSameLabel(one: string, other: string): boolean {
   const [a, b] = [plain(one) || one, plain(other) || other];
   return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
 }
+/** The words of a label, in whatever order they stand: "Ada Lovelace, ada" and "ada · Ada Lovelace" name one person. */
+const inOrder = (label: string) => plain(label).split(" ").sort().join(" ");
 /** The field with this label. One whose label is the same to the letter comes first. */
 const fieldIn = (all: FieldKept[], label: string) =>
   all.find((one) => plain(one.label) === plain(label)) ??
-  all.find((one) => isSameLabel(one.label, label));
+  all.find((one) => isSameLabel(one.label, label)) ??
+  all.find((one) => plain(label).includes(" ") && inOrder(one.label) === inOrder(label));
+
+/**
+ * The same field with a label that says more or less: "Filter by person" and "Person", or "File" and "Choose a file".
+ * Only what is chosen has such labels, and only one field that is new there can be meant.
+ */
+function renamedIn(form: FormKept, now: FormKept, field: FieldKept): FieldKept | undefined {
+  if (field.kind !== "choice" && field.kind !== "file") return undefined;
+  const label = plain(field.label).replaceAll(" ", "");
+  const [same, another] = now.fields.filter((one) => {
+    const other = plain(one.label).replaceAll(" ", "");
+    return (
+      one.kind === field.kind &&
+      !fieldIn(form.fields, one.label) &&
+      Math.min(label.length, other.length) > 1 &&
+      (label.includes(other) || other.includes(label))
+    );
+  });
+  return another ? undefined : same;
+}
+
+/** Boxes can be fields of their own in one interface, and one field with several boxes in the other. */
+function asBoxes({ fields }: FormKept, field: FieldKept): boolean {
+  const labels = fields.map((one) => one.label);
+  if (field.kind === "yes-no")
+    return fields.some((one) => one.options?.some((it) => isSameLabel(it, field.label)));
+  const { options = [] } = field;
+  return (
+    options.length > 0 && options.every((one) => labels.some((label) => isSameLabel(label, one)))
+  );
+}
 
 const nameOf = ({ title, on }: FormKept) =>
   title ? `the form "${title}"` : `the fields on ${shapesIn(on)[0]}`;
@@ -157,9 +192,50 @@ export function compareWiring(
       });
     return on.length === 0 && names.length > 1 && names.every(has);
   };
+  /** Every address of an interface that has something after its question mark, by what it is without the values. */
+  const asked = (shapes: Record<string, string>) => {
+    const all = new Map<string, string[]>();
+    for (const address of Object.keys(shapes)) {
+      if (!address.includes("?")) continue;
+      const target = targetOf(address, shapes, []);
+      const [, query = ""] = address.split("?");
+      all.set(target, [...(all.get(target) ?? []), ...new URLSearchParams(query).values()]);
+    }
+    return all;
+  };
+  const [askedBefore, askedNow] = [asked(before.shapes), asked(after.shapes)];
+  /** The same page with the same value under another name: "?view=late" and "?group=late" show the same. */
+  const underOtherName = (target: string) => {
+    const [path] = target.split("?");
+    const values = askedBefore.get(target) ?? [];
+    return [...askedNow].find(
+      ([one, own]) =>
+        one !== target &&
+        one.split("?")[0] === path &&
+        leads.has(one) &&
+        values.some((it) => it.length > 2 && own.includes(it)),
+    )?.[0];
+  };
+  /**
+   * Of many rows only the first is pressed. Where a link of each row is something to press now, the address of the
+   * first is found, and those of the others are not looked for.
+   */
+  const pressed = Object.entries(after.links).filter(([, { on }]) => on.length === 0);
+  const isLikeThat = (target: string, on: Spot[]) =>
+    /^https?:/.test(target) &&
+    pressed.some(
+      ([one]) =>
+        /^https?:/.test(one) && before.links[one]?.on.some((it) => on.includes(it)) === true,
+    );
   for (const [target, { name, on }] of Object.entries(before.links)) {
-    if (leads.has(target) || isTogether(target, on)) {
+    if (leads.has(target) || isTogether(target, on) || isLikeThat(target, on)) {
       there.wiring++;
+      continue;
+    }
+    const other = underOtherName(target);
+    if (other) {
+      there.wiring++;
+      differences.push(`What ${target} showed is at ${other} now`);
       continue;
     }
     const now = placeNow(target);
@@ -234,9 +310,13 @@ export function compareWiring(
       differences.push(
         `"${form.title}" opens with the focus in "${same.focus}" and not in "${form.focus}"`,
       );
+    /** The form as it was sent now. One that says nothing when something is missing can still want it. */
+    const isSilent = after.submits.some(
+      (one) => one.silent && one.title === same.title && shapesIn(same.on).includes(one.shape),
+    );
     const isKnown = (field: FieldKept) => fieldIn(form.fields, field.label) !== undefined;
     for (const field of form.fields) {
-      const now = fieldIn(same.fields, field.label);
+      const now = fieldIn(same.fields, field.label) ?? renamedIn(form, same, field);
       const fieldKey = `field ${key} ${field.label}`;
       if (!now && isCut(form.on)) {
         add(fieldKey, {
@@ -248,6 +328,12 @@ export function compareWiring(
         });
         continue;
       }
+      if (!now && asBoxes(same, field)) {
+        there.wiring++;
+        continue;
+      }
+      if (now && !fieldIn(same.fields, field.label))
+        differences.push(`"${field.label}" of ${nameOf(form)} is "${now.label}" now`);
       if (!now) {
         const others = same.fields.filter((one) => one.kind === field.kind && !isKnown(one));
         add(fieldKey, {
@@ -268,7 +354,9 @@ export function compareWiring(
       else if (field.required && !now.required)
         add(`${fieldKey} required`, {
           state: "gone",
-          what: `The field "${field.label}" of ${nameOf(form)} had to be filled in and can be left empty now`,
+          what: isSilent
+            ? `Nothing says any more that the field "${field.label}" of ${nameOf(form)} has to be filled in`
+            : `The field "${field.label}" of ${nameOf(form)} had to be filled in and can be left empty now`,
           where: form.on,
           now: [],
         });
@@ -341,9 +429,29 @@ export function compareWiring(
       continue;
     }
     const { sends, keeps, typing } = now.effect;
+    /** The same request with everything that it carried before. */
+    const withMore = (one: string) => {
+      const [request, names = ""] = one.split(" with ");
+      return sends.find((it) => {
+        const [own, more = ""] = it.split(" with ");
+        const has = more.split(", ");
+        return own === request && names.split(", ").every((name) => has.includes(name));
+      });
+    };
+    for (const one of submit.effect.sends) {
+      const more = !sends.includes(one) && withMore(one);
+      if (more) differences.push(`${name} sends "${more}" and sent "${one}"`);
+    }
+    if (submit.silent === false && now.silent)
+      add(`${key} silent`, {
+        state: "gone",
+        what: `${name} can be pressed while something is missing. Nothing happens then, and nothing says what is missing`,
+        where,
+        now: [],
+      });
     const lost = [
       ...submit.effect.sends
-        .filter((one) => !sends.includes(one))
+        .filter((one) => !sends.includes(one) && !withMore(one))
         .map((one) => {
           const [request = ""] = one.split(" with ");
           const other = sends.find((it) => it.split(" with ")[0] === request);

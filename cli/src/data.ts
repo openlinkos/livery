@@ -24,7 +24,9 @@ export type How =
   | "less"
   | "later"
   | "sooner"
-  | "flip";
+  | "flip"
+  /** A list gets more records. It is tried where an interface may count them itself. */
+  | "longer";
 
 export interface Change {
   way: Way;
@@ -32,6 +34,30 @@ export interface Change {
   mark: string;
   /** The values that the field has anywhere, as JSON and in order. */
   known: string[];
+}
+
+/** So many records a list gets more. No page draws them by chance. */
+export const longerBy = 17;
+
+/** The lists of an answer that hold as many records as this field of it says, by the way to them. */
+export function listsCounted(value: unknown, way: Way): { way: Way; many: number }[] {
+  if (way.includes("[]") || way.includes("{}")) return [];
+  const many = way.reduce<unknown>(
+    (one, name) => (one as Record<string, unknown> | undefined)?.[name],
+    value,
+  );
+  if (typeof many !== "number" || many < 1) return [];
+  const found: { way: Way; many: number }[] = [];
+  const walk = (one: unknown, at: Way) => {
+    if (typeof one !== "object" || one === null || at.length > 3) return;
+    if (Array.isArray(one)) {
+      if (one.length === many) found.push({ way: at, many });
+      return;
+    }
+    for (const [name, it] of Object.entries(one)) walk(it, [...at, name]);
+  };
+  walk(value, []);
+  return found.filter((one) => one.way.length > 0);
 }
 
 /**
@@ -81,7 +107,11 @@ export function bend(holder: unknown, { way, how, mark, known }: Change): number
     for (const name of names) {
       const value = holder[name];
       if (at < way.length - 1) go(value, at + 1);
-      else if (value != null && typeof value !== "object") {
+      else if (how === "longer") {
+        if (!Array.isArray(value) || value.length === 0) continue;
+        holder[name] = [...value, ...Array.from({ length: Number(mark) }, () => value.at(-1))];
+        changed++;
+      } else if (value != null && typeof value !== "object") {
         const next = other(value);
         if (next === value || next == null) continue;
         try {

@@ -15,6 +15,7 @@ export type Lost =
   | "the pages of a long log"
   | "litres beside the clock"
   | "litres in the odd lines"
+  | "the total of the checks"
   | "maker on the page of a pump";
 
 export interface Look {
@@ -109,13 +110,15 @@ if (at === "/") {
   ])).join("") + (isSeen ? "" : '<div class=heard><table><tr>' + gauges.map((one) => "<td>" + one.limit + "</td>").join("") + "</tr></table></div>");
 } else if (at === "/checks") {
   // Each of the two moments counts only beside the other. When both move on, the page is the same.
-  const { checks } = await ask("/api/checks");
-  main.innerHTML = "<h1>Checks</h1>" + facts(checks.map((one) => [one.name, one.at >= one.added ? "Checked" : "Not yet"]));
+  // Another number is as large as the total, so nobody can tell which of them an interface counts itself.
+  const { checks, total } = await ask("/api/checks");
+  main.innerHTML = "<h1>Checks</h1><p>" + (has("the total of the checks") ? total : checks.length) + " in all</p>" + facts(checks.map((one) => [one.name, one.at >= one.added ? "Checked" : "Not yet"]));
 } else if (at === "/keys") {
   // Something follows from each field, whether the field itself stands there or not.
-  const { keys } = await ask("/api/keys");
+  const { keys, count } = await ask("/api/keys");
   const isSaid = has("what a key says itself");
-  main.innerHTML = "<h1>Keys</h1>" + keys.map((one) => facts([
+  // The number comes with the keys, and the new interface counts them itself.
+  main.innerHTML = "<h1>Keys</h1><p>" + (${isNew} ? keys.length : count) + " on the board</p>" + keys.map((one) => facts([
     ["Owner", one.owner, isSaid],
     ["Turns", one.turns, isSaid],
     ["Metal", one.metal, isSaid],
@@ -211,6 +214,7 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
           { owner: "Ida Holm", turns: 12, metal: "brass", spare: true },
           { owner: "Jon Berg", turns: 12, metal: "steel", spare: false },
         ],
+        count: 2,
       });
     if (path === "/api/checks")
       return json({
@@ -219,6 +223,8 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
           added: "2026-03-04T08:00:00Z",
           at: "2026-03-04T08:00:00Z",
         })),
+        total: 2,
+        due: 2,
       });
     // The words of the interface come from the server too, and they are no data.
     if (path === "/api/words")

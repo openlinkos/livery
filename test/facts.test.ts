@@ -210,6 +210,19 @@ describe("the data that a page shows", () => {
   );
 
   it(
+    "is there when the interface counts the records itself, if no other number is as large",
+    async () => {
+      const now = await gathered({ isNew: true, lost: ["the total of the checks"] }, old.facts);
+      const items = compare(old, now);
+      expect(items.filter((one) => one.on.includes("/keys"))).toEqual([]);
+      expect(items.filter((one) => one.on.includes("/checks"))).toEqual([
+        { state: "unseen", what: "all checks: total", on: ["/checks"] },
+      ]);
+    },
+    3 * minutes,
+  );
+
+  it(
     "is not there when only something that follows from it is",
     async () => {
       const now = await gathered(

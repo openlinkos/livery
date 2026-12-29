@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Flow } from "../cli/src/flows.ts";
 import { gather } from "../cli/src/gather.ts";
 import { entered, walkAll } from "../cli/src/record.ts";
+import { summaryOf } from "../cli/src/summary.ts";
 import { formsServed } from "./forms/app.ts";
 import { lendPlaywright } from "./record/app.ts";
 
@@ -84,4 +85,50 @@ it("presses what stands in front, and fills in a field whatever it is made of", 
     entered(root, url, (enter, below) => walkAll(enter, below, { flows: [early] })),
   );
   expect(done[0]?.why).toContain('"Add crate" is there and stays switched off');
+}, 180_000);
+
+/** Goes through pages of that application to which nothing leads. */
+const seenOn = (...pages: string[]) =>
+  formsServed(root, (url) =>
+    gather(root, {
+      url,
+      source: [],
+      style: [],
+      first: Object.fromEntries(pages.map((one) => [one, one])),
+    }),
+  );
+
+it("chooses every option of a choice, because the fields of a form can depend on it", async () => {
+  const gathered = await seenOn("/item", "/log");
+  const { forms, links } = summaryOf(gathered);
+  const fieldsOf = (title: string) =>
+    forms.find((one) => one.title === title)?.fields.map((one) => one.label);
+  expect(fieldsOf("New item")).toEqual(["Name", "Kind", "Word", "Folder", "Number", "Month"]);
+  // A list that is filtered with a choice has an address for it, and one of its options opens a form.
+  expect(Object.keys(links)).toContain("/log?person");
+  expect(Object.keys(links)).toContain("/log?range");
+  expect(fieldsOf("Own time")).toEqual(["From"]);
+  // The form behind the option is sent like every other one.
+  expect(gathered.submits.map((one) => one.title)).toContain("Own time");
+}, 180_000);
+
+it("notices a form that says nothing when something is missing", async () => {
+  const { submits } = await seenOn("/watch", "/plan");
+  const watch = submits.find((one) => one.title === "New watch");
+  expect(watch?.silent).toBe(true);
+  expect(watch?.effect?.sends).toEqual(["POST /api/watch with name, pump"]);
+  // One whose button is off says it by that.
+  expect(submits.find((one) => one.title === "Form plan")?.silent).toBe(false);
+}, 180_000);
+
+it("finds the button of a form that works with a script of its own, and where a script leads", async () => {
+  const gathered = await seenOn("/setup", "/help");
+  const setup = gathered.submits.find((one) => one.title === "Setup");
+  expect([setup?.button, setup?.effect?.sends]).toEqual([
+    "Save",
+    ["PATCH /api/setup with address"],
+  ]);
+  const { links } = summaryOf(gathered);
+  expect(Object.keys(links)).toContain("https://handbook.example.org/start");
+  expect(Object.keys(links)).toContain("/api/help/file");
 }, 180_000);

@@ -5,7 +5,7 @@ import { type Compared, compareWiring } from "../cli/src/compare.ts";
 import { wayTo } from "../cli/src/flows.ts";
 import type { Place } from "../cli/src/gather.ts";
 import { Addresses } from "../cli/src/routes.ts";
-import type { Summary } from "../cli/src/summary.ts";
+import { type Summary, targetOf } from "../cli/src/summary.ts";
 
 const links = (...names: string[]) => names.map((one) => `/app/${one}`);
 
@@ -153,6 +153,132 @@ it("takes two filters at once for there when each of them can be set", () => {
   const link = { "/log?range&result": { name: "Failed today", on: ["/ 1440"] } };
   expect(lost(link, { ...range, ...result })).toEqual([
     'Nothing leads to /log?range&result any more (it was "Failed today")',
+  ]);
+});
+
+it("finds a field again whose label says more or less, and a box that has become one of several", () => {
+  const field = (label: string, kind: string, options?: string[]) => ({
+    label,
+    kind,
+    required: false,
+    ...(options && { options }),
+  });
+  const lost = (before: unknown[], after: unknown[]) => {
+    const form = (fields: unknown[]) =>
+      ({
+        pages: [],
+        links: {},
+        shapes: {},
+        submits: [],
+        forms: [{ title: "", button: "", on: ["/log 1440"], over: false, focus: "", fields }],
+      }) as unknown as Summary;
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    compareWiring(form(before), form(after), result);
+    return result.items.map((one) => one.what);
+  };
+  const name = field("Name", "text");
+  const filter = field("Filter by person", "choice");
+  expect(lost([name, filter], [name, field("Person", "choice")])).toEqual([]);
+  expect(lost([name, field("按用户筛选", "choice")], [name, field("用户", "choice")])).toEqual([]);
+  // With two of them nobody can say which one it is, and a field that was there before is itself.
+  const two = [field("Person", "choice"), field("Person in charge", "choice")];
+  expect(lost([name, field("Filter by person in charge", "choice")], [name, ...two])).toHaveLength(
+    1,
+  );
+  expect(lost([name, two[0], filter], [name, two[0]])).toHaveLength(1);
+  // What one types in has another meaning with another label.
+  expect(lost([name, field("Signing key", "text")], [name, field("Key", "text")])).toHaveLength(1);
+  const ada = field("Ada Lovelace ada", "yes-no");
+  expect(lost([name, ada], [name, field("ada · Ada Lovelace", "yes-no")])).toEqual([]);
+  const quays = ["North 3", "South 2"];
+  const boxes = quays.map((one) => field(one, "yes-no"));
+  expect(lost([name, ...boxes], [name, field("Quays", "choices", ["North", "South"])])).toEqual([]);
+  expect(lost([name, field("Quays", "choices", quays)], [name, ...boxes])).toEqual([]);
+  expect(lost([name, field("Quays", "choices", quays)], [name, boxes[0]])).toHaveLength(1);
+});
+
+it("finds what an address showed when its value has another name, and the links of other rows", () => {
+  const summary = (links: Summary["links"], shapes: Summary["shapes"]) =>
+    ({ pages: [], links, shapes, forms: [], submits: [] }) as unknown as Summary;
+  const compare = (before: Summary, after: Summary) => {
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    compareWiring(before, after, result);
+    return { lost: result.items.map((one) => one.what), differences: result.differences };
+  };
+  const at = (address: string) => ({ [address]: "/boats" });
+  const by = (target: string) => ({ [target]: { name: "", on: [] } });
+  const before = summary(by("/boats?view"), at("/boats?view=late"));
+  const after = (value: string) =>
+    summary(by("/boats?group"), { ...at("/boats?view=late"), ...at(`/boats?group=${value}`) });
+  expect(compare(before, after("late"))).toEqual({
+    lost: [],
+    differences: ["What /boats?view showed is at /boats?group now"],
+  });
+  expect(compare(before, after("ready")).lost).toHaveLength(1);
+  // The file of each object has an address of its own, and it is the same file for all of them.
+  const objects = { "/boats/n-17": "/boats/:one", "/boats/n-18": "/boats/:one" };
+  expect(targetOf("/api/boats/n-17/file", objects, [])).toBe("/api/boats/:one/file");
+  const on = ["/boats 1440"];
+  const sites = ["https://north.example.org/", "https://south.example.org/"];
+  const row = (one = "") => ({ [one]: { name: "Open", on } });
+  const rows = summary({ ...row(sites[0]), ...row(sites[1]) }, {});
+  // A button in each row leads there now, and one of a kind is pressed.
+  expect(compare(rows, summary(by(sites[0] ?? ""), {})).lost).toEqual([]);
+  expect(compare(rows, summary({}, {})).lost).toHaveLength(2);
+});
+
+it("says what a form does not say, and does not call it a loss that it sends more", () => {
+  const form = {
+    title: "Boat",
+    button: "Save",
+    on: ["/boats 1440"],
+    over: true,
+    focus: "",
+    fields: [{ label: "Name", kind: "text", required: true }],
+  };
+  const submit = (sends: string, silent: boolean) => ({
+    title: "Boat",
+    shape: "/boats",
+    width: 1440,
+    button: "Save",
+    labels: ["Name"],
+    silent,
+    effect: {
+      sends: [sends],
+      typing: { sends: [], keeps: [] },
+      keeps: [],
+      goes: "/boats",
+      moves: false,
+      reads: [],
+      says: [],
+    },
+  });
+  const compare = (sends: string, silent: boolean, required: boolean) => {
+    const summary = (one: unknown, fields: unknown[]) =>
+      ({
+        pages: [],
+        links: {},
+        shapes: {},
+        forms: [{ ...form, fields }],
+        submits: [one],
+      }) as unknown as Summary;
+    const result = { there: { wiring: 0 }, items: [], differences: [] } as unknown as Compared;
+    compareWiring(
+      summary(submit("POST /api/boats with name, quay", false), form.fields),
+      summary(submit(sends, silent), [{ label: "Name", kind: "text", required }]),
+      result,
+    );
+    return { lost: result.items.map((one) => one.what), differences: result.differences };
+  };
+  const more = "POST /api/boats with length, name, quay";
+  expect(compare(more, false, true)).toEqual({
+    lost: [],
+    differences: [`"Save" of "Boat" sends "${more}" and sent "POST /api/boats with name, quay"`],
+  });
+  expect(compare("POST /api/boats with name", false, true).lost).toHaveLength(1);
+  expect(compare("POST /api/boats with name, quay", true, false).lost).toEqual([
+    'Nothing says any more that the field "Name" of the form "Boat" has to be filled in',
+    '"Save" of "Boat" can be pressed while something is missing. Nothing happens then, and nothing says what is missing',
   ]);
 });
 

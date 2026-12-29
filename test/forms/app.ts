@@ -62,6 +62,66 @@ const forms: Record<string, { html: string; isReady: string; beside?: string }> 
   "/found": { html: `<p id="users">Nobody was found</p>`, isReady: "data.user" },
 };
 
+/** Pages that nothing leads to. A test names them. */
+const others: Record<string, string> = {
+  // What is asked for depends on the kind, and the kinds stand in a list that opens.
+  "/item": `<form aria-label="New item"><label>Name <input name="name"></label>
+<span id="kind">Kind</span> <button type="button" role="combobox" aria-labelledby="kind" aria-expanded="false" aria-controls="kinds">Password</button>
+<div role="listbox" id="kinds" hidden>${["Password", "Card", "Note"].map((one) => `<div role="option">${one}</div>`).join("")}</div>
+<div id="more"><label>Word <input name="word"></label></div>
+<label>Folder <select name="folder"><option>Home</option><option>Work</option></select></label><button>Add</button></form><script>
+const [kind, list, more] = ["[role=combobox]", "#kinds", "#more"].map((one) => document.querySelector(one));
+const open = (is) => { list.hidden = !is; kind.setAttribute("aria-expanded", is); };
+kind.addEventListener("click", () => open(list.hidden));
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") open(false); });
+list.addEventListener("click", (event) => {
+  kind.textContent = event.target.textContent;
+  open(false);
+  more.innerHTML = { Password: '<label>Word <input name="word"></label>', Card: '<label>Number <input name="number"></label><label>Month <input name="month"></label>', Note: "" }[kind.textContent];
+});
+document.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
+</script>`,
+  // The filter of a list is a choice, and the address says what is chosen. One of its options opens a form.
+  "/log": `<label>Person <select id="person"><option value="">Everybody</option><option value="anna">Anna</option></select></label>
+<label>Time <select id="time"><option value="">Always</option><option value="day">Today</option><option value="own">Own time</option></select></label><div id="own"></div>
+<table><tr><td>Anna went in</td></tr></table><script>
+const set = (name, value) => { const to = new URL(location); to.searchParams.set(name, value); history.replaceState(null, "", to); };
+document.querySelector("#person").addEventListener("change", (event) => set("person", event.target.value));
+document.querySelector("#time").addEventListener("change", (event) => {
+  document.querySelector("#own").innerHTML = event.target.value === "own" ? '<form aria-label="Own time"><label>From <input name="from"></label><button>Take</button></form>' : "";
+  if (event.target.value === "day") set("range", "day");
+});
+</script>`,
+  // Its button is never off, and says nothing when there is no box ticked.
+  "/watch": `<form aria-label="New watch"><label>Name <input name="name" required></label><label><input type="checkbox" name="pump" value="North"> North</label><label><input type="checkbox" name="pump" value="South"> South</label><button>Add</button></form><p role="status"></p><script>
+const form = document.querySelector("form");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  if (!data.pump) return;
+  await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was sent";
+});
+</script>`,
+  // A form whose button works with a script of its own.
+  "/setup": `<form aria-label="Setup"><label>Address <input name="address"></label><button type="button" id="row">Add a row</button><button type="button" id="save">Save</button></form><p role="status"></p><script>
+document.querySelector("#save").addEventListener("click", async () => {
+  await fetch("/api/setup", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(document.querySelector("form")))) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was saved";
+});
+</script>`,
+  // Buttons that lead somewhere with a script.
+  "/help": `<button id="book">Handbook</button><button id="file">Take it along</button><p>Help</p><script>
+document.querySelector("#book").addEventListener("click", () => window.open("https://handbook.example.org/start", "_blank", "noopener"));
+document.querySelector("#file").addEventListener("click", () => {
+  const link = Object.assign(document.createElement("a"), { href: "/api/help/file", download: "help.txt" });
+  document.body.append(link);
+  link.click();
+  link.remove();
+});
+</script>`,
+};
+
 const page = (at: string) => {
   const form = forms[at];
   const title = `Form ${at.slice(1)}`;
@@ -77,6 +137,9 @@ form.addEventListener("submit", () => {
   document.querySelector("[role=status]").textContent = [name, kind, place].join(" of ");
 });
 </script></html>`;
+  const other = others[at];
+  if (other)
+    return `<!doctype html><html lang="en"><title>${title}</title><main><h1>${title}</h1>${other}</main></html>`;
   if (!form)
     return `<!doctype html><html lang="en"><title>Forms</title><main><h1>Forms</h1><nav>${links.join(" ")}</nav></main></html>`;
   return `<!doctype html><html lang="en"><title>${title}</title><main><h1>${title}</h1>${form.beside ?? ""}<form id="form" aria-label="${title}">${form.html}<button disabled>Send</button></form><p role="status"></p></main><script>
@@ -114,7 +177,7 @@ export async function formsServed<Result>(root: string, work: (url: string) => P
       response.end(at === "/api/found/users" ? '["anna"]' : "{}");
       return;
     }
-    response.writeHead(at === "/" || at === "/open" || at in forms ? 200 : 404, {
+    response.writeHead(at === "/" || at === "/open" || at in forms || at in others ? 200 : 404, {
       "content-type": "text/html",
     });
     response.end(page(at));

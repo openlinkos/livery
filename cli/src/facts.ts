@@ -11,6 +11,8 @@ import {
   kindAt,
   type Leaf,
   leavesOf,
+  listsCounted,
+  longerBy,
   nameOf,
   type Way,
   waysToChange,
@@ -481,8 +483,11 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
     if (here.length === 0) return;
 
     /** The page once more, with some fields changed. */
-    const again = async (changes: { field: Field; how: How }[], seed = 1): Promise<Look> => {
-      const inAnswers = new Map<string, Change[]>();
+    const again = async (
+      changes: { field: Field; how: How }[],
+      seed = 1,
+      inAnswers = new Map<string, Change[]>(),
+    ): Promise<Look> => {
       const inModules = new Map<string, Change[]>();
       for (const { field, how } of changes)
         for (const { path, way } of sources.get(field.name) ?? []) {
@@ -833,6 +838,42 @@ export async function factsOf(wishes: FactWishes): Promise<Facts> {
       workers,
       (one) => alone(one, 0),
     );
+    // Another interface can count the records of a list itself, where this one takes the number that comes with them.
+    if (wishes.shown)
+      await inTurn(
+        here.filter((one) => one.hows[0] === "more" && !own.has(one)),
+        workers,
+        async (field) => {
+          const lists = new Map<string, Change[]>();
+          const numbers = new Set<number>();
+          /** Another number of the same answer is as large, and nobody can tell which one is counted there. */
+          let isShared = false;
+          for (const { path, way } of sources.get(field.name) ?? [])
+            for (const { value } of answers.data.filter((one) => one.path === path))
+              for (const list of listsCounted(value, way)) {
+                numbers.add(list.many);
+                isShared ||=
+                  leavesOf(value).filter((one) => one.values.has(String(list.many))).length > 1;
+                const change: Change = {
+                  way: list.way,
+                  how: "longer",
+                  mark: String(longerBy),
+                  known: [],
+                };
+                lists.set(path, [...(lists.get(path) ?? []), change]);
+              }
+          if (lists.size === 0) return;
+          const { pieces } = changeOf(await again([], 1, lists), "words");
+          const has = (sign: string, many: number) =>
+            pieces.some((one) => one.startsWith(sign) && timesIn(one.slice(1), String(many)) > 0);
+          if (![...numbers].some((many) => has("-", many) && has("+", many + longerBy))) return;
+          if (isShared) unsure.add(field);
+          else {
+            read.add(field);
+            own.add(field);
+          }
+        },
+      );
     for (const one of read) of(one.name).words.add(spot);
     for (const one of own) of(one.name).own.add(spot);
     for (const one of looks) of(one.name).looks.add(spot);

@@ -9,6 +9,7 @@ import { type Facts, factsOf, inTurn } from "./facts.ts";
 import { complaintsOf, fillIn, goOn, valuesIn } from "./fill.ts";
 import type { Held } from "./held.ts";
 import type { Control } from "./measure.ts";
+import { choicesOf } from "./options.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
@@ -101,6 +102,10 @@ export interface Submit {
   said: string[];
   /** Why it could not be sent. */
   why?: string;
+  /**
+   * Its button could be pressed while something was missing. Then nothing happened, and nothing said what is missing.
+   */
+  silent?: boolean;
   /** Its button is there, and nobody gets to it with a pointer. */
   outOfReach?: boolean;
   /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
@@ -253,6 +258,13 @@ const wordsOn = (page: Page) =>
     return parts.join(" ").replace(/\s+/g, " ");
   });
 
+/** Where a page is, and every word on it. */
+const stateOf = async (page: Page) => ({ url: page.url(), words: await wordsOn(page) });
+type StateOf = Awaited<ReturnType<typeof stateOf>>;
+/** A clock goes on by itself, so numbers do not count. */
+const isSame = (one: StateOf, other: StateOf) =>
+  one.url === other.url && one.words.replace(/\d+/g, "0") === other.words.replace(/\d+/g, "0");
+
 /** What can be read in a form, and beside it. The words of a choice are on the page only when they stand beside it. */
 async function wordsAround(page: Page, form: ElementHandle | null) {
   const { words, wordsAt } = await page.evaluate(readPage, true);
@@ -398,12 +410,37 @@ export async function trySubmit(
   const asks: string[] = [];
   /** The button cannot be pressed as long as something is missing, and nothing is said about it. */
   let isOffAtFirst = false;
+  let isSilent = false;
   // Empty first: then it says what it asks for.
   if (!isDead) {
-    const { page, close } = await reopen(enter, place, device);
+    const empty = await reopen(enter, place, device);
+    const { page, close } = empty;
     try {
+      const { sends } = await listening(empty);
+      const { url, words } = await stateOf(page);
+      const census = await page.evaluate(takeCensus, known);
+      const [name] = census.fields.filter((one) => one.form === at && one.kind === "text");
+      // What is there already can be saved as it is, and then nothing has to happen.
+      const isNew =
+        name && !(await page.locator(name.path).evaluate((one) => (one as HTMLInputElement).value));
       const why = await press(page);
-      if (!why) asks.push(...Object.keys(await complaintsOf(page)));
+      if (!why) {
+        let complaints = await complaintsOf(page);
+        isSilent =
+          Boolean(isNew) &&
+          Object.keys(complaints).length === 0 &&
+          sends.length === 0 &&
+          isSame(await stateOf(page), { url, words });
+        // Some forms name one thing after the other, each when the one before it is there.
+        for (let more = 0; more < 4; more++) {
+          const fresh = Object.keys(complaints).filter((one) => !asks.includes(one));
+          asks.push(...fresh);
+          if (fresh.length === 0 || sends.length > 0 || page.url() !== url) break;
+          await fillIn(page, at, { known, complaints });
+          if (await press(page)) break;
+          complaints = await complaintsOf(page);
+        }
+      }
       isOffAtFirst = why?.endsWith(isOff) ?? false;
     } catch {
       // It is tried again with something in it.
@@ -481,6 +518,31 @@ export async function trySubmit(
       why = await press(page);
       complaints = await complaintsOf(page);
     }
+    // Everything that can be written is there, and a box or a choice can still be missing. Whoever presses the button
+    // then is told nothing.
+    const isStill = async () =>
+      heard.sends.length === 0 &&
+      Object.keys(complaints).length === 0 &&
+      (await formOn(page)) !== undefined &&
+      isSame(await stateOf(page), { url: before.url, words: before.text });
+    if (!why && !isDead && (await isStill())) {
+      const more = await goOn(
+        page,
+        at,
+        async () => {
+          before = await standing();
+          why = await press(page);
+          complaints = await complaintsOf(page);
+          return why !== undefined || !(await isStill());
+        },
+        { known, stood: filled.stood },
+      );
+      isSilent = true;
+      filled.typed.push(...more.typed);
+      filled.steps.push(...more.steps);
+    }
+    // A button that never sends anything is none that waits for something.
+    submit.silent = isSilent && heard.sends.length > 0;
     submit.steps = [...filled.steps, submit.button];
     const open = Object.entries(complaints).filter(([one]) => labels.includes(one));
     if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === before.url)
@@ -615,6 +677,9 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           ? "/"
           : address;
     wishes.begin?.("pages");
+    /** The choices that were gone through, and the addresses to which an option of one leads. */
+    const chosen = new Set<string>();
+    const chosenTo: string[] = [];
     const explored = await explore({
       browser,
       url: at.url,
@@ -660,6 +725,48 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
             type: "jpeg",
             quality: 70,
           });
+        // A phone has the same choices as the large window.
+        if (wishes.few || device.phone) return;
+        const at = isObject ? address.replace(/[^/]*$/, ":one") : (address.split("?")[0] ?? "");
+        const isFirst = (key: string, isInForm: boolean) => {
+          const own = isInForm ? key : `${at} ${key}`;
+          return !chosen.has(own) && Boolean(chosen.add(own));
+        };
+        for (const { option, census, url } of await choicesOf(page, known, settled, isFirst)) {
+          const { pathname, search } = new URL(url);
+          if (below(pathname + search) !== below(address)) chosenTo.push(below(pathname + search));
+          const control: Control = {
+            ref: -1,
+            path: option.path,
+            name: option.name,
+            key: `${option.of} ${option.name}`,
+            group: option.of,
+            around: false,
+            inRow: false,
+            kind: "button",
+            option,
+          };
+          places.push({
+            name: `${name}, "${option.of}" is "${option.name}"`,
+            address,
+            shape: "",
+            width: device.width,
+            kind: "words",
+            steps: [...steps, `${option.of}: ${option.name}`],
+            chain: [...chain, control],
+            census: {
+              ...census,
+              links: census.links.map((one) => ({ ...one, to: below(one.to) })),
+              rows: [],
+              can: [],
+              counts: [],
+              values: [],
+            },
+            names: { headings: [], links: [], fields: [], buttons: [], texts: [] },
+            words: [],
+            drawn: [],
+          });
+        }
       },
     });
     // Which addresses belong to one page is known when all of them were seen.
@@ -674,7 +781,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     const gathered: Gathered = {
       places,
       pages: explored.pages,
-      reached: explored.reached,
+      reached: [...explored.reached, ...chosenTo],
       shapes,
       orders: [],
       noughts: [],

@@ -24,6 +24,8 @@ export interface FieldSeen {
   path: string;
   /** The form that it belongs to, by its place in `forms`, or -1. */
   form: number;
+  /** The names of the boxes, when several of them are one field. */
+  options?: string[];
 }
 
 export interface FormSeen {
@@ -277,6 +279,8 @@ export function takeCensus(known: string[]): Census {
   );
   const sends =
     /^(save|send|submit|create|add|enter|sign in|log in|continue|next|update|confirm|register|publish|apply|保存|提交|发送|创建|新建|添加|登录|注册|确定|确认|下一步)/i;
+  /** The same without what can be a step inside of a form, such as "Add a row". */
+  const keeps = /^(save|send|submit|update|publish|apply|保存|提交|发送|发布|应用)/i;
   const isKnown = (one: Element) => known.includes(labelOf(one));
   /** The place in which somebody looks for a page or a command: a dialog with its list, and nothing to fill in or send. */
   const isPalette = (one: Element) => {
@@ -294,7 +298,7 @@ export function takeCensus(known: string[]): Census {
   };
   const fields: FieldSeen[] = [];
   const taken = new Set<Element>();
-  const add = (one: Element, kind: FieldKind, label: string) => {
+  const add = (one: Element, kind: FieldKind, label: string, options?: string[]) => {
     if (!label || taken.has(one)) return;
     taken.add(one);
     fields.push({
@@ -303,6 +307,7 @@ export function takeCensus(known: string[]): Census {
       required: isRequired(one),
       path: pathOf(one),
       form: formElements.findIndex((form) => form.contains(one)),
+      ...(options && { options }),
     });
   };
   for (const one of candidates) {
@@ -326,7 +331,7 @@ export function takeCensus(known: string[]): Census {
         "[type=checkbox]:not([aria-hidden=true]), [role=checkbox]",
       );
       if (many.length > 2) {
-        add(group, "choices", nameOf(group));
+        add(group, "choices", nameOf(group), [...many].map(labelOf).filter(Boolean).slice(0, 50));
         continue;
       }
     }
@@ -387,10 +392,15 @@ export function takeCensus(known: string[]): Census {
       ...form.querySelectorAll<HTMLButtonElement>("button, input[type=submit]"),
       ...(form.id ? document.querySelectorAll<HTMLButtonElement>(`button[form="${form.id}"]`) : []),
     ].filter((one) => isShown(one) && !isOfAnother(one));
-    const buttons = form.matches("form") ? inForm.filter((one) => one.type === "submit") : inForm;
+    // A form can have a button that sends it with a script of its own, and none that the browser knows as such.
+    const own = form.matches("form") ? inForm.filter((one) => one.type === "submit") : [];
+    const buttons = own.length > 0 ? own : inForm;
     const submit =
       buttons.filter(isKnown).at(-1) ??
-      (form.matches("form") ? buttons : buttons.filter((one) => sends.test(labelOf(one)))).at(-1);
+      (own.length > 0
+        ? own
+        : buttons.filter((one) => (form.matches("form") ? keeps : sends).test(labelOf(one)))
+      ).at(-1);
     const around = over ?? form.closest("section, main") ?? document;
     // Some styles put into the page what others lay over it.
     const named = over ?? form.parentElement?.closest("[role=group]");

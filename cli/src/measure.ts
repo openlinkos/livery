@@ -1,3 +1,5 @@
+import type { Option } from "./options.ts";
+
 /**
  * What runs inside a page and measures it. `install` is sent there as text, so it knows nothing of this file
  * around it, and everything it needs stands in it. It changes nothing that a person could see.
@@ -35,6 +37,8 @@ export interface Control {
   /** In a row of a list, which is one of many of its kind. */
   inRow: boolean;
   kind: "layer" | "tab" | "fold" | "sort" | "button" | "row";
+  /** It is an option of a choice, and no control of its own. */
+  option?: Option;
 }
 
 export interface Seen {
@@ -43,6 +47,8 @@ export interface Seen {
   layers: string[];
   words: string;
   title: string;
+  /** Addresses that were opened in a window of their own, or as a file, since the page was loaded. */
+  opens: string[];
 }
 
 export interface Frame {
@@ -132,8 +138,32 @@ export interface Tools {
 declare global {
   interface Window {
     __livery?: Tools;
+    __liveryOpens?: string[];
     __liveryShifts?: { value: number; node: Element | null; by: number; came: Element | null }[];
   }
+}
+
+/**
+ * Writes down which addresses a script opens in a window of its own, or as a file. A button can lead somewhere as much
+ * as a link does. What belongs to another server is not opened, because nobody looks at it here.
+ */
+export function windows() {
+  const opens: string[] = [];
+  window.__liveryOpens = opens;
+  const isElsewhere = (address: string) => {
+    const { protocol, origin, href } = new URL(address, location.href);
+    if (!protocol.startsWith("http")) return false;
+    opens.push(href);
+    return origin !== location.origin;
+  };
+  const open = window.open.bind(window);
+  window.open = (address, ...rest) =>
+    address && isElsewhere(String(address)) ? null : open(address, ...rest);
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    const isOwn = this.hasAttribute("download") || this.target === "_blank";
+    if (!(isOwn && isElsewhere(this.href))) click.call(this);
+  };
 }
 
 /** Listens from the start for parts of the page that move by themselves. */
@@ -1603,6 +1633,7 @@ export function install() {
       layers,
       words: `${words}\n${states}`,
       title: trim(document.querySelector("h1")?.textContent) || document.title,
+      opens: window.__liveryOpens ?? [],
     };
   };
 

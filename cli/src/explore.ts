@@ -349,6 +349,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       }
       return { ...stop, kind: "page", steps: [] };
     }
+    for (const one of after.opens.slice(before.opens.length)) {
+      const { origin: from, pathname, search } = new URL(one);
+      found.reached.push(below(one) ?? (from === origin ? pathname + search : one));
+    }
     const change = said ? "words" : changeOf(before, after);
     if (change === "none") return undefined;
     if (change === "page") {

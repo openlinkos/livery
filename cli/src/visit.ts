@@ -1,7 +1,16 @@
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { type Guard, type GuardWishes, guard } from "./held.ts";
 import { Loading, watch } from "./idle.ts";
-import { type Control, install, listen, type Measured, type Seen, type Tools } from "./measure.ts";
+import {
+  type Control,
+  install,
+  listen,
+  type Measured,
+  type Seen,
+  type Tools,
+  windows,
+} from "./measure.ts";
+import { takeOption } from "./options.ts";
 import type { State, Step } from "./project.ts";
 
 export type Mode = "light" | "dark";
@@ -91,6 +100,7 @@ export async function open(
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.addInitScript(listen);
+  await page.addInitScript(windows);
   await watched(page, 250);
   await page.addInitScript(install);
   if (first) await fontsLate(page);
@@ -398,6 +408,11 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
 
 /** Presses something that was found on this page when it was opened before. */
 export async function pressAgain({ page }: Opened, one: Control): Promise<boolean> {
+  if (one.option) {
+    const isThere = await takeOption(page, one.option);
+    await settled(page);
+    return isThere;
+  }
   const here = await ask(page, "controls");
   const same =
     here.find((it) => it.path === one.path && it.key === one.key) ??
