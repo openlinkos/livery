@@ -599,6 +599,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     for (const address of wishes.only)
       queue.push({ name: address, address, device: desktop, chain: [] });
   else {
+    // The frame around an address that does not exist leads to pages that come anyway, or that an earlier run has opened.
+    addresses.choose([...(wishes.first ?? []), ...(wishes.known?.linked ?? [])]);
+    addresses.choose(wishes.known?.tried ?? []);
     await work({
       name: "an address that does not exist",
       address: missing,
@@ -607,8 +610,6 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }).catch(() => undefined);
     // An application need not have a page for this.
     failures.length = 0;
-    addresses.choose([...(wishes.first ?? []), ...(wishes.known?.linked ?? [])]);
-    addresses.choose(wishes.known?.tried ?? []);
     for (const address of wishes.first ?? []) {
       found.tried.push(address);
       queue.push({ name: address, address, device: desktop, chain: [] });
