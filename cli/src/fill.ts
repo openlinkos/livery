@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright";
-import { type Census, type FieldSeen, takeCensus } from "./census.ts";
+import { type Census, type FieldSeen, type KnownForm, takeCensus } from "./census.ts";
 import type { Step } from "./project.ts";
 import { numberOf, settled } from "./visit.ts";
 
@@ -67,8 +67,8 @@ async function choose(page: Page, wanted?: string): Promise<string | undefined> 
 export interface Hints {
   /** What the form said about a field when it did not take the first value. */
   complaints?: Record<string, string>;
-  /** Names of buttons that send a form, from the interface before. */
-  known?: string[];
+  /** The forms of the interface before. */
+  known?: KnownForm[];
   /** What was put into the same form of the interface before, by the label. A choice without a value was left alone. */
   like?: Map<string, string>;
 }
@@ -368,7 +368,7 @@ export async function goOn(
   page: Page,
   at: number,
   isReady: () => Promise<boolean>,
-  { known = [], stood }: { known?: string[]; stood: Filled["stood"] },
+  { known = [], stood }: { known?: KnownForm[]; stood: Filled["stood"] },
 ): Promise<Filled> {
   const done: Filled = { typed: [], steps: [], failed: [], stood };
   const fieldsAt = async (form: number) =>

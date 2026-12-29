@@ -289,9 +289,13 @@ async function named(
   return [];
 }
 
-/** The step that presses it once more, whoever reads the step. */
-export const pressOf = ({ name, number }: Pick<Control, "name" | "number">): Step =>
-  number ? { press: name, number } : name;
+/** The step that presses it once more, or chooses it, whoever reads the step. */
+export const pressOf = ({
+  name,
+  number,
+  option,
+}: Pick<Control, "name" | "number" | "option">): Step =>
+  option ? { fill: option.of, with: name } : number ? { press: name, number } : name;
 
 export const wordsOf = (step: Step) =>
   typeof step === "string"

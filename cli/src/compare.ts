@@ -5,6 +5,7 @@ import { list } from "./say.ts";
 import {
   type FieldKept,
   type FormKept,
+  isSameLabel,
   plain,
   type Recorded,
   type Spot,
@@ -139,11 +140,6 @@ function matchOf(one: FormKept, all: FormKept[]): FormKept | undefined {
   return best && best.points >= 2 ? best.other : undefined;
 }
 
-/** A label can have its explanation behind it: "Remind" and "Remind. By e-mail, a week before" are one field. */
-function isSameLabel(one: string, other: string): boolean {
-  const [a, b] = [plain(one) || one, plain(other) || other];
-  return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
-}
 /** The words of a label, in whatever order they stand: "Ada Lovelace, ada" and "ada · Ada Lovelace" name one person. */
 const inOrder = (label: string) => plain(label).split(" ").sort().join(" ");
 /** The field with this label. One whose label is the same to the letter comes first, and of these one of this kind. */

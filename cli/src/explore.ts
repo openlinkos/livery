@@ -75,15 +75,22 @@ export interface Wishes {
    * the same order in every run, before `look`.
    */
   read?: (opened: Opened, device: Device) => Promise<(stop: Stop) => void>;
-  /**
-   * Called when everything has been pressed, with nothing left. On these kinds of pages the same is pressed again on
-   * another record or with another filter, because it can open something else there.
-   */
-  again?: () => string[];
+  /** Called when everything has been pressed, with nothing left, and again after that has brought something. */
+  again?: (shapeOf: (address: string) => string) => Again;
   /** Called again and again while it works, with what is done and what waits. */
   tell?: (done: number, waiting: number) => void;
   /** Whether something is wrong with the way, such as a step with a name that two things have. */
   note?: (words: string) => void;
+}
+
+/** Where something is pressed that was passed over, because the same was pressed elsewhere. */
+export interface Again {
+  /** On these kinds of pages it can open something else with another record or another filter. */
+  shapes: string[];
+  /** In these states, such as a form that lacks a field. */
+  states: Pick<Job, "address" | "chain">[];
+  /** On these pages after an option was chosen. Everything is pressed there that has opened something before. */
+  choices: { address: string; control: Control }[];
 }
 
 export interface Explored {
@@ -254,33 +261,53 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** What was not pressed because the same was pressed on another page of its kind, and what has opened something. */
   const passed: { job: Job; one: Control; key: string }[] = [];
   const opens = new Set<string>();
-  /** How many pages of a kind something is pressed on once more. */
+  /** How many pages of a kind something is pressed on once more, and how often after another option. */
   const mostOthers = 3;
+  const mostChoices = 8;
+  const others = new Map<string, number>();
+  const chosen = new Set<string>();
+  const nameAfter = ({ name, chain }: Job, one: Control) =>
+    `${name}${chain.length > 0 ? "," : ", after"} ${wordsOf(pressOf(one))}`;
 
-  /** Puts on the queue what was passed over on these kinds of pages. */
-  const addPassed = (shapes: string[]) => {
-    const times = new Map<string, number>();
-    for (const { job, one, key } of passed) {
-      const shape = addresses.shapeOf(job.address.split("?")[0] ?? "/").key;
-      const time = times.get(key) ?? 0;
-      if (!shapes.includes(shape) || !opens.has(key) || time >= mostOthers) continue;
+  /** Puts on the queue what was passed over there, and says whether there was anything. */
+  const addPassed = ({ shapes, states, choices }: Again): boolean => {
+    const before = queue.length;
+    const add = (job: Job) => {
       if (found.states + coming >= limit) return;
-      times.set(key, time + 1);
-      queue.push({
-        ...job,
-        name: `${job.name}, after ${wordsOf(pressOf(one))}`,
-        chain: [one],
-        key,
-      });
+      queue.push(job);
       coming++;
+    };
+    const keysOf = (chain: Control[]) => chain.map((it) => `${it.key} ${it.number ?? 1}`).join();
+    for (const it of [...passed]) {
+      const { job, one, key } = it;
+      if (!opens.has(key)) continue;
+      const isWanted = states.some(
+        ({ address, chain }) => address === job.address && keysOf(chain) === keysOf(job.chain),
+      );
+      const shape = addresses.shapeOf(job.address.split("?")[0] ?? "/").key;
+      const time = others.get(key) ?? 0;
+      const isOther = job.chain.length === 0 && shapes.includes(shape) && time < mostOthers;
+      if (!isWanted && !isOther) continue;
+      if (!isWanted) others.set(key, time + 1);
+      passed.splice(passed.indexOf(it), 1);
+      add({ ...job, name: nameAfter(job, one), chain: [...job.chain, one], key });
     }
+    for (const { address, control } of choices) {
+      const key = `${address} ${control.key}`;
+      if (chosen.has(key) || chosen.size === mostChoices) continue;
+      chosen.add(key);
+      const page: Job = { name: address, address, device: desktop, chain: [] };
+      add({ ...page, name: nameAfter(page, control), chain: [control] });
+    }
+    return queue.length > before;
   };
 
   /** Puts everything on the queue that can be pressed here and has not been pressed elsewhere. */
   const addControls = (job: Job, all: Control[]) => {
     if (wishes.still || job.chain.length >= 3) return;
     const place = `${addresses.shapeOf(job.address.split("?")[0] ?? "/").key} ${job.device.width}`;
-    const inLayer = job.chain.length > 0;
+    /** After an option was chosen, what has opened something before can open something else. */
+    const isChosen = job.chain.at(-1)?.option !== undefined;
     // Two buttons "Edit" on a page edit two things. In a list they do the same with another record.
     const times = new Map<string, number>();
     const numbered = all.map((one) => {
@@ -300,8 +327,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       const same = job.chain.filter((it) => it.key === one.key).length;
       const what = `${one.key}${same > 0 ? ` after ${same}` : ""}${time > 1 ? ` no. ${time}` : ""}`;
       const key = `${where} ${what}`;
-      if (pressed.has(key) || pressed.has(`${twin} ${what}`)) {
-        if (!inLayer && !job.device.phone && !one.around) passed.push({ job, one, key });
+      const isPassed = pressed.has(key) || pressed.has(`${twin} ${what}`);
+      if (isPassed && !(isChosen && opens.has(key) && !one.inRow && !one.around)) {
+        if (!job.device.phone && !one.around) passed.push({ job, one, key });
         continue;
       }
       const group = `${where} ${job.chain.map((it) => it.key).join()} ${time > 1 ? `again ${one.key}` : one.group}`;
@@ -315,7 +343,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         continue;
       }
       const next: Job = {
-        name: `${job.name}${inLayer ? "," : ", after"} ${wordsOf(pressOf(one))}`,
+        name: nameAfter(job, one),
         address: job.address,
         device: job.device,
         chain: [...job.chain, one],
@@ -371,7 +399,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       after,
       through,
       controls:
-        after.layers.length > base.layers.length
+        after.layers.length > base.layers.length || chain.at(-1)?.option
           ? controls
           : cameWith(known, controls, chain.at(-1)),
       links: isPage ? (await ask(page, "links")).flatMap((one) => below(one) ?? []) : [],
@@ -417,7 +445,9 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     }
     const change = said ? "words" : changeOf(before, after);
     if (change === "none") return undefined;
-    if (change === "page") {
+    // A filter that is set can change the address, and it is a state of the page all the same.
+    const isSet = chain.at(-1)?.option && below(after.url)?.split("?")[0] === address.split("?")[0];
+    if (change === "page" && !isSet) {
       const to = below(after.url);
       for (const one of through) {
         const by = below(one);
@@ -544,12 +574,13 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   }
 
   let [active, done] = [0, 0];
-  let isAgain = false;
+  /** What is pressed again can bring a form in which something has to be pressed again. */
+  let rounds = wishes.again ? 3 : 0;
   const worker = async () => {
-    while (queue.length + active + deeper.length > 0 || (wishes.again && !isAgain)) {
+    while (queue.length + active + deeper.length > 0 || rounds > 0) {
       if (queue.length + active + deeper.length === 0) {
-        isAgain = true;
-        addPassed(wishes.again?.() ?? []);
+        const again = wishes.again?.((address) => addresses.shapeOf(address).key);
+        rounds = again && addPassed(again) ? rounds - 1 : 0;
       } else if (queue.length + active === 0) {
         const all = deeper;
         deeper = [];

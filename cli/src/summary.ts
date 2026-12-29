@@ -119,6 +119,11 @@ export const plain = (name: string) =>
     .replace(/[^\p{L}\s]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+/** A label can have its explanation behind it: "Remind" and "Remind. By e-mail, a week before" are one field. */
+export function isSameLabel(one: string, other: string): boolean {
+  const [a, b] = [plain(one) || one, plain(other) || other];
+  return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
+}
 
 export function summaryOf(gathered: Gathered): Summary {
   const { places, shapes, submits } = gathered;

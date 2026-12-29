@@ -116,7 +116,11 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     shown: record.facts,
     forms: record.forms
       .filter((one) => one.title)
-      .map(({ title, on }) => ({ title, shapes: [...new Set(on.map(shapeIn))] })),
+      .map(({ title, on, fields }) => ({
+        title,
+        shapes: [...new Set(on.map(shapeIn))],
+        labels: fields.map((one) => one.label),
+      })),
   });
   const summary = summaryOf(gathered);
   work.begin("flows");

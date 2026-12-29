@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { type Compared, compareFlows, compareWiring } from "../cli/src/compare.ts";
-import type { Flow } from "../cli/src/flows.ts";
-import { gather } from "../cli/src/gather.ts";
+import { type Flow, otherWays } from "../cli/src/flows.ts";
+import { type GatherWishes, gather, type Sent } from "../cli/src/gather.ts";
 import { entered, walkAll } from "../cli/src/record.ts";
 import { type Recorded, type Summary, summaryOf } from "../cli/src/summary.ts";
 import { formsServed } from "./forms/app.ts";
@@ -249,7 +249,7 @@ it("presses each of two buttons with one name, and sees a form that has only tic
 
 it("presses the same on another record when a form of before is missing", async () => {
   const pages = ["/rules?of=r-10001a", "/rules?of=r-20002b"];
-  const titlesOf = (forms?: { title: string; shapes: string[] }[]) =>
+  const titlesOf = (forms?: GatherWishes["forms"]) =>
     formsServed(root, async (url) => {
       const first = Object.fromEntries(pages.map((one) => [one, one]));
       const { places } = await gather(root, {
@@ -266,8 +266,85 @@ it("presses the same on another record when a form of before is missing", async 
   ];
   // One of a kind is enough, as long as nobody has said that there is more.
   expect((await titles()).filter((one) => one.startsWith("Edit"))).toHaveLength(1);
-  const wanted = ["Edit pump", "Edit call"].map((title) => ({ title, shapes: ["/rules"] }));
+  const wanted = ["Edit pump", "Edit call"].map((title) => ({
+    title,
+    shapes: ["/rules"],
+    labels: [],
+  }));
   expect(await titles(wanted)).toEqual(expect.arrayContaining(["Edit pump", "Edit call"]));
+}, 180_000);
+
+/** What the interface before had, as far as a test says it. */
+const comparedWith = (pages: string[], before: Pick<GatherWishes, "forms" | "sent">) =>
+  formsServed(root, (url) =>
+    gather(root, {
+      url,
+      source: [],
+      style: [],
+      first: Object.fromEntries(pages.map((one) => [one, one.split("?")[0] ?? one])),
+      ...before,
+    }),
+  );
+
+it("presses in a form what was pressed in another one of its kind, when a field is missing", async () => {
+  const pages = ["/locker?of=k-10001a", "/locker?of=k-20002b"];
+  const labels = ["Name", "Field", "Value"];
+  const forms = ["Edit rope", "Edit lamp"].map((title) => ({ title, shapes: ["/locker"], labels }));
+  const seen = summaryOf(await comparedWith(pages, { forms }));
+  for (const { title } of forms) {
+    const now = seen.forms.find((one) => one.title === title);
+    expect(
+      now?.fields.map((one) => one.label),
+      title,
+    ).toEqual(labels);
+  }
+}, 180_000);
+
+it("chooses a filter first when the form of before is there only then, and goes that way", async () => {
+  const flow: Flow = {
+    goal: "Edit Lamp",
+    start: "/crates?group=g2",
+    steps: ["Actions of Lamp", "Edit", { fill: "Name", with: "Lamps" }, "Save"],
+    only: "desktop",
+    end: { sends: ["PATCH /api/crates"] },
+  };
+  const forms = [{ title: "Edit Lamp", shapes: ["/crates"], labels: ["Name"] }];
+  const gathered = await comparedWith(["/crates"], { forms });
+  const found = gathered.submits.find((one) => one.title === "Edit Lamp");
+  expect([found?.shape, found?.effect?.sends]).toEqual([
+    "/crates",
+    ["PATCH /api/crates with name"],
+  ]);
+  // Nobody asked for the form of the other group.
+  expect(gathered.submits.map((one) => one.title)).not.toContain("Edit Rope");
+  const [way] = otherWays(gathered, flow, 1440);
+  expect(way?.slice(0, 3)).toEqual([{ fill: "Group", with: "Lamp" }, "More", "Edit Lamp"]);
+  const { done } = await formsServed(root, (url) =>
+    entered(root, url, (enter, below) =>
+      walkAll(enter, below, { flows: [{ ...flow, steps: way ?? [] }] }),
+    ),
+  );
+  expect(done.map((one) => one.why)).toEqual([undefined]);
+}, 180_000);
+
+it("finds a form of before that is a part of another one now, with a button of its own", async () => {
+  const before = [
+    { title: "Depot", button: "Save", labels: ["Name"], steps: [] },
+    { title: "Depot", button: "Allow", labels: ["Person", "Until"], steps: [] },
+  ];
+  const sentOf = async (sent: Sent[]) => {
+    const { submits } = await comparedWith(["/depot"], { sent });
+    const own = submits.filter((one) => one.shape === "/depot");
+    return own.map((one) => [one.button, one.effect?.sends]);
+  };
+  expect(await sentOf([])).toEqual([["Save", ["PATCH /api/depot with name"]]]);
+  expect(await sentOf(before)).toEqual([
+    ["Allow", ["POST /api/allow with person, until"]],
+    ["Save", ["PATCH /api/depot with name"]],
+  ]);
+  // The button alone says nothing. It can add a row to a form that has other fields.
+  const other = [{ title: "Gates", button: "Add a gate", labels: ["Width", "Height"], steps: [] }];
+  expect((await sentOf(other)).map(([button]) => button)).toEqual(["Save"]);
 }, 180_000);
 
 it("takes what is chosen in a row of a form for a field of it", async () => {

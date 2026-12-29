@@ -178,7 +178,7 @@ export async function gatheredHere(
       JSON.stringify([
         content.version,
         // What is gathered has another form since then, so what was kept before that is of no use.
-        "a page says with which style it is drawn",
+        "a step says which of several fields with one name it means",
         project,
         wishes.url ?? "",
         wishes.most ?? enough,

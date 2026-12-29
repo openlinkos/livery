@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright";
-import { type Census, takeCensus } from "./census.ts";
+import { type Census, type KnownForm, takeCensus } from "./census.ts";
 
 /** One option of a choice, so that it can be taken again after the page was loaded anew. */
 export interface Option {
@@ -80,6 +80,12 @@ async function namesOf(page: Page, place: Locator): Promise<{ names: string[]; n
 /** Chooses an option. It says whether it was there. */
 export async function takeOption(page: Page, { path, name }: Option): Promise<boolean> {
   const place = page.locator(path).first();
+  // On a phone it can stand behind a button.
+  const isThere = place.waitFor({ timeout: 1500 }).then(
+    () => true,
+    () => false,
+  );
+  if (!(await isThere)) return false;
   if (await isNative(place)) {
     const at = await place.evaluate(
       (one, name) =>
@@ -100,6 +106,16 @@ export async function takeOption(page: Page, { path, name }: Option): Promise<bo
   await options.nth(at).click({ timeout });
   await gone(page);
   return true;
+}
+
+/** What a caller knows of the choices of a page, and what it is told of them. */
+interface Choosing {
+  /** Whether a choice was not gone through elsewhere already. */
+  isFirst: (key: string, isInForm: boolean) => boolean;
+  /** This one could not be gone through. */
+  notDone?: (key: string, isInForm: boolean) => void;
+  /** This option was chosen, whatever it brought. */
+  took?: (option: Option) => void;
 }
 
 /** What a page shows after an option was chosen. */
@@ -136,15 +152,12 @@ async function fillDays(page: Page, census: Census) {
  * Chooses each option of each choice, one after the other, and says which of them bring a field, a link or an address
  * that was not there before. A form for a card has other fields than one for a password, and a page that lays its kinds
  * into one choice has all of them as much as one with a button for each.
- *
- * `isFirst` says whether a choice was not gone through elsewhere already, and `notDone` that this one could not be.
  */
 export async function choicesOf(
   page: Page,
-  known: string[],
+  known: KnownForm[],
   settled: (page: Page) => Promise<void>,
-  isFirst: (key: string, isInForm: boolean) => boolean,
-  notDone: (key: string, isInForm: boolean) => void = () => undefined,
+  { isFirst, notDone, took }: Choosing,
 ): Promise<Chosen[]> {
   const first: Census = await page.evaluate(takeCensus, known);
   const partsOf = ({ forms, fields, links }: Census) => [
@@ -181,8 +194,10 @@ export async function choicesOf(
       await settled(page);
     }
   };
-  for (const field of first.fields) {
+  for (const [at, field] of first.fields.entries()) {
     if (field.kind !== "choice") continue;
+    // A part of a form that counts once more has the same choices.
+    if (first.fields.findIndex((one) => one.path === field.path) !== at) continue;
     const place = page.locator(field.path).first();
     const form = first.forms[field.form];
     const alike = first.fields.filter(
@@ -222,6 +237,7 @@ export async function choicesOf(
         }
         // Every label is another one now, and none of them is new.
         if ((await languageOf()) !== language) return found;
+        took?.(option(name));
         const census: Census = await page.evaluate(takeCensus, known);
         if (daysIn(census).length > daysIn(first).length) {
           await fillDays(page, census);
@@ -239,7 +255,7 @@ export async function choicesOf(
       if (now && (await takeOption(page, option(now)))) await settled(page);
     } catch {
       // Something lies over it, or it has gone with what was chosen before.
-      notDone(key, isInForm);
+      notDone?.(key, isInForm);
       await page.keyboard.press("Escape").catch(() => undefined);
     }
   }
