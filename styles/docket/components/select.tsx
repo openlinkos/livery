@@ -2,6 +2,7 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Select as Base } from "@base-ui/react/select";
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { ownName } from "../lib/name";
 
 export interface Option {
   value: string;
@@ -32,7 +33,11 @@ export function Select({ options, value, onChange, placeholder, label, before }:
       value={value}
       onValueChange={(next) => next !== null && onChange(next)}
     >
-      <Base.Trigger className="docket-input docket-select" aria-label={label ?? before}>
+      <Base.Trigger
+        className="docket-input docket-select"
+        aria-label={label ?? before}
+        {...ownName(label)}
+      >
         {before && <small>{before}</small>}
         <Base.Value placeholder={placeholder}>
           {(chosen: string | null) => {

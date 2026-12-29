@@ -3,6 +3,7 @@ import { Select as Base } from "@base-ui/react/select";
 import { Check, ChevronDown, ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { join } from "../lib/join";
+import { ownName } from "../lib/name";
 
 export interface Option {
   value: string;
@@ -33,7 +34,7 @@ export function Select({ options, value, onChange, placeholder, small, label }: 
       <Base.Trigger
         className={join("ledger-input", "ledger-select")}
         data-small={small || undefined}
-        aria-label={label}
+        {...ownName(label)}
       >
         <Base.Value placeholder={placeholder}>
           {(chosen: string | null) => {

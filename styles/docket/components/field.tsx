@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef } from "react";
 import { join } from "../lib/join";
+import { ownName } from "../lib/name";
 import { Kbd } from "./kbd";
 
 export interface FieldProps {
@@ -69,6 +70,7 @@ export interface TextFieldProps extends NativeInput {
 export function TextField({ value, onChange, code, matter, ...rest }: TextFieldProps) {
   return (
     <Input
+      {...ownName(rest["aria-label"])}
       {...rest}
       value={value}
       onValueChange={(next) => onChange(String(next))}
@@ -166,6 +168,7 @@ export function PasswordField({ value, onChange, showLabel, id, ...rest }: Passw
     <BasePassword.Root id={id}>
       <BasePassword.Group className="docket-group">
         <BasePassword.Input
+          {...ownName(rest["aria-label"])}
           {...rest}
           value={value}
           onValueChange={(next) => onChange(String(next))}

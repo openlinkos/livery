@@ -5,6 +5,7 @@ import { Slider as BaseSlider } from "@base-ui/react/slider";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { type LucideIcon, Minus } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { ownName } from "../lib/name";
 import { Glide } from "./glide";
 
 const Tick = () => (
@@ -67,7 +68,7 @@ export function RadioGroup({ options, value, onChange, label }: RadioGroupProps)
     <BaseRadioGroup
       value={value}
       onValueChange={(next) => onChange(String(next))}
-      aria-label={label}
+      {...ownName(label)}
       className="ledger-choices"
     >
       {options.map((option) => (
@@ -145,7 +146,7 @@ export function SegmentedControl({
         <BaseRadioGroup
           value={value}
           onValueChange={(next) => onChange(String(next))}
-          aria-label={label}
+          {...ownName(label)}
         />
       }
     >
