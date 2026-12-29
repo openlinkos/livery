@@ -187,12 +187,40 @@ describe("livery use", () => {
     expect(said).toContain(
       "beside the interface that this project has (5 files, Tailwind CSS and Radix UI)",
     );
-    expect(said.indexOf(" record")).toBeGreaterThan(0);
-    expect(said.indexOf(" record")).toBeLessThan(said.indexOf("npm install @"));
+    // The build for the record can check types, and stops at files of the style without its packages.
+    const order = ["npm install @", "livery.mjs record", "livery.mjs guide start", "Compose every"];
+    const places = order.map((one) => said.indexOf(one));
+    expect(places[0]).toBeGreaterThan(0);
+    expect(places).toEqual([...places].sort((one, other) => one - other));
+    expect(said).not.toContain("in another version");
     expect(read("src/pages/orders.tsx")).toBe(before);
     expect(lock().replaces).toEqual(['"tailwindcss"', '"@radix-ui/react-tabs"']);
     for (const [, name = ""] of said.matchAll(/livery\.mjs ([a-z]+)/g))
       expect(livery("--help").said).toContain(`livery ${name}`);
+  });
+
+  it("replaces a version that the old interface is built on only after the record", () => {
+    furnish();
+    write(
+      "package.json",
+      JSON.stringify({
+        ...fresh,
+        dependencies: {
+          react: "^18.3.0",
+          "react-dom": "^18.3.0",
+          "react-day-picker": "^8.10.0",
+          "d3-scale": "0.4.0",
+          cmdk: "^1.0.0",
+        },
+      }),
+    );
+    const [before = "", after = ""] = livery("use", "docket").said.split("livery.mjs record");
+    expect(before).toMatch(/npm install @base-ui\/react@\S+ .*cmdk@/);
+    expect(after).toMatch(/npm install react@19 react-dom@19\n/);
+    expect(after).toMatch(/npm install d3-scale@\S+ react-day-picker@\S+\n/);
+    for (const one of ["react@19", "react-day-picker@", "d3-scale@"])
+      expect(before).not.toContain(one);
+    expect(after).toContain("Build without it for the record");
   });
 
   it("names the line of tsconfig.json with which the type check knows what the style uses", () => {

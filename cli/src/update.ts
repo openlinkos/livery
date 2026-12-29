@@ -395,7 +395,8 @@ export async function update(
       ...(all.length > most ? [`    and ${all.length - most} more`] : []),
     ];
   };
-  const add = installs(root, theirs);
+  const install = installs(root, theirs);
+  const add = [...install.later, ...install.now];
   const isTyped = existsSync(join(root, "tsconfig.json"));
   const words = [
     `${after.name} ${release.version} is in ${path}, where ${lock.version} was. What the project has changed in its copy is measured against ${ancestor.from}.`,

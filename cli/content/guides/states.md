@@ -45,7 +45,7 @@ No command lets a request to the server that changes something there, neither wh
 `livery record` and `livery compare` load every page many times. A server for development can send one page in several hundred files. On a console with 160 pages a complete comparison took 39 minutes with such a server, and 14 and a half with the built version. So build the project, serve the result with the same data behind it, and give its address with `--url`.
 
 - Build with source maps, and do not minify. With Vite this is `vite build --sourcemap --minify false`. The source maps say which files of the source a page uses, and in minified code nobody can see that. Without this `livery compare` opens every page after each change.
-- When the build stops at a file of the new style, install the packages of the style first. `livery use` and `livery switch` list them.
+- When the type check of the build stops at a file of the new style, do what `livery use` and `livery switch` print before the record: install the packages, and change `lib` in the settings of TypeScript. The old interface stays as it is.
 - After a change, build again and run `livery compare` again. It opens only the pages on which a changed file has an effect. When the build is older than the source, it says so and compares nothing.
 - Keep the same address. With another one `livery compare` opens every page.
 - Run `livery compare --again` before you say that the change is done. It opens every page once more.

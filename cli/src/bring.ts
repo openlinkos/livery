@@ -77,17 +77,28 @@ export function mustBeReact(root: string, words: string) {
   );
 }
 
-/** The packages of a style that the project does not have in this version. */
-export function installs(root: string, files: Files): string[] {
+/** What stays the same as long as a version works in the same way: the first number, and those after a leading 0. */
+const major = (version = "") => /(?:\b0\.)*\d+/.exec(version)?.[0];
+
+export interface Installs {
+  /** Adds packages, so the interface that is there stays as it is. */
+  now: string[];
+  /** Replaces a version on which the interface that is there is built. */
+  later: string[];
+}
+
+/** The lines that install the packages of a style that the project does not have in this version. */
+export function installs(root: string, files: Files): Installs {
   const needed = JSON.parse(textIn(files, "package.json") || "{}") as Record<
     string,
     Record<string, string> | undefined
   >;
   const own = packageOf(root) ?? {};
   const has = { ...own.dependencies, ...own.devDependencies };
-  const missing = (all: Record<string, string> = {}) =>
+  const missing = (all: Record<string, string> = {}, isLater: boolean) =>
     Object.entries(all)
       .filter(([name, version]) => !name.startsWith("@openlinkos/") && has[name] !== version)
+      .filter(([name, version]) => isLater === (name in has && major(has[name]) !== major(version)))
       .map(([name, version]) => `${name}@${version}`);
   const manager = managerOf(root);
   const add = { npm: "npm install", pnpm: "pnpm add", yarn: "yarn add", bun: "bun add" }[manager];
@@ -96,12 +107,18 @@ export function installs(root: string, files: Files): string[] {
     Object.entries(needed.devDependencies ?? {}).filter(([name]) => name.startsWith("@types/")),
   );
   const isTyped = existsSync(join(root, "tsconfig.json"));
-  const [main, dev] = [missing(needed.dependencies), isTyped ? missing(types) : []];
-  return [
-    ...(react > 0 && react < 19 ? [`${add} react@19 react-dom@19`] : []),
-    ...(main.length > 0 ? [`${add} ${main.join(" ")}`] : []),
-    ...(dev.length > 0 ? [`${add} -D ${dev.join(" ")}`] : []),
-  ];
+  const lines = (isLater: boolean) => {
+    const main = missing(needed.dependencies, isLater);
+    const dev = isTyped ? missing(types, isLater) : [];
+    return [
+      ...(main.length > 0 ? [`${add} ${main.join(" ")}`] : []),
+      ...(dev.length > 0 ? [`${add} -D ${dev.join(" ")}`] : []),
+    ];
+  };
+  return {
+    now: lines(false),
+    later: [...(react > 0 && react < 19 ? [`${add} react@19 react-dom@19`] : []), ...lines(true)],
+  };
 }
 
 /** The line that installs what the command needs to open pages. */
