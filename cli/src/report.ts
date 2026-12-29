@@ -239,11 +239,13 @@ function leftOf(open: Entry[], style: string): { first?: string; lines: string[]
   const by = (rule: string) => open.filter((one) => one.rule === rule);
   const [sheets, parts, changed] = [by("old-sheet"), by("old-component"), by("changed-style")];
   const before = "the interface before";
-  const names = [...new Set(by("old-style").map((one) => one.file))].length;
+  const naming = by("old-style").filter(
+    (one, index, all) => all.findIndex((other) => other.file === one.file) === index,
+  );
   const are = (all: Entry[], one: string, more: string) => (all.length === 1 ? one : more);
   const unfinished = [
-    ...(names > 0
-      ? [`${count(names, "file")} ${names === 1 ? "names" : "name"} something of it`]
+    ...(naming.length > 0
+      ? [`${count(naming.length, "file")} ${are(naming, "names", "name")} something of it`]
       : []),
     ...(sheets.length > 0
       ? [`${count(sheets.length, "style sheet")} ${are(sheets, "has", "have")} rules of it`]
@@ -258,24 +260,22 @@ function leftOf(open: Entry[], style: string): { first?: string; lines: string[]
   const all = [...unfinished, ...(changed.length > 0 ? [touched] : [])];
   // Only the first one names what "it" is.
   const said = list(all).replace(/\bit\b/, before);
-  const line = (rule: string, what: string, entries: Entry[], words: (one: Entry) => string) =>
+  const file = (one: Entry) => one.file ?? "";
+  const line = (rule: string, what: string, entries: Entry[], words = file) =>
     entries.length > 0
       ? [`- ${what}: ${entries.map(words).join(", ")}`, `  ${ruleOf(rule).fix}.`]
       : [];
+  const lines = [
+    ...line("old-style", `${count(naming.length, "file")} with names of ${before}`, naming),
+    ...line("old-sheet", count(sheets.length, "style sheet"), sheets),
+    ...line("old-component", count(parts.length, "component"), parts, (one) => one.element),
+    ...line("changed-style", `${count(changed.length, "changed file")} of ${style}`, changed),
+  ];
   return {
     ...(unfinished.length > 0
       ? { first: `The change to ${style} is not finished: ${said}.` }
       : changed.length > 0 && { first: `${touched} in the copy.` }),
-    lines: [
-      ...line("old-sheet", count(sheets.length, "style sheet"), sheets, (one) => one.file ?? ""),
-      ...line("old-component", count(parts.length, "component"), parts, (one) => one.element),
-      ...line(
-        "changed-style",
-        `${count(changed.length, "changed file")} of ${style}`,
-        changed,
-        (one) => one.file ?? "",
-      ),
-    ],
+    lines: unfinished.length > 0 ? ["Left from before the change of style:", ...lines] : lines,
   };
 }
 
@@ -285,9 +285,7 @@ export function textOf(report: Report, most = 12): string {
   const shown = open.slice(0, most);
   return [
     report.verdict,
-    ...(report.left?.length
-      ? [["Left from before the change of style:", ...report.left].join("\n")]
-      : []),
+    ...(report.left ? [report.left.join("\n")] : []),
     ...shown.map((one, index) => linesOf(one, index + 1)),
     ...(open.length > shown.length
       ? [

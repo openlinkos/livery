@@ -211,9 +211,11 @@ describe("a change of style that is not finished", () => {
     expect(entries().map((one) => one.rule)).not.toContain("old-sheet");
     expect(entries().map((one) => one.rule)).not.toContain("old-component");
     // What names Ledger still is found by its names, and the change is not finished for that reason.
-    expect(check().first).toMatch(
+    const { first, said } = check();
+    expect(first).toMatch(
       /^The change to Docket is not finished: \d files? names? something of the interface before\. /,
     );
+    expect(said).toMatch(/^- \d files? with names of the interface before: .*src\/main\.tsx/m);
   });
 
   it("is not claimed and not denied without the commit before", () => {
