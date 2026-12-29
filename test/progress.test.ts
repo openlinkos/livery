@@ -6,7 +6,7 @@ import { rules } from "../cli/src/rules.ts";
 import { fontsIn } from "../preview/scripts/fonts.ts";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
 import { start } from "../preview/scripts/new-style.ts";
-import { renameIn } from "../preview/scripts/rename-style.ts";
+import { renamedPlaces, renameIn } from "../preview/scripts/rename-style.ts";
 import { codesIn, releaseIn, rowsIn, under, wrongReleases } from "../preview/src/documents.ts";
 
 /** What `pnpm progress` says about a style that is whole, one that is only begun, and one that is half done. */
@@ -198,6 +198,9 @@ it("gives a style another name, and leaves the word where it means something els
     "components/score.tsx:3",
     "style.css:2",
   ]);
+  const places = (name: string) =>
+    `"positions": { "score": "By points" }, "taken": { "ledger": "score", "${name}": "score" }`;
+  expect(renamedPlaces(places("score"), "score", "tally")).toBe(places("tally"));
   // What is only begun is the same as if it had been begun with the new name.
   const other = begin("harbour");
   expect(renameIn(other, "harbour", "place2")).toEqual([]);

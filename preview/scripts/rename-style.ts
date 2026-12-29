@@ -40,6 +40,10 @@ export function renamed(path: string, text: string, from: string, to: string): s
     : titled.replaceAll(new RegExp(`(?<=\\./|/src/)${from}(?=/)`, "g"), to);
 }
 
+/** The text of spec/difference.json, where a position can have the same word as the style. */
+export const renamedPlaces = (text: string, from: string, to: string) =>
+  text.replace(/"taken": \{[^}]*\}/g, (taken) => taken.replace(`"${from}": `, `"${to}": `));
+
 /** Renames everything inside of the folder, and says at which places the old word is left. */
 export function renameIn(folder: string, from: string, to: string): string[] {
   const left: string[] = [];
@@ -85,8 +89,7 @@ if (import.meta.main) {
   rewrite("preview/package.json", (text) =>
     sortDependencies(renamed("package.json", text, from, to)),
   );
-  // The name of a style is also a word that a position can have.
-  rewrite("spec/difference.json", (text) => text.replaceAll(`"${from}": "`, `"${to}": "`));
+  rewrite("spec/difference.json", (text) => renamedPlaces(text, from, to));
   execFileSync("pnpm", ["install"], { cwd: root, stdio: "inherit" });
 
   for (const file of [
