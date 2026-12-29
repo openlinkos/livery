@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import {
   anyOf,
   declared as declaredIn,
@@ -11,8 +11,9 @@ import {
   sources,
   withoutComments,
 } from "./files.ts";
-import type { Lock } from "./project.ts";
+import { type Lock, type Package, packageOf } from "./project.ts";
 import type { RuleName } from "./rules.ts";
+import { isCopied } from "./store.ts";
 import { type Manifest, styleAt } from "./styles.ts";
 
 export interface Count {
@@ -132,6 +133,37 @@ const documents: Record<string, string[]> = {
   "LICENSES.md": [],
 };
 
+/** What a file takes from another place: `import`, `export … from`, and in a style sheet `@import` and `url()`. */
+const taken =
+  /^[ \t]*(?:(?:import|export)\b[^"'`;=()]*?\bfrom|import)\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']/;
+const takenByCss = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)|\burl\(\s*["']?([^"')]+)/;
+
+/**
+ * What a project would not find when it has only the copy of the style: the example, what stands beside the folder,
+ * and packages that the style does not name as its own.
+ */
+function foreign(own: Source[], { dependencies, peerDependencies }: Package): Finding[] {
+  const packages = { ...dependencies, ...peerDependencies };
+  const why = (path: string, from: string) => {
+    if (from.startsWith(".")) {
+      const to = posix.join(posix.dirname(path), from);
+      return to.startsWith("..") || !isCopied(to) ? "a project gets nothing from there" : undefined;
+    }
+    const [scope = "", name] = from.split("/");
+    return (scope.startsWith("@") ? `${scope}/${name}` : scope) in packages
+      ? undefined
+      : "it is not under `dependencies` in package.json";
+  };
+  const say = (match: RegExpExecArray, path: string) => {
+    const from = match[1] ?? match[2] ?? "";
+    const said = /^(data:|#)/.test(from) ? undefined : why(path, from);
+    return said ? `${from}: ${said}` : null;
+  };
+  return own.flatMap((one) =>
+    find([one], isCss(one) ? takenByCss : taken, (match) => say(match, one.path)),
+  );
+}
+
 /** Whether the folder of a style holds what the specification asks for. */
 export function checkStyle(folder: string): Count[] {
   const manifest = readJson<Manifest>(join(folder, "style.json"));
@@ -178,6 +210,10 @@ export function checkStyle(folder: string): Count[] {
       }),
     },
     { what: "names in style.json that lead nowhere", found: pointed },
+    {
+      what: "imports that lead out of the style",
+      found: foreign(own, packageOf(folder) ?? {}),
+    },
     {
       what: "values in style.json that are not declared",
       found: Object.entries(manifest.values).flatMap(([job, name]) =>

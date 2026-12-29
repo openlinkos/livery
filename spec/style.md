@@ -50,6 +50,7 @@ It is what a program reads and what an agent opens first. [The schema](style.sch
 4. Every state is designed: at rest, under the pointer, pressed, with the focus, chosen, disabled, busy, wrong, empty.
 5. Styles MUST NOT be written into the page while it runs. The CSS is in files, in cascade layers, so that a rule of the project wins without being more specific.
 6. A style has every component of the vocabulary, or names it under `without` and says what to use instead. It MAY have components of its own.
+7. A style MUST NOT import anything from outside of its folder but the libraries under `dependencies` in its `package.json`. A project gets a copy of the folder without `example/`, so whatever comes from there is missing in it. Words and records come to a component as properties. What the whole style needs from the application, such as the way to another address, comes through a file in `lib/` that the project connects once. `pnpm new-style` puts a `lib/app.ts` there for this.
 
 ## Recipes
 

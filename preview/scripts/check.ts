@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { checkStyle } from "../../cli/src/check.ts";
 import { checkProject } from "../../cli/src/check-project.ts";
 import { textOf } from "../../cli/src/report.ts";
 import { styles } from "../src/styles.ts";
@@ -11,6 +13,9 @@ import { withPreview } from "./serve.ts";
  * everything that can be opened there. It takes some minutes for a style. Whatever is found makes it fail, also
  * what is only to be looked at. The pictures are in .livery/out/check, and it ends with the first style that
  * has a finding, so that they stay there.
+ *
+ * The folder of a style is checked as well, as `livery check styles/<name>` does it. A style that takes something
+ * from the example looks right on these pages, and no project can use it.
  *
  *   pnpm check-styles [style…] [--only /flights,/parts]
  */
@@ -27,6 +32,16 @@ await withPreview(async ({ origin }) => {
   for (const { id } of styles) {
     if (positionals.length > 0 && !positionals.includes(id)) continue;
     const path = `styles/${id}`;
+    const inFolder = checkStyle(join(root, path)).filter((one) => one.found.length > 0);
+    if (inFolder.length > 0)
+      console.log(
+        `\n${id}, its folder\n\n${inFolder
+          .flatMap(({ what, found }) => [
+            `${found.length} ${what}`,
+            ...found.map((one) => `   ${path}/${one.path}:${one.line}  ${one.words}`),
+          ])
+          .join("\n")}`,
+      );
     const { version } = JSON.parse(
       readFileSync(new URL(`../../${path}/style.json`, import.meta.url), "utf8"),
     ) as { version: string };
@@ -51,7 +66,8 @@ await withPreview(async ({ origin }) => {
     const states = Number(/ and (\d+) states/.exec(report.verdict)?.[1] ?? 0);
     const isWhole = values.only !== undefined || states > 500;
     if (!isWhole) console.log(`\nOnly ${states} states were opened.`);
-    if (report.entries.length === 0 && report.notLooked.length === 0 && isWhole) continue;
+    const isClear = report.entries.length === 0 && report.notLooked.length === 0;
+    if (isClear && isWhole && inFolder.length === 0) continue;
     process.exitCode = 1;
     return;
   }

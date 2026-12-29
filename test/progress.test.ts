@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { fontsIn } from "../preview/scripts/fonts.ts";
 import { capabilities, type Item, layerOf, layers } from "../preview/scripts/layers.ts";
@@ -108,6 +109,11 @@ describe("pnpm progress", () => {
       "open: components/button.css:3 #334455",
     );
 
+    // One part is for this example alone.
+    expect(said.of("imports that lead out of the style")).toBe(
+      "open: components/link.tsx @openlinkos/livery-example: it is not under `dependencies` in package.json",
+    );
+
     // The parts: one is shown, one is not, and one does not exist.
     expect(said.of("names in style.json that lead nowhere")).toBe(
       "open: style.json search: components/search.tsx does not exist",
@@ -174,6 +180,50 @@ it("finds the fonts of a style in whichever file of values/ they stand, or none"
     /^@font-face \{ font-family: Own; src: url\("data:font\/woff2;base64,[\w+/=]+"\); \}$/,
   );
   expect(fontsIn("styles/ledger")).not.toContain("../fonts");
+});
+
+it("names what a style takes from outside of its folder, and not the libraries that it names", () => {
+  const folder = begin("abroad");
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(`${folder}/${path}`), { recursive: true });
+    writeFileSync(`${folder}/${path}`, text);
+  };
+  write(
+    "components/menu.tsx",
+    [
+      'import { Menu } from "@base-ui/react/menu";',
+      'import { flushSync } from "react-dom";',
+      'import { app } from "../lib/app.ts";',
+      '// import { text } from "@openlinkos/livery-example";',
+      'export const from = "from here";',
+      "",
+      "import {",
+      "  text,",
+      '} from "@openlinkos/livery-example";',
+      'export { words } from "../example/words.ts";',
+      'export type { Row } from "../../ledger/components/table.tsx";',
+      'const late = () => import("cmdk");',
+    ].join("\n"),
+  );
+  write(
+    "values/fonts.css",
+    '@font-face { src: url("../fonts/own.woff2"); }\n.x { background: url(data:image/png;base64,AA); }\n@import "../../docket/values/values.css";\n',
+  );
+  const { stdout } = spawnSync("node", ["cli/bin/livery.js", "check", folder, "--json"], {
+    encoding: "utf8",
+  });
+  const counts = JSON.parse(stdout) as {
+    what: string;
+    found: { path: string; line: number; words: string }[];
+  }[];
+  const { found = [] } = counts.find((one) => one.what.startsWith("imports")) ?? {};
+  expect(found.map(({ path, line, words }) => `${path}:${line} ${words.split(": ")[0]}`)).toEqual([
+    "components/menu.tsx:7 @openlinkos/livery-example",
+    "components/menu.tsx:10 ../example/words.ts",
+    "components/menu.tsx:11 ../../ledger/components/table.tsx",
+    "components/menu.tsx:12 cmdk",
+    "values/fonts.css:3 ../../docket/values/values.css",
+  ]);
 });
 
 describe("the layers", () => {

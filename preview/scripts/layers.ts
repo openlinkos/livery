@@ -359,6 +359,7 @@ export function filesOf(folder: string): Item[] {
   const places: Record<string, [Layer, number]> = {
     "documents or sections that are missing": ["Handing in", 1],
     "names in style.json that lead nowhere": ["Components", 5],
+    "imports that lead out of the style": ["Components", 5],
     "values in style.json that are not declared": ["Foundations", 5],
     "values written outside of values/": ["Foundations", 5],
     "values that nothing uses": ["Foundations", 9],
@@ -375,7 +376,7 @@ export function filesOf(folder: string): Item[] {
     const found = all.filter((one) => !one.words.startsWith("it has no section"));
     const [layer, step] = places[what] ?? ["Handing in", 11];
     if (layer === "Foundations" && !begun.values) continue;
-    if (layer === "Components" && !begun.components) continue;
+    if (layer === "Components" && !begun.components && !begun.recipes) continue;
     say(
       layer,
       step,
