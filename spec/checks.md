@@ -16,7 +16,7 @@ The command opens every page that it can reach and names each place that fails, 
 | 17 | What is pressed | At least 24 by 24 pixels with the room around it, and 34 high on a touch screen. What lies behind a bar that stays in the window is measured when it has been scrolled free | `target-size` |
 | 18 | Width | From 360 to 1440 pixels no words lie on other words, no button on another, no words are cut off without a sign of it, and nothing goes past the edge. The same holds with names of 60 characters | `overlap`, `truncated`, `overflow`, `long-name` |
 | 19 | From loading to loaded | Nothing that was in sight moves | `shift` |
-| 25 | The source of a project | Every colour, size, weight, corner and time is a value of the style, every class and value exists, and nothing of an earlier interface is left | `raw-value`, `unknown-class`, `undeclared-value`, `old-style` |
+| 25 | The source of a project | Every colour, size, weight, corner and time is a value of the style, every class and value exists, and nothing of an earlier interface is left: no style sheet, no component for which the style has a part, no name | `raw-value`, `unknown-class`, `undeclared-value`, `old-style`, `old-sheet`, `old-component` |
 
 ## Shown by `livery look`
 

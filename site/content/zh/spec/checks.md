@@ -1,4 +1,4 @@
-<!-- English: 8c84d27bd6 -->
+<!-- English: 751e112b7d -->
 
 # 检查项
 
@@ -18,7 +18,7 @@
 | 17 | 可点击区域 | 连同周围空间至少 24×24 像素，触摸屏上至少高 34 像素。被固定栏遮住的内容，滚动到露出后再测量 | `target-size` |
 | 18 | 宽度 | 在 360 到 1440 像素之间，文字没有压住文字，按钮没有压住按钮，被截断的文字看得出来，没有内容超出边缘。换上 60 个字符的名称后也一样 | `overlap`、`truncated`、`overflow`、`long-name` |
 | 19 | 从加载到完成 | 已经看到的内容没有移动 | `shift` |
-| 25 | 项目的源码 | 颜色、字号、字重、圆角和时长都使用风格的变量，用到的类名和变量都存在，没有残留以前的界面 | `raw-value`、`unknown-class`、`undeclared-value`、`old-style` |
+| 25 | 项目的源码 | 颜色、字号、字重、圆角和时长都使用风格的变量，用到的类名和变量都存在，没有残留以前界面的样式表和名称，也没有残留风格已经提供的旧组件 | `raw-value`、`unknown-class`、`undeclared-value`、`old-style`、`old-sheet`、`old-component` |
 
 ## 由 `livery look` 展示
 
