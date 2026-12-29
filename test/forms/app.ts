@@ -163,6 +163,21 @@ form.addEventListener("submit", async (event) => {
 </script>`;
 };
 
+/** A form with two fields that nothing marks as required. It goes out when `isReady` is true. */
+const sending = (title: string, isReady: string) =>
+  `<form aria-label="${title}" novalidate><label>Name <input name="name"></label><label>Place <input name="place"></label><button>Save</button></form><p role="status"></p><script>
+const form = document.querySelector("form");
+const mark = (isWrong) => { form.elements.name.setAttribute("aria-invalid", String(isWrong)); return true; };
+const say = (words) => { document.querySelector("[role=status]").textContent = words; return !words; };
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  if (!(${isReady})) return;
+  await fetch("/api/things", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was sent";
+});
+</script>`;
+
 /** Pages that nothing leads to. A test names them. */
 const others: Record<string, string> = {
   // What is asked for depends on the kind, and the kinds stand in a list that opens. It takes a moment to go away.
@@ -227,6 +242,12 @@ form.addEventListener("submit", async (event) => {
   document.querySelector("[role=status]").textContent = "It was sent";
 });
 </script>`,
+  // It goes out whatever is empty.
+  "/loose": sending("New rope", "true"),
+  // It says at the name that it is missing, and nothing of the place.
+  "/named": sending("New hook", "mark(!data.name) && data.name"),
+  // It does not go out as long as something is missing, and does not say which field it is.
+  "/held": sending("New buoy", 'say(data.name && data.place ? "" : "Something is missing.")'),
   // A form whose button works with a script of its own.
   "/setup": `<form aria-label="Setup"><label>Address <input name="address"></label><button type="button" id="row">Add a row</button><button type="button" id="save">Save</button></form><p role="status"></p><script>
 document.querySelector("#save").addEventListener("click", async () => {

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } from "./compare.ts";
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
@@ -14,11 +14,13 @@ import {
   walk,
   wayTo,
 } from "./flows.ts";
-import { heavyText } from "./gather.ts";
+import { heavyText, pictureOf } from "./gather.ts";
+import { type Around, type Group, groupLines, groupsOf } from "./groups.ts";
 import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
 import { gatheredHere, kindsOf, type Run } from "./kept.ts";
 import { picturedOf } from "./look.ts";
+import { locate, placesIn } from "./origin.ts";
 import { stylesOf } from "./plan.ts";
 import { Work } from "./progress.ts";
 import { paths, readLock, type Step, self, write, writeIgnore } from "./project.ts";
@@ -39,8 +41,10 @@ const resultPath = `${paths.out}/compare.json`;
 const answersPath = `${paths.record}/answers.json`;
 const namesPath = `${paths.out}/names.txt`;
 const testsPath = `${paths.out}/tests.txt`;
-/** How many things are printed at once. More are read by nobody. */
-const most = 20;
+/** Everything that is open, and all of what the report only begins to list. */
+const openPath = `${paths.out}/open.txt`;
+/** How much is printed at once: groups with all that is known of them, groups by their name alone, and single things. */
+const most = { whole: 5, named: 15, single: 10 };
 
 interface Answer {
   how: "found" | "dropped";
@@ -60,6 +64,8 @@ interface Result extends Compared {
   to: string;
   recorded: string;
   pages: number;
+  /** The address that was named to the command. The next command needs it too. */
+  url?: string;
   notLooked: Recorded["notLooked"];
   /** What the record says of itself that it does not hold. */
   unseen: Recorded["notLooked"];
@@ -109,7 +115,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   writeIgnore(root);
   const { beside, current } = stylesOf(root);
   const work = new Work(["pages", "forms", "data", "flows"], { root, as: "after" });
-  const { gathered, run } = await gatheredHere(root, wishes, "after", {
+  const { gathered, run, source } = await gatheredHere(root, wishes, "after", {
     work,
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),
     sent: record.submits.map(({ title, button, labels, steps }) => ({
@@ -169,7 +175,10 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     ...compareAll(
       record,
       summary,
-      walked.map((one) => ({ ...withWay(one), sum: "" })),
+      walked.map((one) => {
+        const start = flows.flows.find((it) => it.goal === one.goal)?.start;
+        return { ...withWay(one), sum: "", ...(start && { start }) };
+      }),
       gathered.unpressed,
     ),
     from: record.from,
@@ -179,6 +188,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     to: own ? `${own.manifest.name} ${own.manifest.version}` : "The interface",
     recorded: record.on,
     pages: gathered.pages.length,
+    ...(wishes.url && { url: wishes.url }),
     run: { ...run, kinds: kindsOf(gathered).length },
     notLooked: gathered.notLooked,
     unseen: record.notLooked,
@@ -189,10 +199,11 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     tests: relaxed(record.expected ?? {}, expectedOf(root)),
     ...(readLock(root) && { pictured: picturedOf(root, stylesOf(root).source) !== undefined }),
   };
+  locate(result.items, placesIn({ ...source, without: stylesOf(root).folders }));
   write(root, testsPath, `${testsText(result.tests)}\n`);
   write(root, resultPath, result);
   work.end({ isWhole: run.since === undefined });
-  return report(result, readAnswers(root), [
+  return report(root, result, readAnswers(root), record, [
     ...work.words,
     ...(run.since === undefined ? heavyText(gathered) : []),
   ]);
@@ -282,16 +293,25 @@ function answer(root: string, record: Recorded, { drop: gone, found, why }: Comp
       'Say it in a sentence that somebody understands who was not here: --why "The new list says it in the head of each group".',
     );
   const answers = readAnswers(root);
+  const { groups } = groupsOf(result.items);
+  /** A thing by its own id, or everything in a group that is still open. */
+  const named = (id: string): Item[] => {
+    const group = groups.find((one) => one.id === id);
+    const own = result.items.filter((one) =>
+      group ? group.items.includes(one.id) && isOpen(one, answers) : one.id === id,
+    );
+    if (own.length === 0)
+      throw new UserError(
+        `${id} is nothing that the last comparison asked about${group ? " any more" : ""}. Compare again: ${self} compare`,
+      );
+    return own;
+  };
   for (const [how, ids] of [
     ["dropped", gone ?? []],
     ["found", found ?? []],
   ] as const)
-    for (const id of ids) {
-      const item = result.items.find((one) => one.id === id);
-      if (!item)
-        throw new UserError(
-          `${id} is nothing that the last comparison asked about. Compare again: ${self} compare`,
-        );
+    for (const item of ids.flatMap(named)) {
+      const { id } = item;
       if (item.layer === "flows")
         throw new UserError(
           `"${item.what}" is a flow, and no answer stands in for it. Correct the interface, or its steps in ${flowsPath}.`,
@@ -313,7 +333,7 @@ function answer(root: string, record: Recorded, { drop: gone, found, why }: Comp
       }
     }
   write(root, answersPath, answers);
-  return report(result, answers);
+  return report(root, result, answers, record);
 }
 
 const headOf: Record<Layer, string> = {
@@ -322,9 +342,80 @@ const headOf: Record<Layer, string> = {
   facts: "Facts and capabilities",
 };
 
-function report(result: Result, answers: Answers, took: string[] = []): Said {
+/** Nobody has answered it, and no other page of before shows it now. */
+const isOpen = (one: Item, answers: Answers) => !answers[one.id] && one.state !== "moved";
+
+/** What the project and its pictures say about the things that are open. */
+function aroundOf(root: string, { shapes }: Recorded): Around {
+  const { beside, current } = stylesOf(root);
+  const { path, manifest } = beside ?? current ?? {};
+  const field = path && manifest?.components.field && join(root, path, manifest.components.field);
+  const isKnown =
+    field && existsSync(field) && /\brequired\?:\s*string/.test(readFileSync(field, "utf8"));
+  const how = '<Field label="Name" required="Enter a name.">';
+  const required = isKnown
+    ? `write on the \`Field\` of each what it says when it is empty: ${how}. That marks it, and the form does not go out without it.`
+    : manifest && /^(docket|ledger)$/.test(manifest.id)
+      ? `take a newer version of the style first: ${self} update. From 2.0.2 on a \`Field\` can say what is wrong when it is empty: ${how}. That marks it, and the form does not go out without it.`
+      : undefined;
+  return {
+    ...(required && { required }),
+    picturesOf: (shape, width) => {
+      const address = Object.keys(shapes).find((one) => shapes[one] === shape) ?? shape;
+      const all = ["before", "after"].map(
+        (one) => `${paths.out}/${one}/${pictureOf(address)}-${width}.jpg`,
+      );
+      return all.every((one) => existsSync(join(root, one))) ? all.join(" and ") : undefined;
+    },
+  };
+}
+
+/** One thing in one line, with its id. */
+const lineOfItem = (one: Item) => {
+  const now = one.now.length > 0 ? ` Other pages have it: ${one.now.slice(0, 4).join(", ")}.` : "";
+  const where = one.where.length > 0 ? ` It was on ${spotsText(one.where)}.` : "";
+  return one.state === "unseen"
+    ? `  ${one.id}  Not compared: ${one.what}.${where} ${one.why ?? ""}.`
+    : `  ${one.id}  ${one.what}.${where}${now}`;
+};
+
+/** Everything that is open with its id, and what the report shows only the beginning of. */
+function openText(
+  { groups, single }: ReturnType<typeof groupsOf>,
+  open: Item[],
+  around: Around,
+  { differences, notLooked, held }: Result,
+): string {
+  const part = (head: string, lines: string[]) =>
+    lines.length > 0 ? [[head, ...lines].join("\n")] : [];
+  return [
+    ...groups.flatMap((group, at) =>
+      part(`${at + 1}. ${group.id}  ${group.what}.`, [
+        ...groupLines(group, open, around, open.length).map((one) => `   ${one}`),
+        ...open.filter((one) => group.items.includes(one.id)).map(lineOfItem),
+      ]),
+    ),
+    ...part("Not in a group:", single.map(lineOfItem)),
+    ...part(
+      "Different, and nothing is lost by it:",
+      differences.map((one) => `  ${one}`),
+    ),
+    ...part(
+      "Could not be opened:",
+      notLooked.map((one) => `  ${one.what} (${one.why})`),
+    ),
+    ...part("Kept from the server:", heldText(held, Number.POSITIVE_INFINITY)),
+  ].join("\n\n");
+}
+
+function report(
+  root: string,
+  result: Result,
+  answers: Answers,
+  record: Recorded,
+  took: string[] = [],
+): Said {
   const { there, items, differences, notLooked } = result;
-  const isOpen = (one: Item) => !answers[one.id] && one.state !== "moved";
   const lineOf = (layer: Layer) => {
     const own = items.filter((one) => one.layer === layer);
     const many = (has: (one: Item) => boolean) => own.filter(has).length;
@@ -334,10 +425,10 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
       [many((one) => answers[one.id]?.how === "found"), "found by hand"],
       [many((one) => answers[one.id]?.how === "dropped"), "dropped with a reason"],
       [
-        many((one) => isOpen(one) && one.state !== "unseen"),
+        many((one) => isOpen(one, answers) && one.state !== "unseen"),
         { wiring: "lost", flows: "not possible as written", facts: "without an answer" }[layer],
       ],
-      [many((one) => isOpen(one) && one.state === "unseen"), "not compared"],
+      [many((one) => isOpen(one, answers) && one.state === "unseen"), "not compared"],
     ];
     const shown = parts.filter(([number], at) => number > 0 || at === 0 || at === 4);
     return `${headOf[layer]}: ${shown.map(([number, words]) => `${number} ${words}`).join(", ")}.`;
@@ -345,18 +436,14 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
   const order = (one: Item) =>
     ["flows", "wiring", "facts"].indexOf(one.layer) * 10 +
     ["gone", "elsewhere", "unseen"].indexOf(one.state);
-  const open = items.filter(isOpen).sort((one, other) => order(one) - order(other));
-  const shown = open.slice(0, most);
+  const open = items
+    .filter((one) => isOpen(one, answers))
+    .sort((one, other) => order(one) - order(other));
+  const found = groupsOf(open);
+  const { groups, single } = found;
+  const around = aroundOf(root, record);
   const lost = open.filter((one) => one.state !== "unseen");
   const unseen = open.filter((one) => one.state === "unseen");
-  const textOf = (one: Item) => {
-    const now =
-      one.now.length > 0 ? ` Other pages have it: ${one.now.slice(0, 4).join(", ")}.` : "";
-    const where = one.where.length > 0 ? ` It was on ${spotsText(one.where)}.` : "";
-    return one.state === "unseen"
-      ? `  ${one.id}  Not compared: ${one.what}.${where} ${one.why ?? ""}.`
-      : `  ${one.id}  ${one.what}.${where}${now}`;
-  };
   const isUnpictured = result.pictured === false;
   /** Kinds of pages of which nobody has seen what the source of now makes of them. */
   const over = result.run?.over.length ?? 0;
@@ -392,18 +479,10 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
           ...(result.ways ?? []).map((one) => `  ${one}`),
         ]
       : []),
-    ...(shown.length > 0
+    ...openLines(found, open, around, result.url),
+    ...(lost.some((one) => one.layer === "wiring")
       ? [
-          "",
-          open.length > shown.length
-            ? `The first ${shown.length} of ${open.length} that need an answer:`
-            : `${open.length === 1 ? "This needs" : `These ${open.length} need`} an answer:`,
-          ...shown.map(textOf),
-          ...(lost.some((one) => one.layer === "wiring")
-            ? [
-                "A style never takes away a link, a field or what a form does. Drop one of these only when the person has said so.",
-              ]
-            : []),
+          "A style never takes away a link, a field or what a form does. Drop one of these only when the person has said so.",
         ]
       : []),
     ...(changed.length > 0
@@ -415,7 +494,10 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
         ]
       : []),
     ...(differences.length > 0
-      ? ["", `Different, and nothing is lost by it: ${differences.join("; ")}.`]
+      ? [
+          "",
+          `Different, and nothing is lost by it: ${differences.slice(0, 6).join("; ")}${differences.length > 6 ? ` and ${differences.length - 6} more in ${openPath}` : ""}.`,
+        ]
       : []),
     ...(result.back.length > 0
       ? [
@@ -449,14 +531,79 @@ function report(result: Result, answers: Answers, took: string[] = []): Said {
             )}${result.unseen.length > 5 ? ` and ${result.unseen.length - 5} more, in ${recordPath} under "notLooked"` : ""}. Try these by hand.`,
         ]
       : []),
-    ...(heldText(result.held).length > 0 ? ["", ...heldText(result.held)] : []),
+    ...(heldText(result.held).length > 0 ? ["", ...heldText(result.held, 8)] : []),
     "",
     `Pictures from before and after: ${paths.out}/before, ${paths.out}/after. Names that are not where they were, for a search: ${namesPath} (${result.names}).`,
     ...took,
     "",
-    ...nextOf({ open, isUnpictured, notLooked: notLooked.length, over }),
+    ...nextOf({
+      groups,
+      single,
+      open,
+      isUnpictured,
+      notLooked: notLooked.length,
+      over,
+      url: result.url,
+    }),
   ].join("\n");
-  return { words, code, data: { ...result, answers } };
+  write(root, openPath, `${openText(found, open, around, result)}\n`);
+  return { words, code, data: { ...result, answers, groups } };
+}
+
+/** The command that compares again, only the pages of a group when these are few. */
+const compareText = (url: string | undefined, pages: string[] = []) =>
+  [`${self} compare`, ...(pages.length <= 3 ? pages : []), ...(url ? ["--url", url] : [])].join(
+    " ",
+  );
+
+/** What is open: the largest groups with all that is known of them, then the others, then what is in none. */
+function openLines(
+  { groups, single }: ReturnType<typeof groupsOf>,
+  open: Item[],
+  around: Around,
+  url: string | undefined,
+): string[] {
+  if (open.length === 0) return [];
+  const head = (one: Group, at: number) => `${at + 1}. ${one.id}  ${one.what}.`;
+  const inGroups = open.length - single.length;
+  const rest = groups.slice(most.whole);
+  const hidden = Math.max(0, rest.length - most.named) + Math.max(0, single.length - most.single);
+  return [
+    "",
+    groups.length > 0
+      ? `${count(open.length, "thing is", "things are")} open. ${inGroups === open.length ? "All" : inGroups} of them are in ${count(groups.length, "group")}, and what is in one group has one cause or one place. The largest comes first:`
+      : `${count(open.length, "thing is", "things are")} open:`,
+    ...groups
+      .slice(0, most.whole)
+      .flatMap((one, at) => [
+        "",
+        head(one, at),
+        ...groupLines(one, open, around).map((line) => `   ${line}`),
+        one.kind === "unseen"
+          ? `   Then: ${self} compare --found ${one.id} --why "how you tried it"`
+          : `   Then: build, and ${compareText(url, one.pages)}`,
+      ]),
+    ...(rest.length > 0
+      ? [
+          "",
+          "The groups after these:",
+          ...rest.slice(0, most.named).map((one, at) => head(one, at + most.whole)),
+        ]
+      : []),
+    ...(single.length > 0
+      ? [
+          "",
+          ...(groups.length > 0 ? ["In no group, so each has to be looked at by itself:"] : []),
+          ...single.slice(0, most.single).map(lineOfItem),
+        ]
+      : []),
+    ...(hidden > 0 || rest.length > 0
+      ? [
+          "",
+          `${hidden > 0 ? `${hidden} more, and everything` : "Everything"} that is open with its id: ${openPath}`,
+        ]
+      : []),
+  ];
 }
 
 /** Some of these, and how many more there are. */
@@ -517,34 +664,55 @@ export function runText({
 
 /** What to do now, as the last lines, because those are read. */
 function nextOf({
+  groups,
+  single,
   open,
   isUnpictured,
   notLooked,
   over,
+  url,
 }: {
+  groups: Group[];
+  single: Item[];
   open: Item[];
   isUnpictured: boolean;
   notLooked: number;
   over: number;
+  url: string | undefined;
 }): string[] {
   const flows = open.some((one) => one.layer === "flows");
   const others = open.some((one) => one.layer !== "flows");
+  const [group] = groups;
+  const [one] = single;
+  const left = [
+    ...(groups.length > 0 ? [count(groups.length, "group")] : []),
+    ...(single.length > 0
+      ? [count(single.length, groups.length > 0 ? "single thing" : "thing")]
+      : []),
+  ];
+  const byHand = group ? group.kind === "unseen" : one?.state === "unseen";
   return [
+    ...(open.length > 0
+      ? [
+          `Not finished: ${list(left)} ${groups.length + single.length === 1 ? "is" : "are"} open. The change is done when each is back or has an answer, and this command ends with 0.`,
+        ]
+      : []),
+    ...(others
+      ? [
+          "What is there in another form gets an answer once you have seen it, and is not asked again. The id of a group answers for everything in it, so look at all of it first:",
+          `  ${self} compare --found <id> --why "where it is now, and how you tried it"`,
+          `  ${self} compare --drop <id> --why "the reason, which the next change of style will read"`,
+        ]
+      : []),
     ...(flows
       ? [
           `A flow has no other answer than that it can be done. When the way is another one now, correct its "steps" in ${flowsPath}, not its "end".`,
         ]
       : []),
-    ...(others
-      ? [
-          "Next: bring each back. Where that is not right, say so once with its id, and it is not asked again:",
-          `  ${self} compare --found <id> --why "where it is now, and how you tried it"`,
-          `  ${self} compare --drop <id> --why "the reason, which the next change of style will read"`,
-        ]
-      : []),
     ...(open.length > 0
       ? [
-          `Then once more: ${self} compare. It opens only the pages on which a changed file has an effect, where that can be told.`,
+          `Next: ${group ? `group 1, ${group.id}` : one?.id}. ${byHand ? "Look at it by hand in both interfaces and answer it. Then compare" : "Bring it back in the source and build. Then compare"} once more, and go on with what is first then:`,
+          `  ${compareText(url, group?.pages ?? [])}`,
         ]
       : []),
     ...(open.length === 0 && isUnpictured

@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 
 /** What the interface of the test application has lost. Everything else is drawn in another way, and is there. */
 export type Lost =
-  "link" | "field" | "submit" | "fact" | "nought" | "order" | "flow" | "moved" | "test";
+  "link" | "field" | "mark" | "submit" | "fact" | "nought" | "order" | "flow" | "moved" | "test";
 
 const orders = Array.from({ length: 6 }, (_, at) => ({
   id: `A-10${at}`,
@@ -62,7 +62,7 @@ else if (at === "/orders") {
   });
   draw();
 } else if (at === "/orders/new") {
-  const field = (label, name, type) => \`<p><label>\${label} <input name="\${name}" type="\${type}" required></label></p>\`;
+  const field = (label, name, type) => \`<p><label>\${label} <input name="\${name}" type="\${type}"\${has("mark") ? " required" : ""}></label></p>\`;
   page.innerHTML = \`<h1>Add order</h1><form>\${field("Customer", "customer", "text")}\${field("Weight", "weight", "number")}\${has("field") ? field("Contact", "contact", "email") : ""}<button>\${isNew ? "Enter order" : "Add order"}</button></form>\`;
   page.querySelector("form").addEventListener("submit", async (event) => {
     event.preventDefault();

@@ -15,7 +15,7 @@ It brings a style into a project, says how the parts of it are used, and checks 
 | `livery switch <style> [--plan] [--agreed]` | Says what the project does with its interface that the other style cannot do, or does in another way. When nothing would be gone, or with `--agreed`, it copies the style in |
 | `livery record` | Writes down what the interface does, before it is changed |
 | `livery compare [<address>…] [--again]` | Compares the interface as it is now with the record, and asks about what is not there. After a change it opens only the pages again on which a changed file has an effect. `--again` opens all of them |
-| `livery compare --found <id> --why "…"`, `--drop <id> --why "…"` | Answers one of these questions: it is there in another place, or it is left out on purpose |
+| `livery compare --found <id> --why "…"`, `--drop <id> --why "…"` | Answers one of these questions, or all questions of a group with the id of the group: it is there in another place, or it is left out on purpose |
 
 `--json` prints what a program can read. A command ends with 0 when all is well, with 1 when it found something and with 2 when it could not do or see something. `livery check <folder>` with the folder of a style in it says what the specification asks for and the style does not have.
 
@@ -108,6 +108,8 @@ A label can become another one. "Filter by person" and "Person" are one choice w
 
 A field is required when the form marks it, when the form asks for it, or when the button stays off without it. A form can also let somebody press its button while something is missing, do nothing and say nothing. When the form did not do that before, the report calls it lost.
 
+A field that was required and has no mark now is lost as well. The report says what the command has seen of it. The form is sent while the field is empty, or it does not go out then, or nobody has tried that. Only the first one shows that the field can be left empty.
+
 A form that sends more than before has lost nothing. The report lists that as a difference.
 
 A form can have a button that stays switched off without saying what is missing. The command then tries one thing after the other: it ticks a box, writes a simple name, takes another choice than the one that is there, and ticks a box beside the form. When the button still stays off, the form is "not compared", with the reason.
@@ -120,7 +122,21 @@ The record says which interface it is of: the one that the project had, or a sty
 
 Before it locks the record it takes a link, a field and the work of every button that sends a form away, one after the other, and sees whether the comparison notices. What it does not notice stands under "Not in the record", together with what could not be opened. Everything else is recorded, and the command ends with 2. `livery compare` lists the same things as not compared. After that only the steps of a flow may change.
 
-`livery compare` prints one line for each layer and at most 20 things to answer. "Not compared" stands apart from "still there". At its beginning it says which interface was recorded, which flows have other steps than in the record, which were added, and whether the record was made more than once. At most 3,000 states are opened, and `--most` sets another number. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. When the steps of a flow do not lead to its end any more, the command goes through the form that sends the same now. When that leads to the end, the flow is done, and the report says by which way. The record also says what each step meant. When several fields have the name of a step now, such as an amount and its unit, the one of the same kind at the same place is taken. When nothing tells which one is meant and the flow does not reach its end, it is "not compared". The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed.
+`livery compare` prints one line for each layer, and then what is open. Things with one cause or in one place are a group, and the largest group comes first. These rules make a group:
+
+- fields that have lost the mark of a required field, over all forms
+- fields that are missing in one form, and everything of a form that was not found
+- fields that took one kind of value and take the same other kind now
+- addresses that are not reached any more with what stood after their question mark
+- links to one kind of address
+- a button that does not send the same any more on several pages
+- flows that stop for one reason
+- what is missing on one kind of page, and what is missing around the pages
+- what could not be compared for one reason
+
+A thing that fits no rule stands by itself. Each of the five largest groups has its number of things, some examples, what to do and the command to run after that. For a form the report names the file and the line in which it is most likely written. It looks for the title and the labels in the files that run on the page, and names none when two files fit as well. The other groups follow with one line each. `.livery/out/open.txt` has everything that is open with its id, and all differences. The last lines say how many groups and single things are open, and which command comes next. The change of style is not finished before each of them is back or has an answer.
+
+"Not compared" stands apart from "still there". At its beginning it says which interface was recorded, which flows have other steps than in the record, which were added, and whether the record was made more than once. At most 3,000 states are opened, and `--most` sets another number. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. When the steps of a flow do not lead to its end any more, the command goes through the form that sends the same now. When that leads to the end, the flow is done, and the report says by which way. The record also says what each step meant. When several fields have the name of a step now, such as an amount and its unit, the one of the same kind at the same place is taken. When nothing tells which one is meant and the flow does not reach its end, it is "not compared". The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed.
 
 ### How long they take
 

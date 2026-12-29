@@ -362,6 +362,16 @@ it("notices a form that says nothing when something is missing", async () => {
   expect(submits.find((one) => one.title === "Form plan")?.silent).toBe(false);
 }, 180_000);
 
+it("notices whether a form goes out while a field is empty", async () => {
+  const { submits } = await seenOn("/loose", "/named", "/held");
+  const emptyIn = (title: string) => submits.find((one) => one.title === title)?.empty;
+  expect(emptyIn("New rope")).toEqual({ labels: ["Name", "Place"], isSent: true });
+  // What the form names is asked for. Without the other one it goes out.
+  expect(emptyIn("New hook")).toEqual({ labels: ["Place"], isSent: true });
+  expect(submits.find((one) => one.title === "New hook")?.asks).toEqual(["Name"]);
+  expect(emptyIn("New buoy")).toEqual({ labels: ["Name", "Place"], isSent: false });
+}, 180_000);
+
 it("finds the button of a form that works with a script of its own, and where a script leads", async () => {
   const gathered = await seenOn("/setup", "/sheet", "/help");
   const sheet = gathered.submits.find((one) => one.title === "Sheet");
