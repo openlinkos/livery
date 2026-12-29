@@ -142,13 +142,16 @@ const takenByCss = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)|\burl\(\s*["']?([^"
  * What a project would not find when it has only the copy of the style: the example, what stands beside the folder,
  * and packages that the style does not name as its own.
  */
-function foreign(own: Source[], { dependencies, peerDependencies }: Package): Finding[] {
+function foreign(folder: string, own: Source[]): Finding[] {
+  const { dependencies, peerDependencies }: Package = packageOf(folder) ?? {};
   const packages = { ...dependencies, ...peerDependencies };
   const why = (path: string, from: string) => {
-    if (from.startsWith(".")) {
-      const to = posix.join(posix.dirname(path), from);
-      return to.startsWith("..") || !isCopied(to) ? "a project gets nothing from there" : undefined;
-    }
+    const to = posix.join(posix.dirname(path), from);
+    // In a style sheet the name alone is a file beside it.
+    if (from.startsWith(".") || (path.endsWith(".css") && existsSync(join(folder, to))))
+      return to.startsWith("..") || to === "example" || !isCopied(to)
+        ? "a project gets nothing from there"
+        : undefined;
     const [scope = "", name] = from.split("/");
     return (scope.startsWith("@") ? `${scope}/${name}` : scope) in packages
       ? undefined
@@ -212,7 +215,7 @@ export function checkStyle(folder: string): Count[] {
     { what: "names in style.json that lead nowhere", found: pointed },
     {
       what: "imports that lead out of the style",
-      found: foreign(own, packageOf(folder) ?? {}),
+      found: foreign(folder, own),
     },
     {
       what: "values in style.json that are not declared",

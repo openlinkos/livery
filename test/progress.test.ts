@@ -275,11 +275,12 @@ it("names what a style takes from outside of its folder, and not the libraries t
       'export { words } from "../example/words.ts";',
       'export type { Row } from "../../ledger/components/table.tsx";',
       'const late = () => import("cmdk");',
+      'import { App } from "../example";',
     ].join("\n"),
   );
   write(
     "values/fonts.css",
-    '@font-face { src: url("../fonts/own.woff2"); }\n.x { background: url(data:image/png;base64,AA); }\n@import "../../docket/values/values.css";\n',
+    '@font-face { src: url("../fonts/own.woff2"); }\n.x { background: url(data:image/png;base64,AA); }\n@import "../../docket/values/values.css";\n@import "base.css";\n@import "far.css";\n',
   );
   const { stdout } = spawnSync("node", ["cli/bin/livery.js", "check", folder, "--json"], {
     encoding: "utf8",
@@ -294,7 +295,9 @@ it("names what a style takes from outside of its folder, and not the libraries t
     "components/menu.tsx:10 ../example/words.ts",
     "components/menu.tsx:11 ../../ledger/components/table.tsx",
     "components/menu.tsx:12 cmdk",
+    "components/menu.tsx:13 ../example",
     "values/fonts.css:3 ../../docket/values/values.css",
+    "values/fonts.css:5 far.css",
   ]);
 });
 
