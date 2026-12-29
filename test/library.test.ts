@@ -45,12 +45,13 @@ describe("the library that the type check of a project knows", () => {
           exclude: [join(folder, "example"), join(folder, "node_modules")],
         }),
       );
-      const { stdout } = spawnSync(
+      const { status, stdout } = spawnSync(
         "node",
         [resolve("node_modules/typescript/bin/tsc"), "-p", join(project, `${id}.json`)],
         { encoding: "utf8" },
       );
       expect(stdout, `${id} with ${year}`).toBe("");
+      expect(status).toBe(0);
     }
   });
 

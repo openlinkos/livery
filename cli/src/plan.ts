@@ -267,11 +267,18 @@ export function planText(plan: Plan, style: string): string {
   const { sheets, components } = plan.remove;
   const name = to.split(" ")[0];
   const looked = blind
-    ? `The pages were not opened (${blind}), so this comes from the source alone.`
-    : `${count(pages.length, "page")} were opened at 1440 and at 390${plan.notLooked > 0 ? `, and ${count(plan.notLooked, "place")} could not be reached` : ""}.`;
+    ? ""
+    : `${count(pages.length, "page")} were opened at 1440 and at 390${plan.notLooked > 0 ? `, and ${count(plan.notLooked, "place")} could not be reached` : ""}. `;
   const brought = dropped.filter((one) => one.can !== "no");
   const lines = [
-    `From ${from} to ${to}. ${looked} Nothing was changed.`,
+    `From ${from} to ${to}. ${looked}Nothing was changed.`,
+    ...(blind
+      ? [
+          "This plan comes from the source alone. It can lack pages, and things that people do on them, because no page was opened:",
+          `  ${blind}`,
+          `Start the application and make the plan again: ${self} switch ${style} --plan --url <address>`,
+        ]
+      : []),
     ...(lost.length > 0
       ? [
           "",

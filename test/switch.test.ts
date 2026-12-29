@@ -70,6 +70,31 @@ describe("livery switch", () => {
     expect(said.indexOf(" record")).toBeLessThan(said.indexOf(" compare"));
   });
 
+  it("says at its beginning that a plan without a browser can lack pages, and how to make it again", () => {
+    // The last page has something that Docket cannot do, and the end of the plan is then the question about it.
+    for (const more of ["", "onSort={() => {}}"]) {
+      write("src/pages/orders.tsx", list.replace("SORT", more));
+      const first = (...words: string[]) =>
+        spawnSync("node", [command, "switch", "docket", "--plan", ...words], {
+          cwd: project,
+          encoding: "utf8",
+          // pnpm names the packages of this repository here, and Playwright is among them.
+          env: { ...process.env, NODE_PATH: "" },
+        })
+          .stdout.split("\n")
+          .slice(0, 4);
+      const again =
+        "Start the application and make the plan again: node .livery/livery.mjs switch docket --plan --url <address>";
+      expect(first()).toEqual([
+        expect.stringMatching(/^From Ledger \S+ to Docket \S+\. Nothing was changed\.$/),
+        "This plan comes from the source alone. It can lack pages, and things that people do on them, because no page was opened:",
+        expect.stringMatching(/^ {2}.*no Playwright\. Install it: npm install -D playwright && /),
+        again,
+      ]);
+      expect(first("--files").slice(2)).toEqual(["  --files was given", again]);
+    }
+  });
+
   it("names what the new style cannot do, where the project does it, and asks one question", () => {
     write("src/pages/orders.tsx", list.replace("SORT", "onSort={() => {}} actions={() => null}"));
     const { status, said } = livery("switch", "docket", "--files");
