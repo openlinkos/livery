@@ -19,8 +19,9 @@ const isTest = /(^|\/)(tests?|e2e|__tests__)\/|\.(test|spec|stories)\./;
 const isSheet = (one: Source) => /\.(css|scss|less)$/.test(one.path);
 
 /**
- * The source as it was before the style came into the project, from Git. It is the commit before the one that brought
- * the style, because a whole change of style can be put together into that one. Without it nobody can say.
+ * The source as it was before Livery came into the project, from Git: before the commit that brought the lock, because
+ * a whole change of style can be put together into that one. What the project wrote beside an earlier style of Livery
+ * is not the interface before, so nothing is said about it. Without the commit nobody can say.
  */
 export function sourceBefore(root: string, lock: Lock): Source[] | undefined {
   const say = (...words: string[]) =>
@@ -29,23 +30,23 @@ export function sourceBefore(root: string, lock: Lock): Source[] | undefined {
       .trim();
   try {
     const prefix = say("rev-parse", "--show-prefix");
-    const style = `"style": "${lock.style}"`;
-    // A style that is not in Git yet stands beside the last commit, which still has the interface before.
-    const isKept =
-      say("ls-tree", "--name-only", "HEAD", "--", paths.lock) !== "" &&
-      say("show", `HEAD:${prefix}${paths.lock}`).includes(style);
+    // A lock that is not in Git yet stands beside the last commit, which still has the interface before.
+    const isKept = say("ls-tree", "--name-only", "HEAD", "--", paths.lock) !== "";
     const commit = isKept
-      ? `${say("log", "-1", "--format=%H", `-S${style}`, "--", paths.lock)}^`
+      ? `${say("log", "-1", "--diff-filter=A", "--format=%H", "--", paths.lock)}^`
       : "HEAD";
     // From a folder below, Git would look for that folder in the tree once more.
     const top = join(root, ...prefix.split("/").map((one) => (one ? ".." : "")));
-    return lock.source.flatMap((folder) => {
+    const files = lock.source.flatMap((folder) => {
       const at = folder.replace(/^\.(\/|$)|\/$/g, "");
-      const files = unpack(git(top, "archive", "--format=tar.gz", `${commit}:${prefix}${at}`));
-      return [...files]
-        .map(([path, data]) => ({ path: posix.join(at, path), text: data.toString("utf8") }))
-        .filter(({ path }) => isSource(path) && !isTest.test(path));
+      const all = unpack(git(top, "archive", "--format=tar.gz", `${commit}:${prefix}${at}`));
+      return [...all].map(([path, data]) => ({ path: posix.join(at, path), data }));
     });
+    // The style was there before the lock, from a time in which it was written down in another way.
+    if (files.some((one) => one.path === `${lock.path}/style.json`)) return [];
+    return files
+      .filter(({ path }) => isSource(path) && !isTest.test(path))
+      .map(({ path, data }) => ({ path, text: data.toString("utf8") }));
   } catch {
     return undefined;
   }
