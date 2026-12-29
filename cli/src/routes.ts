@@ -1,7 +1,23 @@
 import { sources, withoutComments } from "./files.ts";
 
-/** Addresses that the source names, without those that need the name of an object. */
-export function routesOf(root: string, source: string[], without: string[]): string[] {
+const address = String.raw`(\/(?:[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*)?)`;
+const anyAddress = new RegExp(`["'\`]${address}["'\`]`, "g");
+/** Where the word before it says that somebody goes there. A request to the server has none. */
+const pageAddress = new RegExp(
+  `\\b(?:path|href|to)\\s*[:=(]\\s*\\{?\\s*["'\`]${address}["'\`]`,
+  "g",
+);
+
+/**
+ * Addresses that the source names, without those that need the name of an object. Many of them belong to the server,
+ * so `pages` asks only for those that a link or a route has.
+ */
+export function routesOf(
+  root: string,
+  source: string[],
+  without: string[],
+  { pages = false }: { pages?: boolean } = {},
+): string[] {
   const found = new Set<string>();
   for (const { path, text } of sources(root, source, without)) {
     if (
@@ -18,11 +34,9 @@ export function routesOf(root: string, source: string[], without: string[]): str
       // The name of a component, such as LoansPage, is no address.
       if (parts.every((one) => /^[a-z0-9-]+$/.test(one))) found.add(`/${parts.join("/")}`);
     }
-    for (const [, address = ""] of withoutComments(text).matchAll(
-      /["'`](\/(?:[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*)?)["'`]/g,
-    ))
-      if (!/^\/(api|assets|static|public|src|node_modules|fonts|images)(\/|$)/.test(address))
-        found.add(address);
+    for (const [, one = ""] of withoutComments(text).matchAll(pages ? pageAddress : anyAddress))
+      if (!/^\/(api|assets|static|public|src|node_modules|fonts|images)(\/|$)/.test(one))
+        found.add(one);
   }
   return [...found].sort((one, other) => one.length - other.length);
 }

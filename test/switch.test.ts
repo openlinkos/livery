@@ -116,7 +116,9 @@ describe("livery switch", () => {
     const button = "src/ledger/components/button.css";
     write(button, `${readFileSync(at(button), "utf8")}\n.ledger-button { min-width: 80px; }\n`);
     const plan = planOf("docket");
-    expect(plan.compose).toEqual([{ recipe: "list", pages: ["src/pages/orders.tsx"] }]);
+    expect(plan.compose).toEqual([{ page: "src/pages/orders.tsx", recipe: "list", holds: [] }]);
+    // What the project wrote beside a style of Livery stays, so nothing of it is named.
+    expect(plan.remove).toEqual({ sheets: [], components: [] });
     expect(plan.changed).toEqual(["components/button.css"]);
     const { said } = livery("switch", "docket", "--plan", "--files");
     expect(said).toContain("The project has changed 1 file of its copy of Ledger");
