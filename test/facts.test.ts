@@ -196,6 +196,10 @@ describe("the data that a page shows", () => {
     expect(at("settings: entries")).toMatchObject({ words: settings, own: [] });
   });
 
+  it("is not read as it is where the interface has another word for it", () => {
+    expect(at("yard: mood")).toMatchObject({ words: ["/yard 1440", "/yard 390"], own: [] });
+  });
+
   it(
     "is not compared when it is a number that only another amount would bring",
     async () => {

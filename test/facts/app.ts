@@ -137,6 +137,8 @@ if (at === "/") {
     ["Tanks", yard.tanks, isOpen],
     ["Trucks", now === before ? "As many as before" : "Not as many as before"],
     ["Gate", yard.gate, isOpen],
+    // The interface has a word of its own for it. Only for one that it does not know it says something else.
+    ["Mood", { calm: "Quiet" }[yard.mood] ?? (${isNew} ? "Not known" : yard.mood)],
     ...["Fence", "Lamps", "Doors", "Tools", "Ropes", "Pipes"].map((one) => [one, "Here"]),
   ]);
   const more = main.querySelector("button");
@@ -212,7 +214,9 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
         me: { name: "Ida Holm", shift: "Early shift", kind: "person", yard: "north" },
       });
     if (path === "/api/yard")
-      return json({ yard: { tanks: 7, now: 0, before: 0, gate: "Open until ten", rent: 40 } });
+      return json({
+        yard: { tanks: 7, now: 0, before: 0, gate: "Open until ten", rent: 40, mood: "calm" },
+      });
     if (path === "/api/settings") return json({ settings: { quiet: true, limit: 4, entries: 90 } });
     if (path === "/api/keys")
       return json({
