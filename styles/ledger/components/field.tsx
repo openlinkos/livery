@@ -6,6 +6,7 @@ import { PasswordFieldPreview as BasePassword } from "@base-ui/react/password-fi
 import { ChevronDown, ChevronUp, Eye, EyeOff, Search as SearchIcon } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { join } from "../lib/join";
+import { ownName } from "../lib/name";
 import { Kbd } from "./kbd";
 
 export interface FieldProps {
@@ -18,6 +19,7 @@ export interface FieldProps {
   /** The label is read aloud and not shown, because what stands around the field names it. */
   hideLabel?: boolean;
   className?: string;
+  /** One control. Where there are two, each has a name of its own: its `aria-label` or its `label`. */
   children: ReactNode;
 }
 
@@ -59,6 +61,7 @@ export interface TextFieldProps extends NativeInput {
 export function TextField({ value, onChange, code, className, ...rest }: TextFieldProps) {
   return (
     <Input
+      {...ownName(rest["aria-label"])}
       {...rest}
       value={value}
       onValueChange={(next) => onChange(String(next))}
@@ -153,6 +156,7 @@ export function PasswordField({ value, onChange, showLabel, id, ...rest }: Passw
     <BasePassword.Root id={id}>
       <BasePassword.Group className="ledger-input-group">
         <BasePassword.Input
+          {...ownName(rest["aria-label"])}
           {...rest}
           value={value}
           onValueChange={(next) => onChange(String(next))}

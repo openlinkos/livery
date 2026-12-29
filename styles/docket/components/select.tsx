@@ -2,6 +2,7 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Select as Base } from "@base-ui/react/select";
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { ownName } from "../lib/name";
 
 export interface Option {
   value: string;
@@ -18,7 +19,7 @@ export interface SelectProps {
   onChange: (value: string) => void;
   /** Shown while nothing is chosen. */
   placeholder?: string;
-  /** The name, when no field gives it one. */
+  /** The name, when no field gives it one or when the field has two controls. */
   label?: string;
   /** Written before the value, for a filter in the foot, such as "Field". It is the name as well. */
   before?: string;
@@ -32,7 +33,11 @@ export function Select({ options, value, onChange, placeholder, label, before }:
       value={value}
       onValueChange={(next) => next !== null && onChange(next)}
     >
-      <Base.Trigger className="docket-input docket-select" aria-label={label ?? before}>
+      <Base.Trigger
+        className="docket-input docket-select"
+        aria-label={label ?? before}
+        {...ownName(label)}
+      >
         {before && <small>{before}</small>}
         <Base.Value placeholder={placeholder}>
           {(chosen: string | null) => {

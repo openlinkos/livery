@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef } from "react";
 import { join } from "../lib/join";
+import { ownName } from "../lib/name";
 import { Kbd } from "./kbd";
 
 export interface FieldProps {
@@ -26,7 +27,7 @@ export interface FieldProps {
   /** The name is read aloud and not shown, because the row of a settings page names the field. */
   hideLabel?: boolean;
   className?: string;
-  /** One control. */
+  /** One control. Where there are two, each has a name of its own: its `aria-label` or its `label`. */
   children: ReactNode;
 }
 
@@ -69,6 +70,7 @@ export interface TextFieldProps extends NativeInput {
 export function TextField({ value, onChange, code, matter, ...rest }: TextFieldProps) {
   return (
     <Input
+      {...ownName(rest["aria-label"])}
       {...rest}
       value={value}
       onValueChange={(next) => onChange(String(next))}
@@ -166,6 +168,7 @@ export function PasswordField({ value, onChange, showLabel, id, ...rest }: Passw
     <BasePassword.Root id={id}>
       <BasePassword.Group className="docket-group">
         <BasePassword.Input
+          {...ownName(rest["aria-label"])}
           {...rest}
           value={value}
           onValueChange={(next) => onChange(String(next))}

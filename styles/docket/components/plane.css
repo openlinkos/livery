@@ -499,6 +499,26 @@
 .docket-turn > span > b {
   color: var(--text);
 }
+/*
+ * The place in the list is never covered. How much room the answers need depends on their words, so no width of the
+ * window is asked for it: answers without room beside the place go on over the main one, which stays in the corner.
+ */
+@media (min-width: 761px) {
+  .docket-foot:has(> .docket-foot-place > .docket-turn) {
+    align-items: flex-end;
+    height: auto;
+    min-height: var(--foot);
+    padding-block: 14px;
+    & > .docket-foot-place {
+      min-width: max-content;
+    }
+    & > .docket-foot-answers {
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+  }
+}
 @media (max-width: 760px) {
   .docket-foot {
     gap: 8px;

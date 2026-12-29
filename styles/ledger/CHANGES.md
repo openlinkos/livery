@@ -1,5 +1,14 @@
 # Changes of Ledger
 
+## 2.0.1, 28 December 2026
+
+A project that uses 2.0.0 changes nothing in its pages. A phone still shows every column of a `Table` that does not have `phone: "hide"`. Rule 16 now says when a column may have it. Look at each one that has it: the value must be on the page that the row opens or in what unfolds under it. Take `phone` away where it is not.
+
+Corrected:
+
+- A long name of a `Person` goes on in the next line. On a phone it went past the window, and the end of it could not be read. In a `Table` in a wider window it pushed the columns after it out of the sheet. A name has up to 200 pixels in a line there.
+- Two controls in one `Field` are read aloud with their own names, when they have some: `aria-label` of `TextField` and `PasswordField`, `label` of `Select`, `RadioGroup` and `SegmentedControl`. Both had the name of the field. Rule 9 says when to give one.
+
 ## 2.0.0, 28 December 2026
 
 A project that uses 1.3.2 changes its pages at the places below. Its look stays as it is. The console of a real product was redone in Ledger, with an interface in Chinese and English and a router of its own. What it lacked is here.

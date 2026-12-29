@@ -5,6 +5,7 @@ import { Slider as BaseSlider } from "@base-ui/react/slider";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { CheckIcon, type Icon, MinusIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId } from "react";
+import { ownName } from "../lib/name";
 
 export interface CheckboxProps {
   checked: boolean;
@@ -53,7 +54,7 @@ export interface RadioGroupProps {
   options: { value: string; label: string; help?: string }[];
   value: string;
   onChange: (value: string) => void;
-  /** What is chosen, when no field names it. */
+  /** What is chosen, when no field names it or when the field has two controls. */
   label?: string;
 }
 
@@ -64,7 +65,7 @@ export function RadioGroup({ options, value, onChange, label }: RadioGroupProps)
     <BaseRadioGroup
       value={value}
       onValueChange={(next) => onChange(String(next))}
-      aria-label={label}
+      {...ownName(label)}
       className="docket-choices"
     >
       {options.map((option) => (
@@ -142,7 +143,7 @@ export function SegmentedControl({
     <BaseRadioGroup
       value={value}
       onValueChange={(next) => onChange(String(next))}
-      aria-label={label}
+      {...ownName(label)}
       className="docket-segments"
       data-small={small || undefined}
     >

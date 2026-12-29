@@ -1,5 +1,22 @@
 # Changes of Docket
 
+## 2.0.1, 28 December 2026
+
+A project that uses 2.0.0 changes nothing in its pages for them to work. Its lists look different on a phone: a column without `phone` was left out there, and is shown now. Look at each `List` at 390 pixels:
+
+- A column without `phone` stands under the name, on a line that begins with its label. Leave it so when the value is nowhere else.
+- When the page that the row opens has the value, `phone: "no"` leaves the column out as before.
+- A column with `phone: "no"` is still left out. Check that the page that its row opens has the value, and take `phone` away where it has not.
+
+Corrected:
+
+- A `List` loses no value on a phone by itself. In a real product nineteen of them were gone at 390 pixels. Rule 15 says where each column stands there and when it may be left out.
+- `Figures` stand in rows by the width of their place and not by that of the window. In a plane of half the page three of them had too little room in windows of up to 1260 pixels, and lay over each other at 1000. A long number takes room from the ones beside it, and where three or two have no room, each has a row of its own. Numbers of more than six letters, such as 1,284,000, get one earlier.
+- The answers in the bar at the foot do not cover the place in the list. They did in windows from 761 to about 880 pixels. Those without room beside it take a second row over the main action, as on a phone.
+- A long name of a `Person` and the note under it go on in the next line. The name went past the window on a phone and into the next column of a `List`, and the note was cut off. In a narrow window a name in a `List` can take two lines now.
+- Two controls in one `Field` are read aloud with their own names, when they have some: `aria-label` of `TextField` and `PasswordField`, `label` of `Select`, `RadioGroup` and `SegmentedControl`. Both had the name of the field. Rule 8 says when to give one.
+- In `Lines` whose values stand under the name, the last one begins at the left edge as the others do.
+
 ## 2.0.0, 28 December 2026
 
 A project that uses 1.2.2 changes its pages at the places below. A page in English looks as before, apart from the first page and the empty parts under "Look". The console of a real product was redone in Docket, with an interface in Chinese and English and a router of its own. What it lacked is here.

@@ -1,6 +1,6 @@
 # Docket: what the checks found
 
-Version 2.0.0, 28 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test`, `pnpm audit-styles` or `pnpm check-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0, and those of check 4 of version 1.1.0. The searches by an agent in checks 15 and 19 are of version 1.2.2. What is new since then was looked at in pictures, and these checks were not repeated.
+Version 2.0.1, 28 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test`, `pnpm audit-styles` or `pnpm check-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0, and those of check 4 of version 1.1.0. The searches by an agent in checks 15 and 19 are of version 1.2.2. What is new since then was looked at in pictures, and these checks were not repeated.
 
 ## Reasons
 
@@ -69,7 +69,7 @@ One vision model named all twenty pairs, and the pattern showed it what to look 
 | No. | Result | By |
 | --- | --- | --- |
 | 24 | Nothing found | Script |
-| 25 | On the example itself, with every state opened: 23 errors in 59 pages and 717 states with version 1.1.0. The check has become stricter since, and found four more in 1.2.1. Now nothing is found and nothing is left out, in 59 pages and 727 states, at 28 widths from 360 to 1440, as a phone, in light and dark. CI repeats the check. An application that was built in Docket 1.0.0 by another agent was not checked again with this version | Script |
+| 25 | On the example itself, with every state opened: 23 errors in 59 pages and 717 states with version 1.1.0. The check has become stricter since, and found four more in 1.2.1. Now nothing is found and nothing is left out, in 59 pages and 813 states, at 28 widths from 360 to 1440, as a phone, in light and dark. CI repeats the check. An application that was built in Docket 1.0.0 by another agent was not checked again with this version | Script |
 | 26 | Read through once | Agent |
 | 27 | Passed without an exception | Script |
 | 28 | A small application of bridge inspections was built with two lists and one matter. It looks as it should at both widths and in both modes, and `livery check` finds nothing. The agent that built it corrected two things in the style: the height of a short list, and the edge of names on a phone. Both corrections are in the style now. An application of eight pages was then given Docket in place of Ledger, and [its report](https://github.com/openlinkos/livery/blob/main/trials/loans.md) names what was lost and what had to be corrected | Another agent |

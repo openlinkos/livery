@@ -127,6 +127,7 @@ export function Team() {
                     { label: words.facts.call, value: one.callSign },
                     { label: words.facts.room, value: one.room },
                     { label: words.columns.team, value: words.teams[one.team] },
+                    { label: words.columns.arrived, value: format.longDate(one.arrived) },
                     {
                       label: words.columns.leaves,
                       value: `${format.longDate(one.leaves)}, ${format.relative(one.leaves)}`,

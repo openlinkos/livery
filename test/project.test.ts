@@ -39,8 +39,99 @@ const project = (id: Id) => {
 const wide = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/** Every width from that of a small phone to that of a desk, in steps in which no fault hides. */
+const widths = Array.from({ length: 94 }, (_, step) => 320 + step * 12);
+/** What `wrong` finds at each of them, with the widths at which it does. */
+async function throughout(page: Page, wrong: (page: Page) => Promise<string[]>) {
+  const found: Record<string, number[]> = {};
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const one of await wrong(page)) found[one] = [...(found[one] ?? []), width];
+  }
+  return found;
+}
+/** Figures whose words go past their own plane, or whose plane goes past the place that they have. */
+const pastPlane = (planes: string) => (page: Page) =>
+  page.locator(planes).evaluateAll((all) =>
+    all.flatMap((plane) => {
+      const words = document.createRange();
+      words.selectNodeContents(plane);
+      const end = Math.max(...[...words.getClientRects()].map((one) => one.right));
+      const own = plane.getBoundingClientRect().right;
+      const place = plane.closest("section, article, main")?.getBoundingClientRect().right ?? 0;
+      return end > own + 0.5 || own > place + 0.5 ? [plane.textContent ?? ""] : [];
+    }),
+  );
+/** Names that go past the window or are cut off, so that nobody can read the end of them. */
+const lostNames = (page: Page, person: string) =>
+  page.locator(person).evaluateAll((all) =>
+    all.flatMap((one) => {
+      const words = document.createRange();
+      words.selectNodeContents(one);
+      const end = Math.max(...[...words.getClientRects()].map((rect) => rect.right));
+      const cut = [one, ...one.querySelectorAll("*")].some(
+        (part) =>
+          getComputedStyle(part).display !== "inline" && part.scrollWidth > part.clientWidth,
+      );
+      const parent = one.parentElement;
+      return end > innerWidth || cut ? [`${parent?.tagName}: ${one.textContent}`] : [];
+    }),
+  );
+/** The names of what can be filled in on the page of the fields, as a screen reader says them. */
+const fieldNames = async (page: Page) => {
+  const main = page.getByRole("main");
+  const said = await main.ariaSnapshot();
+  return [...said.matchAll(/- (?:textbox|combobox|radiogroup) "([^"]+)"/g)].map((one) => one[1]);
+};
+const ownNames = [
+  ...["开始", "结束", "旧密码", "新密码"],
+  ...["第一层", "第二层", "第三层", "第四层", "说明"],
+];
+
 describe("Ledger in a project", { timeout: 6_000 }, () => {
   const at = project("ledger");
+
+  it("shows on a phone every column that does not say that it is hidden there", () =>
+    at("columns", phone, async (page) => {
+      const row = page.getByRole("row").filter({ hasText: "边缘网关" });
+      for (const value of ["王芳", "4", "09:30"])
+        await row.getByText(value, { exact: true }).waitFor();
+      expect(await row.getByText("2.14").isVisible()).toBe(false);
+    }));
+
+  it("keeps every figure in its place at every width", { timeout: 20_000 }, () =>
+    at("open", desk, async (page) => {
+      expect(await throughout(page, pastPlane(".ledger-figures > div"))).toEqual({});
+    }),
+  );
+
+  it("shows a long name of a person whole on a phone", () =>
+    at("people", { ...phone, viewport: { width: 360, height: 800 } }, async (page) => {
+      expect(await lostNames(page, ".ledger-person")).toEqual([]);
+      expect(await wide(page)).toBeLessThanOrEqual(0);
+    }));
+
+  it(
+    "keeps a table with a long name of a person in its sheet at every width",
+    {
+      timeout: 20_000,
+    },
+    () =>
+      at("people", desk, async (page) => {
+        const past = (page: Page) =>
+          page
+            .locator(".ledger-table")
+            .evaluateAll((all) =>
+              all.flatMap((one) =>
+                one.scrollWidth > one.clientWidth ? [one.textContent ?? ""] : [],
+              ),
+            );
+        expect(await throughout(page, past)).toEqual({});
+      }),
+  );
+
+  it("names each control in a field by its own name, when it has one", () =>
+    at("fields", desk, async (page) => expect(await fieldNames(page)).toEqual(ownNames)));
 
   it("names the parts of a menu with many pages", () =>
     at("frame", desk, async (page) => {
@@ -109,6 +200,67 @@ describe("Ledger in a project", { timeout: 6_000 }, () => {
 
 describe("Docket in a project", { timeout: 6_000 }, () => {
   const at = project("docket");
+
+  it("shows on a phone every column that does not say that it is left out there", () =>
+    at("columns", phone, async (page) => {
+      const row = page.getByRole("row").filter({ hasText: "边缘网关" });
+      for (const value of ["王芳", "4", "09:30"])
+        await row.getByText(value, { exact: true }).waitFor();
+      expect(await row.getByText("2.14").isVisible()).toBe(false);
+      // A bare number says nothing without the name of its column, whose head a phone does not show.
+      const names = await row
+        .getByRole("cell")
+        .evaluateAll((cells) => cells.map((one) => getComputedStyle(one, "::before").content));
+      expect(names.filter((one) => one !== "none")).toEqual(['"负责人"', '"检查"']);
+    }));
+
+  it("keeps every figure on its plane at every width", { timeout: 20_000 }, () =>
+    at("open", desk, async (page) => {
+      expect(await throughout(page, pastPlane(".docket-figures > div"))).toEqual({});
+    }),
+  );
+
+  it("covers the place in the list with no answer at any width", { timeout: 20_000 }, () =>
+    at("open", desk, async (page) => {
+      const covered = (page: Page) =>
+        page.locator(".docket-turn > span").evaluate((place) => {
+          const words = place.getBoundingClientRect();
+          return [...document.querySelectorAll(".docket-foot-answers button")].flatMap((answer) => {
+            const box = answer.getBoundingClientRect();
+            const apart =
+              box.left >= words.right ||
+              box.right <= words.left ||
+              box.top >= words.bottom ||
+              box.bottom <= words.top;
+            return words.width === 0 || apart ? [] : [answer.textContent ?? ""];
+          });
+        });
+      expect(await throughout(page, covered)).toEqual({});
+    }),
+  );
+
+  it("shows a long name of a person whole on a phone", () =>
+    at("people", { ...phone, viewport: { width: 360, height: 800 } }, async (page) => {
+      expect(await lostNames(page, ".docket-person")).toEqual([]);
+      expect(await wide(page)).toBeLessThanOrEqual(0);
+    }));
+
+  it("keeps a long name of a person in its column at every width", { timeout: 20_000 }, () =>
+    at("people", desk, async (page) => {
+      const past = (page: Page) =>
+        page.locator("td > .docket-person").evaluateAll((all) =>
+          all.flatMap((one) => {
+            const column = one.closest("td")?.getBoundingClientRect().right ?? 0;
+            const past = one.getBoundingClientRect().right > column + 0.5;
+            return past ? [one.closest("table")?.textContent ?? ""] : [];
+          }),
+        );
+      expect(await throughout(page, past)).toEqual({});
+    }),
+  );
+
+  it("names each control in a field by its own name, when it has one", () =>
+    at("fields", desk, async (page) => expect(await fieldNames(page)).toEqual(ownNames)));
 
   it("leaves a function out of the column that only the account leads to, and names its pages", () =>
     at("account", desk, async (page) => {

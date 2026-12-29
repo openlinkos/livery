@@ -11,6 +11,10 @@
   animation: docket-come-up var(--time-open) var(--ease) both;
 }
 
+/* The width of this place decides how many figures stand in a row, and not that of the window. */
+.docket-figures-place {
+  container: docket-figures / inline-size;
+}
 .docket-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
@@ -58,31 +62,29 @@
   color: var(--text-2);
   font-size: var(--size-note);
 }
-/* Six figures stand in one row or in two of three. With four in a row, planes of one tone would touch. */
-@media (max-width: 1260px) {
+@media (max-width: 760px) {
+  .docket-figures > div,
+  .docket-figures > div:first-child {
+    padding: 13px 6px 14px 12px;
+  }
+}
+@container docket-figures (max-width: 836px) {
+  /*
+   * Six figures stand in one row or in two of three. With four in a row, planes of one tone would touch. A long number
+   * takes room from the figures beside it, and does not go past its plane.
+   */
   .docket-figures {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+  }
+  .docket-figures :is(dt, dd > span) {
+    overflow-wrap: anywhere;
   }
   .docket-figures > div:nth-child(3n + 1) {
     padding-left: var(--edge);
   }
-}
-@media (max-width: 760px) {
-  .docket-figures {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .docket-figures > div,
-  .docket-figures > div:first-child {
-    padding: 13px 6px 14px var(--edge);
-  }
-  .docket-figures > div:not(:nth-child(3n + 1)) {
-    padding-left: 12px;
-  }
-}
-/* Two or four figures stand in rows of two, and leave no hole. */
-@media (max-width: 1260px) {
+  /* Two or four figures stand in rows of two, and leave no hole. */
   .docket-figures:has(> :last-child:is(:nth-child(2), :nth-child(4))) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
     & > div:nth-child(odd) {
       padding-left: var(--edge);
     }
@@ -93,9 +95,7 @@
       background: var(--evidence);
     }
   }
-}
-/* A slab with several words goes over two lines where the figure is narrow. */
-@media (max-width: 1260px) {
+  /* A slab with several words goes over two lines where the figure is narrow. */
   .docket-figures .docket-state {
     height: auto;
     min-height: 24px;
@@ -103,6 +103,67 @@
     padding-block: 3px;
     line-height: 1.25;
     white-space: normal;
+  }
+}
+/*
+ * Three numbers such as 99.95% need 370 pixels beside each other, and two rows of two need 260. A plane beside another
+ * one can have less. Then each figure has a row of its own. On a phone the edges are narrower, and there is room for them.
+ */
+@media (min-width: 761px) {
+  @container docket-figures (max-width: 369px) {
+    .docket-figures:not(:has(> :last-child:is(:nth-child(2), :nth-child(4)))) {
+      grid-template-columns: minmax(0, 1fr);
+      & > div {
+        padding-left: var(--edge);
+      }
+    }
+  }
+  @container docket-figures (max-width: 259px) {
+    .docket-figures:has(> :last-child:is(:nth-child(2), :nth-child(4))) {
+      grid-template-columns: minmax(0, 1fr);
+      & > div {
+        padding-left: var(--edge);
+      }
+      & > div:nth-child(3) {
+        background: var(--evidence);
+      }
+      & > div:nth-child(4) {
+        background: var(--evidence-2);
+      }
+    }
+  }
+}
+/* The same for numbers such as 1,284,000: six beside each other need 930 pixels, three 560 and two 376. */
+@container docket-figures (max-width: 930px) {
+  .docket-figures[data-long]:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+    & > div:nth-child(3n + 1) {
+      padding-left: var(--edge);
+    }
+  }
+}
+@container docket-figures (max-width: 559px) {
+  .docket-figures[data-long]:not(:has(> :last-child:is(:nth-child(2), :nth-child(4)))) {
+    grid-template-columns: minmax(0, 1fr);
+    & > div {
+      padding-left: var(--edge);
+    }
+  }
+}
+@media (min-width: 761px) {
+  @container docket-figures (max-width: 375px) {
+    .docket-figures[data-long]:has(> :last-child:is(:nth-child(2), :nth-child(4))) {
+      grid-template-columns: minmax(0, 1fr);
+      & > div {
+        padding-left: var(--edge);
+      }
+      & > div:nth-child(3) {
+        background: var(--evidence);
+      }
+      & > div:nth-child(4) {
+        background: var(--evidence-2);
+      }
+    }
   }
 }
 /* A long number fits when the window has 320 pixels. */
