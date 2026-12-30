@@ -67,6 +67,10 @@ function fromTag(id: string, version: string): Buffer {
   return pack(new Map(files));
 }
 
+/** When a command was changed last, as it says itself in its second line. */
+const changedIn = (tool: Buffer) =>
+  /^\/\/ livery \S+ of (\S+?),/m.exec(tool.subarray(0, 400).toString("utf8"))?.[1];
+
 /** What the site serves, by the path below its root. */
 export function published(record = recorded()): Map<string, Buffer> {
   const served = new Map<string, Buffer>();
@@ -98,10 +102,14 @@ export function published(record = recorded()): Map<string, Buffer> {
     styles[id] = newestFirst(all);
   }
 
-  const livery: Release[] = Object.entries(record.livery).map(([version, hash]) => {
+  const addTool = (version: string, data: Buffer): Release => {
+    const changed = changedIn(data);
+    return { ...add(version, `/v/${version}/livery.mjs`, data), ...(changed && { changed }) };
+  };
+  const livery = Object.entries(record.livery).map(([version, hash]) => {
     const data = gunzipSync(readFileSync(keptAt(version)));
     if (sha256(data) !== hash) throw new Error(`${keptAt(version)} is not what was released.`);
-    return add(version, `/v/${version}/livery.mjs`, data);
+    return addTool(version, data);
   });
   const { version } = JSON.parse(readFileSync(`${root}/cli/package.json`, "utf8")) as {
     version: string;
@@ -110,7 +118,7 @@ export function published(record = recorded()): Map<string, Buffer> {
     const built = `${root}/cli/dist/livery.mjs`;
     if (!existsSync(built))
       throw new Error("The command is not built: pnpm --filter ./cli run build");
-    livery.push(add(`${version}-dev`, `/v/${version}-dev/livery.mjs`, readFileSync(built)));
+    livery.push(addTool(`${version}-dev`, readFileSync(built)));
   }
   const index: Index = { livery: newestFirst(livery), styles };
   served.set("v/index.json", Buffer.from(`${JSON.stringify(index, null, 2)}\n`));

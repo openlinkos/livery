@@ -19,6 +19,7 @@ import {
   type PageToCount,
 } from "./inventory.ts";
 import { look, lookText } from "./look.ts";
+import { newerText } from "./newer.ts";
 import { lockOf, paths, readLock, self, sourceOf } from "./project.ts";
 import { record } from "./record.ts";
 import { textOf } from "./report.ts";
@@ -27,7 +28,7 @@ import { UserError } from "./say.ts";
 import { newest, storeOf } from "./store.ts";
 import { styleAt } from "./styles.ts";
 import { switchTo } from "./switch.ts";
-import { update } from "./update.ts";
+import { byNewest, update } from "./update.ts";
 import { use } from "./use.ts";
 import { unrecorded } from "./which.ts";
 
@@ -52,8 +53,9 @@ const help = `livery ${content.version}: brings a style into a project, and chec
       --dark                     In dark instead of light
       --url <address>            Where the application runs
   livery changes                 What this project has changed in its copy of the style
-  livery update [<version>]      Takes a newer version of the style over and keeps what the project has changed in its
-                                 copy. Where both have changed the same lines, the new file is put beside the old one
+  livery update [<version>]      Takes the newest command and a newer version of the style over, and keeps what the
+                                 project has changed in its copy. Where both have changed the same lines, the new file
+                                 is put beside the old one
       --base <place>             The style as it was copied, when the command cannot find it: a commit of this
                                  project, a folder or an archive
       --with <place>             The new version from a folder or an archive, and not from the site
@@ -90,6 +92,10 @@ For another style in a project that has an interface:
   No command changes the data of an application that it opens. What it kept from the server is at the end of its
   report. \`livery guide states\` says how to let a request through that only reads.
 
+  check, look, changes, switch, record and compare say first when there is a newer command or a newer version of the
+  style. For this they fetch one small file from the site, and send nothing about the project. --no-update-check, or
+  LIVERY_NO_UPDATE_CHECK=1, turns it off.
+
   --json prints what a program can read. A command ends with 0 when all is well, with 1 when it found something
   and with 2 when it could not do or see something.`;
 
@@ -119,6 +125,7 @@ const { values, positionals } = parseArgs({
     pictures: { type: "string" },
     source: { type: "string", multiple: true },
     json: { type: "boolean" },
+    "no-update-check": { type: "boolean" },
     help: { type: "boolean", short: "h" },
     version: { type: "boolean" },
   },
@@ -130,12 +137,24 @@ const say = (words: string, data?: unknown) =>
 /** The texts say `livery`. In a project the command is called in another way, and an agent copies what it reads. */
 const asCalled = (words: string) => words.replaceAll("`livery ", `\`${self} `);
 /** Where the style of this project came from. What was fetched is kept in the project, and outside of one nowhere. */
-function storeHere() {
+function storeHere(root = process.cwd()) {
   const origin = readLock(root)?.origin;
   return storeOf(
     values.from ?? (origin === content.origin ? undefined : origin),
     existsSync(join(root, paths.lock)) ? join(root, paths.cache) : undefined,
   );
+}
+
+let isUnanswered = false;
+/** Says beside the report what is newer on the site. A command that gets no answer does its work without a word of it. */
+async function tellNewer(folder = root) {
+  if (values["no-update-check"] || process.env.LIVERY_NO_UPDATE_CHECK) return;
+  try {
+    const words = await newerText(folder, storeHere(folder));
+    if (words) console.error(`${words}\n`);
+  } catch {
+    isUnanswered = true;
+  }
 }
 
 function reportStyle(counts: Count[]) {
@@ -205,6 +224,7 @@ async function run() {
     case "switch": {
       if (!rest[0])
         throw new UserError("Name the new style: livery switch <style>. livery list shows them.");
+      await tellNewer();
       const { words, plan, code } = await switchTo(root, rest[0], storeHere(), {
         plan: values.plan,
         agreed: values.agreed,
@@ -234,6 +254,7 @@ async function run() {
       const folder = resolve(rest.find((one) => !isAddress(one)) ?? ".");
       const named = [...(values.page ?? []), ...rest.filter(isAddress)];
       if (existsSync(join(folder, "style.json"))) return reportStyle(checkStyle(folder));
+      await tellNewer(folder);
       const report = await checkProject(folder, lockOf(folder), {
         url: values.url,
         only: named.length > 0 ? named : undefined,
@@ -247,6 +268,7 @@ async function run() {
     }
     case "look": {
       const lock = lockOf(root);
+      await tellNewer();
       const reference = await referenceOf(root, lock, storeHere());
       const { url, dark } = values;
       const looked = await look(root, lock, { which: rest, url, dark, reference });
@@ -256,11 +278,19 @@ async function run() {
     }
     case "changes": {
       const lock = lockOf(root);
+      await tellNewer();
       if (values.json) return say("", changedIn(root, lock));
       return console.log(await changesText(root, lock, storeHere()));
     }
     case "update": {
-      const { words, code, data } = await update(root, storeHere(), {
+      const store = storeHere();
+      // Whoever brings the new version along may have no way to the site.
+      const ended = values.with ? undefined : await byNewest(root, store, process.argv.slice(2));
+      if (ended !== undefined) {
+        process.exitCode = ended;
+        return;
+      }
+      const { words, code, data } = await update(root, store, {
         version: rest[0],
         base: values.base,
         with: values.with,
@@ -276,6 +306,7 @@ async function run() {
       );
       return takeInventory();
     case "record": {
+      await tellNewer();
       const { words, code, data } = await record(root, {
         url: values.url,
         again: values.again,
@@ -289,6 +320,8 @@ async function run() {
     case "compare": {
       const only = rest.filter((one) => one.startsWith("/") && !existsSync(one));
       if (rest.length === only.length) {
+        // An answer is quick, and there are many of them.
+        if (!values.found && !values.drop) await tellNewer();
         const { words, code, data } = await compared(root, {
           url: values.url,
           again: values.again,
@@ -316,7 +349,13 @@ async function run() {
   }
 }
 
-run().catch((error: Error) => {
-  console.error(error instanceof UserError ? error.message : (error.stack ?? error.message));
-  process.exitCode = 2;
-});
+run()
+  .catch((error: Error) => {
+    console.error(error instanceof UserError ? error.message : (error.stack ?? error.message));
+    process.exitCode = 2;
+  })
+  .finally(() => {
+    // The system can go on looking for the name of the site for many seconds, and Node would wait for it.
+    if (isUnanswered)
+      process.stdout.write("", () => process.stderr.write("", () => process.exit()));
+  });

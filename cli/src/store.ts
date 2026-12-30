@@ -13,6 +13,8 @@ export interface Release {
   address: string;
   sha256: string;
   bytes: number;
+  /** When a command was changed last. One in the making keeps its version and its address, so only this tells. */
+  changed?: string;
 }
 export interface StyleRelease extends Release {
   name: string;
@@ -61,7 +63,8 @@ export function filesOf(folder: string): Files {
 export interface Store {
   /** Where it is, as it is written into the lock file. */
   origin: string;
-  index: () => Promise<Index>;
+  /** Within so many milliseconds, or not at all. */
+  index: (within?: number) => Promise<Index>;
   files: (style: string, version: string, hash?: string) => Promise<Files>;
   tool: (release: Release) => Promise<Buffer>;
 }
@@ -108,10 +111,13 @@ function repository(): Store {
   };
 }
 
-async function get(address: string): Promise<Buffer> {
+async function get(address: string, within?: number): Promise<Buffer> {
   let answer: Response;
   try {
-    answer = await fetch(address, { headers: { "user-agent": `livery/${content.version}` } });
+    answer = await fetch(address, {
+      headers: { "user-agent": `livery/${content.version}` },
+      signal: within ? AbortSignal.timeout(within) : null,
+    });
   } catch (error) {
     const { cause } = error as Error & { cause?: { code?: string } };
     throw new UserError(
@@ -125,8 +131,10 @@ async function get(address: string): Promise<Buffer> {
 /** The styles that the site serves. What was fetched is kept in `cache`. */
 function site(origin: string, cache?: string): Store {
   let known: Promise<Index> | undefined;
-  const index = () => {
-    known ??= get(`${origin}/v/index.json`).then((data) => JSON.parse(data.toString("utf8")));
+  const index = (within?: number) => {
+    known ??= get(`${origin}/v/index.json`, within).then((data) =>
+      JSON.parse(data.toString("utf8")),
+    );
     return known;
   };
   const checked = (data: Buffer, release: Release) => {

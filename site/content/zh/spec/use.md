@@ -1,4 +1,4 @@
-<!-- English: 2a23636e68 -->
+<!-- English: 03af870ae3 -->
 
 # 在新项目中使用风格
 
@@ -38,7 +38,7 @@ The interface is built in the Livery style <Style> <version>, in src/<style>.
 
 - **文案、数据、地址和权限。** 风格不包含这些内容。文案的语气可以参照它的设计依据。
 - **项目需要而风格没有的功能。** Agent 会修改副本里的变量或组件，所有页面随之变化，并在旁边写明项目为什么需要。`livery changes` 会列出这些改动。
-- **什么时候升级到新版本。** `livery update` 引入新版本，同时保留项目的改动。
+- **什么时候升级到新版本。** 有新版本时，`livery check` 和换风格用的几条命令会先提示。`livery update` 引入新版本，同时保留项目的改动。
 
 ## 完成标准
 

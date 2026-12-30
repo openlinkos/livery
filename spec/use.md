@@ -36,7 +36,7 @@ The steps of the work are in [`livery-build-ui`](../skills/livery-build-ui/SKILL
 
 - **The texts, the data, the addresses and the permissions.** The style brings none of them. Its rationale describes the voice in which its texts are written.
 - **What the project needs and the style does not do.** The agent changes the value or the component in the copy, so that every page follows, and writes beside it what the project needed. `livery changes` lists these places.
-- **When a newer version comes in.** `livery update` takes it over and keeps what the project has changed.
+- **When a newer version comes in.** `livery check` and the commands for a change of style say when there is one. `livery update` takes it over and keeps what the project has changed.
 
 ## When it is complete
 

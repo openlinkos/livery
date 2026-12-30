@@ -1,12 +1,21 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
 import { type Files, sha256, unpack } from "./archive.ts";
-import { installs, legacyOf, releaseOf, settle } from "./bring.ts";
+import { installs, legacyOf, releaseOf, settle, toolHere } from "./bring.ts";
 import { checkFiles } from "./check.ts";
-import { content } from "./content.ts";
+import { content, isBuilt } from "./content.ts";
 import { anyOf, declared, type Finding, find, type Source, sources } from "./files.ts";
+import { newerTool } from "./newer.ts";
 import { type Lock, paths, readLock, self, sourceOf, write } from "./project.ts";
 import { count, list, UserError } from "./say.ts";
 import { filesOf, isCopied, isDev, type Store } from "./store.ts";
@@ -67,8 +76,11 @@ const git = (root: string, ...words: string[]) =>
 /** The folder of the style as a commit of this project has it. */
 function filesIn(root: string, commit: string, path: string): Files | undefined {
   try {
-    const prefix = git(root, "rev-parse", "--show-prefix").toString("utf8").trim();
-    const tar = git(root, "archive", "--format=tar.gz", `${commit}:${prefix}${path}`);
+    const say = (what: string) => git(root, "rev-parse", what).toString("utf8").trim();
+    // From a folder below, Git would look for that folder in the tree once more.
+    const top = join(root, say("--show-cdup"));
+    const tree = `${commit}:${say("--show-prefix")}${path}`;
+    const tar = git(top, "archive", "--format=tar.gz", tree);
     const files = unpack(tar);
     return files.has("style.json") ? files : undefined;
   } catch {
@@ -269,6 +281,33 @@ function leftOver(root: string, folders: string[], old: Files, now: Files): Find
   return find(sources(root, folders), pattern, (match) => match[0]);
 }
 
+/**
+ * Lets the newest command do the update in the place of the one of the project, when there is a newer one, and gives
+ * back how it ended. It runs beside the project and puts itself into it as every command does that was downloaded, so
+ * when the update cannot be made, nothing has changed. A command that runs from elsewhere was chosen by somebody.
+ */
+export async function byNewest(
+  root: string,
+  store: Store,
+  words: string[],
+): Promise<number | undefined> {
+  const own = join(root, paths.tool);
+  if (!isBuilt || !existsSync(own) || realpathSync(own) !== realpathSync(toolHere()))
+    return undefined;
+  const release = newerTool(await store.index());
+  if (!release) return undefined;
+  const folder = mkdtempSync(join(tmpdir(), "livery-"));
+  try {
+    const file = join(folder, "livery.mjs");
+    writeFileSync(file, await store.tool(release));
+    return (
+      spawnSync(process.execPath, [file, ...words], { cwd: root, stdio: "inherit" }).status ?? 2
+    );
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
 const firstOf = (text: string) => text.replace(/`/g, "").split(/(?<=\.)\s/)[0] ?? text;
 
 /** Takes a newer version of the style over and keeps what the project has changed in its copy. */
@@ -315,6 +354,10 @@ export async function update(
       `There are changes in ${path} that are not committed. Commit first, so that you can see what the update does, and take it back.`,
     );
 
+  const own = join(root, paths.tool);
+  const isReplaced = !existsSync(own) || !readFileSync(own).equals(readFileSync(toolHere()));
+  const replaced =
+    "The livery command of this project and its three skills were replaced. Read the skill that you work with again.";
   let theirs: Files;
   let release: { version: string; sha256: string; spec: number };
   if (given) {
@@ -326,13 +369,22 @@ export async function update(
   } else {
     const found = await releaseOf(store, `${lock.style}${version ? `@${version}` : ""}`);
     release = found;
-    if (lock.version === found.version && lock.sha256 === found.sha256)
+    const isNewest = lock.version === found.version && lock.sha256 === found.sha256;
+    if (isNewest && !isReplaced)
       return {
         words: `${manifest.name} ${lock.version} is the newest version there is. Nothing was changed.`,
         code: 0,
-        data: { files: [] },
+        data: { command: false, files: [] },
       };
     theirs = await store.files(lock.style, found.version, found.sha256 || undefined);
+    if (isNewest) {
+      settle(root, { ...lock, livery: content.version }, theirs);
+      return {
+        words: `${manifest.name} ${lock.version} is the newest version there is, and ${path} was not changed. ${replaced}`,
+        code: 0,
+        data: { command: true, files: [] },
+      };
+    }
   }
   const ancestor = await ancestorOf(root, lock, store, base);
   const files = mergeOf(ours, ancestor.files, theirs);
@@ -400,6 +452,7 @@ export async function update(
   const isTyped = existsSync(join(root, "tsconfig.json"));
   const words = [
     `${after.name} ${release.version} is in ${path}, where ${lock.version} was. What the project has changed in its copy is measured against ${ancestor.from}.`,
+    ...(isReplaced ? [replaced] : []),
     ...named("changed", "taken over, the project had not touched them"),
     ...named("added", "new"),
     ...named("removed", "gone, the new version has them no more"),
@@ -465,7 +518,7 @@ export async function update(
           `${self} check --files finds ${count(checks.length, "place")} in the source: ${[...new Set(checks.map((one) => one.rule))].join(", ")}.`,
         ]
       : []),
-    `Next: ${conflicts.length + needed.length > 0 ? "the files with .new, then " : ""}${isTyped ? "the type check and " : ""}the tests of the project, then ${self} check and ${self} look. git diff shows everything that was changed.`,
+    `Next: ${conflicts.length + needed.length > 0 ? "the files with .new, then " : ""}${isTyped ? "the type check and " : ""}the tests of the project, then ${self} check and ${self} look. git diff ${path} shows everything that was changed there.`,
   ].join("\n");
   return {
     words,
@@ -474,6 +527,7 @@ export async function update(
       from: lock.version,
       to: release.version,
       base: ancestor.from,
+      command: isReplaced,
       files: files.map(({ data: _, ...one }) => one),
       changes,
       left,
