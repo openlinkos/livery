@@ -321,7 +321,7 @@ export async function listening({ page, listen }: Opened) {
   };
 }
 
-const wordsOn = (page: Page) =>
+const textsOn = (page: Page) =>
   page.evaluate(() => {
     const parts: string[] = [];
     for (const one of document.querySelectorAll<HTMLElement>("body *"))
@@ -329,8 +329,9 @@ const wordsOn = (page: Page) =>
         for (const node of one.childNodes)
           if (node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim())
             parts.push(node.nodeValue);
-    return parts.join(" ").replace(/\s+/g, " ");
+    return parts;
   });
+const wordsOn = async (page: Page) => (await textsOn(page)).join(" ").replace(/\s+/g, " ");
 
 /** Where a page is, and every word on it. */
 const stateOf = async (page: Page) => ({ url: page.url(), words: await wordsOn(page) });
@@ -537,7 +538,12 @@ export async function trySubmit(
    * Fills everything in but the lists in which something can be ticked, and presses the button. A form that wants
    * something ticked says so now, when it says it at all, and then something is ticked in one list after the other.
    */
-  const trialOf = async (page: Page, heard: Awaited<ReturnType<typeof listening>>) => {
+  const trialOf = async (
+    page: Page,
+    heard: Awaited<ReturnType<typeof listening>>,
+    press: () => Promise<string | undefined>,
+    isSaid: () => Promise<boolean>,
+  ) => {
     const first = (await formOn(page))?.form;
     const title = first?.title ?? "";
     const button = first?.submit && (await page.$(first.submit.path));
@@ -554,16 +560,18 @@ export async function trySubmit(
     };
     const send = async (): Promise<Answer> => {
       await heard.until();
-      const before = await stateOf(page);
-      if (!(await isOwn()) || (await press(page))) return "off";
+      const url = page.url();
+      if (!(await isOwn()) || (await press())) return "off";
       const now = await formOn(page);
       const isOut =
         heard.sends.length > 0 ||
-        page.url() !== before.url ||
+        page.url() !== url ||
         // Where a dialog has closed, another form of the page can stand at its place.
         plain(now?.form.title ?? "") !== plain(title) ||
         (await heard.keeps()).length > 0;
-      return isOut ? "out" : isSame(await stateOf(page), before) ? "silent" : "refused";
+      if (isOut) return "out";
+      const isMarked = Object.keys(await complaintsOf(page)).length > 0;
+      return isMarked || (await isSaid()) ? "refused" : "silent";
     };
     await fillIn(page, at, { known, isBare: true });
     let answer = await send();
@@ -596,7 +604,17 @@ export async function trySubmit(
       let isKnown = sends.length === 0;
       let isSent = false;
       let bare = (await listsOf(page, at, known)).filter(isBare);
-      const why = await press(page);
+      /** The words that have come with a press on the button. They can still stand there after the next one. */
+      const said = new Set<string>();
+      const wordsNow = async () => (await textsOn(page)).map((one) => plain(one)).filter(Boolean);
+      const pressHere = async () => {
+        const stood = new Set(await wordsNow());
+        const why = await press(page);
+        for (const one of await wordsNow()) if (!stood.has(one)) said.add(one);
+        return why;
+      };
+      const isSaid = async () => (await wordsNow()).some((one) => said.has(one));
+      const why = await pressHere();
       if (!why) {
         let complaints = await complaintsOf(page);
         isSilent =
@@ -613,7 +631,7 @@ export async function trySubmit(
           labels = await emptyOn(page);
           bare = (await listsOf(page, at, known)).filter(isBare);
           isKnown &&= sends.length === 0;
-          if (await press(page)) {
+          if (await pressHere()) {
             isKnown = false;
             break;
           }
@@ -627,7 +645,7 @@ export async function trySubmit(
       isOffAtFirst = why?.endsWith(isOff) ?? false;
       if (isSent) tried.ticks = bare.map((one) => ({ of: one.name, isNeeded: false }));
       else if (bare.length > 0 && (!why || isOffAtFirst))
-        tried = await trialOf(page, heard).catch(() => tried);
+        tried = await trialOf(page, heard, pressHere, isSaid).catch(() => tried);
       isSilent ||= tried.isSilent;
     } catch {
       // It is tried again with something in it.
