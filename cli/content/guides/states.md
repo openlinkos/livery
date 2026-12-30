@@ -47,6 +47,7 @@ No command lets a request to the server that changes something there, neither wh
 - Build with source maps, and do not minify. With Vite this is `vite build --sourcemap --minify false`. The source maps say which files of the source a page uses, and in minified code nobody can see that. Without this `livery compare` opens every page after each change.
 - When the type check of the build stops at a file of the new style, do what `livery use` and `livery switch` print before the record: install the packages, and change `lib` in the settings of TypeScript. The old interface stays as it is.
 - After a change, build again and run `livery compare` again. It opens only the pages on which a changed file has an effect. When the build is older than the source, it says so and compares nothing.
+- Keep the same data behind the application until the change is done. `livery record` says at its end where the data came from. With other data the names and addresses of records are others. `livery compare` then says so at the beginning of its report, and cannot compare what names them.
 - Keep the same address. With another one `livery compare` opens every page.
 - Run `livery compare --again` before you say that the change is done. It opens every page once more.
 - When the data stands in files of the source and no server sends it, use the server for development. The commands find such data only there.

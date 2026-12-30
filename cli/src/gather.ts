@@ -2,6 +2,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import type { ElementHandle, Locator, Page } from "playwright";
+import type { Asked } from "./behind.ts";
 import { NotLooked, openBrowser, type Running, runningOf } from "./browser.ts";
 import { type Census, canOn, type KnownForm, readPage, takeCensus } from "./census.ts";
 import {
@@ -150,6 +151,8 @@ export interface Gathered {
   submits: Submit[];
   untried: Untried[];
   facts: Facts;
+  /** Which lists the pages were given. Of an interface that is compared nobody needs it. */
+  asked: Asked;
   notLooked: Open[];
   /** The shapes of pages on which something was not pressed, because enough states were open already. */
   unpressed: string[];
@@ -1009,6 +1012,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         })),
       ],
       facts: nothing,
+      asked: { lists: [], modules: [] },
       notLooked: [...(kept?.notLooked ?? []), ...explored.notLooked, ...notLooked],
       unpressed: [...new Set([...(kept?.unpressed ?? []), ...explored.unpressed.map(shapeOf)])],
       held: explored.held(),
@@ -1089,7 +1093,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       all
         .filter((one) => !one.includes("?"))
         .map((address) => ({ address, shape: shapeOf(address) }));
-    const { facts, learned } = await factsOf({
+    const { facts, learned, asked } = await factsOf({
       root,
       browser,
       style: wishes.style,
@@ -1107,6 +1111,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       }),
     });
     gathered.facts = facts;
+    gathered.asked = asked;
     known.learned = learned;
     return finish();
   });
