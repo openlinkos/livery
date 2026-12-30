@@ -545,16 +545,41 @@ export function takeCensus(known: KnownForm[]): Census {
       (one) => form.contains(one) && !boxes.includes(one) && !isSearch(one),
     );
     const found = new Map<Element, HTMLElement[]>();
+    const isBefore = (one: Element, other: Element) =>
+      Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const heads = [...form.querySelectorAll("legend, h1, h2, h3, h4, h5, h6")].filter(
+      (one) => isShown(one) && !one.closest("li, tr, label"),
+    );
+    /** A heading after some of the boxes begins another list. */
+    const hasTwo = (one: Element) =>
+      heads.some(
+        (head) =>
+          one.contains(head) && boxes.some((box) => one.contains(box) && isBefore(box, head)),
+      );
+    /** The last one of those that have nothing around them but the form, and the first of its list. */
+    let loose: { first: Element; last: Element } | undefined;
     for (const box of boxes) {
       const table = box.closest(aTable);
       let around: Element = table && form.contains(table) && table !== form ? table : box;
       let isNamed = around !== box;
       for (let up = around.parentElement; up && up !== form; up = up.parentElement) {
-        if (others.some((one) => up?.contains(one)) || (isNamed && around.matches(aTable))) break;
+        if (others.some((one) => up?.contains(one)) || hasTwo(up)) break;
+        if (isNamed && around.matches(aTable)) break;
         const many = boxes.filter((one) => up?.contains(one)).length;
         // Two groups with a name each are two lists, whatever is around both of them.
         const isGroup = Boolean(nameOf(up));
         if (many > 1 && (isGroup || !isNamed)) [around, isNamed] = [up, isGroup];
+      }
+      if (around === box) {
+        // They stand right in the form. One after the other they are a list, until another field comes between them.
+        const { first, last } = loose ?? {};
+        const isNext =
+          last && ![...others, ...heads].some((one) => isBefore(last, one) && isBefore(one, box));
+        while (around.parentElement && around.parentElement !== form)
+          if ([...others, ...heads].some((one) => around.parentElement?.contains(one))) break;
+          else around = around.parentElement;
+        if (isNext && first) around = first;
+        loose = { first: around, last: box };
       }
       found.set(around, [...(found.get(around) ?? []), box]);
     }

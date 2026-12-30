@@ -65,11 +65,20 @@ draw();
 const page = (look: Look, answer: Answer) =>
   `<style>.tick { display: inline-block; width: 16px; height: 16px; border: 1px solid } .own { position: absolute; width: 1px; height: 1px; opacity: 0 }</style><form aria-label="New round" novalidate></form><p role="status"></p>${script(look, answer)}`;
 
-/** A form that cannot be filled in: nobody may tick anything, or what is chosen has no role at all. */
-const shut = (places: string, words = "Choose at least one place.") =>
+/**
+ * A form that says these words until something is found in it with `ticked`. Without that nobody can fill it in: nobody
+ * may tick anything, or what is chosen has no role at all.
+ */
+const waiting = (places: string, words = "Choose at least one place.", ticked = "none") =>
   `<form aria-label="New round" novalidate><label>Name <input name="name"></label>${places}<p id="wrong"></p><button>Add round</button></form><script>
-document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); document.querySelector("#wrong").textContent = "${words}"; });
+document.querySelector("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (document.querySelector("${ticked}")) fetch("/api/rounds", { method: "POST", body: "{}" }).catch(() => undefined);
+  else document.querySelector("#wrong").textContent = "${words}";
+});
 </script>`;
+const boxesOf = (name: string, all: string[]) =>
+  `<h3>${name}</h3><div>${all.map((one) => `<p><label><input type="checkbox" name="${name}"> ${one}</label></p>`).join("")}</div>`;
 
 export const rounds: Record<string, string> = {
   ...Object.fromEntries(
@@ -86,6 +95,21 @@ add.addEventListener("click", async () => {
   document.querySelector("[role=status]").textContent = "They were added";
 });
 </script>`,
+  // The boxes of the browser take no press themselves, because what is drawn for each lies over it.
+  "/round-label": waiting(
+    `<style>[type=checkbox] { position: absolute; opacity: 0; pointer-events: none }</style>${boxesOf(
+      "Places",
+      ["Mill", "Slip", "Weir"],
+    ).replaceAll(/<.?div>/g, "")}`,
+    undefined,
+    ":checked",
+  ),
+  // Two lists, and only the second one is asked for.
+  "/round-two": waiting(
+    `<div>${boxesOf("Days", ["Monday", "Friday"])}${boxesOf("Places", ["Mill", "Slip"])}</div>`,
+    undefined,
+    "[name=Places]:checked",
+  ),
   // A field whose list takes several, so it stays open over the button until somebody closes it.
   "/round-several": `<form aria-label="New round" novalidate style="position: relative"><span id="places">Places</span> <button type="button" id="open" role="combobox" aria-expanded="false" aria-controls="list" aria-labelledby="places" value="">Choose places</button><ul id="list" role="listbox" aria-multiselectable="true" hidden style="position: absolute; top: 0; margin: 24px 0 0; padding: 40px; background: white; width: 400px">${["Mill", "Slip"].map((one) => `<li role="option" aria-selected="false">${one}</li>`).join("")}</ul><p><button>Add round</button></p></form><p role="status"></p><script>
 const [form, open, list] = ["form", "#open", "#list"].map((one) => document.querySelector(one));
@@ -101,11 +125,14 @@ form.addEventListener("submit", async (event) => {
   document.querySelector("[role=status]").textContent = "It was sent";
 });
 </script>`,
-  "/round-empty": shut(`<h3>Places</h3><ul role="listbox" aria-multiselectable="true"></ul>`, ""),
-  "/round-shut": shut(
+  "/round-empty": waiting(
+    `<h3>Places</h3><ul role="listbox" aria-multiselectable="true"></ul>`,
+    "",
+  ),
+  "/round-shut": waiting(
     `<fieldset><legend>Places</legend>${["Mill", "Slip", "Weir"].map((one) => `<label><input type="checkbox" disabled> ${one}</label>`).join("")}</fieldset>`,
   ),
-  "/round-bare": shut(
+  "/round-bare": waiting(
     `<div><h3>Places</h3>${["Mill", "Slip", "Weir"].map((one) => `<div style="cursor: pointer">${one}</div>`).join("")}</div>`,
   ),
 };
