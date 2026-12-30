@@ -135,6 +135,16 @@ export const rules = {
     what: "A page has more than one main action",
     fix: "Leave the one that people come for, and make the others plain buttons",
   },
+  "font-missing": {
+    level: "error",
+    what: "A font of the style did not load, so the words are drawn in a substitute. It is named with its file and with what the request got: a status such as 404, no answer, or a page in place of the file. It is also said when no style sheet of the page declares the font",
+    fix: "Correct this first and check again, because everything else in this report was measured in the substitute",
+  },
+  "file-missing": {
+    level: "error",
+    what: "A style sheet, a script or a font of the project does not come when a page asks for it. Files of other servers are left out",
+    fix: "Let the build write the file and the server send it, or remove what asks for it",
+  },
   "page-error": {
     level: "error",
     what: "The page reports an error that nothing catches",

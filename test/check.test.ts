@@ -41,6 +41,8 @@ const on = (name: string) =>
   report.entries.filter((one) =>
     [one.on ?? "", ...one.also].some((at) => new RegExp(`^/${name}(?=$|,| on a phone)`).test(at)),
   );
+/** What holds for a page and for no place in it, so that there is nothing to take a picture of. */
+const ofNoPlace = ["page-error", "font-missing", "file-missing"];
 const said = (entries: Entry[]) => textOf({ ...report, entries, notLooked: [] }, 99);
 
 describe("a page with a planted mistake", () => {
@@ -69,7 +71,7 @@ describe("a page with a planted mistake", () => {
       expect(one.measured).not.toBe("");
       expect(one.required).not.toBe("");
       expect(one.fix).not.toBe("");
-      if (one.rule !== "page-error") expect(one.picture).toMatch(/\.png$/);
+      if (!ofNoPlace.includes(one.rule)) expect(one.picture).toMatch(/\.png$/);
     }
   });
 });

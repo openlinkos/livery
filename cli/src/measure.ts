@@ -10,7 +10,7 @@ export interface Measured {
   rule: string;
   /** Finds the same cause again on another page: the element and those around it by their classes. */
   key: string;
-  /** The element, by the number under which the page keeps it. */
+  /** The element, by the number under which the page keeps it. Below zero when it is no element. */
   ref: number;
   /** How a person recognises it. */
   element: string;

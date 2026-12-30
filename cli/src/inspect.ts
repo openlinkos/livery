@@ -1,4 +1,5 @@
 import type { Browser, Page } from "playwright";
+import { elementOf, keyOf, type Missing, measuredOf, together } from "./arrivals.ts";
 import type { Stop } from "./explore.ts";
 import type { Measured, Room } from "./measure.ts";
 import { type Box, Pictures } from "./picture.ts";
@@ -39,6 +40,9 @@ export interface InspectOptions {
   /** Values of the style that text can be written in. */
   values: string[];
   mainAction?: string | undefined;
+  /** The style by its name, and the fonts that it brings. */
+  style: string;
+  fonts: string[];
   /** How many findings get a picture. */
   pictures?: number;
 }
@@ -84,6 +88,8 @@ type Tries = Map<string, { ref: number; key: string }[]>;
 export class Inspector {
   private readonly all = new Map<string, Finding>();
   private readonly pictures: Pictures;
+  /** Files that did not come, from every page. A finding names all that have its cause. */
+  private missing: Missing[] = [];
   /** Kinds of controls that a page before this one tries. */
   private readonly taken = new Set<string>();
   private readonly tries = new Map<number, Tries>();
@@ -97,8 +103,10 @@ export class Inspector {
   /** Everything that was found, in the order of the pages. */
   get found(): Finding[] {
     const most = this.options.pictures ?? 100;
+    const missing = new Map(this.missing.map((one) => [keyOf(one), this.wordsOf(one)]));
     return [...this.all.values()]
       .filter((one) => !this.isKnownAtRest(one))
+      .map((one) => ({ ...one, ...missing.get(one.key) }))
       .sort((one, other) => one.order - other.order || (one.key < other.key ? -1 : 1))
       .map((one, at) => {
         const { picture, ...rest } = one;
@@ -173,6 +181,8 @@ export class Inspector {
         cause: {},
       };
       this.all.set(key, entry);
+      // A file that did not come stands at no place of the page, so there is nothing to find or to picture.
+      if (one.ref < 0) continue;
       const properties = one.properties ?? [];
       const where = await ask(page, "where", one.ref, properties);
       // What goes behind a bar has done nothing wrong. The bar is named in the measurement.
@@ -363,6 +373,7 @@ export class Inspector {
     const { page } = stop.opened;
     const { device, kind } = stop;
     await this.add(stop, await ask(page, "shifts"), device.width, "light");
+    await this.arrived(stop);
     for (const mode of modes) {
       if (mode === "dark") {
         await page.emulateMedia({ colorScheme: "dark" });
@@ -434,6 +445,25 @@ export class Inspector {
         }));
       await this.add(stop, after, width, "light");
     }
+  }
+
+  private wordsOf(one: Missing) {
+    return { element: elementOf(one, this.options.style), measured: measuredOf(one) };
+  }
+
+  /** What the page needs and has not got. Whatever is measured on it after this is measured without it. */
+  private async arrived(stop: Stop) {
+    const all = await stop.opened.missing(this.options.fonts);
+    this.missing = together([...this.missing, ...all]);
+    const measured = all.map((one) => ({
+      rule: one.rule,
+      key: keyOf(one),
+      ref: -1,
+      ...this.wordsOf(one),
+      required: one.rule === "font-missing" ? "The font file" : "The file",
+      ...(one.hint && { hint: one.hint }),
+    }));
+    await this.add(stop, measured, stop.device.width, "light");
   }
 
   private async report(stop: Stop) {
