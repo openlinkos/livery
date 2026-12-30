@@ -253,6 +253,6 @@ A released version has a tag in Git: `style-<name>-v<version>` for a style, such
 | `.livery/project.json` | Written by the project: how the application starts, states that are hard to reach, exceptions with their reasons. `livery guide states` describes it |
 | `.livery/record` | `record.json` is what `livery record` wrote, and is not changed any more. `flows.json` holds the flows, and `answers.json` the answers to `livery compare` |
 | `.livery/dropped.json` | What a change of style left out, why, and between which styles. It stays, and the next `livery switch` says which of it can come back |
-| `.livery/cache`, `.livery/out` | The style with its example, for reading, and pictures and reports. `.livery/.gitignore` keeps both out of Git, and everything else that is not in this table |
+| `.livery/cache`, `.livery/out` | The style with its example, for reading, what some lists had when the record was made, and pictures and reports. `.livery/.gitignore` keeps both out of Git, and everything else that is not in this table |
 | `.claude/skills`, `.agents/skills` | Three skills for agents: to build, to change the style, to judge pages |
 | `AGENTS.md` | One section between two marks. `CLAUDE.md` gets the same one when it does not name `AGENTS.md` |

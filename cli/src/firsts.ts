@@ -17,8 +17,8 @@ import { write } from "./project.ts";
  * Some lists get other records whenever somebody opens the application: who has signed in, and which pages they opened.
  * A command signs in and opens hundreds of pages, so it moves such lists itself, and what was in them first is not on
  * their first page any more. A record keeps what the server answered first, and gives it to every page that asks for
- * the same after that. At its end it asks the server again, and so finds the lists that have moved meanwhile. A
- * comparison gives the pages the first answers for these lists alone.
+ * the same after that. When all pages were looked at it asks the server again, and so finds the lists that have moved
+ * meanwhile. A comparison gives the pages the first answers for these lists alone.
  *
  * So both interfaces are measured with the same records. Nothing is excused by it: a column that shows nothing of a
  * record that the page was given is gone, whatever has come into the list since.
