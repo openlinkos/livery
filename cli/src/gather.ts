@@ -544,9 +544,8 @@ export async function trySubmit(
     press: () => Promise<string | undefined>,
     isSaid: () => Promise<boolean>,
   ) => {
-    const first = (await formOn(page))?.form;
-    const title = first?.title ?? "";
-    const button = first?.submit && (await page.$(first.submit.path));
+    const first = (await formOn(page))?.form.submit;
+    const button = first && (await page.$(first.path));
     /** What is ticked can bring a button of its own, such as one that does something to all that is ticked. */
     const isOwn = async () => {
       const { name, path } = (await formOn(page))?.form.submit ?? {};
@@ -554,13 +553,14 @@ export async function trySubmit(
       return (
         name !== undefined &&
         path !== undefined &&
-        (plain(name) === plain(first?.submit?.name ?? "") ||
+        (plain(name) === plain(first?.name ?? "") ||
           (await page.locator(path).evaluate(isSame, button ?? null)))
       );
     };
     const send = async (): Promise<Answer> => {
       await heard.until();
       const url = page.url();
+      const title = (await formOn(page))?.form.title ?? "";
       if (!(await isOwn()) || (await press())) return "off";
       const now = await formOn(page);
       const isOut =

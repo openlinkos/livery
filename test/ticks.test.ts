@@ -78,12 +78,13 @@ it("closes the list of a field that takes several, which lies over the button", 
 }, 120_000);
 
 it("names the control in which nothing could be ticked", async () => {
-  const pages = { "/round-shut": "/round-shut", "/round-bare": "/round-bare" };
-  const { submits } = await seenOn(pages);
+  const pages = ["/round-shut", "/round-empty", "/round-bare"];
+  const { submits } = await seenOn(Object.fromEntries(pages.map((one) => [one, one])));
   const why = Object.fromEntries(submits.map((one) => [one.shape, doubtOf(one)]));
   const nothing = "nothing went out when the record was made, and";
   expect(why).toEqual({
     "/round-shut": `${nothing} nothing could be ticked in "Places": everything in it is switched off`,
+    "/round-empty": `${nothing} nothing could be ticked in "Places": it is empty`,
     "/round-bare": `${nothing} "Mill" and 2 more beside it can be pressed, and no role says that they can be ticked`,
   });
 }, 120_000);

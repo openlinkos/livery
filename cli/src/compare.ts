@@ -710,15 +710,15 @@ export function compareWiring(
       continue;
     }
     const isNothing = sends.length === 0 && typing.sends.length === 0;
-    const words =
+    const said =
       isNothing && now.effect.says.length > 0
         ? list(now.effect.says.map((one) => `"${short(one, 80)}"`))
         : undefined;
-    const said = words && now.stopped ? `${words}. ${sentence(now.stopped)}` : words;
+    const stopped = isNothing && now.stopped ? sentence(now.stopped) : undefined;
     if (lost.length > 0)
       add(key, {
         state: "gone",
-        what: `${name} ${list(lost)}${said ? `. Nothing went out, and the page said ${said}` : ""}`,
+        what: `${name} ${list(lost)}${said ? `. Nothing went out, and the page said ${said}` : ""}${stopped ? `. ${stopped}` : ""}`,
         where,
         now: [],
         cause:
@@ -731,6 +731,7 @@ export function compareWiring(
                 form: submit.title,
                 on: submit.shape,
                 ...(said && { said }),
+                ...(stopped && { stopped }),
               },
       });
     else there.wiring++;
@@ -811,10 +812,10 @@ const causeOfUnseen = ({ why, what }: Pick<Item, "why" | "what">): { cause?: Cau
 export const doubtOf = (submit: Omit<Submit, "chain">): string | undefined =>
   submit.why
     ? `the form could not be sent when the record was made (${submit.why})`
-    : !isAnything(submit)
-      ? "nothing could be seen to happen when the record was made"
-      : submit.stopped
-        ? `nothing went out when the record was made, and ${submit.stopped}`
+    : submit.stopped
+      ? `nothing went out when the record was made, and ${submit.stopped}`
+      : !isAnything(submit)
+        ? "nothing could be seen to happen when the record was made"
         : submit.unproven;
 
 /** Whether something came of a form that was sent. */

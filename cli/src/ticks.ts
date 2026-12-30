@@ -54,7 +54,12 @@ const whyClosed = ({ name, entries }: ListSeen) =>
 export type Ticked = { steps: Step[]; wasOff: number[] } | { why: string };
 
 /** Ticks one entry of a list: one of those that are wanted, or else the first that is free. */
-export async function tickIn(page: Page, list: ListSeen, wanted: string[] = []): Promise<Ticked> {
+export const tickIn = (page: Page, list: ListSeen, wanted: string[] = []): Promise<Ticked> =>
+  tickOne(page, list, wanted).catch((error: Error) => ({
+    why: error.message.split("\n")[0] ?? "",
+  }));
+
+async function tickOne(page: Page, list: ListSeen, wanted: string[]): Promise<Ticked> {
   const free = list.entries.filter((one) => !one.isOff && !one.isOn);
   const entry = free.find((one) => wanted.some((it) => isSameLabel(one.name, it))) ?? free[0];
   if (!entry) return { why: whyClosed(list) };
@@ -216,13 +221,15 @@ export async function triedIn(
 /** Runs in the page: entries that somebody can press, with no role that says that they can be ticked. */
 function withoutRole(form: string): string | undefined {
   const whole = document.querySelector(form);
+  // On a page without a form, rows that can be pressed are those of a list of the page.
+  if (!whole || whole.matches("main, [role=main], body")) return undefined;
   const known =
     "button, a, label, input, select, textarea, summary, [role=button], [role=option], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=combobox]";
   const looksSo = (one: Element) =>
     one.matches("[role=treeitem], [role=row][aria-selected], [draggable=true]") ||
     (getComputedStyle(one).cursor === "pointer" &&
       getComputedStyle(one.parentElement ?? one).cursor !== "pointer");
-  const entries = [...(whole?.querySelectorAll("*") ?? [])].filter(
+  const entries = [...whole.querySelectorAll("*")].filter(
     (one) =>
       one.checkVisibility({ visibilityProperty: true }) &&
       !one.closest(known) &&
@@ -250,7 +257,8 @@ export async function stoppedBy(
   const all = several.flatMap((one) => {
     const isClosed = one.entries.every((it) => it.isOff);
     const why = failed[one.name] ?? (isClosed ? whyClosed(one) : undefined);
-    return why ? `nothing could be ticked in "${one.name}": ${why}` : [];
+    const name = one.name ? `"${one.name}"` : "a list without a name";
+    return why ? `nothing could be ticked in ${name}: ${why}` : [];
   });
   return all[0] ?? (await page.evaluate(withoutRole, form));
 }

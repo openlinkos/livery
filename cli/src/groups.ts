@@ -41,6 +41,8 @@ export interface Cause {
   like?: string;
   /** What the page said when the form was sent now and nothing went out. */
   said?: string;
+  /** The control in which something may have to be ticked and could not be, when nothing went out. */
+  stopped?: string;
   /** Records that the data has now, where the one that `name` says is not there any more. */
   others?: string[];
 }
@@ -277,6 +279,7 @@ export function groupLines(
       return [
         `On ${someOf(shapesIn(where), 6)}${source(causes)}`,
         ...(first.said ? [`Nothing went out. The page said: ${first.said}`] : []),
+        ...(first.stopped ? [first.stopped] : []),
         `Do: fill the form in by hand and send it.${first.said ? " It can ask for something that was not filled in." : ""} When it does not send this, bring that back. Otherwise answer.`,
       ];
     case "covered":

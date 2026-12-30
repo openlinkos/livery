@@ -66,9 +66,9 @@ const page = (look: Look, answer: Answer) =>
   `<style>.tick { display: inline-block; width: 16px; height: 16px; border: 1px solid } .own { position: absolute; width: 1px; height: 1px; opacity: 0 }</style><form aria-label="New round" novalidate></form><p role="status"></p>${script(look, answer)}`;
 
 /** A form that cannot be filled in: nobody may tick anything, or what is chosen has no role at all. */
-const shut = (places: string) =>
+const shut = (places: string, words = "Choose at least one place.") =>
   `<form aria-label="New round" novalidate><label>Name <input name="name"></label>${places}<p id="wrong"></p><button>Add round</button></form><script>
-document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); document.querySelector("#wrong").textContent = "Choose at least one place."; });
+document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); document.querySelector("#wrong").textContent = "${words}"; });
 </script>`;
 
 export const rounds: Record<string, string> = {
@@ -101,6 +101,7 @@ form.addEventListener("submit", async (event) => {
   document.querySelector("[role=status]").textContent = "It was sent";
 });
 </script>`,
+  "/round-empty": shut(`<h3>Places</h3><ul role="listbox" aria-multiselectable="true"></ul>`, ""),
   "/round-shut": shut(
     `<fieldset><legend>Places</legend>${["Mill", "Slip", "Weir"].map((one) => `<label><input type="checkbox" disabled> ${one}</label>`).join("")}</fieldset>`,
   ),
