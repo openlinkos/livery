@@ -104,9 +104,7 @@ describe("a comparison with an application that writes down who signs in and whi
       const { words, code } = await livery("compare");
       expect(open(), words).toEqual([]);
       expect(code, words).toBe(0);
-      expect(words).toContain(
-        `${asThen} The pages were given the records of before`,
-      );
+      expect(words).toContain(`${asThen} The pages were given the records of before`);
       expect(words).not.toContain("not that of the record");
     },
     4 * minutes,
@@ -140,9 +138,7 @@ describe("a comparison with an application that writes down who signs in and whi
       const { words } = await livery("compare");
       writeFileSync(firsts(), kept);
       expect(compared().behind.moving?.isGiven).toBe(false);
-      expect(words).toContain(
-        `${asThen} The records of before are in .livery/cache/lists.json`,
-      );
+      expect(words).toContain(`${asThen} The records of before are in .livery/cache/lists.json`);
       expect(words).not.toContain("not that of the record");
       expect(open(), words).toContain(
         'Nothing leads to /notes/:one any more (it was "Note: Left at noon")',
