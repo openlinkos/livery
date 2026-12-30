@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { askFor, Behind, nameOfList } from "./behind.ts";
+import { askFor, type Behind, firstsPath, movingText, nameOfList } from "./behind.ts";
 import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } from "./compare.ts";
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
+import type { Explored } from "./explore.ts";
 import { readJson } from "./files.ts";
+import { dataNow, readFirsts } from "./firsts.ts";
 import {
   type Flow,
   flowsPath,
@@ -95,9 +97,11 @@ interface BehindNow {
   /** Those that lack a record that they had, those with the most names that are gone first. */
   others: { list: string; had: number; has: number; still: number; gone: string[] }[];
   isOther: boolean;
+  /** Where lists come from that got other records while the record was made, and whether the pages were given those of the record. */
+  moving?: { paths: string[]; isGiven: boolean };
 }
 
-function behindText(behind: Behind | undefined, { data }: Recorded): BehindNow {
+function behindText(behind: Behind | undefined, { data }: Recorded, isGiven: boolean): BehindNow {
   const lists = data?.lists ?? [];
   const missing = new Set(behind?.missing);
   return {
@@ -114,21 +118,18 @@ function behindText(behind: Behind | undefined, { data }: Recorded): BehindNow {
       }))
       .sort((one, other) => other.gone.length - one.gone.length),
     isOther: behind?.isOther ?? false,
+    ...(data?.moving && { moving: { paths: data.moving.paths, isGiven } }),
   };
 }
 
 /** What the server gives now where the record says what it gave then. */
 async function askedNow(root: string, url: string | undefined, { data }: Recorded) {
-  if (!data || data.lists.length === 0) return undefined;
-  const { lists } = data;
-  const { done } = await entered(root, url, (enter, _, start) =>
-    askFor(
-      enter,
-      start,
-      lists.map((one) => one.ask),
-    ),
-  );
-  return new Behind(lists, done);
+  if (!data) return undefined;
+  const firsts = readFirsts(root, data.moving);
+  if (data.lists.length === 0) return { behind: undefined, firsts };
+  const asks = data.lists.map((one) => one.ask);
+  const { done } = await entered(root, url, (enter, _, start) => askFor(enter, start, asks));
+  return dataNow(data, done, firsts);
 }
 
 const readAnswers = (root: string): Answers =>
@@ -162,13 +163,14 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
 
   writeIgnore(root);
   const { beside, current } = stylesOf(root);
-  const behind = await askedNow(root, wishes.url, record);
-  const now = behindText(behind, record);
+  const { behind, firsts } = (await askedNow(root, wishes.url, record)) ?? {};
+  const now = behindText(behind, record, firsts !== undefined);
   // Said before the pages are opened, because that can take many minutes.
   if (now.isOther) console.error([...otherLines(now), ...sameLines(now, wishes.url)].join("\n"));
   const work = new Work(["pages", "forms", "data", "flows"], { root, as: "after" });
   const { gathered, run, source } = await gatheredHere(root, wishes, "after", {
     work,
+    ...(firsts && { answers: firsts }),
     ...(behind &&
       behind.lists.length > 0 && { data: { missing: behind.missing, isOther: behind.isOther } }),
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),
@@ -193,7 +195,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   work.begin("flows");
   /** Flows that the steps in the file do not lead to the end of any more, and what does. */
   const ways: { goal: string; width: number; way: Step[] }[] = [];
-  const { done: walked, held } = await entered(root, wishes.url, async (enter, below) => {
+  const walkFlows = async (enter: Explored["enter"], below: string) => {
     const all = await walkAll(enter, below, flows, { before: record.flows, work });
     for (const [at, { goal, width, why }] of all.entries()) {
       const flow = flows.flows.find((one) => one.goal === goal);
@@ -210,7 +212,8 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       }
     }
     return all;
-  });
+  };
+  const { done: walked, held } = await entered(root, wishes.url, walkFlows, firsts);
   /** Why a flow could not be done, with the name of what leads to its end now. */
   const withWay = ({ why, ...one }: (typeof walked)[number]) => {
     const flow = flows.flows.find((it) => it.goal === one.goal);
@@ -514,6 +517,17 @@ function dataLines(
   ];
 }
 
+/** What was done about the lists that a comparison moves itself. Nothing is said of them beside other data. */
+function movingLines({ behind, url }: Result): string[] {
+  if (!behind?.moving || behind.isOther) return [];
+  const { paths, isGiven } = behind.moving;
+  return [
+    isGiven
+      ? `${movingText(paths)} The pages were given the records that were there when the record was made.`
+      : `${movingText(paths)} The first records of these are in ${firstsPath} where the record was made, and not here. So what has left such a list since can count as lost. Copy that file here, then: ${compareText(url)} --again`,
+  ];
+}
+
 /** Everything that is open with its id, and what the report shows only the beginning of. */
 function openText(
   { groups, single }: ReturnType<typeof groupsOf>,
@@ -592,6 +606,7 @@ function report(
   const words = [
     `${result.to} as it is now, beside the record from ${result.recorded}, which is of ${result.which ?? result.from}. ${count(result.pages, "page")}, at 1440 and at 390.`,
     ...dataLines(result, record, open, lost.length > 0),
+    ...movingLines(result),
     ...(result.run ? runText(result.run) : []),
     lineOf("wiring"),
     lineOf("flows"),

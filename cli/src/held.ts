@@ -1,4 +1,5 @@
 import type { BrowserContext, Request } from "playwright";
+import type { Given } from "./firsts.ts";
 import { door, inPage, inWorker } from "./inside.ts";
 import { paths } from "./project.ts";
 import { count, list } from "./say.ts";
@@ -27,6 +28,8 @@ export interface GuardWishes {
   send?: boolean | undefined;
   /** What was held back is written down here as well. */
   held?: Held | undefined;
+  /** Answers that the server has given before. Where everything is let through, the server answers itself. */
+  given?: Given | undefined;
 }
 
 export interface Guard {
@@ -113,8 +116,9 @@ const isOfTools = (url: string) => /webpack-hmr|sockjs-node|livereload|\/\?token
  */
 export async function guard(
   context: BrowserContext,
-  { reads = [], writes = [], send = false, held }: GuardWishes,
+  { reads = [], writes = [], send = false, held, given }: GuardWishes,
 ): Promise<Guard> {
+  if (!send) given?.listen(context);
   const listeners: ((said: string) => void)[] = [];
   let isOpening = true;
   const own: string[] = [];
@@ -166,8 +170,13 @@ export async function guard(
       ).catch(() => undefined);
     }
     // By the rules of the web these change nothing, so an address can be opened. Only the project knows better.
-    if (["GET", "HEAD", "OPTIONS"].includes(method) && !isNamed(writes, method, pathname))
-      return route.continue().catch(() => undefined);
+    if (["GET", "HEAD", "OPTIONS"].includes(method) && !isNamed(writes, method, pathname)) {
+      const first = send ? undefined : given?.find(request);
+      const work = first
+        ? route.fulfill({ status: 200, headers: first.headers, body: first.text })
+        : route.continue();
+      return work.catch(() => undefined);
+    }
     const what = `${method} ${withoutIds(pathname)}`;
     hear(`${what}${carried(request.postData())}`);
     if (send || isRead(request, pathname)) return route.continue().catch(() => undefined);

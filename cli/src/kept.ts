@@ -154,8 +154,12 @@ export async function gatheredHere(
     work,
     data,
     without = [],
+    answers,
     ...more
-  }: Pick<GatherWishes, "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "work"> & {
+  }: Pick<
+    GatherWishes,
+    "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "work" | "answers"
+  > & {
     data?: DataThen | undefined;
     /** Pages in `first` that are not opened, because the data has their record no more. */
     without?: string[];
@@ -170,11 +174,13 @@ export async function gatheredHere(
   const base = keyOf([
     content.version,
     // What is gathered has another form since then, so what was kept before that is of no use.
-    "what was asked of the server is known",
+    "what the server has answered first is known",
     project,
     url ?? "",
     most,
     more,
+    // Pages that were given the lists of the record show something else than those that were not.
+    answers?.kept.map((one) => sha256(Buffer.from(one.text))) ?? [],
   ]);
   const key = keyOf([files, beside]);
   const path = `${paths.cache}/${as}.json`;
@@ -290,6 +296,7 @@ export async function gatheredHere(
       opened?.(pages);
     },
     ...(work && { work }),
+    ...(answers && { answers }),
     ...(trace && { trace }),
     ...(earlier && { earlier }),
   });
