@@ -45,7 +45,6 @@ jobs:
       # The pictures of the screens and the components take longer than everything else here. They stay the
       # same until a style or the example changes, and the build looks whether these are the right ones.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: pictures
         with:
           path: site/pictures
           key: >-
@@ -62,9 +61,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The runner has what Chromium needs. The fonts that --with-deps adds can take many minutes.
       - run: pnpm exec playwright install --only-shell chromium
-      # A name in the example is Chinese, and the runner has no font for it.
-      - if: steps.pictures.outputs.cache-hit != 'true'
-        run: |
+      # Half of the pages and a name in the example are Chinese, and the runner has no font for them. It is there in
+      # every run, also when no picture is taken, so that the tests measure the same pages each time.
+      - run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
       - run: pnpm --filter ./cli --filter ./site run build
