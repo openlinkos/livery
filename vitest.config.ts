@@ -1,6 +1,16 @@
 import { defineConfig } from "vitest/config";
 
-const shared = { testTimeout: 30_000, hookTimeout: 60_000 };
+const shared = {
+  testTimeout: 30_000,
+  hookTimeout: 60_000,
+  env: {
+    // After a commit Git tidies up its folder in the background. A test that copies, reads or removes the project then
+    // finds files that are gone a moment later.
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "maintenance.auto",
+    GIT_CONFIG_VALUE_0: "false",
+  },
+};
 
 export default defineConfig({
   test: {

@@ -1,6 +1,6 @@
 # Docket: what the checks found
 
-Version 2.0.2, 29 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test`, `pnpm audit-styles` or `pnpm check-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0, and those of check 4 of version 1.1.0. The searches by an agent in checks 15 and 19 are of version 1.2.2. What is new since then was looked at in pictures, and these checks were not repeated.
+Version 2.0.3, 30 December 2026, with the example application. The numbers are those of [Checks](https://github.com/openlinkos/livery/blob/main/spec/checks.md). "Script" means `pnpm test`, `pnpm audit-styles` or `pnpm check-styles`. "Agent" means the agent that made the style, looking at pictures. "Another agent" means a vision model that saw only the pictures and was not told which style is which. No person has judged anything yet. The results of checks 1, 3, 5, 7, 8, 9, 20, 26 and 28 are of version 1.0.0, and those of check 4 of version 1.1.0. The searches by an agent in checks 15 and 19 are of version 1.2.2. What is new since then was looked at in pictures, and these checks were not repeated.
 
 ## Reasons
 

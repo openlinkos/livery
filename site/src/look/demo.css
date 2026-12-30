@@ -459,6 +459,10 @@
   .site-hero-more {
     padding: 16px 0 0;
   }
+  /* It stands below the demonstration here and comes before it in the page, so it waits until all of that is there. */
+  .site-hero:not(:has(+ *)) > .site-hero-more {
+    visibility: hidden;
+  }
   .site-hero-actions {
     display: none;
   }

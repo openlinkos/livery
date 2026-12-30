@@ -2,6 +2,7 @@ import type { Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { kindsOf, openSite, running, type Site, type Width } from "../scripts/browser.ts";
 import { ids } from "../src/sources/styles.ts";
+import { serveInPieces } from "./pieces.ts";
 
 let site: Site;
 beforeAll(async () => {
@@ -11,7 +12,14 @@ afterAll(() => site.close());
 
 declare global {
   interface Window {
-    slow: { tasks: number[]; presses: number[]; shift: number; change?: number | undefined };
+    slow: {
+      tasks: number[];
+      presses: number[];
+      shift: number;
+      /** Everything that moved and how much it counts, also just after a press. */
+      moved: { by: number; what: string }[];
+      change?: number | undefined;
+    };
   }
 }
 
@@ -19,7 +27,7 @@ declare global {
 async function visitor(width: Width) {
   const context = await site.visit(width, "light", { reducedMotion: "no-preference" });
   await context.addInitScript(() => {
-    window.slow = { tasks: [], presses: [], shift: 0 };
+    window.slow = { tasks: [], presses: [], shift: 0, moved: [] };
     const note = (type: string, take: (one: PerformanceEntry) => void, more = {}) =>
       new PerformanceObserver((list) => list.getEntries().forEach(take)).observe({
         type,
@@ -29,16 +37,40 @@ async function visitor(width: Width) {
     note("longtask", (one) => window.slow.tasks.push(one.duration));
     note("event", (one) => window.slow.presses.push(one.duration), { durationThreshold: 16 });
     note("layout-shift", (one) => {
-      const { value, hadRecentInput } = one as PerformanceEntry & {
+      const { value, hadRecentInput, sources } = one as PerformanceEntry & {
         value: number;
         hadRecentInput: boolean;
+        sources: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[];
       };
       if (!hadRecentInput) window.slow.shift += value;
+      const placeOf = ({ x, y, width, height }: DOMRect) =>
+        [x, y, width, height].map(Math.round).join(" ");
+      const what = sources.map(({ node, previousRect, currentRect }) => {
+        const one = node instanceof Element ? node : node?.parentElement;
+        const name = [one?.tagName.toLowerCase(), ...(one?.classList ?? [])].join(".");
+        return `${name}: ${placeOf(previousRect)} -> ${placeOf(currentRect)}`;
+      });
+      window.slow.moved.push({ by: value, what: what[0] ?? "" });
     });
   });
   return context;
 }
 const shiftOf = (page: Page) => page.evaluate(() => window.slow.shift);
+/**
+ * What has moved on a page on which nothing was pressed. Chromium takes the first half second of a phone for the time
+ * after a press, because its window is set up then.
+ */
+const movedOn = (page: Page, address: string) =>
+  page.evaluate((address) => {
+    const { moved } = window.slow;
+    return { address, by: moved.reduce((sum, one) => sum + one.by, 0), moved };
+  }, address);
+/** Waits until something was drawn, and for two pictures more. */
+const drawn = (page: Page) =>
+  page.waitForFunction(() => {
+    if (performance.getEntriesByName("first-contentful-paint").length === 0) return false;
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
 
 /**
  * A visitor with a slow machine: four thousand paragraphs take 25 ms on it, wherever the test runs. That is a laptop of
@@ -118,15 +150,63 @@ async function changeTo(page: Page, index: number) {
   return (await took.jsonValue()) as number;
 }
 
+/**
+ * What still moves while a page comes in pieces, each time by the same. The columns of a table follow the words in all of
+ * its rows, so they move with rows that come later. On the first page the conversation gets its place when the
+ * window beside it is there, and two cards share the heights of their rows. All other pages stand still. The numbers
+ * are the larger ones of what a Mac and the runner of the workflow measured, whose fonts are not the same. A table with
+ * other words has another number: take that from the log. A page that is not here has to stay out.
+ */
+const movesInPieces: Record<Width, Record<string, number>> = {
+  1440: {
+    "/": 0.0038,
+    "/zh": 0.0057,
+    "/styles": 0.0001,
+    "/zh/styles": 0.0007,
+    "/styles/docket/values": 0.0102,
+    "/zh/styles/docket/values": 0.0139,
+    "/styles/docket/checks": 0.0325,
+    "/zh/styles/docket/checks": 0.0329,
+    "/spec/vocabulary": 0.0029,
+    "/zh/spec/vocabulary": 0.0026,
+    "/replace": 0.0006,
+    "/zh/replace": 0.0001,
+  },
+  390: {
+    "/": 0.0001,
+    "/zh": 0.0001,
+    "/spec/vocabulary": 0.0001,
+    "/zh/spec/vocabulary": 0.0001,
+    "/replace": 0.0002,
+    "/zh/replace": 0.0004,
+  },
+};
+
 describe.each([1440, 390] as Width[])("at %i", (width) => {
-  /** With a font that comes late a page is drawn in another one before, and a word has another width in it. */
+  /**
+   * With a font that comes late a page is drawn in another one before, and a word has another width in it. A script
+   * can draw something anew. Both come when all of the page was drawn once, so that nothing is moved but by them.
+   */
   it("nothing on a page moves as it loads, also when the fonts are late", {
     timeout: 120_000,
   }, async () => {
     const context = await visitor(width);
-    await context.route("**/*.woff2", async (route) => {
-      await new Promise((done) => setTimeout(done, 2000));
-      await route.continue().catch(() => undefined);
+    const isWhole = '<link rel="expect" href="#whole" blocking="render">';
+    await context.route("**/*", async (route, request) => {
+      const kind = request.resourceType();
+      if (request.isNavigationRequest() && !request.frame().parentFrame()) {
+        const answer = await route.fetch();
+        const page = await answer.text();
+        return route.fulfill({
+          response: answer,
+          body: page
+            .replace("</head>", `${isWhole}</head>`)
+            .replace("</body>", '<i id="whole" hidden></i></body>'),
+        });
+      }
+      if ((kind === "font" || kind === "script") && !request.frame().parentFrame())
+        await drawn(request.frame().page()).catch(() => undefined);
+      return route.continue().catch(() => undefined);
     });
     const moved = await Promise.all(
       kindsOf().map(async (address) => {
@@ -134,11 +214,36 @@ describe.each([1440, 390] as Width[])("at %i", (width) => {
         await page.goto(address);
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(300);
-        return { address, by: await shiftOf(page) };
+        return movedOn(page, address);
       }),
     );
     expect(moved.filter(({ by }) => by > 0)).toEqual([]);
     await context.close();
+  });
+
+  /** A slow connection gives a page in pieces, and a busy machine draws it before it has read all of it. */
+  it("nothing more than is known moves on a page that comes in pieces", {
+    timeout: 300_000,
+  }, async () => {
+    const pieces = await serveInPieces(site.origin);
+    const context = await visitor(width);
+    const moved: Awaited<ReturnType<typeof movedOn>>[] = [];
+    const left = kindsOf();
+    const open = async () => {
+      for (let address = left.shift(); address; address = left.shift()) {
+        const page = await context.newPage();
+        await pieces.open(page, address);
+        moved.push(await movedOn(page, address));
+        await page.close();
+      }
+    };
+    await Promise.all([open(), open(), open(), open()]);
+    await context.close();
+    pieces.close();
+    const some = moved.filter(({ by }) => by > 0);
+    for (const { address, by } of some) console.log(`${address} in pieces at ${width}: ${by}`);
+    const known = movesInPieces[width];
+    expect(some.filter(({ address, by }) => by > (known[address] ?? 0))).toEqual([]);
   });
 });
 

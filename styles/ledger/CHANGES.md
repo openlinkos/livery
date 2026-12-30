@@ -1,5 +1,13 @@
 # Changes of Ledger
 
+## 2.0.3, 30 December 2026
+
+A project that uses 2.0.2 changes nothing in its pages. A finished page looks as before, unless its text is shorter than the window.
+
+Corrected:
+
+- In a window of up to 860 pixels the text of a `DocumentPage` with a menu stands right under the menu from the start. While a page was still arriving, the text began up to 270 pixels lower and moved up as more of it came. When the whole text was shorter than the window, a gap stayed under the menu.
+
 ## 2.0.2, 29 December 2026
 
 A project that uses 2.0.1 changes nothing in its pages for them to work. Then give `required` to every `Field` that has to be filled in, and take away what the page did for it itself:

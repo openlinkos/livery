@@ -1,5 +1,13 @@
 # Changes of Docket
 
+## 2.0.3, 30 December 2026
+
+A project that uses 2.0.2 changes nothing in its pages. Docket looks as before.
+
+Corrected:
+
+- A `Silhouette` goes on saying what a column stands for when the mouse is pressed on it. The words went away with the press and came back only when the mouse moved.
+
 ## 2.0.2, 29 December 2026
 
 A project that uses 2.0.1 changes nothing in its pages for them to work. Then give `required` to every `Field` that has to be filled in, and take away what the page did for it itself:

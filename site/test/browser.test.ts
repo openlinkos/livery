@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import type { Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { kindsOf, type Mode, openSite, type Site, staged, type Width } from "../scripts/browser.ts";
+import { serveInPieces } from "./pieces.ts";
 
 let site: Site;
 beforeAll(async () => {
@@ -149,6 +150,30 @@ describe("without scripts", () => {
     expect(await page.getByText("https://livery.openlinkos.com/").count()).toBeGreaterThan(0);
     expect(await page.locator(".site-stage img").isVisible()).toBe(true);
     await context.close();
+  });
+});
+
+describe("a document of Ledger on a phone", () => {
+  it("has its text at the same place when only its first lines are there", async () => {
+    const pieces = await serveInPieces(site.origin);
+    const context = await site.visit(390, "light");
+    const page = await context.newPage();
+    const tops: number[] = [];
+    await pieces.open(page, "/styles/docket/components/foot", {
+      cut: (html) => {
+        const text = html.indexOf('class="ledger-document-main"');
+        const at = html.indexOf("</header>", text) + "</header>".length;
+        return [html.slice(0, at), html.slice(at)];
+      },
+      drawn: async () => {
+        const box = await page.locator(".ledger-document-main").boundingBox();
+        tops.push(box?.y ?? Number.NaN);
+      },
+    });
+    expect(tops).toHaveLength(2);
+    expect(tops[0]).toBe(tops[1]);
+    await context.close();
+    pieces.close();
   });
 });
 

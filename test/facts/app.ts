@@ -160,7 +160,9 @@ if (at === "/") {
   main.innerHTML = "<h1>Odd</h1><p>" + pumps[1].name + " at " + moment + (has("litres beside the clock") ? " with " + pumps[1].litres + " l" : "") + "</p>";
 } else if (at === "/lines") {
   const { pumps } = await ask("/api/pumps");
-  const many = (Math.floor(performance.timeOrigin) % 97) + 1;
+  // Two visits one after the other never have as many lines. By chance they would now and then, and then the page stands still.
+  const { visit } = await import("/visit.js");
+  const many = ((visit * 7) % 97) + 1;
   main.innerHTML = "<h1>Lines</h1><p>" + pumps[1].name + "</p><div>" + Array.from({ length: many }, (_, at) => "<i>" + (has("litres in the odd lines") ? pumps[1].litres : "none") + "</i> ").join("") + "</div>";
 } else main.innerHTML = "<h1>There is no such page</h1>";
 `;
@@ -195,6 +197,7 @@ const written = ({ isNew = false, lost = [] }: Look, count: number) => {
 /** A server with this interface, as long as the work goes on. */
 export async function station<Result>(look: Look, work: (url: string) => Promise<Result>) {
   let count = 0;
+  let visits = 0;
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://localhost").pathname;
     const say = (type: string, text: string, status = 200) =>
@@ -257,6 +260,8 @@ export async function station<Result>(look: Look, work: (url: string) => Promise
           limit: 260 + at,
         })),
       });
+    // What a script says is not held still, as an answer is.
+    if (path === "/visit.js") return say("text/javascript", `export const visit = ${++visits};`);
     return say("text/html", frame(`<main></main><script type="module">${script(look)}</script>`));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));

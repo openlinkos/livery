@@ -145,6 +145,8 @@
   .ledger-document-sheet[data-menu],
   .ledger-document-sheet[data-menu][data-contents] {
     grid-template-columns: minmax(0, 1fr);
+    /* The text takes what is left of the window. Shared, it would push the text down until all of it has come. */
+    grid-template-rows: auto 1fr;
   }
   .ledger-document-menu {
     position: static;

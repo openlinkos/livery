@@ -127,6 +127,12 @@ function inThePage() {
       return false;
     return !one.parentElement || getComputedStyle(one.parentElement).cursor !== "pointer";
   };
+  /**
+   * What lies around the knob of a scale is pressed with the scale, at two places. In its middle the scale can stand
+   * already, and then a press there rightly changes nothing.
+   */
+  const isTrack = (one: Element) =>
+    said(one) === "" && one.querySelector("[role=slider], input[type=range]") !== null;
 
   const things = () => {
     // While something lies over the page, only what can be hit is there.
@@ -139,6 +145,7 @@ function inThePage() {
     const pointed = [...document.body.querySelectorAll("*")].filter(
       (one) =>
         !known.includes(one) &&
+        !isTrack(one) &&
         getComputedStyle(one).cursor === "pointer" &&
         (!one.parentElement || getComputedStyle(one.parentElement).cursor !== "pointer") &&
         !one.closest(pressable),
