@@ -559,6 +559,16 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
   return found.unsure;
 }
 
+/**
+ * What leads to a state is not on the page any more. The page is the same, and something behind it has changed since
+ * it was seen there, such as which of its tabs is the first one.
+ */
+export class Gone extends Error {
+  constructor({ name }: Pick<Control, "name">) {
+    super(`"${name}" was not there any more`);
+  }
+}
+
 /** Presses something that was found on this page when it was opened before. */
 export async function pressAgain({ page }: Opened, one: Control): Promise<boolean> {
   if (one.option) {

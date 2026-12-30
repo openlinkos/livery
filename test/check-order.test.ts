@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { openBrowser } from "../cli/src/browser.ts";
 import { explore } from "../cli/src/explore.ts";
 import { documentOf } from "./check/pages.ts";
@@ -194,6 +194,64 @@ it("opens what a row leads to that is pressed as a whole, and does not press a r
     await browser.close();
   }
 }, 60_000);
+
+describe("a control that a page has only the first time", () => {
+  /** What is open on the server decides which tab is there first, and only the other one can be narrowed by a time. */
+  const sessionsAt = (path: string, isFirst: boolean) =>
+    documentOf({
+      name: "sessions",
+      body:
+        isFirst || path.includes("state=ended")
+          ? `<p>What has ended</p><button onclick="document.querySelector('dialog').showModal()">Time range</button>
+             <dialog aria-label="Time range">From when to when, on ${path}</dialog>`
+          : `<p>What is open now, on ${path}</p>`,
+    });
+  const exploredWith = async (addresses: string[]) => {
+    const browser = await openBrowser(process.cwd());
+    const asked = new Set<string>();
+    const start = documentOf({
+      name: "start",
+      body: addresses.map((one) => `<a href="${one}">${one}</a>`).join(" "),
+    });
+    try {
+      return await served(
+        (path) => {
+          if (path === "/") return start;
+          if (!path.startsWith("/sessions")) return undefined;
+          const isFirst = !asked.has(path);
+          asked.add(path);
+          return sessionsAt(path, isFirst);
+        },
+        (url) => explore({ browser, url, routes: [], phones: false, look: async () => {} }),
+      );
+    } finally {
+      await browser.close();
+    }
+  };
+
+  it("is pressed on another page of the same kind that has it still", async () => {
+    const { opened, notLooked } = await exploredWith([
+      "/sessions",
+      "/sessions?range=24h",
+      "/sessions?state=ended",
+    ]);
+    expect(opened).toContain('/sessions?state=ended, after "Time range"');
+    expect(notLooked).toEqual([]);
+  }, 60_000);
+
+  it("is named with what somebody has to press by hand, when no page has it", async () => {
+    const { notLooked } = await exploredWith(["/sessions", "/sessions?range=24h"]);
+    expect(notLooked).toEqual([
+      {
+        what: '/sessions, after "Time range"',
+        why: '"Time range" was not there any more',
+        on: "/sessions",
+        shape: "/sessions",
+        part: 'after "Time range"',
+      },
+    ]);
+  }, 60_000);
+});
 
 /** A dialog that goes as those of the usual libraries do: a frame after its animation has ended. */
 const closing = (

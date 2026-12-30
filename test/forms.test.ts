@@ -7,6 +7,8 @@ import { type Flow, otherWays } from "../cli/src/flows.ts";
 import { type GatherWishes, gather, type Sent } from "../cli/src/gather.ts";
 import { entered, walkAll } from "../cli/src/record.ts";
 import { type Recorded, type Summary, summaryOf } from "../cli/src/summary.ts";
+import { documentOf } from "./check/pages.ts";
+import { served } from "./check/served.ts";
 import { formsServed } from "./forms/app.ts";
 import { lendPlaywright } from "./record/app.ts";
 
@@ -46,6 +48,42 @@ it("fills a form in until its button can be pressed, although the form does not 
   expect(asked("/plan")).toEqual(["Name"]);
   expect(asked("/copy")).toEqual(["Folder", "Words"]);
   expect(asked("/colour")).toEqual([]);
+}, 180_000);
+
+it("sends a form from another page of its kind when nothing leads to it on its own any more", async () => {
+  const asked = new Set<string>();
+  // What is open on the server decides which tab is there first, and only the other one can be narrowed by a time.
+  const ended = `<label>Time range <select><option>7 days</option><option>Custom</option></select></label>
+    <section></section>
+    <script>
+      document.querySelector("select").onchange = ({ target }) => {
+        document.querySelector("section").innerHTML = target.value === "Custom"
+          ? '<h2>Own time</h2><form><label>Start <input name="start"></label><button>Apply</button></form>' : "";
+        document.querySelector("form")?.addEventListener("submit", (event) => {
+          event.preventDefault();
+          fetch("/api/own", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(event.target))) }).catch(() => {});
+        });
+      };
+    </script>`;
+  const { submits, notLooked } = await served(
+    (path) => {
+      if (path === "/")
+        return documentOf({
+          name: "start",
+          body: '<a href="/sessions">Sessions</a> <a href="/sessions?state=ended">History</a>',
+        });
+      if (!path.startsWith("/sessions")) return undefined;
+      const isFirst = !asked.has(path);
+      asked.add(path);
+      const body = isFirst || path.includes("ended") ? ended : "<p>What is open now</p>";
+      return documentOf({ name: "sessions", body });
+    },
+    (url) => gather(root, { url, source: [], style: [] }),
+  );
+  expect(notLooked).toEqual([]);
+  expect(submits.map((one) => [one.title, one.address, one.effect?.sends])).toEqual([
+    ["Own time", "/sessions?state=ended", ["POST /api/own with start"]],
+  ]);
 }, 180_000);
 
 it("chooses in a form what was chosen in the same form before, and leaves the rest as it stands", async () => {

@@ -12,6 +12,7 @@ import {
   changeOf,
   type Device,
   desktop,
+  Gone,
   type Opened,
   type OpenOptions,
   open,
@@ -52,6 +53,13 @@ export interface NotLooked {
   why: string;
   /** The page that it belongs to. */
   on?: string;
+  /**
+   * What is to be pressed on that page. Somebody can do it by hand and say so. A page that did not open has none, and
+   * nor has what a limit has left out.
+   */
+  part?: string;
+  /** The address of that page without the names of objects. With the part it is the same in every run. */
+  shape?: string;
 }
 
 export interface Wishes {
@@ -159,6 +167,17 @@ interface Job {
   key?: string;
   /** Nothing is pressed after it that was pressed elsewhere. */
   isNewOnly?: boolean;
+  /** It is pressed here because it was not there any more on the page on which it was to be pressed. */
+  instead?: Absent;
+}
+
+/** Something that was not on its page any more when it was to be pressed. */
+interface Absent {
+  job: Job;
+  order: number;
+  error: Error;
+  /** Pages of the same kind on which it can still be. */
+  others?: string[];
 }
 
 /** What a page shows when everything was pressed that leads to a state of it. */
@@ -190,6 +209,8 @@ const most: Record<Control["kind"], number> = {
 };
 /** How many more with the same name are pressed on a page. */
 const mostAgain = 4;
+/** On how many pages of its kind something is looked for that is not on its own any more. */
+export const mostAlike = 8;
 /** How many pages are open at once. A page waits most of its time, so there is one for every core, and at least six. */
 export const workers = Math.min(16, Math.max(6, availableParallelism()));
 /** An address that no application has, to see what it says then. */
@@ -288,14 +309,19 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     );
   const { enter } = found;
   const failures: (NotLooked & { order: number })[] = [];
-  const fail = (what: string, error: unknown, order = -1, on?: string) =>
+  const fail = (what: string, error: unknown, order = -1, more: Partial<NotLooked> = {}) =>
     failures.push({
       what,
       why: (error as Error).message.split("\n")[0] ?? "",
       order,
-      ...(on && { on }),
+      ...more,
     });
   const placeOf = (job: Job) => (job.device.phone ? `${job.name} on a phone` : job.name);
+  const failAt = (job: Job, error: unknown, order: number) =>
+    fail(placeOf(job), error, order, {
+      on: job.address,
+      ...(job.chain.length > 0 && { part: placeOf(job).slice(`${job.address}, `.length) }),
+    });
 
   const addPages = (all: string[]) => {
     if (wishes.only) return;
@@ -320,6 +346,48 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   const chosen = new Set<string>();
   const nameAfter = ({ name, chain }: Job, one: Control) =>
     `${name}${chain.length > 0 ? "," : ", after"} ${wordsOf(pressOf(one))}`;
+
+  /** The same way on a page in the large window. */
+  const jobOn = (address: string, chain: Control[]): Job => {
+    let job: Job = { name: address, address, device: desktop, chain: [] };
+    for (const one of chain)
+      job = { ...job, name: nameAfter(job, one), chain: [...job.chain, one] };
+    return job;
+  };
+
+  /** What was not there any more, until everything else has been pressed. */
+  let absent: Absent[] = [];
+  /**
+   * Presses it on another page of the same kind. What an application has open or running decides what a page shows
+   * first, and to open its pages can change that. An address with a filter in it can show the same as before. At the
+   * end its own page is asked once more.
+   */
+  const lookElsewhere = (it: Absent) => {
+    const { job, order, error } = it;
+    // It has opened something on another page, and once is enough.
+    if (job.key && opens.has(job.key)) return;
+    const shapeOf = (address: string) => addresses.shapeOf(address.split("?")[0] ?? "/").key;
+    const has = (address: string) =>
+      passed.some((one) => one.key === job.key && one.job.address === address);
+    const alike = found.pages.filter(
+      (one) => one !== job.address && shapeOf(one) === shapeOf(job.address),
+    );
+    const inOrder = [...alike.filter(has), ...alike.filter((one) => !has(one))];
+    it.others ??= [...inOrder.slice(0, mostAlike), job.address];
+    const next = it.others.shift();
+    if (next === undefined || found.states + coming >= limit) {
+      failAt(job, error, order);
+      return;
+    }
+    const { key, isNewOnly } = job;
+    queue.push({
+      ...jobOn(next, job.chain),
+      ...(key && { key }),
+      ...(isNewOnly && { isNewOnly }),
+      instead: it,
+    });
+    coming++;
+  };
 
   /** Puts on the queue what was passed over there, and says whether there was anything. */
   const addPassed = ({ shapes, states, choices }: Again): boolean => {
@@ -348,10 +416,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       const key = `${address} ${keysOf(chain)}`;
       if (chosen.has(key) || chosen.size === mostChoices) continue;
       chosen.add(key);
-      let job: Job = { name: address, address, device: desktop, chain: [] };
-      for (const one of chain)
-        job = { ...job, name: nameAfter(job, one), chain: [...job.chain, one] };
-      add({ ...job, isNewOnly });
+      add({ ...jobOn(address, chain), isNewOnly });
     }
     return queue.length > before;
   };
@@ -442,7 +507,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       if (await pressAgain(opened, one)) continue;
       // On a phone some controls are elsewhere, and they are looked at there by themselves.
       if (device.phone) return undefined;
-      throw new Error(`"${one.name}" was not there any more`);
+      throw new Gone(one);
     }
     await heldStill(page);
     const after = isPage ? base : await ask(page, "seen");
@@ -580,14 +645,15 @@ export async function explore(wishes: Wishes): Promise<Explored> {
           reached?.took?.({ ...stop, order });
         }
       } catch (error) {
-        fail(placeOf(job), error, order, job.address);
+        if (error instanceof Gone) absent.push(job.instead ?? { job, order, error });
+        else failAt(job, error, order);
       } finally {
         if (job.chain.length > 0) coming--;
         settled();
       }
       if (stop)
         await within(look({ ...stop, order }), "two minutes", 120_000).catch((error) =>
-          fail(placeOf(job), error, order, job.address),
+          failAt(job, error, order),
         );
     } finally {
       isOver = true;
@@ -642,14 +708,19 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** What is pressed again can bring a form in which something has to be pressed again. */
   let rounds = wishes.again ? 3 : 0;
   const worker = async () => {
-    while (queue.length + active + deeper.length > 0 || rounds > 0) {
-      if (queue.length + active + deeper.length === 0) {
+    while (queue.length + active + deeper.length + absent.length > 0 || rounds > 0) {
+      if (queue.length + active + deeper.length + absent.length === 0) {
         const again = wishes.again?.((address) => addresses.shapeOf(address).key);
         rounds = again && addPassed(again) ? rounds - 1 : 0;
       } else if (queue.length + active === 0) {
         const all = deeper;
         deeper = [];
         for (const { job, controls } of all) addControls(job, controls);
+        if (all.length === 0) {
+          const some = absent.sort((one, other) => one.order - other.order);
+          absent = [];
+          for (const one of some) lookElsewhere(one);
+        }
       }
       const job = queue.shift();
       if (!job) {
@@ -669,7 +740,10 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   await Promise.all(Array.from({ length: workers }, worker));
   found.notLooked = failures
     .sort((one, other) => one.order - other.order)
-    .map(({ order: _, ...one }) => one);
+    .map(({ order: _, ...one }) => ({
+      ...one,
+      ...(one.part && one.on && { shape: addresses.shapeOf(one.on.split("?")[0] ?? "/").key }),
+    }));
   if (left > 0)
     found.notLooked.unshift({
       what: `${left} ${notPressed}`,
