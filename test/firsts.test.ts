@@ -1,7 +1,10 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { type Browser, chromium } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { firstsPath } from "../cli/src/behind.ts";
 import {
   FirstAnswers,
@@ -10,6 +13,7 @@ import {
   readFirsts,
   writeFirsts,
 } from "../cli/src/firsts.ts";
+import { guard } from "../cli/src/held.ts";
 
 const answer = (ask: string, value: unknown) => ({
   ask,
@@ -120,5 +124,107 @@ describe("the first answers of a server", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("a window that is given the first answers", () => {
+  let browser: Browser;
+  let server: Server;
+  let start: string;
+  /** Another server for the data, as many applications have one. */
+  let other: string;
+  let asked: string[] = [];
+  const all = new FirstAnswers();
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      const { pathname } = new URL(request.url ?? "/", "http://localhost");
+      if (!pathname.startsWith("/api/"))
+        return response.writeHead(200, { "Content-Type": "text/html" }).end("<!doctype html>");
+      if (request.method === "GET") asked.push(request.url ?? "");
+      const items = [{ id: asked.length, of: request.headers["x-customer"] ?? "" }];
+      const link = "https://files.example/1?X-Amz-Signature=abc";
+      return response
+        .writeHead(200, {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Headers": "x-customer",
+          "X-Total-Count": "7",
+          "X-Session-Token": "secret",
+        })
+        .end(JSON.stringify(pathname === "/api/files" ? [{ link }] : items));
+    });
+    await new Promise<void>((done) => server.listen(0, done));
+    const { port } = server.address() as AddressInfo;
+    start = `http://127.0.0.1:${port}/app`;
+    other = `http://localhost:${port}`;
+    browser = await chromium.launch();
+  });
+  afterAll(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  /** Asks for something in a new window, one time after the other, and gives back what came. */
+  const ask = async (path: string, { times = 1, headers = {}, send = false } = {}) => {
+    asked = [];
+    const context = await browser.newContext();
+    await guard(context, { given: all.at(start), send });
+    const page = await context.newPage();
+    await page.goto(start);
+    const came = await page.evaluate(
+      async ({ path, times, headers }) => {
+        const came: string[] = [];
+        for (let time = 0; time < times; time++) {
+          const answer = await fetch(path, { headers });
+          came.push(`${answer.headers.get("x-total-count")} ${await answer.text()}`);
+        }
+        return came;
+      },
+      { path, times, headers },
+    );
+    // What came is kept a moment later.
+    await expect.poll(() => all.asks.length).toBeGreaterThan(0);
+    await page.waitForTimeout(100);
+    await context.close();
+    return { came, asked };
+  };
+
+  it("gets the same list as the window before", async () => {
+    const { came } = await ask("/app/../api/visits?of=today");
+    expect(came).toEqual(['7 [{"id":1,"of":""}]']);
+    expect(all.asks).toEqual(["/api/visits?of=today"]);
+    expect(all.all[0]?.headers).toEqual({
+      "content-type": "application/json",
+      "x-total-count": "7",
+    });
+    expect(await ask("/api/visits?of=today")).toEqual({ came, asked: [] });
+    // With other words it is another list.
+    expect((await ask("/api/visits?of=week")).asked).toEqual(["/api/visits?of=week"]);
+    const { came: customer } = await ask("/api/visits?of=today", {
+      headers: { "x-customer": "north" },
+    });
+    expect(customer).toEqual(['7 [{"id":1,"of":"north"}]']);
+  });
+
+  it("gets the list of another server too", async () => {
+    const { came } = await ask(`${other}/api/crates`);
+    expect(await ask(`${other}/api/crates`)).toEqual({ came, asked: [] });
+  });
+
+  it("asks the server for an address that works only for a while", async () => {
+    await ask("/api/files");
+    expect((await ask("/api/files")).asked).toEqual(["/api/files"]);
+  });
+
+  it("asks the server when everything is let through, and when it waits there for news", async () => {
+    expect((await ask("/api/visits?of=today", { send: true })).asked).toHaveLength(1);
+    expect((await ask("/api/visits?of=today", { times: 25 })).asked).toHaveLength(5);
+  });
+
+  it("gets only the lists that move when these are known", async () => {
+    all.only(["/api/visits"]);
+    expect((await ask("/api/visits?of=today")).asked).toEqual([]);
+    expect((await ask(`${other}/api/crates`)).asked).toEqual(["/api/crates"]);
   });
 });
