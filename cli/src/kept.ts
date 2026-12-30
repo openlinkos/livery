@@ -404,7 +404,7 @@ export async function gatheredHere(
       base: [
         content.version,
         // What is gathered has another form since then, so what was kept before that is of no use.
-        "what the server has answered first is known",
+        "what the server has answered first and what can be ticked in a form are known",
         project,
         url ?? "",
         most,

@@ -4,7 +4,14 @@ import { join } from "node:path";
 import type { ElementHandle, Locator, Page } from "playwright";
 import type { Asked } from "./behind.ts";
 import { NotLooked, openBrowser, type Running, runningOf } from "./browser.ts";
-import { type Census, canOn, type KnownForm, readPage, takeCensus } from "./census.ts";
+import {
+  type Census,
+  canOn,
+  type KnownForm,
+  type ListSeen,
+  readPage,
+  takeCensus,
+} from "./census.ts";
 import {
   type Explored,
   explore,
@@ -28,6 +35,18 @@ import { type ProjectFile, readProject, type Step } from "./project.ts";
 import { routesOf } from "./routes.ts";
 import { list } from "./say.ts";
 import { isSameLabel, plain } from "./summary.ts";
+import {
+  type Answer,
+  hasOneOf,
+  isBare,
+  listsOf,
+  move,
+  stoppedBy,
+  type Tick,
+  type Tried,
+  tickIn,
+  triedIn,
+} from "./ticks.ts";
 import type { Trace } from "./trace.ts";
 import {
   ask,
@@ -127,6 +146,13 @@ export interface Submit {
    * the same. A field that has something in it from the start is not here, and nor is one that the form has named.
    */
   empty?: { labels: string[]; isSent: boolean };
+  /**
+   * Its lists in which any number of entries can be ticked, and whether it goes out while nothing is ticked there. A
+   * record of an earlier version does not say it.
+   */
+  ticks?: Tick[];
+  /** Nothing went out, and there is a control in which something may have to be ticked and could not be. */
+  stopped?: string;
   /** Its button is there, and nobody gets to it with a pointer. */
   outOfReach?: boolean;
   /** Why nobody can say from here whether the button still works: made to do nothing, it looked the same. */
@@ -300,7 +326,7 @@ export async function listening({ page, listen }: Opened) {
   };
 }
 
-const wordsOn = (page: Page) =>
+const textsOn = (page: Page) =>
   page.evaluate(() => {
     const parts: string[] = [];
     for (const one of document.querySelectorAll<HTMLElement>("body *"))
@@ -308,8 +334,9 @@ const wordsOn = (page: Page) =>
         for (const node of one.childNodes)
           if (node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim())
             parts.push(node.nodeValue);
-    return parts.join(" ").replace(/\s+/g, " ");
+    return parts;
   });
+const wordsOn = async (page: Page) => (await textsOn(page)).join(" ").replace(/\s+/g, " ");
 
 /** Where a page is, and every word on it. */
 const stateOf = async (page: Page) => ({ url: page.url(), words: await wordsOn(page) });
@@ -384,12 +411,12 @@ function hasName(title: string, name: string): boolean {
 }
 
 /** What was put into the same form before. It is the one with the same button and the most fields that have a label of this one. */
-function likeIn(sent: Sent[], button: string, labels: string[]): Map<string, string> | undefined {
+function likeIn(sent: Sent[], button: string, labels: string[]): Sent | undefined {
   const same = (one: Sent) => one.labels.filter((it) => labels.includes(it)).length;
   const [best] = sent
     .filter((one) => one.button === button && same(one) * 2 > one.labels.length)
     .sort((one, other) => same(other) - same(one));
-  return best && valuesIn(best.steps);
+  return best;
 }
 
 /** Whether something was not there yet, and not refused. */
@@ -465,9 +492,12 @@ export async function trySubmit(
   const isOff = "stays switched off";
   /** It was so before anything was filled in. After that a list of choices can lie over it for a while. */
   let isUnreachable = false;
+  /** Its button can say how many are ticked, and then it has another name when it is pressed. */
+  let pressed = "";
   const press = async (page: Page) => {
     const now = await formOn(page);
     if (!now?.form.submit) return "its button was not there any more";
+    pressed = now.form.submit.name;
     const place = page.locator(now.form.submit.path);
     if (await place.isDisabled()) return `"${now.form.submit.name}" ${isOff}`;
     if (isDead) await deaden(page, now.form.submit.path);
@@ -504,12 +534,70 @@ export async function trySubmit(
   /** The button cannot be pressed as long as something is missing, and nothing is said about it. */
   let isOffAtFirst = false;
   let isSilent = false;
+  let tried: Tried = { ticks: [], ticked: [], moved: [], failed: {}, isSilent: false };
+  const between = async (page: Page) => {
+    const form = (await formOn(page))?.form;
+    return { form: form?.path ?? "body", submit: form?.submit?.path ?? "body" };
+  };
+  /**
+   * Fills everything in but the lists in which something can be ticked, and presses the button. A form that wants
+   * something ticked says so now, when it says it at all, and then something is ticked in one list after the other.
+   */
+  const trialOf = async (
+    page: Page,
+    heard: Awaited<ReturnType<typeof listening>>,
+    press: () => Promise<string | undefined>,
+    isSaid: () => Promise<boolean>,
+  ) => {
+    const first = (await formOn(page))?.form.submit;
+    const button = first && (await page.$(first.path));
+    /** What is ticked can bring a button of its own, such as one that does something to all that is ticked. */
+    const isOwn = async () => {
+      const { name, path } = (await formOn(page))?.form.submit ?? {};
+      const isSame = (one: Element | null, own: Element | null) => one === own;
+      return (
+        name !== undefined &&
+        path !== undefined &&
+        (plain(name) === plain(first?.name ?? "") ||
+          (await page.locator(path).evaluate(isSame, button ?? null)))
+      );
+    };
+    const send = async (): Promise<Answer> => {
+      await heard.until();
+      const url = page.url();
+      const title = (await formOn(page))?.form.title ?? "";
+      if (!(await isOwn()) || (await press())) return "off";
+      const now = await formOn(page);
+      const isOut =
+        heard.sends.length > 0 ||
+        page.url() !== url ||
+        // Where a dialog has closed, another form of the page can stand at its place.
+        plain(now?.form.title ?? "") !== plain(title) ||
+        (await heard.keeps()).length > 0;
+      if (isOut) return "out";
+      const isMarked = Object.keys(await complaintsOf(page)).length > 0;
+      return isMarked || (await isSaid()) ? "refused" : "silent";
+    };
+    await fillIn(page, at, { known, isBare: true });
+    let answer = await send();
+    for (let tries = 0; tries < 2 && answer === "refused"; tries++) {
+      const complaints = await complaintsOf(page);
+      const more = await fillIn(page, at, { known, complaints, isBare: true });
+      if (more.typed.length === 0) break;
+      answer = await send();
+    }
+    return triedIn(page, () => listsOf(page, at, known), answer, {
+      send,
+      between: () => between(page),
+    });
+  };
   // Empty first: then it says what it asks for.
   if (!isDead) {
     const empty = await reopen(enter, place, device);
     const { page, close } = empty;
     try {
-      const { sends } = await listening(empty);
+      const heard = await listening(empty);
+      const { sends } = heard;
       const { url, words } = await stateOf(page);
       const census = await page.evaluate(takeCensus, known);
       const [name] = census.fields.filter((one) => one.form === at && one.kind === "text");
@@ -519,7 +607,19 @@ export async function trySubmit(
       let labels = await emptyOn(page);
       // What goes out while it is filled in has nothing to do with the button.
       let isKnown = sends.length === 0;
-      const why = await press(page);
+      let isSent = false;
+      let bare = (await listsOf(page, at, known)).filter(isBare);
+      /** The words that have come with a press on the button. They can still stand there after the next one. */
+      const said = new Set<string>();
+      const wordsNow = async () => (await textsOn(page)).map((one) => plain(one)).filter(Boolean);
+      const pressHere = async () => {
+        const stood = new Set(await wordsNow());
+        const why = await press(page);
+        for (const one of await wordsNow()) if (!stood.has(one)) said.add(one);
+        return why;
+      };
+      const isSaid = async () => (await wordsNow()).some((one) => said.has(one));
+      const why = await pressHere();
       if (!why) {
         let complaints = await complaintsOf(page);
         isSilent =
@@ -534,20 +634,24 @@ export async function trySubmit(
           if (fresh.length === 0 || sends.length > 0 || page.url() !== url) break;
           await fillIn(page, at, { known, complaints });
           labels = await emptyOn(page);
+          bare = (await listsOf(page, at, known)).filter(isBare);
           isKnown &&= sends.length === 0;
-          if (await press(page)) {
+          if (await pressHere()) {
             isKnown = false;
             break;
           }
           complaints = await complaintsOf(page);
         }
-        const isSent =
-          sends.length > 0 || page.url() !== url || (await formOn(page))?.form === undefined;
+        isSent = sends.length > 0 || page.url() !== url || (await formOn(page))?.form === undefined;
         // As long as it names a field, that one holds it, and nobody knows of the others.
         if (isKnown && (isSent || Object.keys(complaints).length === 0))
           whenEmpty = { labels, isSent };
       }
       isOffAtFirst = why?.endsWith(isOff) ?? false;
+      if (isSent) tried.ticks = bare.map((one) => ({ of: one.name, isNeeded: false }));
+      else if (bare.length > 0 && (!why || isOffAtFirst))
+        tried = await trialOf(page, heard, pressHere, isSaid).catch(() => tried);
+      isSilent ||= tried.isSilent;
     } catch {
       // It is tried again with something in it.
       const now = await formOn(page).catch(() => undefined);
@@ -590,8 +694,34 @@ export async function trySubmit(
       typing.keeps = [...new Set([...typing.keeps, ...keeps])].sort();
       return { url: page.url(), text: await wordsOn(page), words: await wordsAround(page, place) };
     };
-    const like = likeIn(sent, submit.button, labels);
+    const same = likeIn(sent, submit.button, labels);
+    const like = same && valuesIn(same.steps);
+    /** What was pressed or chosen in it, such as what was ticked. */
+    const wanted = (same?.steps ?? []).flatMap((one) =>
+      typeof one === "string" || "key" in one ? [] : "press" in one ? one.press : one.with,
+    );
+    const lists = () => listsOf(page, at, known);
+    const atFirst = (await lists()).filter(isBare);
     const filled = await fillIn(page, at, { known, ...(like && { like }) });
+    /** Ticks something in each list that is one of these and in which nothing is ticked yet. */
+    const tickIf = async (is: (list: ListSeen) => boolean) => {
+      for (const { name } of (await lists()).filter((one) => isBare(one) && is(one))) {
+        const find = async () => (await lists()).find((one) => one.name === name);
+        const list = await find();
+        if (!list) continue;
+        const did = await tickIn(page, list, wanted);
+        if ("why" in did) {
+          tried.failed[name] = did.why;
+          continue;
+        }
+        filled.steps.push(...did.steps);
+        if (!tried.moved.includes(name)) continue;
+        const { form, submit } = await between(page);
+        const { path } = (await find()) ?? list;
+        filled.steps.push(...(await move(page, { form, list: path, wasOff: did.wasOff }, submit)));
+      }
+    };
+    await tickIf(({ name }) => tried.ticked.includes(name));
     if (!submit.button) {
       // Some forms only show their button when there is something to save. A list that is filtered shows none.
       submit.button = (await formOn(page))?.form.submit?.name ?? "";
@@ -602,16 +732,30 @@ export async function trySubmit(
       return !button || !(await page.locator(button.path).isDisabled());
     };
     if (!(await isReady())) {
-      const more = await goOn(page, at, isReady, { known, stood: filled.stood });
+      const more = await goOn(page, at, isReady, { known, stood: filled.stood, wanted });
       filled.typed.push(...more.typed);
       filled.steps.push(...more.steps);
       filled.failed.push(...more.failed);
     }
     if (isOffAtFirst && (await isReady())) asks.push(...(await neededIn(page, at, known, isReady)));
     submit.asks = [...new Set(asks)].filter((one) => labels.includes(one));
+    // A form is compared with the same one of before, so the same is ticked in both. What was taken into a list just
+    // now is chosen already.
+    const hadEntries = atFirst.filter((one) => one.entries.length > 0).map((one) => one.name);
+    await tickIf(
+      (one) => hadEntries.includes(one.name) && (like ? hasOneOf(one, wanted) : one.isApart),
+    );
+    let bare: string[] = [];
     let before = await standing();
-    let why = await press(page);
-    let complaints = await complaintsOf(page);
+    let why: string | undefined;
+    let complaints: Record<string, string> = {};
+    const send = async () => {
+      bare = (await lists()).filter(isBare).map((one) => one.name);
+      before = await standing();
+      why = await press(page);
+      complaints = await complaintsOf(page);
+    };
+    await send();
     const isOpen = async () =>
       heard.sends.length === 0 &&
       page.url() === before.url &&
@@ -621,9 +765,7 @@ export async function trySubmit(
       const more = await fillIn(page, at, { known, complaints });
       filled.typed.push(...more.typed);
       filled.steps.push(...more.steps);
-      before = await standing();
-      why = await press(page);
-      complaints = await complaintsOf(page);
+      await send();
     }
     // Everything that can be written is there, and a box or a choice can still be missing. Whoever presses the button
     // then is told nothing.
@@ -637,12 +779,10 @@ export async function trySubmit(
         page,
         at,
         async () => {
-          before = await standing();
-          why = await press(page);
-          complaints = await complaintsOf(page);
+          await send();
           return why !== undefined || !(await isStill());
         },
-        { known, stood: filled.stood },
+        { known, stood: filled.stood, wanted },
       );
       isSilent = true;
       filled.typed.push(...more.typed);
@@ -650,14 +790,30 @@ export async function trySubmit(
     }
     // A button that never sends anything is none that waits for something.
     submit.silent = isSilent && heard.sends.length > 0;
-    submit.steps = [...filled.steps, submit.button];
+    submit.steps = [...filled.steps, pressed || submit.button];
     const open = Object.entries(complaints).filter(([one]) => labels.includes(one));
     if (!why && open.length > 0 && heard.sends.length === 0 && page.url() === before.url)
       why = open.map(([label, words]) => `${label}: ${words || "it is not accepted"}`).join("; ");
+    const isOut =
+      heard.sends.length > 0 ||
+      page.url() !== before.url ||
+      (await formOn(page)) === undefined ||
+      (await heard.keeps()).length > 0;
+    const ticks = atFirst.map(({ name: of }): Tick => {
+      const isNeeded =
+        tried.ticks.find((one) => one.of === of)?.isNeeded ??
+        (asks.includes(of) || (isOut && !why && bare.includes(of) ? false : undefined));
+      return { of, ...(isNeeded !== undefined && { isNeeded }) };
+    });
+    if (ticks.length > 0) submit.ticks = ticks;
+    const stopped =
+      isOut || isDead ? undefined : await stoppedBy(page, form.path, await lists(), tried.failed);
     // Without what it asks for a form can have nothing to choose from.
     const kept = opened.held().filter((one) => one.startsWith("GET "));
     if (why?.endsWith(isOff) && kept.length > 0)
       why += `. ${list(kept)} ${kept.length > 1 ? "were" : "was"} kept from the server, so what ${kept.length > 1 ? "they bring" : "it brings"} is not there`;
+    if (why?.includes(isOff) && stopped) why += `. And ${stopped}`;
+    else if (!why && stopped) submit.stopped = stopped;
     if (why) {
       submit.why = filled.failed.length > 0 ? `${why} (${filled.failed.join("; ")})` : why;
       return submit;
