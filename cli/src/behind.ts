@@ -290,19 +290,19 @@ export function keepText({ from, lists, modules, moving }: DataKept): string {
         ? `It stands in the source, in ${list(modules.slice(0, 3))}`
         : `The application ran at ${from}, and gave none of its data as a list that can be asked for again`;
   const others = moving
-    ? ` ${movingText(moving.paths)} livery compare gives the pages what these had at first. That is in ${firstsPath}, which is not for Git, so compare in this folder.`
+    ? ` ${movingText(moving.paths)} An application that writes down who signs in and what they open does that. livery compare gives the pages the records of before, from ${firstsPath}. That file is not for Git, so compare in this folder.`
     : "";
   return `Keep the data behind the application: livery compare needs the same as this record. ${where}.${others}`;
 }
 
-/** Which lists a command moves itself by opening the application. */
+/** Which lists have moved while the application was opened again and again. */
 export function movingText(paths: string[], most = 4): string {
   const names = paths.map((ask) => nameOfList({ ask, at: "" }));
   const some =
     names.length > most
       ? `${names.slice(0, most).join(", ")} and ${names.length - most} more`
       : list(names);
-  return `${count(names.length, "address gives", "addresses give")} other records whenever somebody opens the application, as these commands do: ${some}.`;
+  return `${count(names.length, "address", "addresses")} gave other records after livery record had opened the pages than before: ${some}.`;
 }
 
 /** What the record keeps of these lists. Nothing of a record is kept but what the interface says anyway. */

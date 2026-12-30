@@ -166,6 +166,15 @@ Everything else counts as lost, also when it may have come from the data. When s
 - Start the application with the data of the record, and compare all pages again with `--again`.
 - Keep the data, and answer each group with what is there in place of the records. A flow that names such a record in its steps gets the name of another one. A flow that starts or ends at such a record needs the data of the record.
 
+Some applications write down who signs in and which pages they open. Both commands sign in and open every page many times, so the lists of sessions, visits and events get other records with every run. What was in them first is not on their first page any more after a while. This is not a loss, and nobody has to answer for it:
+
+- `livery record` keeps what the server answered first, and gives it to every page that asks for the same later. Before it goes through the flows, it asks the server for all of it again. A list that has other records then is one that moves. When flows are let through to the server, it asks once more after them.
+- What these lists had at first is in `.livery/cache/lists.json`. The record keeps their addresses and a checksum of that file. The file holds data of the application, and `.livery/.gitignore` keeps it out of Git.
+- `livery compare` gives the pages the first records of these lists in place of those that the server has now. All other requests go to the server. So a column, a link or a field that the new interface does not show for the same records counts as lost, as on any other page.
+- An address that is asked for with a time in it, such as the last seven days, counts as the same when the time is as long ago as it was then.
+
+Flows are given these lists too, and not when `flows.json` says `"send": true`, because such a flow has to read what it has written. When the file is not there, for example in another checkout, the pages are given what the server has now. The report names the lists and the file. The same happens when other data is behind the application. A new interface that asks for a list in another way, such as with another number of records, gets it from the server.
+
 The command asks again only for what came as JSON after a GET request. It does not compare data in files of the source, data that a POST request reads, and data in pages that the server writes. A record that an earlier version of the command made does not say which data was behind it. When something is lost, the report says so.
 
 ### How long they take

@@ -523,8 +523,8 @@ function movingLines({ behind, url }: Result): string[] {
   const { paths, isGiven } = behind.moving;
   return [
     isGiven
-      ? `${movingText(paths)} The pages were given the records that were there when the record was made.`
-      : `${movingText(paths)} The first records of these are in ${firstsPath} where the record was made, and not here. So what has left such a list since can count as lost. Copy that file here, then: ${compareText(url)} --again`,
+      ? `${movingText(paths)} The pages were given the records of before, so whatever has come into these lists since makes no difference.`
+      : `${movingText(paths)} The records of before are in ${firstsPath} where the record was made, and not here. So what has left such a list since can count as lost. Copy that file here, then: ${compareText(url)} --again`,
   ];
 }
 

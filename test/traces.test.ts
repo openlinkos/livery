@@ -50,7 +50,7 @@ afterAll(() => {
 
 const firsts = () => join(root, ".livery/cache/lists.json");
 const asThen =
-  "2 addresses give other records whenever somebody opens the application, as these commands do: /api/sessions and /api/visits.";
+  "2 addresses gave other records after livery record had opened the pages than before: /api/sessions and /api/visits.";
 
 describe("a comparison with an application that writes down who signs in and which pages they open", () => {
   it(
@@ -105,7 +105,7 @@ describe("a comparison with an application that writes down who signs in and whi
       expect(open(), words).toEqual([]);
       expect(code, words).toBe(0);
       expect(words).toContain(
-        `${asThen} The pages were given the records that were there when the record was made.`,
+        `${asThen} The pages were given the records of before`,
       );
       expect(words).not.toContain("not that of the record");
     },
@@ -141,7 +141,7 @@ describe("a comparison with an application that writes down who signs in and whi
       writeFileSync(firsts(), kept);
       expect(compared().behind.moving?.isGiven).toBe(false);
       expect(words).toContain(
-        `${asThen} The first records of these are in .livery/cache/lists.json`,
+        `${asThen} The records of before are in .livery/cache/lists.json`,
       );
       expect(words).not.toContain("not that of the record");
       expect(open(), words).toContain(
