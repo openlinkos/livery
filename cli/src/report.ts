@@ -352,7 +352,7 @@ function nextOf(errors: number, { pages, run, call = {} }: Coverage): string[] {
   if (!run) return [];
   if (errors > 0)
     return [
-      `Not finished: ${count(errors, "error is", "errors are")} open. Correct them, build again when the application is a built version, and check once more. It opens only the pages again on which a changed file has an effect:`,
+      `Not finished: ${count(errors, "error is", "errors are")} open. Correct ${errors === 1 ? "it" : "them"}, build again when the application is a built version, and check once more. It opens only the pages again on which a changed file has an effect:`,
       `  ${callText(call)}`,
     ];
   if (run.over.length > 0)

@@ -127,6 +127,7 @@ describe("a check after a change of some files", () => {
       expect(words).not.toContain("Not opened now");
       expect(report().run).toMatchObject({ over: [], kinds: 5 });
       expect(found()).toMatchObject([{ rule: "truncated", pages: ["/boats", "/tides"] }]);
+      expect(words).toContain("Not finished: 1 error is open. Correct it, build again");
       expect(last).toBe(`  \`node .livery/livery.mjs check --url ${app.url}\``);
     },
     2 * minutes,

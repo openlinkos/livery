@@ -114,7 +114,12 @@ function keptOf({ gathered, shapes, ran }: Earlier) {
     taken: pick(gathered.taken, (_, on) => stays(on)),
     notLooked: notLooked.filter((one) => one.on && stays(one.on)),
     unpressed: pick(gathered.unpressed, stays),
-    known: { ...known, around: pick(known.around, (_, on) => stays(on)) },
+    known: {
+      // Where no page is, a link can lead to the same address. Then it is a page of its own, as in the run before.
+      tried: known.tried.filter((one) => one !== missing),
+      linked: known.linked.filter((one) => one !== missing),
+      around: pick(known.around, (_, on) => stays(on)),
+    },
   };
 }
 
