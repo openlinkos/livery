@@ -247,6 +247,34 @@ export function listen() {
     if (hasGround || one.matches("img, svg, canvas, video, input, select, textarea")) return true;
     return [...one.childNodes].some((child) => wasSeen(child, time));
   };
+  /**
+   * The places at which each icon stood in the last pictures, in the window. When the box of an `svg` is made anew
+   * between two pictures, the browser gives the corner of the window, or of what it scrolls in, as the place that it
+   * has moved from. A style that measures a table makes all boxes in it anew, and the icons stand where they stood.
+   */
+  const stood = new WeakMap<Element, DOMRect[]>();
+  const remember = () => {
+    for (const icon of document.getElementsByTagName("svg")) {
+      const now = icon.getBoundingClientRect();
+      if (now.width === 0) continue;
+      const places = stood.get(icon) ?? [];
+      const last = places.at(-1);
+      if (last?.x === now.x && last.y === now.y) continue;
+      stood.set(icon, [...places.slice(-60), now]);
+    }
+    requestAnimationFrame(remember);
+  };
+  requestAnimationFrame(remember);
+  /** Whether it stood there, as far as it is known. The browser gives only the part that is in sight. */
+  const hasStood = (one: Node | null, { left, right, top, bottom }: DOMRect) => {
+    const places = one instanceof Element ? stood.get(one) : undefined;
+    return (
+      !places ||
+      places.some(
+        (was) => was.left < right && was.right > left && was.top < bottom && was.bottom > top,
+      )
+    );
+  };
   /** The largest part above or beside it that came in the same picture and has pushed it away. */
   const pusherOf = (moved: Element, time: number): Element | null => {
     const box = moved.getBoundingClientRect();
@@ -279,6 +307,7 @@ export function listen() {
           ({ node, previousRect, currentRect }) =>
             previousRect.width > 0 &&
             currentRect.width > 0 &&
+            hasStood(node, previousRect) &&
             (!node?.isConnected || wasSeen(node, entry.startTime)),
         );
         const far = (one: (typeof moved)[number]) =>
