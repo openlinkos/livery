@@ -40,14 +40,15 @@
 
 No command lets a request to the server that changes something there, neither while a page opens nor after a step. The exceptions are signing in, a GET that `writes` does not name, and a flow that may send. It keeps the request back and says so at the end of its report. A state that comes only after such an answer needs an address of its own or data for tests.
 
-## A built version for record and compare
+## A built version for record, compare and check
 
-`livery record` and `livery compare` load every page many times. A server for development can send one page in several hundred files. On a console with 160 pages a complete comparison took 39 minutes with such a server, and 14 and a half with the built version. So build the project, serve the result with the same data behind it, and give its address with `--url`.
+`livery record`, `livery compare` and `livery check` load every page many times. A server for development can send one page in several hundred files. On a console with 160 pages a complete comparison took 39 minutes with such a server, and 14 and a half with the built version. So build the project, serve the result with the same data behind it, and give its address with `--url`.
 
-- Build with source maps, and do not minify. With Vite this is `vite build --sourcemap --minify false`. The source maps say which files of the source a page uses, and in minified code nobody can see that. Without this `livery compare` opens every page after each change.
+- Build with source maps, and do not minify. With Vite this is `vite build --sourcemap --minify false`. The source maps say which files of the source a page uses, and in minified code nobody can see that. Without this `livery compare` and `livery check` open every page after each change.
 - When the type check of the build stops at a file of the new style, do what `livery use` and `livery switch` print before the record: install the packages, and change `lib` in the settings of TypeScript. The old interface stays as it is.
-- After a change, build again and run `livery compare` again. It opens only the pages on which a changed file has an effect. When the build is older than the source, it says so and compares nothing.
+- After a change, build again and run `livery compare` or `livery check` again. It opens only the pages on which a changed file has an effect. When the build is older than the source, it says so and opens nothing more.
 - Keep the same data behind the application until the change is done. `livery record` says at its end where the data came from. With other data the names and addresses of records are others. `livery compare` then says so at the beginning of its report, and cannot compare what names them.
-- Keep the same address. With another one `livery compare` opens every page.
-- Run `livery compare --again` before you say that the change is done. It opens every page once more.
+- Keep the same address. With another one every page is opened again.
+- A first `livery check` opens about 200 states at most. When its first line says "Not complete", run `livery check --most all` in the background before you correct anything. The checks after it open as many.
+- Run `livery compare --again` and `livery check --again` before you say that the change is done. They open every page once more.
 - When the data stands in files of the source and no server sends it, use the server for development. The commands find such data only there.

@@ -225,8 +225,9 @@ export async function running<Result>(
   url: string | undefined,
   project: ProjectFile,
   work: (browser: Awaited<ReturnType<typeof openBrowser>>, at: Running) => Promise<Result>,
+  pages?: number,
 ): Promise<Result> {
-  const browser = await openBrowser(root);
+  const browser = await openBrowser(root, pages);
   // A signal closes the browser and not the command. Every page after that would count as one that is not there.
   const closed = new Promise<never>((_, reject) => {
     browser.on("disconnected", () =>
@@ -1018,7 +1019,9 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       facts: nothing,
       asked: { lists: [], modules: [] },
       notLooked: [...(kept?.notLooked ?? []), ...explored.notLooked, ...notLooked],
-      unpressed: [...new Set([...(kept?.unpressed ?? []), ...explored.unpressed.map(shapeOf)])],
+      unpressed: [
+        ...new Set([...(kept?.unpressed ?? []), ...Object.keys(explored.unpressed).map(shapeOf)]),
+      ],
       held: explored.held(),
       how: at.how,
       files,
