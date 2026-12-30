@@ -150,7 +150,8 @@ export const en = {
     description: (name: string, summary: string) => `${name}: ${summary}`,
     screens: "Example application",
     start: "Give it to your agent",
-    startText: "Copy the text that fits your project, and give it to your agent there.",
+    startText:
+      "Copy the text that fits your project, and give it to your agent there. When the project has a `.livery/` folder already, the agent first opens the address in the text, runs the two lines there again, commits, and runs `node .livery/livery.mjs update`. This brings the newest command and the newest version of the style. The code of your pages and the record of the old interface stay as they are.",
     suits: "What it is made for",
     notFor: "Choose another style for",
     can: "What people can do in it",

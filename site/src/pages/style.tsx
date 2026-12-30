@@ -42,7 +42,9 @@ export function StyleView({
         <ProseHeading level={2} id="start">
           {start.title}
         </ProseHeading>
-        <p>{start.text}</p>
+        <p>
+          <Line>{start.text}</Line>
+        </p>
         {start.code.map((one) => (
           <Lines key={one.lines} {...one} />
         ))}
