@@ -3,7 +3,7 @@
   "spec": 1,
   "id": "ledger",
   "name": "Ledger",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "summary": "Records stand in long lists on one sheet, and each row shows the state of an object and its last hours.",
   "for": [
     "Consoles and back offices in which people look after hundreds of objects",
