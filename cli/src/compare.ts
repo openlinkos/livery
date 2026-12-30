@@ -55,7 +55,8 @@ export interface Compared {
   differences: string[];
 }
 
-const idOf = (layer: Layer, key: string) =>
+/** Short, and the same for the same thing in every run. What could not be opened is of no layer. */
+export const idOf = (layer: Layer | "opened", key: string) =>
   `${layer[0]}${BigInt(`0x${sha256(Buffer.from(key)).slice(0, 12)}`)
     .toString(36)
     .slice(0, 4)}`;

@@ -9,6 +9,7 @@ import { type Lock, paths, readProject, writeIgnore } from "./project.ts";
 import {
   entriesOf,
   keepOpen,
+  openedByHand,
   openPages,
   type Report,
   reasonsOf,
@@ -95,8 +96,9 @@ export async function checkProject(
       });
       const pages = inspector.found;
       const entries = entriesOf(inFiles, pages, places, project);
+      const { rest, byHand } = openedByHand(explored.notLooked, project);
       const notLooked = [
-        ...explored.notLooked,
+        ...rest,
         ...noReason,
         ...unsure.sort().map((one) => ({ what: "a state of project.json", why: one })),
       ];
@@ -109,7 +111,7 @@ export async function checkProject(
         entries,
         { files: !named, again: open.length > 0, pages: { ...explored, how: running.how } },
         notLooked,
-        change,
+        { ...change, byHand },
       );
       writeIgnore(root);
       write(root, report, pages, explored.opened);

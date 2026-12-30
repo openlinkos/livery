@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkProject } from "../cli/src/check-project.ts";
 import { look, lookText } from "../cli/src/look.ts";
-import type { Lock, ProjectFile } from "../cli/src/project.ts";
+import type { Exception, Lock, ProjectFile } from "../cli/src/project.ts";
 import { textOf } from "../cli/src/report.ts";
 import { documentOf } from "./check/pages.ts";
 import { served } from "./check/served.ts";
@@ -96,6 +96,46 @@ const placesOf = (all: { rule: string; on?: string; also: string[]; excepted?: s
       ].join(": "),
     )
     .sort();
+
+it("takes what somebody has opened by hand, as the line that it prints says it, and nothing without a reason", async () => {
+  /** A page that has a button the first time only, so that nobody can press it here. */
+  const checkedWith = (project: ProjectFile) => {
+    writeFileSync(join(root, ".livery/project.json"), JSON.stringify(project));
+    let asked = 0;
+    return served(
+      (path) =>
+        path === "/sessions"
+          ? documentOf({
+              name: "sessions",
+              body: asked++ === 0 ? "<button>Time range</button>" : "<p>Nothing is open</p>",
+            })
+          : undefined,
+      (url) => checkProject(root, lock, { url, only: ["/sessions"] }),
+    );
+  };
+  const first = await checkedWith({});
+  expect(first.code).toBe(2);
+  const text = textOf(first);
+  expect(text).toContain('- /sessions, after "Time range": "Time range" was not there any more');
+  const line = text.split("\n").find((one) => one.startsWith("  {")) ?? "";
+  const exception = JSON.parse(line) as Exception;
+  expect(exception).toMatchObject({
+    rule: "not-opened",
+    where: '/sessions, after "Time range"',
+  });
+
+  const unsaid = await checkedWith({ exceptions: [{ ...exception, reason: "" }] });
+  expect(unsaid.code).toBe(2);
+  expect(textOf(unsaid)).toContain("the exception for not-opened: it has no reason");
+  const elsewhere = { ...exception, where: '/orders, after "Time range"' };
+  expect((await checkedWith({ exceptions: [elsewhere] })).code).toBe(2);
+
+  const reason = "Opened by hand under History: two fields and a button, in order at 1440 and 390";
+  const settled = await checkedWith({ exceptions: [{ ...exception, reason }] });
+  expect([settled.code, settled.notLooked]).toEqual([0, []]);
+  expect(settled.verdict).toContain("No errors, 1 excepted with a reason.");
+  expect(settled.byHand).toMatchObject([{ what: '/sessions, after "Time range"', reason }]);
+}, 90_000);
 
 it("does not count the main actions of a page of samples, and holds it to every other rule", async () => {
   const reason = "It shows every component";

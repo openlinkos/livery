@@ -8,7 +8,7 @@ import { type Held, heldText } from "./held.ts";
 import type { Finding } from "./inspect.ts";
 import type { Place, Places } from "./places.ts";
 import { type Exception, type ProjectFile, paths, write as writeInto } from "./project.ts";
-import { ruleOf } from "./rules.ts";
+import { notOpened, ruleOf } from "./rules.ts";
 import { count, list, short } from "./say.ts";
 
 /** A finding as it is written into the report, for a program and for the text. */
@@ -44,12 +44,34 @@ export interface Report {
   verdict: string;
   entries: Entry[];
   notLooked: Explored["notLooked"];
+  /** What could not be opened, and somebody has opened by hand. The project says what was there. */
+  byHand?: ByHand[];
   /** What was kept from the server while the pages were looked at. */
   held?: Held;
   /** What a change of style has not reached yet, said before everything else. */
   left?: string[];
   /** Why nobody could look for it. */
   unknown?: string;
+}
+
+type ByHand = Explored["notLooked"][number] & { reason: string };
+
+/** The place that an exception names for something that could not be opened. It is the same in every run. */
+const placeOf = ({ what, shape, part }: Explored["notLooked"][number]) =>
+  part ? `${shape}, ${part}` : what;
+
+/** Parts what nobody has looked at from what somebody has opened by hand, as the project says with a reason. */
+export function openedByHand(notLooked: Explored["notLooked"], project: ProjectFile) {
+  const own = reasonsOf(project).exceptions.filter((one) => one.rule === notOpened);
+  const rest: Explored["notLooked"] = [];
+  const byHand: ByHand[] = [];
+  for (const one of notLooked) {
+    const words = `${placeOf(one)}\n${one.what}`;
+    const reason = one.part && own.find(({ where }) => words.includes(where))?.reason;
+    if (reason) byHand.push({ ...one, reason });
+    else rest.push(one);
+  }
+  return { rest, byHand };
 }
 
 const at = (place: Place) => `${place.file}:${place.line}`;
@@ -282,6 +304,26 @@ function leftOf(open: Entry[], style: string): { first?: string; lines: string[]
   };
 }
 
+/** What nobody has looked at, and what to write for what somebody can open by hand. */
+function notLookedText(all: Report["notLooked"]): string {
+  const places = [...new Set(all.filter((one) => one.part).map(placeOf))].slice(0, 8);
+  const [some, it] = places.length > 1 ? ["each of these", "each"] : ["it", "it"];
+  return [
+    "Not looked at, and so not passed:",
+    ...all.slice(0, 8).map((one) => `- ${one.what}: ${short(one.why, 220)}`),
+    ...(all.length > 8 ? [`- and ${all.length - 8} more`] : []),
+    ...(places.length > 0
+      ? [
+          `When a control cannot be opened here, open ${some} by hand, in a large window and in a small one, in light and in dark. Correct what is wrong there. Then add ${it} to "exceptions" in ${paths.project}, with what you saw as the reason, and run \`livery check\` once more:`,
+          ...places.map(
+            (where) =>
+              `  ${JSON.stringify({ rule: notOpened, where, reason: "how you opened it, and what you saw" })}`,
+          ),
+        ]
+      : []),
+  ].join("\n");
+}
+
 /** The report as text, with as much of it as somebody can work on at once. */
 export function textOf(report: Report, most = 12): string {
   const open = report.entries.filter((one) => !one.excepted && !isLeft(one));
@@ -295,15 +337,7 @@ export function textOf(report: Report, most = 12): string {
           `${open.length - shown.length} more are in ${paths.out}/check/report.json. Correct these first: one cause often has several.`,
         ]
       : []),
-    ...(report.notLooked.length > 0
-      ? [
-          [
-            "Not looked at, and so not passed:",
-            ...report.notLooked.slice(0, 8).map((one) => `- ${one.what}: ${short(one.why, 220)}`),
-            ...(report.notLooked.length > 8 ? [`- and ${report.notLooked.length - 8} more`] : []),
-          ].join("\n"),
-        ]
-      : []),
+    ...(report.notLooked.length > 0 ? [notLookedText(report.notLooked)] : []),
     ...(report.held && heldText(report.held).length > 0 ? [heldText(report.held).join("\n")] : []),
     ...(report.unknown ? [report.unknown] : []),
   ].join("\n\n");
@@ -321,13 +355,17 @@ export function reportOf(
   entries: Entry[],
   { files, again, pages }: Coverage,
   notLooked: Explored["notLooked"],
-  { style = "", isUnknown = false }: { style?: string; isUnknown?: boolean } = {},
+  {
+    style = "",
+    isUnknown = false,
+    byHand = [],
+  }: { style?: string; isUnknown?: boolean; byHand?: ByHand[] } = {},
 ): Report {
   const open = entries.filter((one) => !one.excepted);
   const { first, lines } = leftOf(open, style);
   const errors = open.filter((one) => one.level === "error").length;
   const looks = open.length - errors;
-  const excepted = entries.length - open.length;
+  const excepted = entries.length - open.length + byHand.length;
   // Nothing is found where nothing is looked at, and that is not the same as in order.
   const isUnseen = pages?.pages.length === 0;
   const code = errors > 0 ? 1 : notLooked.length > 0 || isUnseen ? 2 : 0;
@@ -350,6 +388,7 @@ export function reportOf(
     verdict: `${first ? `${first} ` : ""}${counted.join(", ")}. ${looked}${again ? ` These are the pages on which something was found before. \`livery check\` opens all of them.` : ""}${notLooked.length > 0 ? ` ${notLooked.length} not looked at.` : ""}`,
     entries,
     notLooked,
+    ...(byHand.length > 0 && { byHand }),
     ...(pages && { held: pages.held() }),
     ...(lines.length > 0 && { left: lines }),
     ...(isUnknown && {
