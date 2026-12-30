@@ -1,5 +1,7 @@
 import { sha256 } from "./archive.ts";
+import { type Behind, type Gone, saidIn } from "./behind.ts";
 import { isAround } from "./facts.ts";
+import type { Flow } from "./flows.ts";
 import type { Submit } from "./gather.ts";
 import type { Cause } from "./groups.ts";
 import { list, short } from "./say.ts";
@@ -205,15 +207,39 @@ const kindOf = (target: string) =>
 const nameOf = ({ title, on }: FormKept) =>
   title ? `the form "${title}"` : `the fields on ${shapesIn(on)[0]}`;
 
+/** Of something that has the name of a record, and could not be compared because the data has no such record now. */
+const ofOtherData = (
+  { name, list, now }: Gone,
+  { where, ...more }: Pick<Item, "what" | "where"> & Pick<Cause, "form" | "on">,
+): Omit<Item, "id" | "layer"> => {
+  const { what, ...at } = more;
+  return {
+    state: "unseen",
+    what,
+    where,
+    now: [],
+    why: `"${name}" is a record of ${list} that the data does not have now`,
+    cause: {
+      kind: "data",
+      of: list,
+      name: quoted(name),
+      ...at,
+      others: [...new Set(now.map((one) => one.id))].slice(0, 3),
+    },
+  };
+};
+
 /**
  * `unpressed` are the shapes of pages on which something was not pressed now. What is missing there may stand behind
- * it, so it is not called lost.
+ * it, so it is not called lost. Neither is what has the name of a record that the data has no more, as far as
+ * `behind` says so and the interface has the same for a record of now.
  */
 export function compareWiring(
   before: Summary,
   after: Summary,
   result: Compared,
   unpressed: string[] = [],
+  behind?: Behind,
 ) {
   const { there, items, differences } = result;
   const isCut = (on: Spot[]) =>
@@ -223,8 +249,8 @@ export function compareWiring(
     items.push({
       id: idOf("wiring", key),
       layer: "wiring",
-      ...item,
       ...(item.state === "unseen" && causeOfUnseen(item)),
+      ...item,
     });
 
   // Links: something has to lead there still, whatever it is.
@@ -350,6 +376,12 @@ export function compareWiring(
       });
       continue;
     }
+    const gone = behind?.inAddress(target, Object.keys(after.links));
+    if (gone) {
+      const what = `Whether something leads to ${target}${name ? ` (it was "${name}")` : ""}`;
+      add(`link ${target}`, ofOtherData(gone, { what, where: on }));
+      continue;
+    }
     const cause = causeOfLink(target, on);
     add(`link ${target}`, {
       signs: [`link ${target}`],
@@ -383,6 +415,22 @@ export function compareWiring(
     on: shapesIn(form.on)[0] ?? "",
     like: same.title,
   });
+  const titles = after.forms.map((one) => one.title);
+  /**
+   * The record that a form is of, when the data has it no more. Another record of now has such a form, so the form is
+   * there. What this one had besides is only known when it was the only one of its kind: then it is held to that of the
+   * other record. When there was a second one before, that one is compared with itself.
+   */
+  const goneWith = (form: FormKept, same: FormKept | undefined): Gone | undefined => {
+    const gone = behind?.inText(form.title, titles);
+    if (!gone || gone.now.length === 0 || !same || isTakenFor(form, same)) return gone;
+    const isKnown = (one: FormKept) => titles.some((it) => plain(it) === plain(one.title));
+    return before.forms.some(
+      (one) => one !== form && isKnown(one) && behind?.inText(form.title, [one.title]),
+    )
+      ? gone
+      : undefined;
+  };
   for (const form of before.forms) {
     const same = matchOf(form, after.forms);
     const key = `${form.title} ${shapesIn(form.on).join()}`;
@@ -399,6 +447,13 @@ export function compareWiring(
         now: [],
         why: cut,
       });
+      continue;
+    }
+    const goneForm = goneWith(form, same);
+    if (goneForm) {
+      unseen.add(form);
+      const what = `Everything in ${nameOf(form)}`;
+      add(`form ${key}`, ofOtherData(goneForm, { what, where: form.on }));
       continue;
     }
     if (!same) {
@@ -448,6 +503,10 @@ export function compareWiring(
       "";
     const inForm = (label: string) => ({ name: quoted(label), form: form.title, on });
     const isKnown = (field: FieldKept) => fieldIn(form.fields, field.label) !== undefined;
+    const labels = same.fields.flatMap((one) => [one.label, ...(one.options ?? [])]);
+    /** A record that the field offers, or one of several that it does, when the form offers records of now. */
+    const goneIn = ({ label, options = [] }: FieldKept): Gone | undefined =>
+      [label, ...options].flatMap((one) => behind?.inLabel(one, labels) ?? [])[0];
     for (const field of form.fields) {
       const now = fieldIn(same.fields, field.label, field.kind) ?? renamedIn(form, same, field);
       const fieldKey = `field ${key} ${field.label}`;
@@ -468,6 +527,12 @@ export function compareWiring(
       }
       if (now && !fieldIn(same.fields, field.label))
         differences.push(`"${field.label}" of ${nameOf(form)} is "${now.label}" now`);
+      const gone = now ? undefined : goneIn(field);
+      if (gone) {
+        const what = `The field "${field.label}" of ${nameOf(form)}`;
+        add(fieldKey, ofOtherData(gone, { what, where: form.on, form: form.title, on }));
+        continue;
+      }
       if (!now) {
         const others = same.fields.filter((one) => one.kind === field.kind && !isKnown(one));
         add(fieldKey, {
@@ -635,6 +700,15 @@ export function compareWiring(
         .map((one) => `does not keep "${one}" in the browser any more while the form is filled in`),
     ];
     if (lost.length === 0 && !isAnything(now)) lost.push("does nothing that can be seen any more");
+    /** The records whose requests are sent for a record of now, with everything that they carried. */
+    const goneRequests = submit.effect.sends.flatMap(
+      (sent) => behind?.inRequest(sent, (one) => requestIn(sends, one) !== undefined) ?? [],
+    );
+    const [goneRequest] = goneRequests;
+    if (goneRequest && goneRequests.length === lost.length) {
+      add(key, ofOtherData(goneRequest, { what: `What ${name} does`, where }));
+      continue;
+    }
     const isNothing = sends.length === 0 && typing.sends.length === 0;
     const said =
       isNothing && now.effect.says.length > 0
@@ -703,8 +777,65 @@ const kinds: Record<FieldKept["kind"], string> = {
   file: "a file",
 };
 
-/** A flow as it was tried now, with the address at which it begins. */
-type Tried = Recorded["flows"][number] & { start?: string };
+/** A flow as it was tried now, with the address at which it begins, its end and the steps at this width. */
+type Tried = Recorded["flows"][number] & { start?: string; end?: Flow["end"] };
+
+/** Everything that can be read or pressed in an interface. */
+const wordsIn = ({ words, links, forms, counts }: Summary): string[] => [
+  ...Object.values(words).flat(),
+  ...Object.values(links).map((one) => one.name),
+  ...forms.flatMap(({ title, button, fields }) => [
+    title,
+    button,
+    ...fields.flatMap((one) => [one.label, ...(one.options ?? [])]),
+  ]),
+  ...counts.map((one) => one.label),
+];
+
+/**
+ * The record because of which a flow stopped, when the data has it no more. The interface must have for a record of now
+ * what the flow did not find. Whatever else stops a flow is not put down to the data. `isLocked` says that its start or
+ * its end names the record. These stay as they were, and only the steps can be written anew.
+ */
+function goneInFlow(
+  { why = "", start = "", way = [], end = {} }: Tried,
+  behind: Behind,
+  after: Summary,
+): { gone: Gone; isLocked: boolean } | undefined {
+  const addresses = Object.keys(after.links);
+  const inWords = (text: string) => {
+    const all = wordsIn(after);
+    return behind.inLabel(text, all) ?? behind.inText(text, all);
+  };
+  const locked = (gone: Gone | undefined) => gone && { gone, isLocked: true };
+  const atStart = behind.inAddress(start, addresses);
+  if (atStart) return locked(atStart);
+  const [, number, what = ""] =
+    /^step (\d+): (nothing that can be pressed is named|no field is named|.* is none of its choices)/.exec(
+      why,
+    ) ?? [];
+  if (number) {
+    const step = way[Number(number) - 1] ?? "";
+    const gone = inWords(
+      typeof step === "object" && "fill" in step && what.endsWith("choices")
+        ? step.with
+        : (saidIn(step)[0] ?? ""),
+    );
+    const atEnd = [behind.inAddress(end.at ?? "", addresses), ...(end.reads ?? []).map(inWords)];
+    return gone && { gone, isLocked: atEnd.some((one) => one !== undefined) };
+  }
+  const [, place] = /^it ends at (\S+) and not at /.exec(why) ?? [];
+  if (place) return locked(behind.inAddress(end.at ?? "", [place]));
+  const words = (end.reads ?? []).find((one) => why.startsWith(`"${one}" cannot be read`));
+  // What somebody has typed on the way does not come from the data.
+  if (words)
+    return way.some((one) => typeof one === "object" && "fill" in one && words.includes(one.with))
+      ? undefined
+      : locked(inWords(words));
+  const [, wanted, others = ""] = /^(\w+ \S+) was not sent(.*)$/s.exec(why) ?? [];
+  const sent: string[] = others.match(/[A-Z]+ \/[^\s,]*/g) ?? [];
+  return wanted ? locked(behind.inRequest(wanted, (one) => sent.includes(one))) : undefined;
+}
 
 /** A button that no pointer gets to is one thing for all flows of a page, and the same end at both widths is one too. */
 function causeOfFlow({ goal, width, why = "", start }: Tried): Cause | undefined {
@@ -721,7 +852,13 @@ function causeOfFlow({ goal, width, why = "", start }: Tried): Cause | undefined
     : undefined;
 }
 
-export function compareFlows(before: Recorded, after: Tried[], result: Compared) {
+/** `behind` and the interface of now say whether a flow stopped only because a record is not there any more. */
+export function compareFlows(
+  before: Recorded,
+  after: Tried[],
+  result: Compared,
+  { behind, summary }: { behind?: Behind | undefined; summary?: Summary } = {},
+) {
   for (const flow of before.flows) {
     const now = after.find((one) => one.goal === flow.goal && one.width === flow.width);
     if (now && !now.why) {
@@ -742,6 +879,24 @@ export function compareFlows(before: Recorded, after: Tried[], result: Compared)
         where: [],
         now: [],
         why: `${now.doubt}. With the one that was taken: ${now.why}. A step can say which one it means, such as "number": 2`,
+      });
+      continue;
+    }
+    const other = now && behind && summary && goneInFlow(now, behind, summary);
+    if (other) {
+      const { gone, isLocked } = other;
+      const { cause, ...item } = ofOtherData(gone, {
+        what: `Whether "${flow.goal}" can be done at ${flow.width}`,
+        where: [],
+        form: flow.goal,
+      });
+      result.items.push({
+        id,
+        layer: "flows",
+        ...item,
+        // Its steps can name another record. Its start and its end are those of the record.
+        why: `${item.why}. ${isLocked ? "The start or the end of the flow names it, so it needs the data of the record" : "The steps can name a record that is there"}`,
+        ...(cause && { cause: { ...cause, kind: isLocked ? "locked" : "renamed", of: "" } }),
       });
       continue;
     }
@@ -906,7 +1061,7 @@ function missingWords(before: Summary, after: Summary, there: Compared["there"])
   return [...missing.values()];
 }
 
-export function compareFacts(before: Summary, after: Summary, result: Compared) {
+export function compareFacts(before: Summary, after: Summary, result: Compared, behind?: Behind) {
   const { there, items } = result;
   /** What is gone from one page is brought back there, and what stood around all of them in one place as well. */
   const causeOf = (item: Omit<Item, "id" | "layer">, isAround: boolean): { cause?: Cause } => {
@@ -1036,7 +1191,18 @@ export function compareFacts(before: Summary, after: Summary, result: Compared) 
     const own = same.flatMap((one) => one.on);
     const gone = on.filter((spot) => measured.has(spot) && !own.includes(spot));
     there.facts += on.length - gone.length;
-    if (gone.length > 0)
+    const beside = after.counts.filter((one) => one.on.some((spot) => gone.includes(spot)));
+    const other = behind?.inLabel(
+      label,
+      beside.map((one) => one.label),
+    );
+    if (gone.length > 0 && other)
+      items.push({
+        id: idOf("facts", `count ${label} ${gone.join()}`),
+        layer: "facts",
+        ...ofOtherData(other, { what: `How many there are of "${label}"`, where: gone }),
+      });
+    else if (gone.length > 0)
       lostCounts.set(gone.join(), [...(lostCounts.get(gone.join()) ?? []), label]);
   }
   for (const [spots, labels] of lostCounts) {
@@ -1107,15 +1273,16 @@ export function compareAll(
   after: Summary,
   flows: Tried[],
   unpressed: string[] = [],
+  behind?: Behind,
 ): Compared {
   const result: Compared = {
     there: { wiring: 0, flows: 0, facts: 0 },
     items: [],
     differences: [],
   };
-  compareWiring(before, after, result, unpressed);
-  compareFlows(before, flows, result);
-  compareFacts(before, after, result);
+  compareWiring(before, after, result, unpressed, behind);
+  compareFlows(before, flows, result, { behind, summary: after });
+  compareFacts(before, after, result, behind);
   result.differences = [...new Set(result.differences)];
   return result;
 }

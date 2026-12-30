@@ -53,6 +53,8 @@ export function steady({ now, seed }: { now: number; seed: number }) {
 interface Answer {
   /** The address without its query. */
   path: string;
+  /** The whole address, when it was only asked for and can be asked for again. */
+  ask?: string;
   status: number;
   headers: Record<string, string>;
   body: Buffer;
@@ -61,7 +63,7 @@ interface Answer {
 }
 
 /** A time or a number that is different at every request does not make it another request. */
-const alike = (key: string) => key.replace(/\d{4}-\d\d-\d\d(T|%20)[\w:.%+-]*|\d{8,}/g, "0");
+export const alike = (key: string) => key.replace(/\d{4}-\d\d-\d\d(T|%20)[\w:.%+-]*|\d{8,}/g, "0");
 
 /** What a page was answered once, for every time that it is loaded after that. */
 export class Answers {
@@ -96,6 +98,7 @@ export class Answers {
     const body = await answer.body();
     const kept: Answer = {
       path: decodeURIComponent(url.pathname),
+      ...(request.method() === "GET" && { ask: url.href }),
       status: answer.status(),
       headers,
       body,
@@ -123,11 +126,11 @@ export class Answers {
   }
 
   /** The answers with data, but not the page itself. */
-  get data(): { path: string; value: unknown }[] {
+  get data(): { path: string; ask?: string; value: unknown }[] {
     return [...this.all.values()]
       .flat()
-      .flatMap(({ path, value, status }) =>
-        value === undefined || status >= 400 ? [] : [{ path, value }],
+      .flatMap(({ path, ask, value, status }) =>
+        value === undefined || status >= 400 ? [] : [{ path, ...(ask && { ask }), value }],
       );
   }
 

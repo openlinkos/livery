@@ -2,6 +2,15 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { sha256 } from "./archive.ts";
+import {
+  askFor,
+  type DataKept,
+  keepText,
+  type List,
+  listsKept,
+  textsOf,
+  withTexts,
+} from "./behind.ts";
 import { type Census, takeCensus } from "./census.ts";
 import { compareAll, doubtOf, type Item, isAnything } from "./compare.ts";
 import { content } from "./content.ts";
@@ -112,7 +121,7 @@ export interface Said {
 export const entered = <Result>(
   root: string,
   url: string | undefined,
-  work: (enter: Explored["enter"], below: string) => Promise<Result>,
+  work: (enter: Explored["enter"], below: string, start: string) => Promise<Result>,
 ): Promise<{ done: Result; held: Held }> => {
   const project = readProject(root);
   return running(root, url, project, async (browser, at) => {
@@ -127,7 +136,7 @@ export const entered = <Result>(
       look: async () => undefined,
     });
     if (notLooked[0]) throw new UserError(`${notLooked[0].what}: ${notLooked[0].why}`);
-    const done = await work(enter, new URL(at.url).pathname.replace(/\/$/, ""));
+    const done = await work(enter, new URL(at.url).pathname.replace(/\/$/, ""), at.url);
     return { done, held: held() };
   });
 };
@@ -489,7 +498,8 @@ async function addFlows(root: string, wishes: RecordWishes, record: Recorded): P
     record.which?.beside?.pages === 0 && !record.from.startsWith(to?.manifest.name ?? "")
       ? to?.manifest
       : undefined;
-  const { done } = await entered(root, wishes.url, async (enter, below) => {
+  let lists: List[] = [];
+  const { done } = await entered(root, wishes.url, async (enter, below, at) => {
     for (const start of style ? new Set(fresh.map((one) => one.start)) : []) {
       const opened = await enter(start, desktop);
       const drawn = await opened.page.evaluate(drawnWith, [style?.prefix ?? ""]);
@@ -499,6 +509,12 @@ async function addFlows(root: string, wishes: RecordWishes, record: Recorded): P
           `${start} is drawn with ${style?.name} now, so nobody can see whether the old interface could do this: ${fresh.map((one) => `"${one.goal}"`).join(", ")}. The record was not changed. Name the address at which the old interface still runs: ${self} record --url <address>. Or take these flows out of ${flowsPath}.`,
         );
     }
+    // The flows can name records that nothing else names.
+    lists = await askFor(
+      enter,
+      at,
+      (record.data?.lists ?? []).map((one) => one.ask),
+    );
     return tryFlows(enter, below, { ...file, flows: fresh }, work);
   }).finally(() => work.end());
   const works = worksOf(fresh, done, false);
@@ -508,7 +524,14 @@ async function addFlows(root: string, wishes: RecordWishes, record: Recorded): P
       ...record.flows.filter((one) => !isAdded(one.goal)),
       ...walkedIn(works, done.walked),
     ];
-    lock(root, { ...record, flows });
+    const { data } = record;
+    lock(root, {
+      ...record,
+      ...(data && {
+        data: { ...data, lists: withTexts(data.lists, lists, textsOf(record, works)) },
+      }),
+      flows,
+    });
   }
   const wrong = wrongText(done);
   return {
@@ -527,7 +550,11 @@ async function addFlows(root: string, wishes: RecordWishes, record: Recorded): P
             "",
             `Correct them in ${flowsPath} while the old interface is still there, then: ${self} record. Or take them out.`,
           ]
-        : ["", `Commit ${folder}. The pages may be changed. Afterwards: ${self} compare`]),
+        : [
+            "",
+            ...(record.data ? [keepText(record.data)] : []),
+            `Commit ${folder}. The pages may be changed. Afterwards: ${self} compare`,
+          ]),
     ].join("\n"),
     code: wrong.length + gone.length > 0 ? 1 : 0,
     data: done.walked.map(({ texts: _, ...one }) => one),
@@ -563,16 +590,22 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
   const summary: Summary = summaryOf(gathered);
   const isDraft = !written;
   const file = written ?? draftOf(gathered);
-  const { done, held } = await entered(root, wishes.url, async (enter, below) => {
+  const { done, held } = await entered(root, wishes.url, async (enter, below, start) => {
     work.begin("flows");
+    const lists = await askFor(enter, start, gathered.asked.lists);
     const tried = await tryFlows(enter, below, file, work);
     const flows = worksOf(file.flows, tried, isDraft);
     work.begin("losses");
     const made = recordedOf(root, gathered, summary, flows, tried.walked);
-    return { ...tried, flows, ...(await prove(enter, gathered, made, work)) };
+    const data: DataKept = {
+      from: start,
+      lists: listsKept(lists, textsOf(made, flows)),
+      modules: gathered.asked.modules,
+    };
+    return { ...tried, flows, data, ...(await prove(enter, gathered, made, work)) };
   });
   work.end({ isWhole: true });
-  const { flows, unproven, unsure, proof } = done;
+  const { flows, unproven, unsure, proof, data } = done;
   const { walked } = done;
   // Of a draft only what works is kept. What somebody has written stays, to be corrected.
   if (isDraft) writeFlows(root, { ...file, flows });
@@ -590,6 +623,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
     ...recordedOf(root, seen, summaryOf(seen), flows, walked, proof),
     from: which.name,
     which,
+    data,
     ...(kept && {
       earlier: [...(kept.earlier ?? []), { on: kept.on, from: kept.which?.name ?? kept.from }],
     }),
@@ -688,9 +722,11 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
                 ]
               : []),
             `2. ${self} record. It only tries the new flows and puts them into this record, which takes a minute.`,
-            `3. Commit ${folder}. From then on the pages may be changed. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
+            `3. ${keepText(data)}`,
+            `4. Commit ${folder}. From then on the pages may be changed. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
           ]
         : [
+            keepText(data),
             `Commit ${folder}. Then change the pages. The steps of a flow may become others, its goal, start and end may not. Afterwards: ${self} compare`,
           ]),
     ].join("\n"),

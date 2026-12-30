@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page, Route } from "playwright";
+import { type Asked, askOf, hasList } from "./behind.ts";
 import { type Census, type Read, readPage, takeCensus } from "./census.ts";
 import {
   bend,
@@ -21,7 +22,7 @@ import {
 import type { Explored } from "./explore.ts";
 import { openedIn, openedOther } from "./menus.ts";
 import { timesIn } from "./say.ts";
-import { Answers, differing, type Kind, Restless, steady } from "./still.ts";
+import { Answers, alike, differing, type Kind, Restless, steady } from "./still.ts";
 import type { Trace } from "./trace.ts";
 import { type Device, settled, watched } from "./visit.ts";
 
@@ -363,13 +364,16 @@ const isBroken = (one: Look, before: Look) =>
 const isShut = (one: Look, before: Look) =>
   one.read.words.length * 3 < before.read.words.length * 2;
 
-export async function factsOf(wishes: FactWishes): Promise<{ facts: Facts; learned: Learned }> {
+export async function factsOf(
+  wishes: FactWishes,
+): Promise<{ facts: Facts; learned: Learned; asked: Asked }> {
   const { browser, root, style, pages, devices, url, workers, earlier } = wishes;
   const facts: Facts = { facts: [], given: {}, restless: {}, measured: [], notLooked: [] };
   const [first] = devices;
   const stays = earlier?.pages ?? [];
   const isStaying = new Set(stays.map((one) => one.shape));
-  if (!first || pages.length + stays.length === 0) return { facts, learned: nothingLearned() };
+  if (!first || pages.length + stays.length === 0)
+    return { facts, learned: nothingLearned(), asked: { lists: [], modules: [] } };
 
   const storage = await wishes
     .enter((pages[0] ?? stays[0])?.address ?? "/", first)
@@ -425,6 +429,9 @@ export async function factsOf(wishes: FactWishes): Promise<{ facts: Facts; learn
         await context.close();
       }
     });
+  /** Lists that a page was given, by what was asked for without its time, and files of the source with data. */
+  const lists = new Map<string, string>();
+  const files = new Set<string>();
   /** Opens a page as it is now, and keeps what it was given. */
   const firstLook = async (place: Place, device: Device, now: number) => {
     const answers = new Answers();
@@ -442,6 +449,11 @@ export async function factsOf(wishes: FactWishes): Promise<{ facts: Facts; learn
         if (modules.length > 0) facts.isInSource = true;
       },
     });
+    for (const { ask, value } of answers.data) {
+      const kept = ask && hasList(value) && askOf(ask, url);
+      if (kept) lists.set(alike(kept), kept);
+    }
+    for (const { path } of modules) files.add(fileAt(root, path) ?? path);
     const given = [...answers.data, ...modules].map(
       ({ path, value }): Given => ({ path, leaves: withoutLanguage(leavesOf(value)) }),
     );
@@ -1225,7 +1237,11 @@ export async function factsOf(wishes: FactWishes): Promise<{ facts: Facts; learn
         ].sort();
     },
   );
-  return { facts, learned: fields.learned };
+  return {
+    facts,
+    learned: fields.learned,
+    asked: { lists: [...lists.values()].sort(), modules: [...files].sort() },
+  };
 }
 
 const placeOf = (place: Place, device: Device) => `${place.shape} ${device.width}`;

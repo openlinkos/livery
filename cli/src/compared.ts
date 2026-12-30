@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { askFor, Behind, nameOfList } from "./behind.ts";
 import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } from "./compare.ts";
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
@@ -15,7 +16,7 @@ import {
   wayTo,
 } from "./flows.ts";
 import { heavyText, pictureOf } from "./gather.ts";
-import { type Around, type Group, groupLines, groupsOf } from "./groups.ts";
+import { type Around, type Cause, type Group, groupLines, groupsOf, isUnseen } from "./groups.ts";
 import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
 import { gatheredHere, kindsOf, type Run } from "./kept.ts";
@@ -71,6 +72,8 @@ interface Result extends Compared {
   unseen: Recorded["notLooked"];
   /** What was kept from the server while the pages were compared. */
   held: Held;
+  /** What is behind the application now, beside what was there when the record was made. */
+  behind?: BehindNow;
   /** What an earlier change left out: there again, or still not there. */
   back: string[];
   still: string[];
@@ -81,6 +84,51 @@ interface Result extends Compared {
   run?: Run & { kinds: number };
   /** Whether every kind of page was pictured beside the style since the source changed. Without a style there is nothing beside it. */
   pictured?: boolean;
+}
+
+interface BehindNow {
+  /** Where the data of the record came from. Nothing when the record does not say which data that was. */
+  from?: string;
+  /** How many lists the record has, and how many of them the server gives now. */
+  all: number;
+  answered: number;
+  /** Those that lack a record that they had, those with the most names that are gone first. */
+  others: { list: string; had: number; has: number; still: number; gone: string[] }[];
+  isOther: boolean;
+}
+
+function behindText(behind: Behind | undefined, { data }: Recorded): BehindNow {
+  const lists = data?.lists ?? [];
+  const missing = new Set(behind?.missing);
+  return {
+    ...(data && { from: data.from }),
+    all: lists.length,
+    answered: behind?.lists.length ?? 0,
+    others: (behind?.others ?? [])
+      .map(({ kept, now, still }) => ({
+        list: nameOfList(kept, lists),
+        had: kept.many,
+        has: now.rows.length,
+        still,
+        gone: kept.names.filter((one) => missing.has(one)),
+      }))
+      .sort((one, other) => other.gone.length - one.gone.length),
+    isOther: behind?.isOther ?? false,
+  };
+}
+
+/** What the server gives now where the record says what it gave then. */
+async function askedNow(root: string, url: string | undefined, { data }: Recorded) {
+  if (!data || data.lists.length === 0) return undefined;
+  const { lists } = data;
+  const { done } = await entered(root, url, (enter, _, start) =>
+    askFor(
+      enter,
+      start,
+      lists.map((one) => one.ask),
+    ),
+  );
+  return new Behind(lists, done);
 }
 
 const readAnswers = (root: string): Answers =>
@@ -114,10 +162,18 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
 
   writeIgnore(root);
   const { beside, current } = stylesOf(root);
+  const behind = await askedNow(root, wishes.url, record);
+  const now = behindText(behind, record);
+  // Said before the pages are opened, because that can take many minutes.
+  if (now.isOther) console.error([...otherLines(now), ...sameLines(now, wishes.url)].join("\n"));
   const work = new Work(["pages", "forms", "data", "flows"], { root, as: "after" });
   const { gathered, run, source } = await gatheredHere(root, wishes, "after", {
     work,
+    ...(behind &&
+      behind.lists.length > 0 && { data: { missing: behind.missing, isOther: behind.isOther } }),
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),
+    // The page of a record that is not there shows nothing, and would take the place of one that is there.
+    without: record.pages.filter((one) => behind?.isPageGone(one, record.shapes[one] ?? one)),
     sent: record.submits.map(({ title, button, labels, steps }) => ({
       title,
       button,
@@ -177,10 +233,19 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
       record,
       summary,
       walked.map((one) => {
-        const start = flows.flows.find((it) => it.goal === one.goal)?.start;
-        return { ...withWay(one), sum: "", ...(start && { start }) };
+        const flow = flows.flows.find((it) => it.goal === one.goal);
+        const way = one.width === phone.width ? (flow?.onPhone ?? flow?.steps) : flow?.steps;
+        const { start, end } = flow ?? {};
+        return {
+          ...withWay(one),
+          sum: "",
+          ...(start && { start }),
+          ...(way && { way }),
+          ...(end && { end }),
+        };
       }),
       gathered.unpressed,
+      behind,
     ),
     from: record.from,
     which: recordedText(record, own && `${own.manifest.name} ${own.manifest.version}`),
@@ -194,6 +259,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     notLooked: gathered.notLooked,
     unseen: record.notLooked,
     held: together([gathered.held, held]),
+    behind: now,
     back: back.map((one) => one.what),
     still: still.map((one) => one.what),
     names: names.length,
@@ -380,6 +446,74 @@ const lineOfItem = (one: Item) => {
     : `  ${one.id}  ${one.what}.${where}${now}`;
 };
 
+/** Whether the data is why nobody can compare it. */
+const isAside = ({ cause }: Item) =>
+  cause !== undefined && (["data", "renamed", "locked"] as Cause["kind"][]).includes(cause.kind);
+
+/** That other data is behind the application, with the lists that show it best. */
+const otherLines = ({ answered, others }: BehindNow): string[] => [
+  `The data behind the application is not that of the record. ${others.length} of ${count(answered, "list")} that ${answered === 1 ? "was" : "were"} asked for again ${others.length === 1 ? "lacks" : "lack"} records that ${others.length === 1 ? "it" : "they"} had:`,
+  ...others.slice(0, 3).map(({ list: name, had, has, still, gone }) => {
+    const many = `  ${name} had ${count(had, "record")} and has ${has} now. ${still === 0 ? "None" : still} of them ${still > 1 ? "are" : "is"} the same.`;
+    const some = gone.slice(0, 3).map((one) => `"${one}"`);
+    return some.length > 0 ? `${many} Not there now: ${some.join(", ")}.` : many;
+  }),
+];
+/** The way back to the data of the record. */
+const sameLines = ({ from }: BehindNow, url: string | undefined): string[] => [
+  `  Start the application with the data of the record, which came from ${from}. Then: ${compareText(url)} --again`,
+];
+
+/** What the report says of the data at its beginning. Nothing when it is the same as far as anybody can tell. */
+function dataLines(
+  { behind, url }: Result,
+  { data }: Recorded,
+  open: Item[],
+  isLost: boolean,
+): string[] {
+  if (!behind) return [];
+  if (!data)
+    return isLost
+      ? [
+          "",
+          "The record does not say which data was behind the application, because an earlier version of the command made it. With other data than then, the names and addresses of records that are not there any more count as lost.",
+        ]
+      : [];
+  if (behind.all > 0 && behind.answered === 0)
+    return [
+      "",
+      `Whether the data is that of the record is not known. The server gave none of the ${count(behind.all, "list")} that the record has. With other data, the names and addresses of records that are not there any more count as lost.`,
+    ];
+  const aside = open.filter(isAside);
+  if (aside.length === 0 && !behind.isOther) return [];
+  if (aside.length === 0)
+    return [
+      "",
+      ...otherLines(behind),
+      "Nothing that is open has the name of such a record. To compare with the data of the record:",
+      ...sameLines(behind, url),
+      "",
+    ];
+  const others = aside.filter((one) => one.cause?.kind === "data");
+  const name = others.flatMap((one) => one.cause?.others ?? [])[0] ?? "Another record";
+  const isOne = aside.length === 1;
+  return [
+    "",
+    ...otherLines(behind),
+    `${count(aside.length, "thing has the name", "things have the names")} of such records. ${isOne ? "It was not compared, because the data differs, and does" : "They were not compared, because the data differs, and do"} not count as lost. Whatever may be missing for another reason counts as lost. ${others.length > 0 ? "There are two ways to go on" : "To go on"}:`,
+    ...sameLines(behind, url),
+    ...(others.length > 0
+      ? [
+          `  Or keep this data, and say for each group what is there in its place: ${self} compare --found <id> --why "${name} is there in its place, and I tried it"`,
+        ]
+      : []),
+    ...(others.length > 0 && aside.some((one) => one.cause?.kind === "locked")
+      ? ["  Flows that begin or end at such a record need the data of the record in any case."]
+      : []),
+    "",
+  ];
+}
+
 /** Everything that is open with its id, and what the report shows only the beginning of. */
 function openText(
   { groups, single }: ReturnType<typeof groupsOf>,
@@ -457,6 +591,7 @@ function report(
     .map(({ path, pair }) => `  ${path}: ${pair}`);
   const words = [
     `${result.to} as it is now, beside the record from ${result.recorded}, which is of ${result.which ?? result.from}. ${count(result.pages, "page")}, at 1440 and at 390.`,
+    ...dataLines(result, record, open, lost.length > 0),
     ...(result.run ? runText(result.run) : []),
     lineOf("wiring"),
     lineOf("flows"),
@@ -551,6 +686,9 @@ function report(
   return { words, code, data: { ...result, answers, groups } };
 }
 
+/** No answer stands in for a flow. */
+const isOfFlows = (kind: Group["kind"]) => kind === "renamed" || kind === "locked";
+
 /** The command that compares again, only the pages of a group when these are few. */
 const compareText = (url: string | undefined, pages: string[] = []) =>
   [`${self} compare`, ...(pages.length <= 3 ? pages : []), ...(url ? ["--url", url] : [])].join(
@@ -580,9 +718,11 @@ function openLines(
         "",
         head(one, at),
         ...groupLines(one, open, around).map((line) => `   ${line}`),
-        one.kind === "unseen"
-          ? `   Then: ${self} compare --found ${one.id} --why "how you tried it"`
-          : `   Then: build, and ${compareText(url, one.pages)}`,
+        isUnseen(one.kind) && !isOfFlows(one.kind)
+          ? `   Then: ${self} compare --found ${one.id} --why "${one.kind === "data" ? "what stands there instead" : "how you tried it"}"`
+          : isOfFlows(one.kind)
+            ? `   Then: ${compareText(url)}`
+            : `   Then: build, and ${compareText(url, one.pages)}`,
       ]),
     ...(rest.length > 0
       ? [
@@ -691,7 +831,16 @@ function nextOf({
       ? [count(single.length, groups.length > 0 ? "single thing" : "thing")]
       : []),
   ];
-  const byHand = group ? group.kind === "unseen" : one?.state === "unseen";
+  const kind = group?.kind ?? one?.cause?.kind;
+  const byHand = group ? isUnseen(group.kind) : one?.state === "unseen";
+  const first =
+    kind === "locked"
+      ? "Put the data of the record behind the application"
+      : kind === "renamed"
+        ? `Write the names of records that are there into the steps in ${flowsPath}`
+        : byHand
+          ? "Look at it by hand in both interfaces and answer it"
+          : "Bring it back in the source and build";
   return [
     ...(open.length > 0
       ? [
@@ -712,7 +861,7 @@ function nextOf({
       : []),
     ...(open.length > 0
       ? [
-          `Next: ${group ? `group 1, ${group.id}` : one?.id}. ${byHand ? "Look at it by hand in both interfaces and answer it. Then compare" : "Bring it back in the source and build. Then compare"} once more, and go on with what is first then:`,
+          `Next: ${group ? `group 1, ${group.id}` : one?.id}. ${first}. Then compare once more, and go on with what is first then:`,
           `  ${compareText(url, group?.pages ?? [])}`,
         ]
       : []),
