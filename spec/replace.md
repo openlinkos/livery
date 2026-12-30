@@ -28,7 +28,7 @@ When something would be gone, the agent asks you one question that names all of 
 
 ## When it is complete
 
-`livery record` writes down what the interface does before the first page changes, and locks it. `livery compare` holds the new interface to it. It says first which interface was recorded, and whether anybody has changed the record since. What it could not compare, it lists as not compared.
+`livery record` writes down what the interface does before the first page changes, and locks it. `livery compare` holds the new interface to it. It says first which interface was recorded, and whether anybody has changed the record since. What it could not compare, it lists as not compared. Both need the same data behind your application. When the data is not that of the record, the report begins with that, and what names a record that is not there now is not compared.
 
 | What | Shown by | Complete when |
 | --- | --- | --- |

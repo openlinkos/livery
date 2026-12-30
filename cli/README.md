@@ -134,11 +134,37 @@ Before it locks the record it takes a link, a field and the work of every button
 - a button that does not send the same any more on several pages
 - flows that stop for one reason
 - what is missing on one kind of page, and what is missing around the pages
+- things with the names of records of one list, when the data does not have these records now
 - what could not be compared for one reason
 
 A thing that fits no rule stands by itself. Each of the five largest groups has its number of things, some examples, what to do and the command to run after that. For a form the report names the file and the line in which it is most likely written. It looks for the title and the labels in the files that run on the page, and names none when two files fit as well. The other groups follow with one line each. `.livery/out/open.txt` has everything that is open with its id, and all differences. The last lines say how many groups and single things are open, and which command comes next. The change of style is not finished before each of them is back or has an answer.
 
 "Not compared" stands apart from "still there". At its beginning it says which interface was recorded, which flows have other steps than in the record, which were added, and whether the record was made more than once. At most 3,000 states are opened, and `--most` sets another number. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. When the steps of a flow do not lead to its end any more, the command goes through the form that sends the same now. When that leads to the end, the flow is done, and the report says by which way. The record also says what each step meant. When several fields have the name of a step now, such as an amount and its unit, the one of the same kind at the same place is taken. When nothing tells which one is meant and the flow does not reach its end, it is "not compared". The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed.
+
+### The data behind the application
+
+Both commands need the same data behind the application. `livery record` says at its end where the data came from. With other data the names in lists and forms are others, and so are the addresses of records.
+
+The record keeps which lists of records the server gave, and how many records each had. Of a record it keeps only the names that can be read in the interface anyway, and a checksum. An address with a token or a password in it is not kept. `livery compare` asks the server for the same lists before it opens the pages. A name is gone when the server gives a list that had it, and no list has it now.
+
+What is missing beside a name that is gone is "not compared" when the interface has the same for a record that is there now:
+
+| What is missing | It is "not compared" when |
+| --- | --- |
+| A link with the name or the key of the record in its address | There is a link with the same address for a record of now |
+| A field, an option or a count whose label is made of values of the record alone | The same form or page has one that is made of the values of a record of now |
+| A form with the name of the record in its title | There is a form with the same title for a record of now. When it was the only one of its kind, its fields are compared with those of the form of now |
+| A request with the key of the record in its address | The same is sent for a record of now |
+| A step, the start or the end of a flow with the name of the record | The interface has the same for a record of now |
+
+When a list is empty now, there is no other record to look for. A name is then taken for gone unless it is a single word, because a single word can be one of the interface itself.
+
+Everything else counts as lost, also when it may have come from the data. When something was not compared for this reason, the report says so before anything else. It names the lists that differ, with examples. It says so as well when a quarter of the lists or more has lost over half of its records. There are two ways to go on:
+
+- Start the application with the data of the record, and compare all pages again with `--again`.
+- Keep the data, and answer each group with what is there in place of the records. A flow that names such a record in its steps gets the name of another one. A flow that starts or ends at such a record needs the data of the record.
+
+The command asks again only for what came as JSON after a GET request. It does not compare data in files of the source, data that a POST request reads, and data in pages that the server writes. A record that an earlier version of the command made does not say which data was behind it. When something is lost, the report says so.
 
 ### How long they take
 
