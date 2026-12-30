@@ -261,6 +261,8 @@
 .docket-silhouette rect.docket-silhouette-at {
   fill: var(--text);
   opacity: 0.32;
+  /* It comes and goes under the pointer. A press on it would not reach the drawing. */
+  pointer-events: none;
 }
 /* On the plane of a state there is one ink, and what is missing is the plane itself. */
 [data-plane="state"] .docket-silhouette rect {

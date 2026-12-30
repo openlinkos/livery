@@ -402,6 +402,19 @@ describe("Docket: its parts", () => {
     await page.getByText(/^12 Nov, .*: All readings$/).waitFor();
   });
 
+  /** The column that is pointed at is marked, and the press lands on the mark. */
+  it("goes on saying it when the mouse presses where it points", async () => {
+    const page = await show("/experiments/seismometer-array");
+    const hours = page.getByRole("img", { name: /Last 48 hours/ }).first();
+    await hours.hover({ position: { x: 4, y: 10 } });
+    await page.locator(".docket-silhouette-at").waitFor();
+    await page.mouse.down();
+    await page.mouse.up();
+    // As long as a tooltip needs to go.
+    await page.waitForTimeout(450);
+    expect(await page.getByText(/^12 Nov, .*: All readings$/).count()).toBe(1);
+  });
+
   it("reads a row of the queue that has no address, and opens the others", async () => {
     const page = await part("queue");
     const queue = page.locator(".docket-queue");
