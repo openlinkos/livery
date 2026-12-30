@@ -36,8 +36,23 @@ interface Kept {
   looked: Record<string, { on: string; key: string }>;
   /** Kinds of pages on which a change can be noticed, and that were not opened since. */
   waiting: string[];
+  /** What the data did not have, of the records that the interface before names. */
+  data?: DataThen;
   gathered: Gathered;
 }
+
+/** What tells the data of one run from that of another. */
+export interface DataThen {
+  missing: string[];
+  isOther: boolean;
+}
+
+/**
+ * Whether other data was put behind the application between two runs. What a page has shown then is that of the other
+ * data. A record that has gone by itself is no sign of it, because new ones take the place of old ones in many lists.
+ */
+const isOtherThan = (one: DataThen, other: DataThen) =>
+  one.isOther !== other.isOther || one.missing.some((it) => !other.missing.includes(it));
 
 /** The source of now, and which of its files ran on which kind of page. */
 export interface Ran {
@@ -137,8 +152,14 @@ export async function gatheredHere(
   {
     opened,
     work,
+    data,
+    without = [],
     ...more
-  }: Pick<GatherWishes, "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "work"> = {},
+  }: Pick<GatherWishes, "first" | "sent" | "shown" | "forms" | "prefixes" | "opened" | "work"> & {
+    data?: DataThen | undefined;
+    /** Pages in `first` that are not opened, because the data has their record no more. */
+    without?: string[];
+  } = {},
 ): Promise<{ gathered: Gathered; run: Run; source: Ran }> {
   const { folders, source } = stylesOf(root);
   const files = filesOf(root, source);
@@ -149,7 +170,7 @@ export async function gatheredHere(
   const base = keyOf([
     content.version,
     // What is gathered has another form since then, so what was kept before that is of no use.
-    "the options of every choice are chosen",
+    "what was asked of the server is known",
     project,
     url ?? "",
     most,
@@ -191,6 +212,17 @@ export async function gatheredHere(
   let waiting: string[] = [];
   if (kept && as === "after") {
     affected = affectedSince(kept, { files, beside });
+    if (data && kept.data && isOtherThan(kept.data, data)) {
+      if (only.length > 0)
+        throw new UserError(
+          `Other data is behind the application than the last time, so all pages have to be compared before single ones are. First: ${self} compare`,
+        );
+      affected = {
+        ...affected,
+        shapes: Object.values(kept.gathered.shapes),
+        all: "other data is behind the application than the last time",
+      };
+    }
     const { gathered } = kept;
     const { shapes } = gathered;
     // A page that could not be opened can have been too slow, so it is tried once more.
@@ -248,6 +280,11 @@ export async function gatheredHere(
     most,
     pictures: `${paths.out}/${as}`,
     ...more,
+    ...(more.first && {
+      first: Object.fromEntries(
+        Object.entries(more.first).filter(([one]) => !without.includes(one)),
+      ),
+    }),
     opened: (pages) => {
       mustBeOfNow();
       opened?.(pages);
@@ -279,6 +316,7 @@ export async function gatheredHere(
       ...Object.fromEntries(fresh.map((one) => [one, { on, key }])),
     },
     waiting,
+    ...(data && { data }),
     gathered,
   };
   keep(now);

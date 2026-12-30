@@ -64,6 +64,9 @@ describe("livery record and livery compare", () => {
       expect(made.words).toContain("The record is made, and locked");
       expect(made.words).toContain("It is of the interface that the project had");
       expect(made.words).toContain("Do this next, before a page is changed");
+      expect(made.words).toContain(
+        "livery compare needs the same as this record. It stands in the source, in src/data/orders.js.",
+      );
       expect(made.code, made.words).toBe(0);
       const { flows } = readFlows();
       expect(flows[0]).toMatchObject({

@@ -20,6 +20,9 @@ export interface Cause {
     | "stops"
     | "around"
     | "page"
+    | "data"
+    | "renamed"
+    | "locked"
     | "unseen";
   of: string;
   /** How it is called among the others of its group, such as the label of a field in its quotes. */
@@ -37,6 +40,8 @@ export interface Cause {
   like?: string;
   /** What the page said when the form was sent now and nothing went out. */
   said?: string;
+  /** Records that the data has now, where the one that `name` says is not there any more. */
+  others?: string[];
 }
 
 export interface Group {
@@ -52,6 +57,10 @@ export interface Group {
   /** Places in the source where a form of it is written. */
   at: string[];
 }
+
+/** Of what has such a cause nobody can say whether it is there. */
+export const isUnseen = (kind: Cause["kind"]) =>
+  ["data", "renamed", "locked", "unseen"].includes(kind);
 
 const keyOf = ({ kind, of }: Cause) => `${kind} ${of}`;
 const idOf = (key: string) =>
@@ -110,6 +119,12 @@ function whatOf(items: Item[], causes: [Cause, ...Cause[]]): string {
       return `${many} things that stood around the pages are not there everywhere`;
     case "page":
       return `${many} things are not on ${first.of} any more`;
+    case "data":
+      return `${many} things have the names of records of ${first.of} that the data does not have now`;
+    case "renamed":
+      return `${many} flows name records in their steps that the data does not have now`;
+    case "locked":
+      return `${many} flows begin or end at records that the data does not have now`;
     case "unseen":
       return `${many} things could not be compared: ${first.of}`;
   }
@@ -142,7 +157,7 @@ export function groupsOf(items: Item[]): { groups: Group[]; single: Item[] } {
       },
     ];
   });
-  const isLast = ({ kind }: Group) => Number(kind === "unseen");
+  const isLast = ({ kind }: Group) => Number(isUnseen(kind));
   groups.sort((one, other) => isLast(one) - isLast(other) || other.items.length - one.items.length);
   const inGroup = new Set(groups.flatMap((one) => one.items));
   return { groups, single: items.filter((one) => !inGroup.has(one.id)) };
@@ -279,6 +294,27 @@ export function groupLines(
         `Do: ${pictures ? `lay ${pictures} side by side` : `open ${pages[0]} in both interfaces`}, and bring back what is missing.`,
       ];
     }
+    case "data": {
+      const now = first.others ?? [];
+      return [
+        `${names(causes)}. ${now.length > 0 ? `Now there ${now.length > 1 ? "are" : "is"} ${list(now.map((one) => `"${one}"`))}, for example` : "The list is empty now"}`,
+        someOf(
+          own.map((one) => `${short(one.what, 80)}${placeOf(one)}`),
+          most,
+        ),
+        now.length > 0
+          ? "Do: look at whether the same is there for the records of now, and answer with their names. Or compare with the data of the record."
+          : "Do: compare with the data of the record. Without any record nobody can see it.",
+      ];
+    }
+    case "renamed":
+    case "locked":
+      return [
+        `${names(causes)}, in ${someOf(once(causes.map((one) => `"${one.form}"`)), 6)}`,
+        kind === "renamed"
+          ? "Do: write the names of records that the data has now into the steps. Or compare with the data of the record."
+          : "Do: compare with the data of the record. The start and the end of a flow stay as they were.",
+      ];
     case "unseen":
       return [
         someOf(

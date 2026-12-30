@@ -1,3 +1,4 @@
+import type { DataKept } from "./behind.ts";
 import type { FieldKind } from "./census.ts";
 import type { Expected } from "./expected.ts";
 import { type Facts, spotsByWords } from "./facts.ts";
@@ -79,6 +80,8 @@ export interface Recorded extends Summary {
   names: Inventory;
   /** What the tests of the project expect. */
   expected?: Expected;
+  /** The lists that were behind the application. A record of an earlier version does not say it. */
+  data?: DataKept;
 }
 
 /**

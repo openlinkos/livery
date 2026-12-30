@@ -118,6 +118,9 @@ describe("a comparison with other data behind the application than the record ha
         `Start the application with the data of the record, which came from ${app.url}. Then: node .livery/livery.mjs compare --url ${app.url} --again`,
       );
       expect(start).toContain("compare --found <id> --why");
+      expect(start).toContain(
+        "Flows that begin or end at such a record need the data of the record",
+      );
       expect(words).toMatch(/^Wiring: \d+ still there, 0 lost, 7 not compared\.$/m);
       expect(words).toMatch(/^Flows: \d+ done, 0 not possible as written, 4 not compared\.$/m);
       // Somebody who waits for ten minutes hears of it before the first page is opened.
