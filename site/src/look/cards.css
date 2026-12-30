@@ -1,7 +1,8 @@
 /* The styles beside each other, each with a finished screen, what it is like and what it is for. */
 .site-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  /* The first card is as wide from the start as it is beside the next one. */
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
   gap: 40px 32px;
 }
 /* The rows of all cards are the same rows, so that what is alike stands beside each other. */
