@@ -153,7 +153,8 @@ async function changeTo(page: Page, index: number) {
 /**
  * What still moves while a page comes in pieces, each time by the same. The columns of a table follow the words in all of
  * its rows, so they move with rows that come later. On the first page the conversation gets its place when the
- * window beside it is there, and two cards share the heights of their rows. All other pages stand still.
+ * window beside it is there, and two cards share the heights of their rows. All other pages stand still. The numbers
+ * are the larger ones of what a Mac and the runner of the workflow measured, whose fonts are not the same.
  */
 const movesInPieces: Record<Width, Record<string, number>> = {
   1440: {
@@ -164,7 +165,7 @@ const movesInPieces: Record<Width, Record<string, number>> = {
     "/styles/docket/values": 0.0102,
     "/zh/styles/docket/values": 0.0139,
     "/styles/docket/checks": 0.0325,
-    "/zh/styles/docket/checks": 0.0326,
+    "/zh/styles/docket/checks": 0.0329,
     "/spec/vocabulary": 0.0029,
     "/zh/spec/vocabulary": 0.0026,
     "/replace": 0.0006,
