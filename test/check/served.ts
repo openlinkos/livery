@@ -1,5 +1,9 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { extname } from "node:path";
+
+/** Everything else that is text is a page, whatever its address says. */
+const types: Record<string, string> = { ".css": "text/css", ".js": "text/javascript" };
 
 /** Answers with these pages as long as the work goes on. */
 export async function served<Result>(
@@ -7,10 +11,12 @@ export async function served<Result>(
   work: (url: string) => Promise<Result>,
 ): Promise<Result> {
   const server = createServer(async (request, response) => {
-    const page = await answer(request.url ?? "/");
+    const path = request.url ?? "/";
+    const page = await answer(path);
+    const type = types[extname(path)] ?? "text/html; charset=utf-8";
     response
       .writeHead(page ? 200 : 404, {
-        "Content-Type": typeof page === "string" ? "text/html; charset=utf-8" : "font/woff2",
+        "Content-Type": typeof page === "string" ? type : "font/woff2",
       })
       .end(page ?? "");
   });
