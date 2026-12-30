@@ -67,6 +67,8 @@ export interface Capability {
 
 export interface Content {
   version: string;
+  /** When something that the command is made of was changed last. Only the one file that was built says it. */
+  changed?: string;
   /** Where the styles and newer versions come from. */
   origin: string;
   entries: Entry[];
@@ -87,8 +89,16 @@ export interface Content {
 const projectSkills = ["livery-build-ui", "livery-switch-style", "livery-review-ui"];
 
 const root = new URL("../../", import.meta.url);
-const read = (path: string) => readFileSync(new URL(path, root), "utf8");
-const names = (folder: string) => readdirSync(fileURLToPath(new URL(folder, root)));
+/** What the command is made of, from the root of the repository: its source, and all that is read below. */
+export const madeOf = new Set(["cli/src", "cli/scripts/build.ts", "example/src/routes.ts"]);
+const read = (path: string) => {
+  madeOf.add(path);
+  return readFileSync(new URL(path, root), "utf8");
+};
+const names = (folder: string) => {
+  madeOf.add(folder);
+  return readdirSync(fileURLToPath(new URL(folder, root)));
+};
 
 function vocabulary(): Entry[] {
   const kinds: Entry["kind"][] = ["recipe", "component", "state", "value"];

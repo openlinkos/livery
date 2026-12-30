@@ -11,7 +11,7 @@ It brings a style into a project, says how the parts of it are used, and checks 
 | `livery check` | Reads the source, opens the pages of the running application and measures them |
 | `livery look [<address>…] [--dark]` | Puts pages of the application beside the pages of the same kind in the style, and prints the questions to answer about them. Without an address it takes one page of every kind, and shows all of them in the dark as well. It does not judge |
 | `livery changes` | Shows what the project has changed in its copy of the style |
-| `livery update [<version>]` | Takes a newer version of the style over and keeps what the project has changed in its copy |
+| `livery update [<version>]` | Takes the newest command and a newer version of the style over, and keeps what the project has changed in its copy |
 | `livery switch <style> [--plan] [--agreed]` | Says what the project does with its interface that the other style cannot do, or does in another way. When nothing would be gone, or with `--agreed`, it copies the style in |
 | `livery record` | Writes down what the interface does, before it is changed |
 | `livery compare [<address>…] [--again]` | Compares the interface as it is now with the record, and asks about what is not there. After a change it opens only the pages again on which a changed file has an effect. `--again` opens all of them |
@@ -165,7 +165,29 @@ All pages are also opened when the server writes the pages itself, and when the 
 
 The report says which pages were opened now, for which files, and when the others were opened. As long as a page was not opened since the source has changed, the command does not end with 0. `livery compare --again` opens all pages, and that is the last step. `livery compare /orders` opens only this page with its states, and names the other pages on which a changed file has an effect.
 
+## When something newer is there
+
+The command and the style are files of the project, so they stay as they are until somebody updates them. `livery check`, `look`, `changes`, `switch`, `record` and `compare` therefore say first when the site has something newer:
+
+```
+There is Docket 2.0.2, and this project has 2.0.1. There is also a livery command of 30 December 2026, which is newer than this one.
+To take both over, commit and run: node .livery/livery.mjs update. It brings what was added and corrected since, and keeps what this project has changed in src/docket. What is new in Docket: https://livery.openlinkos.com/styles/docket/changes.md
+```
+
+These lines go to the error output, beside the report. The report, the output with `--json` and the number with which a command ends are the same with and without them.
+
+To know this, the command fetches `/v/index.json` from the site, a file of about one kilobyte. It sends nothing about the project. When there is no answer within three seconds, it says nothing and goes on. `--no-update-check`, or `LIVERY_NO_UPDATE_CHECK=1` in the environment, turns the question off. An answer to `livery compare` with `--found` or `--drop` does not ask.
+
+| What | How it is compared |
+| --- | --- |
+| The style | By the version in `.livery/lock.json`. When the number is the same, by the hash of the archive, because a version with `-dev` can change |
+| The command | By the time of the last commit that changed something it is made of. The build writes this time into the second line of `livery.mjs`, and the index has it under `changed`. The version cannot tell, because a command with `-dev` changes at the same address |
+
+A command that was downloaded before it had this time never says that there is a newer one, and its `livery update` leaves it in place. In such a project run the two lines from the page of the style once more, for example <https://livery.openlinkos.com/docket.md>. They replace the command and leave the style as it is.
+
 ## livery update
+
+When the site has a newer command than the one in the project, that one does the update. It is downloaded, its hash is compared with the index, and it takes the place of `.livery/livery.mjs` together with the three skills. When the style cannot be updated, the command stays as it was too. With `--with`, or when another copy of the command runs, nothing is downloaded, and the copy that runs is put into the project.
 
 The style as it was copied, the copy in the project and the new version are merged file by file.
 
@@ -177,7 +199,7 @@ The style as it was copied, the copy in the project and the new version are merg
 | has changed it | has changed the same lines | The file stays, and the new one is put beside it with `.new` |
 | has deleted it | has it | It stays deleted. When another file needs it, it is put there with `.new` |
 
-The style as it was copied is fetched from the site in the version of the lock file. When the copy came from a version in the making, the command looks for the commit of the project that brought it. `--base` names it by hand: a commit, a folder or an archive. `--with` takes the new version from a folder or an archive in the same way.
+The style as it was copied is fetched from the site in the version of the lock file. When the copy came from a version in the making, the command looks for the commit of the project that brought it. The project can be a folder of a larger repository. `--base` names it by hand: a commit, a folder or an archive. `--with` takes the new version from a folder or an archive in the same way.
 
 Afterwards it names classes and values that the project still uses and the new version does not have. It lists the entries of `CHANGES.md` since the old version by the heading that they stand under: corrections, look, structure, new parts.
 
@@ -189,7 +211,7 @@ A released version has a tag in Git: `style-<name>-v<version>` for a style, such
 
 | Path | What it holds |
 | --- | --- |
-| `.livery/livery.mjs` | The command, in the version that brought the style |
+| `.livery/livery.mjs` | The command, as it was when it brought the style or when `livery update` ran last |
 | `.livery/lock.json` | The style, its version, where it came from, the hash of every file as it was copied, and in `replaces` the texts that only the old interface has. `livery check` counts each place with one of them |
 | `.livery/project.json` | Written by the project: how the application starts, states that are hard to reach, exceptions with their reasons. `livery guide states` describes it |
 | `.livery/record` | `record.json` is what `livery record` wrote, and is not changed any more. `flows.json` holds the flows, and `answers.json` the answers to `livery compare` |
