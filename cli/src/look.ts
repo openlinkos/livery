@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { elementOf, type Missing, measuredOf, together } from "./arrivals.ts";
 import { openBrowser, runningOf } from "./browser.ts";
 import { content, type Question } from "./content.ts";
 import { explore, missing } from "./explore.ts";
@@ -30,6 +31,8 @@ interface Taken {
   dark?: Buffer;
   /** How many rows it shows. */
   rows: number;
+  /** Fonts of the style that did not load, so that the pictures show another one. */
+  fonts: Missing[];
 }
 export interface Compared {
   name: string;
@@ -47,6 +50,8 @@ export interface Looked {
   held: Held;
   /** Every kind of page in the dark, a few together. */
   dark: { file: string; pages: string[] }[];
+  /** Fonts of the style that these pictures do not show, each cause once. */
+  fonts: Missing[];
 }
 
 /** Of which state of the source there are pictures of every kind of page. */
@@ -83,6 +88,7 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
       `"${wrong}" is neither an address, which begins with /, nor a state in ${paths.project}.`,
     );
   const mode = options.dark ? "dark" : "light";
+  const fonts = (manifest.fonts ?? []).map((one) => one.family);
   const taken = new Map<string, Taken>();
 
   const browser = await openBrowser(root);
@@ -112,9 +118,11 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
             const rows = await page
               .locator("main tbody tr, main [role=row], main li, main article")
               .count();
-            one = { name: key, address, kind, rows };
+            one = { name: key, address, kind, rows, fonts: [] };
             taken.set(key, one);
           }
+          const absent = await opened.missing(fonts);
+          one.fonts.push(...absent.filter((it) => it.rule === "font-missing"));
           await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
           await drawn(page);
           one[device.phone ? "phone" : "window"] = await page.screenshot();
@@ -184,7 +192,8 @@ export async function look(root: string, lock: Lock, options: LookOptions): Prom
           key: keyOf(root, lock.source),
           kinds: pages.map((one) => one.kind),
         } satisfies Pictured);
-      return { how: running.how, pages, notLooked, held: held(), dark };
+      const substituted = together([...taken.values()].flatMap((one) => one.fonts));
+      return { how: running.how, pages, notLooked, held: held(), dark, fonts: substituted };
     } finally {
       running.stop();
     }
@@ -254,7 +263,7 @@ async function compared(
 
 /** The pictures with the questions that belong to them. */
 export function lookText(
-  { how, pages, notLooked, held, dark }: Looked,
+  { how, pages, notLooked, held, dark, fonts }: Looked,
   style: string,
   which: string[] = [],
 ): string {
@@ -275,7 +284,15 @@ export function lookText(
       ]),
     ].join("\n"),
   );
+  const substitutes = fonts.map(
+    (one) => `${elementOf(one, style)}, did not load: ${measuredOf(one)}. ${one.hint}.`,
+  );
   return [
+    ...(fonts.length > 0
+      ? [
+          `These pictures are taken in a substitute font. ${substitutes.join(" ")} Correct this and take the pictures again before you answer the questions.`,
+        ]
+      : []),
     `${count(pages.length, "page")} to compare. Open one picture at a time and answer its questions with yes or no, and with what you see there.`,
     ...parts,
     ...(dark.length > 0

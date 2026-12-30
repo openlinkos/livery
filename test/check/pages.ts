@@ -36,9 +36,19 @@ export const documentOf = ({ name, css = "", body }: Page) => `<!doctype html>
 ${body}
 </main>`;
 
-/** A font that pages ask for. The server hands it out at once, as one on the same machine does. */
+/**
+ * A font that pages ask for. The server hands it out at once, as one on the same machine does. For one address it
+ * answers with a page, as many servers do for every address that they do not know.
+ */
 export const fileOf = (path: string) =>
-  path === "/late.woff2" ? readFileSync("styles/docket/fonts/archivo-latin.woff2") : undefined;
+  path === "/late.woff2"
+    ? readFileSync("styles/docket/fonts/archivo-latin.woff2")
+    : path === "/a-page.woff2"
+      ? "<!doctype html><title>Orders</title>"
+      : undefined;
+/** A font with the name of one of the style, from these addresses, and the words of the page in it. */
+const geist = (src: string, more = "") =>
+  `@font-face { font-family: "Geist"; src: ${src}; font-display: swap; ${more} } body { font-family: "Geist", system-ui, sans-serif; }`;
 const late =
   '@font-face { font-family: Late; src: url("/late.woff2") format("woff2"); font-display: swap; }';
 const words = "Three crates of rope and a box of tape for the boat in the yard. ".repeat(5);
@@ -427,9 +437,58 @@ export const bad: Page[] = [
     says: /orders is not defined/,
     body: "<script>orders.map(String)</script>",
   },
+  {
+    name: "a-font-that-the-server-does-not-send",
+    finds: "font-missing",
+    says: /Geist, a font of Ledger\n.*\/geist-latin\.woff2 got 404\./,
+    css: geist('url("/geist-latin.woff2") format("woff2")'),
+    body: "<p>Twelve metres of rope</p>",
+  },
+  {
+    name: "a-font-for-which-a-page-comes",
+    finds: "font-missing",
+    says: /\/a-page\.woff2 got 200 with a page in place of the file\./,
+    css: geist('url("/a-page.woff2") format("woff2")'),
+    body: "<p>Twelve metres of rope</p>",
+  },
+  {
+    name: "a-font-that-no-style-sheet-brings",
+    finds: "font-missing",
+    says: /Geist Mono, a font of Ledger\n.*declares it with `@font-face`/,
+    css: 'code { font-family: "Geist Mono", monospace; }',
+    body: "<p>Sent as <code>rope-12</code></p>",
+  },
+  {
+    name: "a-style-sheet-and-a-script-that-do-not-come",
+    finds: "file-missing",
+    says: /scripts and style sheets\n.*\/gone\.css and \/gone\.js got 404\./,
+    body: '<link rel="stylesheet" href="/gone.css"><script src="/gone.js"></script>',
+  },
 ];
 
 export const good: Page[] = [
+  {
+    // Nothing on the page needs it, so the browser does not ask for it.
+    name: "a-font-for-other-letters",
+    css: geist('url("/cyrillic.woff2") format("woff2")', "unicode-range: U+0400-04FF;"),
+    body: "<p>Twelve metres of rope</p>",
+  },
+  {
+    name: "a-font-with-a-second-file",
+    css: geist('url("/new.woff3") format("woff2"), url("/late.woff2") format("woff2")'),
+    body: "<p>Twelve metres of rope</p>",
+  },
+  {
+    // What stands in for a font is a font of the system, and not every system has it.
+    name: "a-font-of-another-system",
+    css: '@font-face { font-family: "Stand-in"; src: local("A font that nobody has"); } body { font-family: "Stand-in", system-ui; }',
+    body: "<p>Twelve metres of rope</p>",
+  },
+  {
+    // What another server does not send is not in the hands of the project.
+    name: "a-script-of-another-server",
+    body: '<script async src="http://127.0.0.1:9/count.js"></script>',
+  },
   {
     // The box moves, and everything in it is new. Nobody has seen anything move.
     name: "another-page-takes-the-place-of-the-first",

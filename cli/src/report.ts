@@ -65,10 +65,13 @@ export function widthsOf(all: Set<number>): string {
 const isLeft = ({ rule }: Entry) =>
   rule === "old-sheet" || rule === "old-component" || rule === "changed-style";
 
+/** Whatever stands on a page after one of these may be wrong, so they come before everything else. */
+const before = ["file-missing", "font-missing", "page-error"];
+
 const order = (entry: Entry) =>
   [
     entry.excepted ? 3 : isLeft(entry) ? 0 : entry.level === "error" ? 1 : 2,
-    entry.rule === "page-error" ? 0 : 1,
+    before.includes(entry.rule) ? before.indexOf(entry.rule) : before.length,
   ] as const;
 
 /** What the project says about its exceptions, without those that give no reason: they do not count. */

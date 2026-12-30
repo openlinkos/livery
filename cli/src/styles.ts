@@ -22,6 +22,8 @@ export interface Manifest {
   /** By the names in `spec/capabilities.json`. Versions before 1.2 of Ledger and 1.1 of Docket do not say it. */
   capabilities?: Record<string, Can>;
   promises?: { mainAction?: string };
+  /** What `fonts/` holds. Fonts of the system are not among them. */
+  fonts?: { family: string; files: string[] }[];
   values: Record<string, string>;
   components: Record<string, string>;
   own: Record<string, { file: string; what: string }>;
