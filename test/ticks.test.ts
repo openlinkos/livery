@@ -72,6 +72,11 @@ it("ticks something in a dialog without a form, whose button says how many are t
   expect(submit?.steps).toEqual([{ press: "Mill" }, "Add places (1)"]);
 }, 120_000);
 
+it("closes the list of a field that takes several, which lies over the button", async () => {
+  const { submits } = await seenOn({ "/round-several": "/round-several" });
+  expect(submits.map(sentOf)).toEqual(["POST /api/rounds with places"]);
+}, 120_000);
+
 it("names the control in which nothing could be ticked", async () => {
   const pages = { "/round-shut": "/round-shut", "/round-bare": "/round-bare" };
   const { submits } = await seenOn(pages);

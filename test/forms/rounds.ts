@@ -31,8 +31,8 @@ const kinds = {
   select: () => '<p><label>Places <select multiple name="places">' + places.map((one) => "<option" + (taken.has(one) ? " selected" : "") + ">" + one + "</option>").join("") + "</select></label></p>",
   moved: () => '<div><div><h3>Places there are</h3><ul role="listbox" aria-multiselectable="true" aria-label="Places there are">' + options(places.filter((one) => !taken.has(one)), marked) + '</ul></div><p><button type="button" data-do="remove"' + (marked.size ? "" : " disabled") + '>Remove from the map</button> <button type="button" data-do="move"' + (marked.size ? "" : " disabled") + '>Add to the round</button></p><div><h3>Places of the round</h3><ul role="listbox" aria-multiselectable="true" aria-label="Places of the round">' + options([...taken], new Set()) + "</ul></div></div>",
 };
-form.innerHTML = '<p><label>Name <input name="name"></label></p><div id="places-of"></div><p><label>Note <input name="note"></label></p><p id="wrong"></p><button>Add round</button>';
-const say = (words) => { document.querySelector("#wrong").textContent = words; };
+form.innerHTML = '<p><label>Name <input name="name"></label></p><div id="places-of"></div><p><label>Note <input name="note"></label></p><p id="wrong"></p><p id="none"></p><button>Add round</button>';
+const say = (name, places) => { document.querySelector("#wrong").textContent = name; document.querySelector("#none").textContent = places; };
 const draw = () => {
   document.querySelector("#places-of").innerHTML = kinds[look]();
   form.querySelector("button:not([type])").disabled = answer === "off" && !(taken.size && form.elements.name.value);
@@ -52,10 +52,10 @@ form.addEventListener("click", ({ target }) => {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = form.elements.name.value;
-  if (!name) return say("Enter a name.");
-  if (!taken.size && answer === "nothing") return;
-  if (!taken.size && answer !== "sent") return say("Choose at least one place.");
-  say("");
+  const isBare = !taken.size && answer !== "sent";
+  // It says everything that is missing at once.
+  say(name ? "" : "Enter a name.", isBare && answer === "words" ? "Choose at least one place." : "");
+  if (!name || isBare) return;
   await fetch("/api/rounds", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, note: form.elements.note.value, ...(taken.size && { places: [...taken] }) }) }).catch(() => undefined);
   document.querySelector("[role=status]").textContent = "It was sent";
 });
@@ -84,6 +84,21 @@ dialog.addEventListener("change", () => { add.textContent = "Add places (" + all
 add.addEventListener("click", async () => {
   await fetch("/api/places", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ places: all() }) }).catch(() => undefined);
   document.querySelector("[role=status]").textContent = "They were added";
+});
+</script>`,
+  // A field whose list takes several, so it stays open over the button until somebody closes it.
+  "/round-several": `<form aria-label="New round" novalidate style="position: relative"><span id="places">Places</span> <button type="button" id="open" role="combobox" aria-expanded="false" aria-controls="list" aria-labelledby="places" value="">Choose places</button><ul id="list" role="listbox" aria-multiselectable="true" hidden style="position: absolute; top: 0; margin: 24px 0 0; padding: 40px; background: white; width: 400px">${["Mill", "Slip"].map((one) => `<li role="option" aria-selected="false">${one}</li>`).join("")}</ul><p><button>Add round</button></p></form><p role="status"></p><script>
+const [form, open, list] = ["form", "#open", "#list"].map((one) => document.querySelector(one));
+const show = (is) => { list.hidden = !is; open.setAttribute("aria-expanded", is); };
+open.addEventListener("click", () => show(list.hidden));
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") show(false); });
+list.addEventListener("click", ({ target }) => target.setAttribute("aria-selected", target.getAttribute("aria-selected") !== "true"));
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const places = [...list.querySelectorAll("[aria-selected=true]")].map((one) => one.textContent);
+  if (!places.length) return;
+  await fetch("/api/rounds", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ places }) }).catch(() => undefined);
+  document.querySelector("[role=status]").textContent = "It was sent";
 });
 </script>`,
   "/round-shut": shut(

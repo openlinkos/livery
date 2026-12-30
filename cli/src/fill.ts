@@ -50,6 +50,15 @@ async function choose(page: Page, wanted?: string): Promise<string | undefined> 
   return (await options.count()) > 0 || names[at] ? names[at] : undefined;
 }
 
+/** The list of a field that takes several stays open after a choice, and can lie over the button of the form. */
+async function closeList(page: Page, field: Locator) {
+  await settled(page);
+  const isOpen = await field
+    .evaluate((one) => one.matches("[aria-expanded=true]"), undefined, { timeout: 1000 })
+    .catch(() => false);
+  if (isOpen) await page.keyboard.press("Escape");
+}
+
 export interface Hints {
   /** What the form said about a field when it did not take the first value. */
   complaints?: Record<string, string>;
@@ -173,6 +182,7 @@ async function fill(
             await page.keyboard.press("Escape");
           return { steps: [] };
         }
+        await closeList(page, place);
         return { value, steps: [{ fill: label, with: value }] };
       }
       // A set of buttons has one that is chosen already, more often than not.
@@ -328,7 +338,8 @@ const chooseAnother: Attempt = async ({ kind, label }, place) => {
   if (await place.evaluate((one) => one.matches("[role=combobox]"))) {
     await place.click({ timeout });
     const other = await choose(place.page());
-    if (!other) await place.page().keyboard.press("Escape");
+    if (other) await closeList(place.page(), place);
+    else await place.page().keyboard.press("Escape");
     return other ? [{ fill: label, with: other }] : [];
   }
   const others = place
