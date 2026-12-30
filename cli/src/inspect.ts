@@ -13,7 +13,7 @@ import {
   type Mode,
   type Opened,
   phone,
-  redrawn,
+  resize,
 } from "./visit.ts";
 
 export interface Finding extends Measured {
@@ -364,9 +364,8 @@ export class Inspector {
     }
   }
 
-  private async resize(stop: Stop, width: number, height: number) {
-    await stop.opened.page.setViewportSize({ width, height });
-    await redrawn(stop.opened.page);
+  private resize(stop: Stop, width: number, height: number) {
+    return resize(stop.opened.page, width, height);
   }
 
   async look(stop: Stop) {
@@ -396,9 +395,11 @@ export class Inspector {
     const layers = stop.seen.layers.length;
     const rooms = new Map<number, Room>();
     for (const width of kind === "page" ? sweep : stateWidths) {
-      if (width !== device.width)
-        await this.resize(stop, width, width < 700 ? phone.height : device.height);
+      const isBack =
+        width === device.width ||
+        (await this.resize(stop, width, width < 700 ? phone.height : device.height));
       // Some surfaces close when the window changes. The phone looks at them by itself.
+      if (!isBack) break;
       if (kind === "layer" && (await ask(page, "seen")).layers.length < layers) break;
       await this.geometry(stop, width);
       if (kind === "page" && (width >= 1000 || width === small))
