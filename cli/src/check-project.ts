@@ -73,6 +73,8 @@ export async function checkProject(
         places,
         values: inks.flatMap((one) => manifest.values[one] ?? []),
         mainAction: manifest.promises?.mainAction,
+        style: manifest.name,
+        fonts: (manifest.fonts ?? []).map((one) => one.family),
       });
       const explored: Explored = await explore({
         browser,

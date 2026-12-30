@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
+import { Arrivals, type Missing } from "./arrivals.ts";
 import { type Guard, type GuardWishes, guard } from "./held.ts";
 import { Loading, watch } from "./idle.ts";
 import {
@@ -75,6 +76,8 @@ export interface Opened {
   held: () => string[];
   /** Calls this with every request that would change something, held back or not. */
   listen: Guard["listen"];
+  /** Fonts, style sheets and scripts that the page needs and has not got. `fonts` are those of the style. */
+  missing: (fonts: string[]) => Promise<Missing[]>;
   /** From now on an answer of the server comes at once, and is not held back for what stands there before it. */
   atOnce: () => Promise<void>;
   close: () => Promise<void>;
@@ -104,6 +107,7 @@ export async function open(
   await page.addInitScript(listen);
   await page.addInitScript(windows);
   await watched(page, 250);
+  const arrivals = new Arrivals(page, own.isHeld);
   await page.addInitScript(install);
   if (first) await fontsLate(page);
   const followed = await follow?.(page);
@@ -133,6 +137,7 @@ export async function open(
     },
     held: () => own.held,
     listen: own.listen,
+    missing: (fonts) => arrivals.missing(fonts),
     atOnce: () =>
       page.evaluate(() => {
         if (window.__liveryWatch) window.__liveryWatch.wait = 0;

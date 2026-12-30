@@ -1,5 +1,6 @@
 import { availableParallelism } from "node:os";
 import type { Browser, BrowserContext } from "playwright";
+import { measuredOf } from "./arrivals.ts";
 import { type Guard, guard, type Held, nothingHeld, together } from "./held.ts";
 import { held as heldStill } from "./idle.ts";
 import type { Control, Seen } from "./measure.ts";
@@ -173,6 +174,8 @@ interface Shown {
   /** What can be pressed on. Below a press these are the things that came with it. */
   controls: Control[];
   links: string[];
+  /** On a page with nothing on it, the files that did not come: "/assets/index.js got 404". */
+  missing: string[];
   took?: (stop: Stop) => void;
 }
 
@@ -455,6 +458,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
           ? controls
           : cameWith(known, controls, chain.at(-1)),
       links: isPage ? (await ask(page, "links")).flatMap((one) => below(one) ?? []) : [],
+      missing: base.words.trim() ? [] : (await opened.missing([])).map((one) => measuredOf(one)),
       ...(wishes.read && { took: await wishes.read(opened, device) }),
     };
   };
@@ -462,14 +466,15 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** Decides whether this was seen before, and what comes after it. It waits for nothing, so it is done in order. */
   const settle = (job: Job, reached: Shown): Omit<Stop, "order"> | undefined => {
     const { device, address, chain, said } = job;
-    const { opened, base, before, after, through, controls, links } = reached;
+    const { opened, base, before, after, through, controls, links, missing: lacks } = reached;
     const isObject = addresses.isObject(address);
     const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
     if (chain.length === 0 && !said) {
       const at = below(base.url) ?? address;
       if (!base.words.trim()) {
         const [error] = opened.errors();
-        throw new Error(`the page is empty${error ? `, and reports: ${error}` : ""}`);
+        const reports = error ? `, and reports: ${error}` : "";
+        throw new Error([`the page is empty${reports}`, ...lacks].join(". "));
       }
       // An address that only the source names, and that no page belongs to. The start is a page in any case: an
       // application with one page shows it at every address.
