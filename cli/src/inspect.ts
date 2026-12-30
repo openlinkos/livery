@@ -3,7 +3,7 @@ import { elementOf, keyOf, type Missing, measuredOf, together } from "./arrivals
 import type { Stop } from "./explore.ts";
 import type { Measured, Room } from "./measure.ts";
 import { type Box, Pictures } from "./picture.ts";
-import type { Cause, Places } from "./places.ts";
+import type { Cause, Place, Places } from "./places.ts";
 import { ruleOf } from "./rules.ts";
 import {
   ask,
@@ -16,18 +16,103 @@ import {
   redrawn,
 } from "./visit.ts";
 
+/** What was measured at a place, in words. */
+type Words = Pick<Measured, "element" | "measured" | "required" | "hint">;
+
+/** One of the places at which a cause was seen. */
+export interface Spot {
+  address: string;
+  /** When it was visited. */
+  order: number;
+  widths: Set<number>;
+  modes: Set<Mode>;
+  /** What is said when this place speaks for the others. */
+  words: Words;
+}
+
 export interface Finding extends Measured {
   /** Where it was seen first. */
   on: string;
   address: string;
+  /** Those of all places. */
   widths: Set<number>;
   modes: Set<Mode>;
-  /** Every place at which the same cause was seen, with its address and the order in which it was visited. */
-  places: Map<string, { address: string; order: number }>;
+  /** Every place at which the same cause was seen, by its name. */
+  places: Map<string, Spot>;
   /** That of the first place. */
   order: number;
   cause: Cause;
   picture?: Buffer;
+}
+
+/** A finding as it can be written into a file. */
+export type Written = Omit<Finding, "widths" | "modes" | "places" | "picture"> & {
+  places: [string, Omit<Spot, "widths" | "modes"> & { widths: number[]; modes: Mode[] }][];
+  picture?: string;
+};
+export const written = ({ widths: _, modes: __, places, picture, ...one }: Finding): Written => ({
+  ...one,
+  places: [...places].map(([name, { widths, modes, ...spot }]) => [
+    name,
+    { ...spot, widths: [...widths], modes: [...modes] },
+  ]),
+  ...(picture && { picture: picture.toString("base64") }),
+});
+export const readBack = ({ places: all, picture, ...one }: Written): Finding => {
+  const places = new Map(
+    all.map(([name, { widths, modes, ...spot }]) => [
+      name,
+      { ...spot, widths: new Set(widths), modes: new Set(modes) },
+    ]),
+  );
+  return {
+    ...one,
+    places,
+    ...everyOf({ places }),
+    ...(picture && { picture: Buffer.from(picture, "base64") }),
+  };
+};
+
+/** What an earlier run has seen on the pages that are not opened again. */
+export interface Before {
+  findings: Finding[];
+  missing: Missing[];
+  /** On which page every kind of control was tried. */
+  taken: Record<string, string>;
+}
+
+/**
+ * A finding without the pages that are opened again, or nothing when it was on no other. The first of those that are
+ * left speaks for them now. Nobody has looked there for its cause, so only what holds for that page as well is said of
+ * it, and no picture shows it.
+ */
+export function without(
+  finding: Finding,
+  isAgain: (address: string) => boolean,
+  hasRun: (file: string, address: string) => boolean,
+): Finding | undefined {
+  const places = new Map([...finding.places].filter(([, one]) => !isAgain(one.address)));
+  const [first] = [...places].sort((one, other) => one[1].order - other[1].order);
+  if (!first) return undefined;
+  const [on, { address, order, words }] = first;
+  if (on === finding.on) return { ...finding, places };
+  const { picture: _, cause, hint: __, ...rest } = finding;
+  const { at, selector, usedIn } = cause;
+  const isRight = (one: Place | undefined) => one && hasRun(one.file, address);
+  return {
+    ...rest,
+    ...words,
+    on,
+    address,
+    order,
+    places,
+    cause: {
+      // The rule of a style sheet is what the places have in common.
+      ...((selector || isRight(at)) && { at }),
+      ...(selector && { selector }),
+      ...(isRight(usedIn) && { usedIn }),
+    },
+  };
 }
 
 /** Widths between a phone and a large window, a finger apart. */
@@ -43,9 +128,23 @@ export interface InspectOptions {
   /** The style by its name, and the fonts that it brings. */
   style: string;
   fonts: string[];
-  /** How many findings get a picture. */
-  pictures?: number;
+  /** Nothing of it is on a page that is opened now. */
+  before?: Before | undefined;
+  /** Called with a page after it was given another size, because that can change what stands on it. */
+  resized?: ((page: Page, address: string) => Promise<void>) | undefined;
 }
+
+/** The widths and modes of all places. */
+function everyOf({ places }: Pick<Finding, "places">): Pick<Finding, "widths" | "modes"> {
+  const all = [...places.values()];
+  return {
+    widths: new Set(all.flatMap((one) => [...one.widths])),
+    modes: new Set(modes.filter((mode) => all.some((one) => one.modes.has(mode)))),
+  };
+}
+
+/** How many findings get a picture. */
+const mostPictures = 100;
 
 /** Rules that names of sixty letters can break. */
 const atRest = ["truncated", "overlap", "overflow"];
@@ -81,6 +180,29 @@ const tried = ["hover", "focus"] as const;
 /** The controls of one page that are tried there, for each way of trying them and each mode. */
 type Tries = Map<string, { ref: number; key: string }[]>;
 
+const wordsOf = (one: Missing, style: string) => ({
+  element: elementOf(one, style),
+  measured: measuredOf(one),
+});
+
+/** Every finding once, in the order of the pages. */
+export function inOrder({ findings, missing: files }: Before, style: string): Finding[] {
+  const keys = new Set(findings.map((one) => one.key));
+  /** What breaks with the names as they are is no matter of long names. */
+  const isKnownAtRest = ({ rule, key }: Finding) =>
+    rule === "long-name" &&
+    atRest.some((one) => keys.has(`${one} ${key.replace(/^long-name /, "")}`));
+  const missing = new Map(files.map((one) => [keyOf(one), wordsOf(one, style)]));
+  return findings
+    .filter((one) => !isKnownAtRest(one))
+    .map((one) => ({ ...one, ...everyOf(one), ...missing.get(one.key) }))
+    .sort((one, other) => one.order - other.order || (one.key < other.key ? -1 : 1))
+    .map((one, at) => {
+      const { picture, ...rest } = one;
+      return at < mostPictures && picture ? { ...rest, picture } : rest;
+    });
+}
+
 /**
  * Measures what it is shown, and reports the same cause once. Many pages are looked at side by side, and the first
  * one in their order speaks for the others, not the one that was ready first.
@@ -90,34 +212,24 @@ export class Inspector {
   private readonly pictures: Pictures;
   /** Files that did not come, from every page. A finding names all that have its cause. */
   private missing: Missing[] = [];
-  /** Kinds of controls that a page before this one tries. */
-  private readonly taken = new Set<string>();
+  /** Kinds of controls that a page before this one tries, with the address of that page. */
+  private readonly taken = new Map<string, string>();
   private readonly tries = new Map<number, Tries>();
   private readonly options: InspectOptions;
 
   constructor(options: InspectOptions) {
     this.options = options;
     this.pictures = new Pictures(options.browser);
+    const { findings = [], missing = [], taken = {} } = options.before ?? {};
+    for (const one of findings) this.all.set(one.key, one);
+    this.missing = missing;
+    this.taken = new Map(Object.entries(taken));
   }
 
-  /** Everything that was found, in the order of the pages. */
-  get found(): Finding[] {
-    const most = this.options.pictures ?? 100;
-    const missing = new Map(this.missing.map((one) => [keyOf(one), this.wordsOf(one)]));
-    return [...this.all.values()]
-      .filter((one) => !this.isKnownAtRest(one))
-      .map((one) => ({ ...one, ...missing.get(one.key) }))
-      .sort((one, other) => one.order - other.order || (one.key < other.key ? -1 : 1))
-      .map((one, at) => {
-        const { picture, ...rest } = one;
-        return at < most && picture ? { ...rest, picture } : rest;
-      });
-  }
-
-  /** What breaks with the names as they are is no matter of long names. */
-  private isKnownAtRest({ rule, key }: { rule: string; key: string }) {
-    const base = key.replace(/^long-name /, "");
-    return rule === "long-name" && atRest.some((one) => this.all.has(`${one} ${base}`));
+  /** Everything that was found. `inOrder` puts it together for a report. */
+  get found(): Before {
+    const { missing, taken } = this;
+    return { findings: [...this.all.values()], missing, taken: Object.fromEntries(taken) };
   }
 
   /**
@@ -143,7 +255,7 @@ export class Inspector {
         const left = controls.filter(({ key }) => {
           const name = `${way} ${key}`;
           if (this.taken.has(name)) return false;
-          this.taken.add(name);
+          this.taken.set(name, stop.address);
           return true;
         });
         own.set(way, left);
@@ -163,20 +275,27 @@ export class Inspector {
       // What holds for a page as a whole is another matter on every page.
       const key = ruleOf(one.rule).ofPage ? `${one.key} ${address}` : one.key;
       const known = this.all.get(key);
-      if (known) {
-        known.widths.add(width);
-        known.modes.add(mode);
-        known.places.set(name, { address, order });
-        if (known.order <= order) continue;
-      }
+      const places = known?.places ?? new Map<string, Spot>();
+      const { element, required, hint } = one;
+      const spot: Spot = places.get(name) ?? {
+        address,
+        order,
+        widths: new Set(),
+        modes: new Set(),
+        words: { element, measured: one.measured, required, ...(hint && { hint }) },
+      };
+      places.set(name, spot);
+      spot.widths.add(width);
+      spot.modes.add(mode);
+      if (known && known.order <= order) continue;
       const entry: Finding = {
         ...one,
         key,
         on: name,
         address,
-        widths: known?.widths ?? new Set([width]),
-        modes: known?.modes ?? new Set([mode]),
-        places: known?.places ?? new Map([[name, { address, order }]]),
+        widths: spot.widths,
+        modes: spot.modes,
+        places,
         order,
         cause: {},
       };
@@ -189,7 +308,7 @@ export class Inspector {
       if (one.rule !== "focus-covered")
         entry.cause = await this.options.places.causeOf(where, properties);
       const before = [...this.all.values()].filter((it) => it.order < order).length;
-      if (before < (this.options.pictures ?? 100)) {
+      if (before < mostPictures) {
         // Only while it has the focus does the bar lie over it.
         if (one.rule === "focus-covered") {
           await ask(page, "top");
@@ -367,6 +486,7 @@ export class Inspector {
   private async resize(stop: Stop, width: number, height: number) {
     await stop.opened.page.setViewportSize({ width, height });
     await redrawn(stop.opened.page);
+    await this.options.resized?.(stop.opened.page, stop.address);
   }
 
   async look(stop: Stop) {
@@ -447,10 +567,6 @@ export class Inspector {
     }
   }
 
-  private wordsOf(one: Missing) {
-    return { element: elementOf(one, this.options.style), measured: measuredOf(one) };
-  }
-
   /** What the page needs and has not got. Whatever is measured on it after this is measured without it. */
   private async arrived(stop: Stop) {
     const all = await stop.opened.missing(this.options.fonts);
@@ -459,7 +575,7 @@ export class Inspector {
       rule: one.rule,
       key: keyOf(one),
       ref: -1,
-      ...this.wordsOf(one),
+      ...wordsOf(one, this.options.style),
       required: one.rule === "font-missing" ? "The font file" : "The file",
       ...(one.hint && { hint: one.hint }),
     }));

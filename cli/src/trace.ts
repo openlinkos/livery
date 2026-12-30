@@ -19,6 +19,11 @@ const isWhole = (html: string) =>
     .replace(/<(script|style|noscript|template|title)\b[\s\S]*?<\/\1>|<[^>]*>/g, " ")
     .replace(/\s+/g, " ").length > 200;
 
+const classesOn = (page: Page) =>
+  page.evaluate(() => [
+    ...new Set([...document.querySelectorAll("[class]")].flatMap((one) => [...one.classList])),
+  ]);
+
 /**
  * Writes down which files of the source run on which page, and which classes stand there, while the pages are looked
  * at for something else. After a change only the pages have to be opened again on which it can be noticed.
@@ -102,11 +107,7 @@ export class Trace {
         if ((await Promise.all(documents)).some(isWhole)) this.isWritten = true;
         const all = Promise.all([
           session.send("Profiler.takePreciseCoverage") as Promise<{ result: Script[] }>,
-          page.evaluate(() => [
-            ...new Set(
-              [...document.querySelectorAll("[class]")].flatMap((one) => [...one.classList]),
-            ),
-          ]),
+          classesOn(page),
         ]);
         const late = new Promise<undefined>((done) => setTimeout(done, longest));
         const [scripts, classes] = (await Promise.race([all, late])) ?? [];
@@ -120,9 +121,21 @@ export class Trace {
     };
   }
 
-  private async take(address: string, scripts: Script[], classes: string[], origin: string) {
+  /** Writes down which classes stand on a page now. It has others than before when it draws itself for another width. */
+  async glance(page: Page, address: string) {
+    if (this.blind) return;
+    const own = this.pageAt(address);
+    for (const one of await classesOn(page).catch(() => [])) own.classes.add(one);
+  }
+
+  private pageAt(address: string) {
     const own = this.pages.get(address) ?? { ran: new Set(), classes: new Set() };
     this.pages.set(address, own);
+    return own;
+  }
+
+  private async take(address: string, scripts: Script[], classes: string[], origin: string) {
+    const own = this.pageAt(address);
     for (const one of classes) own.classes.add(one);
     for (const { url, functions } of scripts) {
       const file = this.fileOf(url);
