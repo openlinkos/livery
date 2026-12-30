@@ -177,6 +177,33 @@ describe("livery update", () => {
     expect((JSON.parse(read(".livery/lock.json")) as Lock).version).toBe("9.0.0");
   });
 
+  it("finds it in the history as well when the interface stands in a folder of the repository", () => {
+    // Nothing is kept of the version, and no site has it any more, as in a fresh clone of the project.
+    const repository = project;
+    project = join(repository, "apps/desk");
+    write(
+      "package.json",
+      JSON.stringify({ dependencies: { react: "19.2.0", "react-dom": "19.2.0" } }),
+    );
+    write("src/ledger/style.json", "{}");
+    cpSync(join(repository, "src/ledger"), at("src/ledger"), { recursive: true });
+    write("livery.json", JSON.stringify({ style: "ledger", path: "src/ledger" }));
+    commit("Bring Ledger into the folder");
+    const tag = "src/ledger/components/tag.tsx";
+    write(tag, `${read(tag)}// Ours.\n`);
+    commit("Ours");
+    const next = nextLedger();
+    const { said } = livery("update", "--with", next);
+    expect(said).toContain('of this project ("Bring Ledger into the folder")');
+    expect(read(tag)).toMatch(/^\/\/ The first line is new\.[\s\S]*Ours\.\n$/);
+    commit("Update");
+    // A commit that is named by hand is read in the same way.
+    git("revert", "--no-edit", "HEAD");
+    const named = livery("update", "--with", next, "--base", "HEAD~3");
+    expect(named.said).toMatch(/is measured against commit HEAD~3/);
+    expect(read(tag)).toMatch(/^\/\/ The first line is new\.[\s\S]*Ours\.\n$/);
+  });
+
   it("changes nothing when it cannot be taken back or when nothing is newer", () => {
     expect(livery("update").said).toContain("is the newest version there is");
     const kbd = "src/ledger/components/kbd.tsx";

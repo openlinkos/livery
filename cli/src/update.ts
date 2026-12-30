@@ -67,8 +67,11 @@ const git = (root: string, ...words: string[]) =>
 /** The folder of the style as a commit of this project has it. */
 function filesIn(root: string, commit: string, path: string): Files | undefined {
   try {
-    const prefix = git(root, "rev-parse", "--show-prefix").toString("utf8").trim();
-    const tar = git(root, "archive", "--format=tar.gz", `${commit}:${prefix}${path}`);
+    const say = (what: string) => git(root, "rev-parse", what).toString("utf8").trim();
+    // From a folder below, Git would look for that folder in the tree once more.
+    const top = join(root, say("--show-cdup"));
+    const tree = `${commit}:${say("--show-prefix")}${path}`;
+    const tar = git(top, "archive", "--format=tar.gz", tree);
     const files = unpack(tar);
     return files.has("style.json") ? files : undefined;
   } catch {
