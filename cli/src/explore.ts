@@ -1,6 +1,7 @@
 import { availableParallelism } from "node:os";
 import type { Browser, BrowserContext } from "playwright";
 import { measuredOf } from "./arrivals.ts";
+import type { FirstAnswers } from "./firsts.ts";
 import { type Guard, guard, type Held, nothingHeld, together } from "./held.ts";
 import { held as heldStill } from "./idle.ts";
 import type { Control, Seen } from "./measure.ts";
@@ -94,6 +95,8 @@ export interface Wishes {
   trace?: Trace | undefined;
   /** What an earlier run has found, when only the pages in `first` are looked at again. */
   known?: Known | undefined;
+  /** What the server has answered first, for every window that asks for the same. */
+  answers?: FirstAnswers | undefined;
 }
 
 /** What is known of the pages that are not opened again. */
@@ -139,7 +142,7 @@ export interface Explored {
   enter: (
     address: string,
     device: Device,
-    options?: Pick<OpenOptions, "first" | "send">,
+    options?: Pick<OpenOptions, "first" | "send" | "given">,
   ) => Promise<Opened>;
   /** Keeps what a window of its own would change from the server, as `enter` does. */
   guard: (context: BrowserContext) => Promise<Guard>;
@@ -245,6 +248,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   const addresses = new Addresses(wishes.routes);
   const { reads, writes } = wishes;
   const held = nothingHeld();
+  const given = wishes.answers?.at(origin + start);
   const found: Explored = {
     pages: [],
     linked: [],
@@ -262,10 +266,11 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         reads,
         writes,
         held,
+        given,
         follow: wishes.trace && ((page) => (wishes.trace as Trace).follow(page, address)),
         ...options,
       }),
-    guard: (context) => guard(context, { reads, writes, held }),
+    guard: (context) => guard(context, { reads, writes, held, given }),
     held: () => together([held]),
     shapeOf: (address) => addresses.shapeOf(address).key,
   };
