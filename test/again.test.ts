@@ -245,6 +245,12 @@ describe("something that the command cannot press", () => {
       const again = await livery("compare", "--again");
       expect(again.code, again.words).toBe(0);
       expect(again.words).toContain("Everything has an answer.");
+
+      const dropped = await livery("compare", "--drop", id, "--why", "Nobody has used the chart");
+      expect(dropped.code, dropped.words).toBe(0);
+      expect(readFileSync(join(root, ".livery/dropped.json"), "utf8")).toContain(
+        'What is there after \\"Chart\\"',
+      );
     },
     6 * minutes,
   );
