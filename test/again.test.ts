@@ -220,6 +220,42 @@ describe("a comparison after a change of some files", () => {
   );
 });
 
+describe("something that the command cannot press", () => {
+  it(
+    "keeps the comparison open until somebody has opened it by hand and says so",
+    async () => {
+      // Something lies over the button, so no pointer gets to it.
+      const covered =
+        "<div style='position: relative'><button>Chart</button><i style='position: absolute; inset: 0'></i></div>";
+      writeParts(root, change("src/pages/tides.js", "<h1>Tides</h1>", `<h1>Tides</h1>${covered}`));
+      const first = await livery("compare", "--again");
+      expect(first.code, first.words).toBe(2);
+      expect(first.words).toContain('/tides, after "Chart" (');
+      const last = first.words.trim().split("\n").at(-1) ?? "";
+      expect(last).toMatch(/^ {2}node \.livery\/livery\.mjs compare --found o\w+ --why ".+"$/);
+      const id = last.split(" ").find((one) => /^o\w+$/.test(one)) ?? "";
+
+      const answered = await livery("compare", "--found", id, "--why", "It opens the same chart");
+      expect(answered.code, answered.words).toBe(0);
+      expect(answered.words).toContain("because this command could not open it: 1.");
+      expect(answered.words).toContain("Everything has an answer.");
+      expect(answered.words).not.toContain('after "Chart"');
+
+      // It is not asked again, also when every page is opened once more.
+      const again = await livery("compare", "--again");
+      expect(again.code, again.words).toBe(0);
+      expect(again.words).toContain("Everything has an answer.");
+
+      const dropped = await livery("compare", "--drop", id, "--why", "Nobody has used the chart");
+      expect(dropped.code, dropped.words).toBe(0);
+      expect(readFileSync(join(root, ".livery/dropped.json"), "utf8")).toContain(
+        'What is there after \\"Chart\\"',
+      );
+    },
+    6 * minutes,
+  );
+});
+
 describe("a comparison of an application that was built", () => {
   it(
     "knows by the source map which file runs where, and does not take an old build for one of now",

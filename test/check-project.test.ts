@@ -12,8 +12,8 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkProject } from "../cli/src/check-project.ts";
 import { look, lookText } from "../cli/src/look.ts";
-import type { Lock, ProjectFile } from "../cli/src/project.ts";
-import { textOf } from "../cli/src/report.ts";
+import type { Exception, Lock, ProjectFile } from "../cli/src/project.ts";
+import { openedByHand, textOf } from "../cli/src/report.ts";
 import { documentOf } from "./check/pages.ts";
 import { served } from "./check/served.ts";
 
@@ -93,6 +93,105 @@ const placesOf = (all: { rule: string; on?: string; also: string[]; excepted?: s
       ].join(": "),
     )
     .sort();
+
+it("takes what somebody has opened by hand, as the line that it prints says it, and nothing without a reason", async () => {
+  /** A page that has a button the first time only, so that nobody can press it here. */
+  const checkedWith = (project: ProjectFile) => {
+    writeFileSync(join(root, ".livery/project.json"), JSON.stringify(project));
+    let asked = 0;
+    return served(
+      (path) =>
+        path === "/sessions"
+          ? documentOf({
+              name: "sessions",
+              body: asked++ === 0 ? "<button>Time range</button>" : "<p>Nothing is open</p>",
+            })
+          : undefined,
+      (url) => checkProject(root, lock, { url, only: ["/sessions"] }),
+    );
+  };
+  const first = await checkedWith({});
+  expect(first.code).toBe(2);
+  const text = textOf(first);
+  expect(text).toContain('- /sessions, after "Time range": "Time range" was not there any more');
+  const line = text.split("\n").find((one) => one.startsWith("  {")) ?? "";
+  const exception = JSON.parse(line) as Exception;
+  expect(exception).toMatchObject({
+    rule: "not-opened",
+    where: '/sessions, after "Time range"',
+  });
+
+  const unsaid = await checkedWith({ exceptions: [{ ...exception, reason: "" }] });
+  expect(unsaid.code).toBe(2);
+  expect(textOf(unsaid)).toContain("the exception for not-opened: it has no reason");
+  const elsewhere = { ...exception, where: '/orders, after "Time range"' };
+  expect((await checkedWith({ exceptions: [elsewhere] })).code).toBe(2);
+
+  const reason = "Opened by hand under History: two fields and a button, in order at 1440 and 390";
+  const settled = await checkedWith({ exceptions: [{ ...exception, reason }] });
+  expect([settled.code, settled.notLooked]).toEqual([0, []]);
+  expect(settled.verdict).toContain("No errors, 1 excepted with a reason.");
+  expect(settled.byHand).toMatchObject([{ what: '/sessions, after "Time range"', reason }]);
+}, 90_000);
+
+it("says in its last lines that a control is to be opened by hand, and ends with 0 after the answer", async () => {
+  // Something lies over the button, so no pointer gets to it, in this run and in the next.
+  const covered =
+    "<div style='position: relative'><button>Chart</button><i style='position: absolute; inset: 0'></i></div>";
+  const checkedWith = (project: ProjectFile) => {
+    writeFileSync(join(root, ".livery/project.json"), JSON.stringify(project));
+    return served(
+      (path) =>
+        path === "/"
+          ? documentOf({ name: "start", body: '<a href="/tides">Tides</a>' })
+          : path === "/tides"
+            ? documentOf({ name: "tides", body: covered })
+            : undefined,
+      (url) => checkProject(root, lock, { url }),
+    );
+  };
+  const first = await checkedWith({});
+  expect(first.code, textOf(first)).toBe(2);
+  expect(first.next?.join("\n")).toMatch(
+    /^Not finished: no error is open, and 1 control could not be opened\. .+, and it ends with 0:\n {2}`livery check --url /,
+  );
+  const line =
+    textOf(first)
+      .split("\n")
+      .find((one) => one.startsWith("  {")) ?? "";
+  const exception = { ...(JSON.parse(line) as Exception), reason: "Opened by hand: a chart" };
+  const settled = await checkedWith({ exceptions: [exception] });
+  expect(settled.code, textOf(settled)).toBe(0);
+  expect(settled.next).toBeUndefined();
+}, 120_000);
+
+it("takes the answer for one control on every address of its page, and not for what comes after it", () => {
+  const why = '"Time range" was not there any more';
+  const oneOf = (address: string, part: string) => ({
+    what: `${address}, ${part}`,
+    why,
+    on: address,
+    shape: "/sessions",
+    part,
+  });
+  const time = 'after "Time range"';
+  const page = { what: "/sessions", why: "It did not open" };
+  const all = [
+    oneOf("/sessions?range=24h", time),
+    oneOf("/sessions?range=7d", time),
+    oneOf("/sessions", `${time}, "Custom"`),
+    page,
+  ];
+  const where = `/sessions, ${time}`;
+  const { rest, byHand } = openedByHand(all, {
+    exceptions: [
+      { rule: "not-opened", where, reason: "Two fields and a button" },
+      { rule: "not-opened", where: "/sessions", reason: "A page is not answered for" },
+    ],
+  });
+  expect(byHand.map((one) => one.on)).toEqual(["/sessions?range=24h", "/sessions?range=7d"]);
+  expect(rest).toEqual([all[2], page]);
+});
 
 it("does not count the main actions of a page of samples, and holds it to every other rule", async () => {
   const reason = "It shows every component";

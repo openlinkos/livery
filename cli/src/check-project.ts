@@ -25,7 +25,7 @@ import {
 import { openedHere, type Run } from "./kept.ts";
 import { type Place, Places } from "./places.ts";
 import { type Lock, type ProjectFile, paths, readProject, writeIgnore } from "./project.ts";
-import { entriesOf, type Report, reasonsOf, reportOf, write } from "./report.ts";
+import { entriesOf, openedByHand, type Report, reasonsOf, reportOf, write } from "./report.ts";
 import { routesOf } from "./routes.ts";
 import { styleAt } from "./styles.ts";
 import type { Trace } from "./trace.ts";
@@ -198,10 +198,9 @@ async function look(
         },
       });
       const shapes = { ...kept?.shapes };
-      for (const { address } of opened) {
-        const [path = "/"] = address.split("?");
-        shapes[address] = kindOf(shapes, address) ?? explored.shapeOf(path);
-      }
+      const kindHere = (address: string) =>
+        kindOf(shapes, address) ?? explored.shapeOf(address.split("?")[0] ?? "/");
+      for (const { address } of opened) shapes[address] = kindHere(address);
       const { findings, taken, missing: files } = inspector.found;
       return {
         opened: [...(kept?.opened ?? []), ...opened].sort((one, other) => one.order - other.order),
@@ -212,7 +211,9 @@ async function look(
         taken,
         notLooked: [
           ...(kept?.notLooked ?? []),
-          ...explored.notLooked.filter((one) => !one.what.endsWith(notPressed)),
+          ...explored.notLooked
+            .filter((one) => !one.what.endsWith(notPressed))
+            .map((one) => ({ ...one, ...(one.part && one.on && { shape: kindHere(one.on) }) })),
           ...unsure.sort((one, other) => (one.why < other.why ? -1 : 1)),
         ],
         unpressed: { ...kept?.unpressed, ...explored.unpressed },
@@ -333,7 +334,8 @@ export async function checkProject(
       : await kept();
     const { opened, pages, notLooked: failed, held, how } = gathered;
     const left = sumOf(gathered.unpressed);
-    const notLooked = [...(left > 0 ? [cutOff(left, gathered.most)] : []), ...failed, ...noReason];
+    const { rest, byHand } = openedByHand(failed, project);
+    const notLooked = [...(left > 0 ? [cutOff(left, gathered.most)] : []), ...rest, ...noReason];
     if (pages.length === 0 && notLooked.length === 0)
       notLooked.unshift({
         what: "the pages",
@@ -355,7 +357,7 @@ export async function checkProject(
         call: { only, url, ...(gathered.most !== enough && { most: gathered.most }) },
       },
       notLooked,
-      change,
+      { ...change, byHand },
     );
     writeIgnore(root);
     write(

@@ -17,6 +17,7 @@ import {
   explore,
   type Known,
   missing,
+  mostAlike,
   notPressed,
   type NotLooked as Open,
   type Reached,
@@ -51,6 +52,7 @@ import {
   ask,
   type Device,
   desktop,
+  Gone,
   type Opened,
   phone,
   pressAgain,
@@ -285,8 +287,7 @@ export async function reopen(
   const opened = await enter(address, device);
   try {
     await opened.atOnce();
-    for (const one of chain)
-      if (!(await pressAgain(opened, one))) throw new Error(`"${one.name}" was not there any more`);
+    for (const one of chain) if (!(await pressAgain(opened, one))) throw new Gone(one);
     return opened;
   } catch (error) {
     await opened.close();
@@ -1174,7 +1175,14 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       ],
       facts: nothing,
       asked: { lists: [], modules: [] },
-      notLooked: [...(kept?.notLooked ?? []), ...explored.notLooked, ...notLooked],
+      notLooked: [
+        ...(kept?.notLooked ?? []),
+        ...explored.notLooked.map((one) => ({
+          ...one,
+          ...(one.part && one.on && { shape: shapeOf(one.on) }),
+        })),
+        ...notLooked,
+      ],
       unpressed: [
         ...new Set([...(kept?.unpressed ?? []), ...Object.keys(explored.unpressed).map(shapeOf)]),
       ],
@@ -1188,8 +1196,14 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       held: kept ? together([kept.held, explored.held()]) : explored.held(),
     });
     const deviceOf = (one: Place) => (one.width === phone.width ? phone : desktop);
-    const fail = (what: string, error: unknown, on: string) =>
-      gathered.notLooked.push({ what, why: (error as Error).message.split("\n")[0] ?? "", on });
+    const fail = (what: string, error: unknown, { address, shape }: Place, part: string) =>
+      gathered.notLooked.push({
+        what,
+        why: (error as Error).message.split("\n")[0] ?? "",
+        on: address,
+        part,
+        shape,
+      });
     const fresh = places.filter((one) => !isKept.has(one));
 
     // One list of each page is enough, and the one without a filter shows everything.
@@ -1205,7 +1219,8 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
         const noughts = await noughtsOf(explored, one, deviceOf(one));
         if (noughts) gathered.noughts.push(noughts);
       } catch (error) {
-        fail(`the order of ${one.name}`, error, one.address);
+        const part = `the order of the list${one.width === phone.width ? " on a phone" : ""}`;
+        fail(`the order of ${one.name}`, error, one, part);
       }
     });
     gathered.orders.sort(
@@ -1240,13 +1255,37 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       else if (submit) gathered.submits.push(submit);
       isDone();
     });
-    for (const { one, form, at } of again)
+    for (const { one, form, at } of again) {
+      const sendOn = (address: string) =>
+        trySubmit(explored.enter, { ...one, address }, at, { sent, shapeOf });
+      /** What leads to the form can be gone from its page, and still be there with something else in the address. */
+      const sendElsewhere = async () => {
+        const alike = gathered.places.filter(
+          (it) =>
+            it.kind === "page" &&
+            it.shape === one.shape &&
+            it.width === one.width &&
+            it.address !== one.address,
+        );
+        for (const { address } of alike.slice(0, mostAlike)) {
+          const submit = await sendOn(address).catch(() => undefined);
+          if (submit?.title !== form.title) continue;
+          if (!form.submit || submit.button === form.submit.name) return submit;
+        }
+        return undefined;
+      };
       try {
-        const submit = await trySubmit(explored.enter, one, at, { sent, shapeOf });
+        const submit = await sendOn(one.address).catch(async (error) => {
+          const other = error instanceof Gone ? await sendElsewhere() : undefined;
+          if (other) return other;
+          throw error;
+        });
         if (submit) gathered.submits.push(submit);
       } catch (error) {
-        fail(`what "${form.title}" sends`, error, one.address);
+        const part = `what "${form.title}" sends`;
+        fail(part, error, one, part);
       }
+    }
     // Which one was ready first is not the same in every run.
     const placeOf = (one: Submit) => [one.shape, one.address, one.title, one.button].join(" ");
     gathered.submits.sort((one, other) => placeOf(one).localeCompare(placeOf(other)));

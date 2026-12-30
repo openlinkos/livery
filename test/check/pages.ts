@@ -53,6 +53,11 @@ const late =
   '@font-face { font-family: Late; src: url("/late.woff2") format("woff2"); font-display: swap; }';
 const words = "Three crates of rope and a box of tape for the boat in the yard. ".repeat(5);
 
+/** A button that lets the page fill the screen. Something stands there only as long as it does. */
+const fillsTheScreen = `<button onclick="document.documentElement.requestFullscreen()">Full screen</button>
+  <p id="all" hidden>Everything that is in the yard</p>
+  <script>document.addEventListener("fullscreenchange", () => { document.getElementById("all").hidden = !document.fullscreenElement; })</script>`;
+
 /** A table with an icon, and what a style does to find out whether its columns have room beside each other. */
 const measured = {
   css: ".tight :is(tbody, tr, th, td) { display: block; } .tight td { height: 40px; }",
@@ -64,6 +69,14 @@ const toggles = (id: string) =>
   `onclick="const it = document.getElementById('${id}'); it.hidden = !it.hidden; this.setAttribute('aria-expanded', !it.hidden)"`;
 
 export const bad: Page[] = [
+  {
+    // Only the window that fills the screen has it, and only when that screen is a small one.
+    name: "fills-the-screen-and-goes-past-it",
+    finds: "overflow",
+    says: /360 to 640px/,
+    css: "#all { width: 660px; }",
+    body: fillsTheScreen,
+  },
   {
     name: "faint",
     finds: "contrast",
@@ -677,6 +690,10 @@ export const good: Page[] = [
     css: "html { scroll-padding-block-end: 220px; } body { padding-bottom: 80px; } .far { height: 1600px; } .bar { position: fixed; inset: auto 0 0; height: 56px; padding: 16px 24px; background: var(--plane); } .surface { position: absolute; left: 24px; padding: 8px; background: var(--plane); }",
     body: `<div class="far"></div><div class="surface"><button>Sign out</button></div><div class="bar">Mara Lind</div>
       <script>const it = document.querySelector(".surface"); const put = () => requestAnimationFrame(() => { it.style.top = scrollY + innerHeight - 130 + "px"; }); it.style.top = innerHeight - 130 + "px"; addEventListener("scroll", put); addEventListener("resize", put);</script>`,
+  },
+  {
+    name: "fills-the-screen",
+    body: fillsTheScreen,
   },
   {
     name: "ground-as-focus",

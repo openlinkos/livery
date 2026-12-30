@@ -1,7 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { askFor, type Behind, firstsPath, movingText, nameOfList } from "./behind.ts";
-import { type Compared, compareAll, type Item, isThere, type Layer, spotsText } from "./compare.ts";
+import {
+  type Compared,
+  compareAll,
+  type Item,
+  idOf,
+  isThere,
+  type Layer,
+  spotsText,
+} from "./compare.ts";
 import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import type { Explored } from "./explore.ts";
@@ -56,6 +64,12 @@ interface Answer {
 }
 type Answers = Record<string, Answer>;
 
+/**
+ * With an id it is something on a page that somebody can press by hand and answer for. A page has none, and nor has
+ * what a limit has left out.
+ */
+type Unopened = Recorded["notLooked"][number] & { id?: string };
+
 interface Result extends Compared {
   from: string;
   /** The same with the commit, and with the style that was there already. */
@@ -69,7 +83,7 @@ interface Result extends Compared {
   pages: number;
   /** The address that was named to the command. The next command needs it too. */
   url?: string;
-  notLooked: Recorded["notLooked"];
+  notLooked: Unopened[];
   /** What the record says of itself that it does not hold. */
   unseen: Recorded["notLooked"];
   /** What was kept from the server while the pages were compared. */
@@ -259,7 +273,9 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     pages: gathered.pages.length,
     ...(wishes.url && { url: wishes.url }),
     run: { ...run, kinds: kindsOf(gathered).length },
-    notLooked: gathered.notLooked,
+    notLooked: gathered.notLooked.map((one) =>
+      one.part ? { ...one, id: idOf("opened", `${one.shape} ${one.part}`) } : one,
+    ),
     unseen: record.notLooked,
     held: together([gathered.held, held]),
     behind: now,
@@ -366,6 +382,8 @@ function answer(root: string, record: Recorded, { drop: gone, found, why }: Comp
   const { groups } = groupsOf(result.items);
   /** A thing by its own id, or everything in a group that is still open. */
   const named = (id: string): Item[] => {
+    const unopened = result.notLooked.find((one) => one.id === id);
+    if (unopened) return [itemOf(unopened)];
     const group = groups.find((one) => one.id === id);
     const own = result.items.filter((one) =>
       group ? group.items.includes(one.id) && isOpen(one, answers) : one.id === id,
@@ -414,6 +432,58 @@ const headOf: Record<Layer, string> = {
 
 /** Nobody has answered it, and no other page of before shows it now. */
 const isOpen = (one: Item, answers: Answers) => !answers[one.id] && one.state !== "moved";
+
+const spotOf = ({ shape = "", part = "" }: Unopened) =>
+  `${shape} ${part.endsWith("on a phone") ? phone.width : desktop.width}`;
+
+/** What could not be opened, as a thing that an answer can be given for. */
+const itemOf = (one: Unopened): Item => ({
+  id: one.id ?? "",
+  layer: "wiring",
+  state: "unseen",
+  what: `What is there ${one.part}`,
+  where: [spotOf(one)],
+  now: [],
+});
+
+/** Each thing once that somebody can open by hand, although several addresses of its page have it. */
+const byHandIn = (all: Unopened[]) =>
+  all.filter(({ id }, at) => id && all.findIndex((one) => one.id === id) === at);
+const answerText = (id = "<id>") =>
+  `  ${self} compare --found ${id} --why "how you opened it, and what is there"`;
+
+/** What could not be opened and has no answer, and how it gets one. */
+function unopenedLines(all: Unopened[]): string[] {
+  const byHand = byHandIn(all);
+  const others = all.filter((one) => !one.id);
+  const more = (some: unknown[], most: number) =>
+    some.length > most ? `and ${some.length - most} more in ${openPath}` : "";
+  const lineOf = ({ id, what, why }: Unopened) => {
+    const same = all.filter((one) => one.id === id).length - 1;
+    return `  ${id}  ${what} (${why})${same > 0 ? `, and the same at ${count(same, "other address", "other addresses")}` : ""}`;
+  };
+  return [
+    ...(byHand.length > 0
+      ? [
+          "",
+          "Could not be opened, so nobody knows whether everything behind it is still there:",
+          ...byHand.slice(0, most.single).map(lineOf),
+          ...(byHand.length > most.single ? [`  ${more(byHand, most.single)}`] : []),
+          `Open ${byHand.length > 1 ? "each" : "it"} by hand and see what is there. Bring back in the source what is missing. Then answer:`,
+          answerText(byHand.length > 1 ? undefined : byHand[0]?.id),
+        ]
+      : []),
+    ...(others.length > 0
+      ? [
+          "",
+          `Could not be opened: ${others
+            .slice(0, 5)
+            .map((one) => `${one.what} (${one.why})`)
+            .join("; ")}${others.length > 5 ? ` ${more(others, 5)}` : ""}.`,
+        ]
+      : []),
+  ];
+}
 
 /** What the project and its pictures say about the things that are open. */
 function aroundOf(root: string, { shapes }: Recorded): Around {
@@ -551,7 +621,7 @@ function openText(
     ),
     ...part(
       "Could not be opened:",
-      notLooked.map((one) => `  ${one.what} (${one.why})`),
+      notLooked.map(({ id, what, why }) => `  ${id ? `${id}  ` : ""}${what} (${why})`),
     ),
     ...part("Kept from the server:", heldText(held, Number.POSITIVE_INFINITY)),
   ].join("\n\n");
@@ -564,7 +634,10 @@ function report(
   record: Recorded,
   took: string[] = [],
 ): Said {
-  const { there, items, differences, notLooked } = result;
+  const { there, items, differences } = result;
+  const isAnswered = ({ id }: Unopened) => id !== undefined && answers[id] !== undefined;
+  const notLooked = result.notLooked.filter((one) => !isAnswered(one));
+  const answered = byHandIn(result.notLooked.filter(isAnswered)).length;
   const lineOf = (layer: Layer) => {
     const own = items.filter((one) => one.layer === layer);
     const many = (has: (one: Item) => boolean) => own.filter(has).length;
@@ -611,6 +684,9 @@ function report(
     lineOf("wiring"),
     lineOf("flows"),
     lineOf("facts"),
+    ...(answered > 0
+      ? [`Answered by hand, because this command could not open it: ${answered}.`]
+      : []),
     ...(isUnpictured
       ? [
           "Pictures: not compared. The source has changed since every kind of page was last put beside the style.",
@@ -662,15 +738,7 @@ function report(
           `An earlier change left this out, and it is still not there: ${result.still.slice(0, 5).join("; ")}${result.still.length > 5 ? ` and ${result.still.length - 5} more` : ""}.`,
         ]
       : []),
-    ...(notLooked.length > 0
-      ? [
-          "",
-          `Could not be opened: ${notLooked
-            .slice(0, 5)
-            .map((one) => `${one.what} (${one.why})`)
-            .join("; ")}${notLooked.length > 5 ? ` and ${notLooked.length - 5} more` : ""}.`,
-        ]
-      : []),
+    ...unopenedLines(notLooked),
     ...(result.unseen.length > 0
       ? [
           "",
@@ -692,12 +760,12 @@ function report(
       single,
       open,
       isUnpictured,
-      notLooked: notLooked.length,
+      notLooked,
       over,
       url: result.url,
     }),
   ].join("\n");
-  write(root, openPath, `${openText(found, open, around, result)}\n`);
+  write(root, openPath, `${openText(found, open, around, { ...result, notLooked })}\n`);
   return { words, code, data: { ...result, answers, groups } };
 }
 
@@ -776,7 +844,7 @@ function nextOf({
   single: Item[];
   open: Item[];
   isUnpictured: boolean;
-  notLooked: number;
+  notLooked: Unopened[];
   over: number;
   url: string | undefined;
 }): string[] {
@@ -784,6 +852,7 @@ function nextOf({
   const others = open.some((one) => one.layer !== "flows");
   const [group] = groups;
   const [one] = single;
+  const byHand = byHandIn(notLooked);
   const left = [
     ...(groups.length > 0 ? [count(groups.length, "group")] : []),
     ...(single.length > 0
@@ -791,13 +860,13 @@ function nextOf({
       : []),
   ];
   const kind = group?.kind ?? one?.cause?.kind;
-  const byHand = group ? isUnseen(group.kind) : one?.state === "unseen";
+  const isByHand = group ? isUnseen(group.kind) : one?.state === "unseen";
   const first =
     kind === "locked"
       ? "Put the data of the record behind the application"
       : kind === "renamed"
         ? `Write the names of records that are there into the steps in ${flowsPath}`
-        : byHand
+        : isByHand
           ? "Look at it by hand in both interfaces and answer it"
           : "Bring it back in the source and build";
   return [
@@ -834,9 +903,21 @@ function nextOf({
       : []),
     ...(open.length === 0 && !isUnpictured && over === 0
       ? [
-          notLooked > 0
-            ? "Nothing is lost as far as it was seen. What could not be opened is not compared: try it by hand, and say so."
-            : `Everything has an answer. Next: ${self} check, and the tests of the project.`,
+          ...(byHand.length > 0
+            ? [
+                `Not finished. Nothing is lost as far as it was seen, but ${count(byHand.length, "thing")} could not be opened. This command ends with 0 when ${byHand.length > 1 ? "each" : "it"} has an answer.`,
+                `Next: ${byHand[0]?.id}. Open it by hand, and see whether everything is there that was there before. Then:`,
+                answerText(byHand[0]?.id),
+              ]
+            : []),
+          ...(notLooked.some((one) => !one.id)
+            ? [
+                `${byHand.length > 0 ? "What else" : "Nothing is lost as far as it was seen. What"} could not be opened is not compared: try it by hand, and say so.`,
+              ]
+            : []),
+          ...(notLooked.length === 0
+            ? [`Everything has an answer. Next: ${self} check, and the tests of the project.`]
+            : []),
         ]
       : []),
   ];

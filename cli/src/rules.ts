@@ -152,6 +152,12 @@ export const rules = {
   },
 } satisfies Record<string, Rule>;
 
+/**
+ * It is no rule that is measured. An exception with this name says that somebody has opened by hand what the command
+ * could not press, and what was there.
+ */
+export const notOpened = "not-opened";
+
 export type RuleName = keyof typeof rules;
 export const ruleOf = (name: string): Rule =>
   (rules as Record<string, Rule>)[name] ?? { level: "error", what: name, fix: "" };

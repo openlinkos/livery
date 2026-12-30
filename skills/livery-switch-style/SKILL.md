@@ -37,9 +37,10 @@ description: Give a project that has an interface another Livery style, bring a 
    - **A mark or a button holds a few words.** A sentence or a long identifier is text.
 
    Remove an old style sheet or component with the last page that uses it, and at the end the folder and the packages of the old style.
-6. **Compare:** build again, then `livery compare --url <address>`. Go through what it lists: bring it back, or answer it.
-   - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
-   - `livery compare --drop <id> --why "…"` when it is gone on purpose. A link, a field or what a form does is only dropped when the person has said so.
+6. **Compare:** build again, then `livery compare --url <address>`. Bring back what it lists, or answer it.
+   - `livery compare --found <id> --why "…"` when you saw it in another place or form.
+   - `--drop <id> --why "…"` when it is gone on purpose. Drop a link, a field or what a form does only when the person said so.
+   - Open by hand what it or `livery check` cannot, and answer as it says.
    - After a change, build and compare again. That opens only the pages it affects.
 7. **Check:** `livery check --most all --url <address>` opens every state. Correct what it lists, build and run it again: then it opens only the pages that a change affects. When its first line says that the change is not finished, go back to step 5. Then the tests of the project.
 8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.

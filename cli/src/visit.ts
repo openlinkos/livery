@@ -214,8 +214,31 @@ export async function press(place: Locator, timeout = 5000) {
   rests.set(page, Date.now());
 }
 
+/**
+ * Gives the window another size, and says whether the page shows the same after it. The size of a window that fills
+ * the screen cannot be changed. So the page leaves the screen for that moment and fills it again, as it does on a
+ * smaller screen.
+ */
+export async function resize(page: Page, width: number, height: number): Promise<boolean> {
+  const isFull = await page.evaluate(() => document.fullscreenElement !== null);
+  const full = isFull ? await page.evaluateHandle(() => document.fullscreenElement) : undefined;
+  if (full) await page.evaluate(() => document.exitFullscreen());
+  await page.setViewportSize({ width, height });
+  const isBack =
+    !full ||
+    (await full.evaluate(
+      (one) =>
+        one?.requestFullscreen().then(
+          () => true,
+          () => false,
+        ) ?? false,
+    ));
+  await redrawn(page);
+  return isBack;
+}
+
 /** After the size of the window has changed: components that measure themselves draw themselves anew after that. */
-export const redrawn = (page: Page) =>
+const redrawn = (page: Page) =>
   page.evaluate(async () => {
     await window.__liveryWatch?.idle({ quiet: 0, frames: 2, most: 1000 });
     window.__livery?.still();
@@ -534,6 +557,16 @@ export async function take(page: Page, step: Step): Promise<string | undefined> 
   const found = await find(page, step);
   await found.take();
   return found.unsure;
+}
+
+/**
+ * What leads to a state is not on the page any more. The page is the same, and something behind it has changed since
+ * it was seen there, such as which of its tabs is the first one.
+ */
+export class Gone extends Error {
+  constructor({ name }: Pick<Control, "name">) {
+    super(`"${name}" was not there any more`);
+  }
 }
 
 /** Presses something that was found on this page when it was opened before. */
