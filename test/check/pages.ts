@@ -53,6 +53,12 @@ const late =
   '@font-face { font-family: Late; src: url("/late.woff2") format("woff2"); font-display: swap; }';
 const words = "Three crates of rope and a box of tape for the boat in the yard. ".repeat(5);
 
+/** A table with an icon, and what a style does to find out whether its columns have room beside each other. */
+const measured = {
+  css: ".tight :is(tbody, tr, th, td) { display: block; } .tight td { height: 40px; }",
+  body: `<table class="tight" id="lines"><tbody><tr><th scope="row">Rope</th><td>12 metres</td><td><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8h12v4h-12z" fill="currentColor"/></svg></td></tr></tbody></table><script>function measure() { const it = document.getElementById("lines"); it.classList.remove("tight"); it.offsetWidth; it.classList.add("tight"); }</script>`,
+};
+
 /** Shows one thing and hides it again. */
 const toggles = (id: string) =>
   `onclick="const it = document.getElementById('${id}'); it.hidden = !it.hidden; this.setAttribute('aria-expanded', !it.hidden)"`;
@@ -395,6 +401,14 @@ export const bad: Page[] = [
     body: `<div id="above"></div><p>Everything else</p><script>setTimeout(() => { document.getElementById("above").innerHTML = '<div class="note">Paid yesterday</div>'; }, 300)</script>`,
   },
   {
+    // A table is measured in the same picture. Its icon stays where it is, and must not hide the one that moves.
+    name: "moves-an-icon-beside-a-table-that-is-measured",
+    finds: "shift",
+    says: /\n {3}svg\.pushed\n {3}Measured: It moved by 160px while the page was loading, when b "Late" came/,
+    css: `.row { display: flex; height: 20px; } .row b { width: 160px; } ${measured.css}`,
+    body: `<p class="row" id="row"><svg class="pushed" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8h12v4h-12z" fill="currentColor"/></svg></p>${measured.body}<script>setTimeout(() => { document.getElementById("row").insertAdjacentHTML("afterbegin", "<b>Late</b>"); measure(); }, 300)</script>`,
+  },
+  {
     name: "a-sentence-in-a-mark",
     finds: "overflow",
     says: /because span\.mark keeps its words in one line/,
@@ -494,6 +508,13 @@ export const good: Page[] = [
     name: "another-page-takes-the-place-of-the-first",
     css: ".wait { margin-top: 90px; }",
     body: `<div id="all"><p class="wait">One moment</p></div><script>setTimeout(() => { document.getElementById("all").innerHTML = '<div><p style="height: 200px">Three crates of rope</p><p>Two of tape</p></div>'; }, 300)</script>`,
+  },
+  {
+    // The boxes in the table are made anew and stand where they stood. The browser says that the icon has come from
+    // the corner of the window.
+    name: "an-icon-in-a-table-that-is-measured",
+    css: measured.css,
+    body: `${measured.body}<script>setTimeout(measure, 300)</script>`,
   },
   {
     // The ground of a neighbour that comes only under the pointer covers nothing.
