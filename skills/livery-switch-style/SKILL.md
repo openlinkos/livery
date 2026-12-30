@@ -37,14 +37,14 @@ description: Give a project that has an interface another Livery style, bring a 
    - **A mark or a button holds a few words.** A sentence or a long identifier is text.
 
    Remove an old style sheet or component with the last page that uses it, and at the end the folder and the packages of the old style.
-6. **Compare:** build again, then `livery compare --url <address>`. Go through what it lists: bring it back, or answer it.
-   - `livery compare --found <id> --why "…"` when it is there in another place or form, and you have seen it.
-   - `livery compare --drop <id> --why "…"` when it is gone on purpose. A link, a field or what a form does is only dropped when the person has said so.
-   - A control that it could not open has an id too. Open it by hand, and answer with `--found` when everything behind it is there.
-   - After a change, build and compare again: only the pages that it affects are opened.
-7. **Check:** `livery check` until it ends with 0. When its first line says that the change is not finished, go back to step 5. For a control that it could not open, it prints an exception: open the control by hand first, then add the exception with what you saw. Then the tests of the project.
+6. **Compare:** build again, then `livery compare --url <address>`. Bring back what it lists, or answer it.
+   - `livery compare --found <id> --why "…"` when you have seen it in another place or form.
+   - `--drop <id> --why "…"` when it is gone on purpose. Drop a link, a field or what a form does only when the person said so.
+   - Open by hand what it or `livery check` cannot open. Then answer as it says.
+   - After a change, build and compare again. It opens only the pages concerned.
+7. **Check:** `livery check` until it ends with 0. When its first line says that the change is not finished, go back to step 5. Then the project's tests.
 8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.
-9. Before you say it is done: `livery compare --again --url <address>`. It opens every page, and ends with 0 when everything has an answer and the pictures show the pages of now.
+9. Before you say it is done: `livery compare --again --url <address>`. It opens every page, and ends with 0 when everything has an answer and the pictures are of now.
 
 ## A small project
 
