@@ -5,8 +5,10 @@ import { sha256 } from "./archive.ts";
 import {
   askFor,
   type DataKept,
+  firstsPath,
   keepText,
   type List,
+  listsIn,
   listsKept,
   textsOf,
   withTexts,
@@ -18,6 +20,7 @@ import { type Expected, expectedOf } from "./expected.ts";
 import { type Explored, explore, type NotLooked, workers } from "./explore.ts";
 import { inTurn, spotsByWords } from "./facts.ts";
 import { escaped, keyOf, readJson } from "./files.ts";
+import { dataNow, FirstAnswers, readFirsts, writeFirsts } from "./firsts.ts";
 import {
   type Before,
   devicesOf,
@@ -83,7 +86,7 @@ const sumOfRecord = (record: Recorded) => sha256(Buffer.from(JSON.stringify(reco
 export function readRecord(root: string): Recorded {
   if (!existsSync(join(root, recordPath)))
     throw new UserError(
-      `There is no record of the interface before the change. While the old interface is still there: ${self} record. When it is only in Git, check that commit out into another folder, make the record there, and copy ${paths.record} here.`,
+      `There is no record of the interface before the change. While the old interface is still there: ${self} record. When it is only in Git, check that commit out into another folder, make the record there, and copy ${paths.record} here, and ${firstsPath} when it is there.`,
     );
   const { sum, record } = readJson<Locked>(join(root, recordPath));
   if (sum !== sumOfRecord(record))
@@ -116,12 +119,13 @@ export interface Said {
 
 /**
  * An application that runs, with somebody who is signed in, and nothing looked at yet. It gives back what was done
- * with it, and what was kept from the server meanwhile.
+ * with it, and what was kept from the server meanwhile. Its pages are given `answers` in place of what is there now.
  */
 export const entered = <Result>(
   root: string,
   url: string | undefined,
   work: (enter: Explored["enter"], below: string, start: string) => Promise<Result>,
+  answers?: FirstAnswers,
 ): Promise<{ done: Result; held: Held }> => {
   const project = readProject(root);
   return running(root, url, project, async (browser, at) => {
@@ -133,6 +137,7 @@ export const entered = <Result>(
       ...(project.signIn && { signIn: project.signIn }),
       ...(project.reads && { reads: project.reads }),
       ...(project.writes && { writes: project.writes }),
+      answers,
       look: async () => undefined,
     });
     if (notLooked[0]) throw new UserError(`${notLooked[0].what}: ${notLooked[0].why}`);
@@ -499,7 +504,8 @@ async function addFlows(root: string, wishes: RecordWishes, record: Recorded): P
       ? to?.manifest
       : undefined;
   let lists: List[] = [];
-  const { done } = await entered(root, wishes.url, async (enter, below, at) => {
+  const firsts = readFirsts(root, record.data?.moving);
+  const walkFresh = async (enter: Explored["enter"], below: string, at: string) => {
     for (const start of style ? new Set(fresh.map((one) => one.start)) : []) {
       const opened = await enter(start, desktop);
       const drawn = await opened.page.evaluate(drawnWith, [style?.prefix ?? ""]);
@@ -509,14 +515,16 @@ async function addFlows(root: string, wishes: RecordWishes, record: Recorded): P
           `${start} is drawn with ${style?.name} now, so nobody can see whether the old interface could do this: ${fresh.map((one) => `"${one.goal}"`).join(", ")}. The record was not changed. Name the address at which the old interface still runs: ${self} record --url <address>. Or take these flows out of ${flowsPath}.`,
         );
     }
-    // The flows can name records that nothing else names.
-    lists = await askFor(
-      enter,
-      at,
-      (record.data?.lists ?? []).map((one) => one.ask),
-    );
+    if (record.data) {
+      // The flows can name records that nothing else names.
+      const asks = record.data.lists.map((one) => one.ask);
+      const now = dataNow(record.data, await askFor(enter, at, asks), firsts);
+      lists = now.lists;
+      if (!now.firsts) firsts?.only([]);
+    }
     return tryFlows(enter, below, { ...file, flows: fresh }, work);
-  }).finally(() => work.end());
+  };
+  const { done } = await entered(root, wishes.url, walkFresh, firsts).finally(() => work.end());
   const works = worksOf(fresh, done, false);
   const isAdded = (goal: string) => works.some((one) => one.goal === goal);
   if (works.length > 0) {
@@ -583,6 +591,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
     prefixes: prefixesOf(root),
     opened: isOld,
     work,
+    answers: new FirstAnswers(),
   });
   const pages = gathered.places.filter((one) => one.kind === "page" && one.width === desktop.width);
   // What was gathered can have been kept from an earlier run.
@@ -590,22 +599,37 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
   const summary: Summary = summaryOf(gathered);
   const isDraft = !written;
   const file = written ?? draftOf(gathered);
-  const { done, held } = await entered(root, wishes.url, async (enter, below, start) => {
+  /** The lists that have moved since the first page was opened are given to the pages as they were from now on. */
+  const firsts = new FirstAnswers(gathered.asked.first, []);
+  const tryAll = async (enter: Explored["enter"], below: string, start: string) => {
     work.begin("flows");
-    const lists = await askFor(enter, start, gathered.asked.lists);
+    const now = await askFor(enter, start, [...gathered.asked.lists, ...firsts.asks]);
+    firsts.only(firsts.movedSince(now));
     const tried = await tryFlows(enter, below, file, work);
     const flows = worksOf(file.flows, tried, isDraft);
     work.begin("losses");
     const made = recordedOf(root, gathered, summary, flows, tried.walked);
-    const data: DataKept = {
+    const proof = await prove(enter, gathered, made, work);
+    // What a flow has put into a list is there for every page that is opened later.
+    if (file.send)
+      firsts.only([
+        ...firsts.moving,
+        ...firsts.movedSince(await askFor(enter, start, firsts.asks)),
+      ]);
+    const stay = gathered.asked.lists.filter((one) => !firsts.isMoving(one));
+    const lists = [...stay.flatMap((ask) => listsIn(ask, now.get(ask))), ...firsts.lists];
+    const data = {
       from: start,
       lists: listsKept(lists, textsOf(made, flows)),
       modules: gathered.asked.modules,
     };
-    return { ...tried, flows, data, ...(await prove(enter, gathered, made, work)) };
-  });
+    return { ...tried, flows, data, ...proof };
+  };
+  const { done, held } = await entered(root, wishes.url, tryAll, firsts);
   work.end({ isWhole: true });
-  const { flows, unproven, unsure, proof, data } = done;
+  const { flows, unproven, unsure, proof } = done;
+  const moving = writeFirsts(root, firsts);
+  const data: DataKept = { ...done.data, ...(moving && { moving }) };
   const { walked } = done;
   // Of a draft only what works is kept. What somebody has written stays, to be corrected.
   if (isDraft) writeFlows(root, { ...file, flows });

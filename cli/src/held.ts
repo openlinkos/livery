@@ -1,4 +1,5 @@
 import type { BrowserContext, Request } from "playwright";
+import type { FirstAnswer, Given } from "./firsts.ts";
 import { door, inPage, inWorker } from "./inside.ts";
 import { paths } from "./project.ts";
 import { count, list } from "./say.ts";
@@ -27,6 +28,8 @@ export interface GuardWishes {
   send?: boolean | undefined;
   /** What was held back is written down here as well. */
   held?: Held | undefined;
+  /** Answers that the server has given before. Where everything is let through, the server answers itself. */
+  given?: Given | undefined;
 }
 
 export interface Guard {
@@ -103,6 +106,12 @@ const isNamed = (names: string[], method: string, path: string) =>
     return new RegExp(`^${pattern}$`).test(path);
   });
 
+/**
+ * How often one window is given the same answer in place of that of the server. An application that waits there for
+ * news asks again as soon as it has an answer, and would never come to rest.
+ */
+const often = 20;
+
 /** Sockets of a server for development, over which a page hears that a file has changed. */
 const isOfTools = (url: string) => /webpack-hmr|sockjs-node|livereload|\/\?token=[\w-]+$/.test(url);
 
@@ -113,12 +122,14 @@ const isOfTools = (url: string) => /webpack-hmr|sockjs-node|livereload|\/\?token
  */
 export async function guard(
   context: BrowserContext,
-  { reads = [], writes = [], send = false, held }: GuardWishes,
+  { reads = [], writes = [], send = false, held, given }: GuardWishes,
 ): Promise<Guard> {
+  if (!send) given?.listen(context);
   const listeners: ((said: string) => void)[] = [];
   let isOpening = true;
   const own: string[] = [];
   const kept = new WeakSet<Request>();
+  const times = new Map<FirstAnswer, number>();
   const add = (all: string[] | undefined, one: string) => {
     if (all && !all.includes(one)) all.push(one);
   };
@@ -166,8 +177,16 @@ export async function guard(
       ).catch(() => undefined);
     }
     // By the rules of the web these change nothing, so an address can be opened. Only the project knows better.
-    if (["GET", "HEAD", "OPTIONS"].includes(method) && !isNamed(writes, method, pathname))
-      return route.continue().catch(() => undefined);
+    if (["GET", "HEAD", "OPTIONS"].includes(method) && !isNamed(writes, method, pathname)) {
+      const first = send ? undefined : given?.find(request);
+      const time = first ? (times.get(first) ?? 0) + 1 : 0;
+      if (first) times.set(first, time);
+      const work =
+        first && time <= often
+          ? route.fulfill({ status: 200, headers: first.headers, body: first.text })
+          : route.continue();
+      return work.catch(() => undefined);
+    }
     const what = `${method} ${withoutIds(pathname)}`;
     hear(`${what}${carried(request.postData())}`);
     if (send || isRead(request, pathname)) return route.continue().catch(() => undefined);

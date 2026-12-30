@@ -18,6 +18,7 @@ import {
 } from "./explore.ts";
 import { type Facts, factsOf, inTurn, type Learned, nothingLearned } from "./facts.ts";
 import { complaintsOf, fillIn, goOn, valuesIn } from "./fill.ts";
+import type { FirstAnswers } from "./firsts.ts";
 import { type Held, together } from "./held.ts";
 import type { Control } from "./measure.ts";
 import { type Choice, choicesOf, type Option } from "./options.ts";
@@ -203,6 +204,8 @@ export interface GatherWishes {
   /** Writes down which files of the source run on each page. */
   trace?: Trace | undefined;
   earlier?: Earlier | undefined;
+  /** What the server has answered first, for every page that asks for the same. */
+  answers?: FirstAnswers | undefined;
 }
 
 export const devices: Device[] = [desktop, phone];
@@ -885,6 +888,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       first,
       ...(kept && { known: { ...kept.known, around: Object.keys(kept.known.around) } }),
       trace: wishes.trace,
+      answers: wishes.answers,
       ...(project.states && { states: project.states }),
       ...(project.skip && { skip: project.skip }),
       ...(project.signIn && { signIn: project.signIn }),
@@ -1150,7 +1154,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       }),
     });
     gathered.facts = facts;
-    gathered.asked = asked;
+    gathered.asked = { ...asked, ...(wishes.answers?.isKeeping && { first: wishes.answers.all }) };
     known.learned = learned;
     return finish();
   });
