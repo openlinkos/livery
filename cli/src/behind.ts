@@ -1,7 +1,8 @@
 import { sha256 } from "./archive.ts";
 import type { Explored } from "./explore.ts";
+import type { FirstAnswer } from "./firsts.ts";
 import type { Flow } from "./flows.ts";
-import type { Step } from "./project.ts";
+import { paths, type Step } from "./project.ts";
 import { count, list, timesIn } from "./say.ts";
 import type { Summary } from "./summary.ts";
 import { desktop, settled } from "./visit.ts";
@@ -31,6 +32,14 @@ export interface ListKept {
   labels: string[];
 }
 
+/** Lists that got other records while the record was made. */
+export interface Moving {
+  /** Where they come from, without what stands after a question mark: "api/visits". */
+  paths: string[];
+  /** The SHA-256 of the file with what they had at first. */
+  sum: string;
+}
+
 /** What the record says of the data that was behind the application. */
 export interface DataKept {
   /** Where the application ran. */
@@ -38,12 +47,18 @@ export interface DataKept {
   lists: ListKept[];
   /** Files of the source that hold records themselves. */
   modules: string[];
+  moving?: Moving;
 }
+
+/** Where the first answers of these lists are. */
+export const firstsPath = `${paths.cache}/lists.json`;
 
 /** What pages were given: the lists that were asked for, and files of the source with records in them. */
 export interface Asked {
   lists: string[];
   modules: string[];
+  /** What the server answered first. Of an interface that is compared nobody needs it. */
+  first?: FirstAnswer[];
 }
 
 interface Row {
@@ -123,12 +138,15 @@ const isSecret = /[?&][^=&]*(token|secret|password|signature|auth(?!or)|api_?key
 export function askOf(address: string, start: string): string | undefined {
   if (isSecret.test(address)) return undefined;
   const { origin, pathname, search } = new URL(address);
-  const base = new URL(`${start}/`);
+  const base = new URL(`${start.replace(/\/+$/, "")}/`);
   if (origin !== base.origin) return origin + pathname + search;
   return (
     (pathname.startsWith(base.pathname) ? pathname.slice(base.pathname.length) : pathname) + search
   );
 }
+
+/** How many answers are fetched before they are taken out of the page. */
+const atOnce = 50;
 
 /**
  * Asks the server for these lists, from inside the application, as whoever is signed in there. What it does not answer
@@ -138,10 +156,12 @@ export async function askFor(
   enter: Explored["enter"],
   start: string,
   all: string[],
-): Promise<List[]> {
+): Promise<Map<string, unknown>> {
   const asks = [...new Set(all)];
-  if (asks.length === 0) return [];
-  const opened = await enter("/", desktop);
+  const found = new Map<string, unknown>();
+  if (asks.length === 0) return found;
+  // The server itself is asked, whatever the pages are given.
+  const opened = await enter("/", desktop, { given: undefined });
   const { page } = opened;
   try {
     /** Some applications say with every request who is signed in. */
@@ -156,36 +176,44 @@ export async function askFor(
     });
     await page.reload({ waitUntil: "load" });
     await settled(page);
-    const answers = await page.evaluate(
-      async ({ all, headers }) => {
-        const found: { ask: string; answer: unknown }[] = [];
-        const read = async ({ ask, url }: { ask: string; url: string }) => {
-          const { origin } = new URL(url);
-          // Another server can want the cookies, or refuse a request that brings them.
-          const ways = ["same-origin", "include"] as const;
-          for (const credentials of origin === location.origin ? ways.slice(0, 1) : ways) {
-            const signal = AbortSignal.timeout(10_000);
-            const own = { headers: headers[origin] ?? {}, signal, credentials };
-            const answer = await fetch(url, own).catch(() => undefined);
-            if (!answer?.ok) continue;
-            found.push({ ask, answer: await answer.json() });
-            return;
-          }
-        };
-        const waiting = [...all];
-        const work = async () => {
-          for (let one = waiting.shift(); one; one = waiting.shift())
-            await read(one).catch(() => undefined);
-        };
-        await Promise.all(Array.from({ length: 6 }, work));
-        return found;
-      },
-      { all: asks.map((ask) => ({ ask, url: new URL(ask, `${start}/`).href })), headers },
-    );
-    return answers.flatMap(({ ask, answer }) => listsIn(ask, answer));
+    for (let from = 0; from < asks.length; from += atOnce) {
+      const answers = await page.evaluate(
+        async ({ all, headers }) => {
+          const found: { ask: string; answer: unknown }[] = [];
+          const read = async ({ ask, url }: { ask: string; url: string }) => {
+            const { origin } = new URL(url);
+            // Another server can want the cookies, or refuse a request that brings them.
+            const ways = ["same-origin", "include"] as const;
+            for (const credentials of origin === location.origin ? ways.slice(0, 1) : ways) {
+              const signal = AbortSignal.timeout(10_000);
+              const own = { headers: headers[origin] ?? {}, signal, credentials };
+              const answer = await fetch(url, own).catch(() => undefined);
+              if (!answer?.ok) continue;
+              found.push({ ask, answer: await answer.json() });
+              return;
+            }
+          };
+          const waiting = [...all];
+          const work = async () => {
+            for (let one = waiting.shift(); one; one = waiting.shift())
+              await read(one).catch(() => undefined);
+          };
+          await Promise.all(Array.from({ length: 6 }, work));
+          return found;
+        },
+        {
+          all: asks
+            .slice(from, from + atOnce)
+            .map((ask) => ({ ask, url: new URL(ask, `${start}/`).href })),
+          headers,
+        },
+      );
+      for (const { ask, answer } of answers) found.set(ask, answer);
+    }
+    return found;
   } catch {
     // Then nobody knows what is behind it, and nothing is put down to that.
-    return [];
+    return new Map();
   } finally {
     await opened.close();
   }
@@ -250,7 +278,7 @@ export function textsOf(
 }
 
 /** Said at the end of a record, because whoever compares later has to have the same data. */
-export function keepText({ from, lists, modules }: DataKept): string {
+export function keepText({ from, lists, modules, moving }: DataKept): string {
   const some = lists
     .toSorted((one, other) => other.names.length - one.names.length)
     .slice(0, 2)
@@ -261,7 +289,20 @@ export function keepText({ from, lists, modules }: DataKept): string {
       : modules.length > 0
         ? `It stands in the source, in ${list(modules.slice(0, 3))}`
         : `The application ran at ${from}, and gave none of its data as a list that can be asked for again`;
-  return `Keep the data behind the application: livery compare needs the same as this record. ${where}.`;
+  const others = moving
+    ? ` ${movingText(moving.paths)} An application that writes down who signs in and what they open does that. livery compare gives the pages the records of before, from ${firstsPath}. That file is not for Git, so compare in this folder.`
+    : "";
+  return `Keep the data behind the application: livery compare needs the same as this record. ${where}.${others}`;
+}
+
+/** Which lists have moved while the application was opened again and again. */
+export function movingText(paths: string[], most = 6): string {
+  const names = paths.map((ask) => nameOfList({ ask, at: "" }));
+  const some =
+    names.length > most
+      ? `${names.slice(0, most).join(", ")} and ${names.length - most} more`
+      : list(names);
+  return `${count(names.length, "address", "addresses")} gave other records after livery record had opened the pages than before: ${some}.`;
 }
 
 /** What the record keeps of these lists. Nothing of a record is kept but what the interface says anyway. */
@@ -355,8 +396,11 @@ export class Behind {
   private readonly gone = new Map<string, Gone>();
   /** The names of the record, the longest first: in "Edit pump-10" stands "pump-10", and not "pump". */
   private readonly names: string[];
+  /** Where the lists come from that get other records by themselves. */
+  private readonly moving: string[];
 
-  constructor(kept: ListKept[], lists: List[]) {
+  constructor(kept: ListKept[], lists: List[], moving: string[] = []) {
+    this.moving = moving;
     const byPlace = new Map(lists.map((one) => [placeOf(one), one]));
     const there = new Set(
       lists.flatMap((one) => one.rows.flatMap((it) => [...it.names, ...it.values])),
@@ -401,11 +445,15 @@ export class Behind {
 
   /**
    * Whether it is other data altogether: a quarter of the lists or more has lost over half of its records. A list of
-   * what has happened lately does that by itself, so one among many says nothing.
+   * what has happened lately does that by itself, so one among many says nothing. One that did it while the record was
+   * made does not count at all.
    */
   get isOther(): boolean {
-    const half = this.lists.filter(({ kept, still }) => still * 2 < kept.rows.length).length;
-    return half > 0 && half * 4 >= this.lists.length;
+    const stay = this.lists.filter(
+      (one) => !this.moving.includes(one.kept.ask.split("?")[0] ?? ""),
+    );
+    const half = stay.filter(({ kept, still }) => still * 2 < kept.rows.length).length;
+    return half > 0 && half * 4 >= stay.length;
   }
 
   /** Whether an address is that of a page of a record that is not there now. `shape` is the address with ":one". */

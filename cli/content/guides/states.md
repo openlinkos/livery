@@ -49,6 +49,6 @@ No command lets a request to the server that changes something there, neither wh
 - After a change, build again and run `livery compare` or `livery check` again. It opens only the pages on which a changed file has an effect. When the build is older than the source, it says so and opens nothing more.
 - Keep the same data behind the application until the change is done. `livery record` says at its end where the data came from. With other data the names and addresses of records are others. `livery compare` then says so at the beginning of its report, and cannot compare what names them.
 - Keep the same address. With another one every page is opened again.
-- A first `livery check` opens about 200 states. When its first line says "Not complete", run `livery check --most all` in the background before you correct anything. The checks after it open as many.
+- A first `livery check` opens about 200 states at most. When its first line says "Not complete", run `livery check --most all` in the background before you correct anything. The checks after it open as many.
 - Run `livery compare --again` and `livery check --again` before you say that the change is done. They open every page once more.
 - When the data stands in files of the source and no server sends it, use the server for development. The commands find such data only there.
