@@ -104,6 +104,8 @@ export interface Known {
   linked: string[];
   /** What stands around the pages and was pressed on one of them, by its key. */
   around: string[];
+  /** Whether what the project names at this address is looked at again. Without this only at the pages in `first`. */
+  isAgain?: (address: string) => boolean;
 }
 
 /** Where something is pressed that was passed over, because the same was pressed elsewhere. */
@@ -127,13 +129,13 @@ export interface Explored {
   /** The name of every page and state that was looked at, in the order in which they were opened. */
   opened: string[];
   notLooked: NotLooked[];
-  /** Addresses of pages on which something was not pressed, because enough states were open already. */
-  unpressed: string[];
+  /** By the addresses of pages, how many things were not pressed there, because enough states were open already. */
+  unpressed: Record<string, number>;
   /** Addresses that something led to when it was pressed, and those of the pages on which it was. */
   reached: Reached[];
   /** Every address that was opened, also when no page was there. */
   tried: string[];
-  /** On which page something was pressed that stands around all of them, by its key. */
+  /** On which page something was pressed that stands around all of them, or left out as one of many, by its key. */
   around: Record<string, string>;
   /** Opens an address once more, as whoever has signed in. */
   enter: (
@@ -194,8 +196,16 @@ const mostAgain = 4;
 export const workers = Math.min(16, Math.max(6, availableParallelism()));
 /** An address that no application has, to see what it says then. */
 export const missing = "/no-such-address-0";
+/** No application has so many states. A number that is written into a file cannot be infinite. */
+export const everything = Number.MAX_SAFE_INTEGER;
 /** What a limit leaves out, with the number of it before. */
 export const notPressed = "more things that can be pressed";
+/** Nobody knows how many states come with these things until they are pressed, so no number would open all. */
+export const cutOff = (left: number, limit: number): NotLooked => ({
+  what: `${left.toLocaleString("en")} ${notPressed}`,
+  // The view of a phone comes with a state, so a few more than the limit can be open.
+  why: `nothing more is pressed once ${limit.toLocaleString("en")} states are open. --most all presses these and what comes with them`,
+});
 /** Leaving is no state of the application, and neither is printing. */
 const leaves = /^(sign|log) ?out|^退出|^登出|^注销|^print|^打印/i;
 /** To open such an address ends the session on the server, for every page after it too. */
@@ -251,7 +261,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     states: 0,
     opened: [],
     notLooked: [],
-    unpressed: [],
+    unpressed: {},
     reached: [],
     tried: [],
     around: {},
@@ -388,13 +398,17 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       }
       const group = `${where} ${job.chain.map((it) => it.key).join()} ${time > 1 ? `again ${one.key}` : one.group}`;
       const taken = groups.get(group) ?? 0;
-      if (taken >= (time > 1 ? mostAgain : most[one.kind])) continue;
+      if (taken >= (time > 1 ? mostAgain : most[one.kind])) {
+        // A later run that opens some of the pages leaves it out as well.
+        if (one.around) found.around[key] ??= job.address;
+        continue;
+      }
       groups.set(group, taken + 1);
       pressed.add(key);
       if (one.around) found.around[key] = job.address;
       if (found.states + coming >= limit) {
         left++;
-        if (!found.unpressed.includes(job.address)) found.unpressed.push(job.address);
+        found.unpressed[job.address] = (found.unpressed[job.address] ?? 0) + 1;
         continue;
       }
       const next: Job = {
@@ -632,7 +646,8 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   }
   for (const said of wishes.states ?? []) {
     if (wishes.only && !wishes.only.includes(said.at)) continue;
-    if (wishes.known && !wishes.first?.includes(said.at)) continue;
+    const { isAgain = (at: string) => wishes.first?.includes(at) } = wishes.known ?? {};
+    if (wishes.known && !isAgain(said.at)) continue;
     for (const device of [desktop, ...(wishes.phones === false ? [] : [phone])])
       if (!said.only || (said.only === "phone") === device.phone)
         queue.push({ name: said.name, address: said.at, device, chain: [], said });
@@ -670,11 +685,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   found.notLooked = failures
     .sort((one, other) => one.order - other.order)
     .map(({ order: _, ...one }) => one);
-  if (left > 0)
-    found.notLooked.unshift({
-      what: `${left} ${notPressed}`,
-      why: `at most ${limit} states are opened. --most ${limit + left} opens all`,
-    });
+  if (left > 0) found.notLooked.unshift(cutOff(left, limit));
   found.pages.sort();
   found.linked = [...linked];
   return found;

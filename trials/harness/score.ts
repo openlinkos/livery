@@ -382,7 +382,7 @@ export async function score(folder: string, given: Given): Promise<Run> {
   const left = isChange && before && existsSync(join(end, before.path)) ? 1 : 0;
 
   say("livery check");
-  const report = dataOf<Report>("check", await livery(end, ["check"]));
+  const report = dataOf<Report>("check", await livery(end, ["check", "--again"]));
   writeJson(join(work, "check.json"), report);
   const check = checked(report);
   delete check.rules["old-style"];

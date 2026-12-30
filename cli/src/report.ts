@@ -1,13 +1,13 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256 } from "./archive.ts";
 import type { FileFinding } from "./check.ts";
-import type { Explored } from "./explore.ts";
-import { readJson } from "./files.ts";
+import { everything, type NotLooked } from "./explore.ts";
 import { type Held, heldText } from "./held.ts";
 import type { Finding } from "./inspect.ts";
+import { type Run, runText } from "./kept.ts";
 import type { Place, Places } from "./places.ts";
-import { type Exception, type ProjectFile, paths, write as writeInto } from "./project.ts";
+import { type Exception, type ProjectFile, paths } from "./project.ts";
 import { ruleOf } from "./rules.ts";
 import { count, list, short } from "./say.ts";
 
@@ -43,13 +43,19 @@ export interface Report {
   code: 0 | 1 | 2;
   verdict: string;
   entries: Entry[];
-  notLooked: Explored["notLooked"];
+  notLooked: NotLooked[];
+  /** How many states were opened, and how many more things can be pressed that were not. */
+  states?: { opened: number; left: number };
+  /** Which pages were opened now, and which as an earlier check has found them. */
+  run?: Run & { kinds: number };
   /** What was kept from the server while the pages were looked at. */
   held?: Held;
   /** What a change of style has not reached yet, said before everything else. */
   left?: string[];
   /** Why nobody could look for it. */
   unknown?: string;
+  /** What to do now. */
+  next?: string[];
 }
 
 const at = (place: Place) => `${place.file}:${place.line}`;
@@ -173,21 +179,6 @@ export function entriesOf(
   });
 }
 
-const openPath = `${paths.cache}/open.json`;
-/**
- * Pages on which something was found and that were not in order since, for a check of these alone. Of a cause that
- * many pages have, two are enough.
- */
-export const openPages = (root: string): string[] =>
-  existsSync(join(root, openPath)) ? readJson<string[]>(join(root, openPath)) : [];
-
-/** Remembers them after a check. One of some pages says nothing about the others. */
-export function keepOpen(root: string, entries: Entry[], only?: string[]) {
-  const before = only ? openPages(root).filter((one) => !only.includes(one)) : [];
-  const found = entries.flatMap((one) => (one.excepted ? [] : (one.pages?.slice(0, 2) ?? [])));
-  writeInto(root, openPath, [...new Set([...before, ...found])]);
-}
-
 /** Writes the pictures, the whole report and what was opened into the folder that Git leaves out. */
 export function write(root: string, report: Report, pages: Finding[], opened: string[]) {
   const folder = `${paths.out}/check`;
@@ -288,6 +279,9 @@ export function textOf(report: Report, most = 12): string {
   const shown = open.slice(0, most);
   return [
     report.verdict,
+    ...(report.run && runText(report.run, "check").length > 0
+      ? [runText(report.run, "check").join("\n")]
+      : []),
     ...(report.left ? [report.left.join("\n")] : []),
     ...shown.map((one, index) => linesOf(one, index + 1)),
     ...(open.length > shown.length
@@ -306,31 +300,86 @@ export function textOf(report: Report, most = 12): string {
       : []),
     ...(report.held && heldText(report.held).length > 0 ? [heldText(report.held).join("\n")] : []),
     ...(report.unknown ? [report.unknown] : []),
+    ...(report.next ? [report.next.join("\n")] : []),
   ].join("\n\n");
+}
+
+/** What a check was called with. */
+interface Call {
+  only?: string[] | undefined;
+  most?: number;
+  url?: string | undefined;
 }
 
 export interface Coverage {
   files: boolean;
-  /** Only the pages on which an earlier check found something. */
-  again?: boolean;
-  pages?: Explored & { how: string };
+  pages?: {
+    pages: number;
+    states: number;
+    /** Things that can be pressed and were not, because enough states were open. */
+    left: number;
+    held: Held;
+    how: string;
+  };
+  run?: Run & { kinds: number };
+  call?: Call;
+}
+
+/** The command as somebody can copy it. */
+const callText = ({ only = [], most, url }: Call, ...more: string[]) =>
+  `\`${[
+    "livery check",
+    ...only,
+    ...more,
+    ...(most ? ["--most", most === everything ? "all" : String(most)] : []),
+    ...(url ? ["--url", url] : []),
+  ].join(" ")}\``;
+
+/** How much was not opened, when enough states were open. */
+const cutText = (states: number, left: number) =>
+  `${count(states, "state was", "states were")} opened, and ${left.toLocaleString("en")} more ${left === 1 ? "is" : "are"} known that ${left === 1 ? "was" : "were"} not`;
+
+/** What to do now, as the last lines, because those are read. */
+function nextOf(errors: number, { pages, run, call = {} }: Coverage): string[] {
+  if (!pages || pages.pages === 0) return [];
+  if (pages.left > 0)
+    return [
+      `Not finished: ${cutText(pages.states, pages.left)}. Those can have ${errors > 0 ? "more errors" : "errors"}, and bring still more states. Open all of them once before you correct the first error:`,
+      `  ${callText({ ...call, most: everything })}`,
+      `That takes longer than this run, so let it run in the background.${run ? " After it a check opens only the pages again on which a changed file has an effect." : ""}`,
+    ];
+  // Whoever has named pages knows that there are others.
+  if (!run) return [];
+  if (errors > 0)
+    return [
+      `Not finished: ${count(errors, "error is", "errors are")} open. Correct them, build again when the application is a built version, and check once more. It opens only the pages again on which a changed file has an effect:`,
+      `  ${callText(call)}`,
+    ];
+  if (run.over.length > 0)
+    return [
+      `Not finished: no error is open, and ${count(run.over.length, "kind of page was", "kinds of pages were")} not opened since the source has changed. Check all of them once:`,
+      `  ${callText(call, "--again")}`,
+    ];
+  return [];
 }
 
 /** Puts the findings and what was looked at together, and says in one line how it stands. */
 export function reportOf(
   entries: Entry[],
-  { files, again, pages }: Coverage,
-  notLooked: Explored["notLooked"],
+  coverage: Coverage,
+  notLooked: NotLooked[],
   { style = "", isUnknown = false }: { style?: string; isUnknown?: boolean } = {},
 ): Report {
+  const { files, pages, run, call = {} } = coverage;
   const open = entries.filter((one) => !one.excepted);
   const { first, lines } = leftOf(open, style);
   const errors = open.filter((one) => one.level === "error").length;
   const looks = open.length - errors;
   const excepted = entries.length - open.length;
   // Nothing is found where nothing is looked at, and that is not the same as in order.
-  const isUnseen = pages?.pages.length === 0;
-  const code = errors > 0 ? 1 : notLooked.length > 0 || isUnseen ? 2 : 0;
+  const isUnseen = pages?.pages === 0;
+  const isOver = (run?.over.length ?? 0) > 0;
+  const code = errors > 0 ? 1 : notLooked.length > 0 || isUnseen || isOver ? 2 : 0;
   const counted = [
     errors > 0
       ? count(errors, "error")
@@ -343,17 +392,27 @@ export function reportOf(
     excepted > 0 && `${excepted} excepted with a reason`,
   ].filter(Boolean);
   const looked = pages
-    ? `Looked at ${files ? "the source, " : ""}${count(pages.pages.length, "page")} and ${count(pages.states, "state")}, at 28 widths from 360 to 1440 and as a phone, in light and dark (${pages.how}).`
+    ? `Looked at ${files ? "the source, " : ""}${count(pages.pages, "page")} and ${count(pages.states, "state")}, at 28 widths from 360 to 1440 and as a phone, in light and dark (${pages.how}).`
     : "Looked at the source alone.";
+  const left = pages?.left ?? 0;
+  // The number of errors in a part reads like that of the whole, so this stands before it.
+  const cut =
+    left > 0 && pages
+      ? `Not complete: ${cutText(pages.states, left)}. ${errors > 0 ? "The number of errors is that of the opened ones alone" : "Whether the others have errors is not known"}. This opens all: ${callText({ ...call, most: everything })}. `
+      : "";
+  const others = notLooked.length - (left > 0 ? 1 : 0);
+  const next = nextOf(errors, coverage);
   return {
     code,
-    verdict: `${first ? `${first} ` : ""}${counted.join(", ")}. ${looked}${again ? ` These are the pages on which something was found before. \`livery check\` opens all of them.` : ""}${notLooked.length > 0 ? ` ${notLooked.length} not looked at.` : ""}`,
+    verdict: `${first ? `${first} ` : ""}${cut}${counted.join(", ")}. ${looked}${others > 0 ? ` ${others} not looked at.` : ""}`,
     entries,
     notLooked,
-    ...(pages && { held: pages.held() }),
+    ...(pages && { states: { opened: pages.states, left }, held: pages.held }),
+    ...(run && { run }),
     ...(lines.length > 0 && { left: lines }),
     ...(isUnknown && {
       unknown: `Git does not have the interface before the change to ${style}, so nobody looked for what is left of its style sheets and components.`,
     }),
+    ...(next.length > 0 && { next }),
   };
 }

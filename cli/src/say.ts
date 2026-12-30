@@ -8,6 +8,10 @@ export const count = (number: number, one: string, many = `${one}s`) =>
 export const list = (words: string[], last = "and") =>
   words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`;
 
+/** Some of these, and how many more there are. */
+export const someOf = (all: string[], most = 8) =>
+  all.length > most ? `${all.slice(0, most).join(", ")} and ${all.length - most} more` : list(all);
+
 /** As much of a text as there is room for. */
 export const short = (text: string, most = 60) =>
   text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text;

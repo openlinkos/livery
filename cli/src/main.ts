@@ -7,6 +7,7 @@ import { type Count, checkStyle } from "./check.ts";
 import { checkProject } from "./check-project.ts";
 import { compared } from "./compared.ts";
 import { content } from "./content.ts";
+import { everything } from "./explore.ts";
 import { readJson } from "./files.ts";
 import { findText, guide } from "./guide.ts";
 import {
@@ -41,12 +42,15 @@ const help = `livery ${content.version}: brings a style into a project, and chec
       --new, --existing          What the project is, when the command takes it for the other
   livery guide [<topic>]         How a recipe or a component is used, the rules, the values and more
   livery find "<what you need>"  The part of the style for it, in English or Chinese words
-  livery check [<address>…]      Opens every page and state of the application and measures it, and checks the source
+  livery check [<address>…]      Opens every page and state of the application and measures it, and checks the source.
+                                 After a change it opens only the pages again on which a changed file has an effect,
+                                 and says so
       --url <address>            Where the application runs. Without it the command starts it itself
       <address>…                 Only these pages with their states, such as /orders. --page <address> does the same
-      --again                    Only the pages on which an earlier check found something, and the source
+      --again                    Opens all pages again. Do this once at the end, when nothing is found any more
       --files                    Only the source, without a browser
-      --most <number>            How many states are opened at most. Without it: 200
+      --most <number>            How many states are opened at most, or all of them with --most all. Without it: as
+                                 many as in the check before, and 200 in the first one
   livery look [<address>…]       Puts a page of the application beside the page of the same kind in the style, with
                                  the questions to answer. Without an address: one page of every kind, and all of them
                                  in the dark as well
@@ -134,6 +138,13 @@ const [command, ...rest] = positionals;
 const root = process.cwd();
 const say = (words: string, data?: unknown) =>
   console.log(values.json && data !== undefined ? JSON.stringify(data, null, 2) : words);
+/** How many states are opened: a number, or all of them. */
+function mostOf(said: string | undefined): number | undefined {
+  if (said === undefined) return undefined;
+  if (said === "all") return everything;
+  if (/^[1-9]\d*$/.test(said)) return Number(said);
+  throw new UserError(`--most takes a number or "all", and not "${said}".`);
+}
 /** The texts say `livery`. In a project the command is called in another way, and an agent copies what it reads. */
 const asCalled = (words: string) => words.replaceAll("`livery ", `\`${self} `);
 /** Where the style of this project came from. What was fetched is kept in the project, and outside of one nowhere. */
@@ -231,7 +242,7 @@ async function run() {
         to: values.to,
         url: values.url,
         files: values.files,
-        most: values.most ? Number(values.most) : undefined,
+        most: mostOf(values.most),
       });
       say(words, plan);
       process.exitCode = code;
@@ -260,7 +271,7 @@ async function run() {
         only: named.length > 0 ? named : undefined,
         again: values.again,
         files: values.files,
-        most: values.most ? Number(values.most) : undefined,
+        most: mostOf(values.most),
       });
       say(asCalled(textOf(report)), report);
       process.exitCode = report.code;
@@ -311,7 +322,7 @@ async function run() {
         url: values.url,
         again: values.again,
         begun: values.begun,
-        most: values.most ? Number(values.most) : undefined,
+        most: mostOf(values.most),
       });
       say(words, data);
       process.exitCode = code;
@@ -325,7 +336,7 @@ async function run() {
         const { words, code, data } = await compared(root, {
           url: values.url,
           again: values.again,
-          most: values.most ? Number(values.most) : undefined,
+          most: mostOf(values.most),
           drop: values.drop,
           found: values.found,
           why: values.why,
