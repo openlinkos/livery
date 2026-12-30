@@ -29,7 +29,7 @@ import { heavyText, pictureOf } from "./gather.ts";
 import { type Around, type Cause, type Group, groupLines, groupsOf, isUnseen } from "./groups.ts";
 import { type Held, heldText, nothingHeld, together } from "./held.ts";
 import { compare as compareNames, lostText } from "./inventory.ts";
-import { gatheredHere, kindsOf, type Run } from "./kept.ts";
+import { gatheredHere, kindsOf, type Run, runText } from "./kept.ts";
 import { picturedOf } from "./look.ts";
 import { locate, placesIn } from "./origin.ts";
 import { stylesOf } from "./plan.ts";
@@ -680,7 +680,7 @@ function report(
     `${result.to} as it is now, beside the record from ${result.recorded}, which is of ${result.which ?? result.from}. ${count(result.pages, "page")}, at 1440 and at 390.`,
     ...dataLines(result, record, open, lost.length > 0),
     ...movingLines(result),
-    ...(result.run ? runText(result.run) : []),
+    ...(result.run ? runText(result.run, "compare") : []),
     lineOf("wiring"),
     lineOf("flows"),
     lineOf("facts"),
@@ -825,62 +825,6 @@ function openLines(
       ? [
           "",
           `${hidden > 0 ? `${hidden} more, and everything` : "Everything"} that is open with its id: ${openPath}`,
-        ]
-      : []),
-  ];
-}
-
-/** Some of these, and how many more there are. */
-const someOf = (all: string[], most = 8) =>
-  all.length > most ? `${all.slice(0, most).join(", ")} and ${all.length - most} more` : list(all);
-
-/** "2026-12-29 06:41", on the clock of whoever reads it. */
-const timeText = (on: string) => {
-  const one = new Date(on);
-  const two = (number: number) => String(number).padStart(2, "0");
-  return `${one.getFullYear()}-${two(one.getMonth() + 1)}-${two(one.getDate())} ${two(one.getHours())}:${two(one.getMinutes())}`;
-};
-
-/** Which pages were opened now and which were not, so that nobody takes an earlier result for one of now. */
-export function runText({
-  opened,
-  files,
-  all,
-  over,
-  waiting,
-  since,
-  kinds,
-}: Run & { kinds: number }) {
-  const kindsText = (many: number) => count(many, "kind of page", "kinds of pages");
-  const changed = files.map(
-    ({ path, shapes }) =>
-      `  ${path}: ${shapes.length > 0 ? someOf(shapes) : "nothing of it runs on a page that was opened"}`,
-  );
-  if (!since && all) return [`Every page was opened again, because ${all}.`];
-  if (!since)
-    return files.length > 0
-      ? [
-          `Every page was opened again. What has changed has an effect on each: ${someOf(files.map((one) => one.path))}.`,
-        ]
-      : [];
-  const stay = kinds - opened.length;
-  return [
-    ...(opened.length > 0
-      ? [`Opened now: ${opened.length} of ${kindsText(kinds)}: ${someOf(opened)}.`]
-      : [
-          `No page was opened now.${files.length === 0 ? " No file has changed since they were opened." : ""}`,
-        ]),
-    ...(changed.length > 0
-      ? [
-          "Changed since the comparison before, with the pages on which it has an effect:",
-          ...changed.slice(0, 10),
-          ...(changed.length > 10 ? [`  and ${changed.length - 10} more files`] : []),
-        ]
-      : []),
-    `Not opened now: ${kindsText(stay)}. What is said of them was seen at ${timeText(since)}${stay > 1 ? " or later" : ""}${over.length > 0 ? `, and the source has changed since for ${over.length === stay ? "all" : over.length} of them` : ""}.`,
-    ...(waiting.length > 0
-      ? [
-          `Of these a changed file has an effect on ${someOf(waiting)}. They are out of date: ${self} compare`,
         ]
       : []),
   ];

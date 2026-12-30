@@ -5,7 +5,7 @@ description: Give a project that has an interface another Livery style, bring a 
 
 # Give a project another Livery style
 
-`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record` and a complete `livery compare` can take ten minutes: run them in the background and wait.
+`livery` below stands for `node .livery/livery.mjs`, run in the root of the project. When the project has no `.livery/` yet, run the two lines from the page of the style first, for example <https://livery.openlinkos.com/docket.md>. Every command prints what comes next in its last lines. `livery record`, and a complete `livery compare` or `livery check`, can take ten minutes: run them in the background and wait.
 
 ## Rules
 
@@ -26,29 +26,29 @@ description: Give a project that has an interface another Livery style, bring a 
 1. Commit everything. Run the build and the tests of the project, and note what fails.
 2. **Plan:** `livery switch <style> --plan`. It lists every page with the recipe that it becomes, what has to be gone at the end, and what the new style cannot do.
 3. **Copy:** `livery switch <style>`, or with `--agreed` when the person was asked. It stands beside the old one.
-4. **Record:** `livery record --url <address>`. It locks pages, forms, data and a few flows.
-   - **Serve a built version for this and for `livery compare`.** A server for development takes much longer. Use one only for data in the source.
-   - Build with source maps and do not minify, as in `vite build --sourcemap --minify false`. This shows which files a page uses. More: `livery guide states`.
+4. **Record:** `livery record --url <address>`.
+   - **Serve a built version for this, `compare` and `check`.** A server for development is slow. Use one only for data in the source.
+   - Build with source maps and do not minify, as in `vite build --sourcemap --minify false`. More: `livery guide states`.
    - While the old interface is there, add about five flows to `.livery/record/flows.json`: what people do here every day. `livery record` then tries only these.
    - Try by hand what stands under "Not in the record", now and after the change. Commit.
-5. **Change the pages.** Set the new style up: `livery guide start`. Begin with the frame, the list that people open most, and the object it leads to. Then go through the plan page by page. Read `livery guide <recipe>` before the first page of each recipe, and write the page from it. For each page run `livery check --page /its/address`, and see to these:
+5. **Change the pages.** Set the new style up: `livery guide start`. Begin with the frame, the list that people open most, and the object it leads to. Then go through the plan page by page. Read `livery guide <recipe>` before the first page of each recipe, and write the page from it. For each page run `livery check /its/address`, and see to these:
    - **On a phone nothing goes missing.** Give every column of a list its place at 390, such as `phone: "under"` in Docket. Leave one out only when the page of the object shows it.
    - **What a page waits for keeps its place.** It shows that it is loading until the parts that stand above others are there.
    - **A mark or a button holds a few words.** A sentence or a long identifier is text.
 
    Remove an old style sheet or component with the last page that uses it, and at the end the folder and the packages of the old style.
 6. **Compare:** build again, then `livery compare --url <address>`. Bring back what it lists, or answer it.
-   - `livery compare --found <id> --why "…"` when you have seen it in another place or form.
+   - `livery compare --found <id> --why "…"` when you saw it in another place or form.
    - `--drop <id> --why "…"` when it is gone on purpose. Drop a link, a field or what a form does only when the person said so.
-   - Open by hand what it or `livery check` cannot open. Then answer as it says.
-   - After a change, build and compare again. It opens only the pages concerned.
-7. **Check:** `livery check` until it ends with 0. When its first line says that the change is not finished, go back to step 5. Then the project's tests.
+   - Open by hand what it or `livery check` cannot, and answer as it says.
+   - After a change, build and compare again. That opens only the pages it affects.
+7. **Check:** `livery check --most all --url <address>` opens every state. Correct what it lists, build and run it again: then it opens only the pages that a change affects. When its first line says that the change is not finished, go back to step 5. Then the tests of the project.
 8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.
-9. Before you say it is done: `livery compare --again --url <address>`. It opens every page, and ends with 0 when everything has an answer and the pictures are of now.
+9. At the end: `livery compare` and `livery check`, both with `--again --url <address>`. They open every page, and have to end with 0.
 
 ## A small project
 
-With up to five pages in a Livery style and no form, the source is enough for the plan: `livery switch <style> --plan --files`. Make the record all the same, with two flows.
+With up to five pages in a Livery style and no form, the source is enough for the plan: `livery switch <style> --plan --files`. Still make the record, with two flows.
 
 ## When it does not run by itself
 

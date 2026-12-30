@@ -150,11 +150,11 @@ it("opens something on every page before it goes deeper into one, when not every
       });
       for (const path of ["/", ...Object.values(next)])
         expect(opened).toContain(`${path}, after "Add to ${path}"`);
-      // What is left out is said, with the number that opens everything.
+      // What is left out is said. How many states come with it is not known, so no number is named that would open all.
       expect(notLooked.map((one) => one.why)).toEqual([
-        expect.stringMatching(/^at most 12 states are opened. --most \d+ opens all$/),
+        "nothing more is pressed once 12 states are open. --most all presses these and what comes with them",
       ]);
-      expect(unpressed.length).toBeGreaterThan(0);
+      expect(Object.keys(unpressed).length).toBeGreaterThan(0);
     });
   } finally {
     await browser.close();
@@ -246,7 +246,6 @@ describe("a control that a page has only the first time", () => {
         what: '/sessions, after "Time range"',
         why: '"Time range" was not there any more',
         on: "/sessions",
-        shape: "/sessions",
         part: 'after "Time range"',
       },
     ]);

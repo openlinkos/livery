@@ -59,7 +59,13 @@ await withPreview(async ({ origin }) => {
         replaces: [],
         files: {},
       },
-      { url: `${origin}/view/${id}`, only: values.only?.split(","), most: 10_000 },
+      {
+        url: `${origin}/view/${id}`,
+        only: values.only?.split(","),
+        most: 10_000,
+        // The example can have changed in a file that no style names as its source.
+        again: true,
+      },
     );
     console.log(`\n${id}\n\n${textOf(report, 200)}`);
     // Fewer would mean that the way into the application was not found.

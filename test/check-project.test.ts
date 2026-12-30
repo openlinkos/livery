@@ -39,11 +39,11 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-it("opens only the pages again on which something was found, until nothing is", async () => {
+it("opens every page each time in a project without a source, because nobody sees a change there", async () => {
   writeFileSync(join(root, ".livery/project.json"), "{}");
   const cut = "p { width: 60px; overflow: hidden; white-space: nowrap; } .right p { width: auto; }";
-  const mended = new Set(["/yard"]);
-  const checkedAgain = (again: boolean, only?: string[]) =>
+  const mended = new Set(["/", "/yard"]);
+  const checkedNow = (only?: string[]) =>
     served(
       (path) =>
         ["/", "/yard", "/orders", "/boats"].includes(path)
@@ -53,24 +53,21 @@ it("opens only the pages again on which something was found, until nothing is", 
               body: `<a href="/yard">Yard</a> <a href="/orders">Orders</a> <a href="/boats">Boats</a><p class="${path.slice(1)}">Twelve metres of rope</p>`,
             })
           : undefined,
-      (url) => checkProject(root, lock, { url, again, only }),
+      (url) => checkProject(root, lock, { url, only }),
     );
   const foundOn = ({ entries }: { entries: { pages?: string[] }[] }) =>
     [...new Set(entries.flatMap((one) => one.pages ?? []))].sort();
-  mended.add("/");
-  const all = await checkedAgain(false);
+  const all = await checkedNow();
   expect(all.verdict).toContain("Looked at the source, 4 pages");
   expect(foundOn(all)).toEqual(["/boats", "/orders"]);
   mended.add("/orders");
   // A check of one page says nothing about the others.
-  expect((await checkedAgain(false, ["/orders"])).code).toBe(0);
-  const again = await checkedAgain(true);
-  expect(again.verdict).toContain("Looked at the source, 1 page");
-  expect(foundOn(again)).toEqual(["/boats"]);
-  mended.add("/boats");
-  expect((await checkedAgain(true)).verdict).toContain("No errors. Looked at the source, 1 page");
-  // Nothing is left, so it looks at everything.
-  expect((await checkedAgain(true)).verdict).toContain("Looked at the source, 4 pages");
+  const one = await checkedNow(["/orders"]);
+  expect([one.code, one.run]).toEqual([0, undefined]);
+  expect(one.verdict).toContain("Looked at 1 page");
+  const after = await checkedNow();
+  expect(after.run?.opened).toHaveLength(4);
+  expect(foundOn(after)).toEqual(["/boats"]);
 }, 90_000);
 
 /** What is found on two pages with two main actions each, when the project says this about itself. */
@@ -136,6 +133,37 @@ it("takes what somebody has opened by hand, as the line that it prints says it, 
   expect(settled.verdict).toContain("No errors, 1 excepted with a reason.");
   expect(settled.byHand).toMatchObject([{ what: '/sessions, after "Time range"', reason }]);
 }, 90_000);
+
+it("says in its last lines that a control is to be opened by hand, and ends with 0 after the answer", async () => {
+  // Something lies over the button, so no pointer gets to it, in this run and in the next.
+  const covered =
+    "<div style='position: relative'><button>Chart</button><i style='position: absolute; inset: 0'></i></div>";
+  const checkedWith = (project: ProjectFile) => {
+    writeFileSync(join(root, ".livery/project.json"), JSON.stringify(project));
+    return served(
+      (path) =>
+        path === "/"
+          ? documentOf({ name: "start", body: '<a href="/tides">Tides</a>' })
+          : path === "/tides"
+            ? documentOf({ name: "tides", body: covered })
+            : undefined,
+      (url) => checkProject(root, lock, { url }),
+    );
+  };
+  const first = await checkedWith({});
+  expect(first.code, textOf(first)).toBe(2);
+  expect(first.next?.join("\n")).toMatch(
+    /^Not finished: no error is open, and 1 control could not be opened\. .+, and it ends with 0:\n {2}`livery check --url /,
+  );
+  const line =
+    textOf(first)
+      .split("\n")
+      .find((one) => one.startsWith("  {")) ?? "";
+  const exception = { ...(JSON.parse(line) as Exception), reason: "Opened by hand: a chart" };
+  const settled = await checkedWith({ exceptions: [exception] });
+  expect(settled.code, textOf(settled)).toBe(0);
+  expect(settled.next).toBeUndefined();
+}, 120_000);
 
 it("takes the answer for one control on every address of its page, and not for what comes after it", () => {
   const why = '"Time range" was not there any more';
