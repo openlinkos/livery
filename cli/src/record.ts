@@ -366,6 +366,18 @@ async function prove(
   return { proof, unproven, unsure };
 }
 
+/** Choices of forms whose options could not all be chosen, together where the reason is the same. */
+function untriedIn({ forms }: Summary): NotLooked[] {
+  const byWhy = new Map<string, string[]>();
+  for (const { title, untried = [] } of forms)
+    for (const { label, why } of untried)
+      byWhy.set(why, [...(byWhy.get(why) ?? []), `${label ? `"${label}" in ` : ""}"${title}"`]);
+  return [...byWhy].map(([why, names]) => ({
+    what: `which fields come with the options of ${list(names.slice(0, 8))}${names.length > 8 ? ` and ${names.length - 8} more` : ""}`,
+    why,
+  }));
+}
+
 const flowText = ({ goal, width, why }: Pick<Walked, "goal" | "width" | "why">) =>
   `  "${goal}" at ${width}: ${why}`;
 
@@ -570,7 +582,7 @@ export async function record(root: string, wishes: RecordWishes): Promise<Said> 
       const why = unsure.get(one);
       return why ? { ...one, unproven: why } : one;
     }),
-    notLooked: [...unproven, ...gathered.notLooked],
+    notLooked: [...unproven, ...untriedIn(summary), ...gathered.notLooked],
     held: together([gathered.held, held]),
   };
   const which = whichOf(root, pages);

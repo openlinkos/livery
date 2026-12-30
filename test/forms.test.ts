@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Compared, compareFlows, compareWiring } from "../cli/src/compare.ts";
 import { type Flow, otherWays } from "../cli/src/flows.ts";
 import { type GatherWishes, gather, type Sent } from "../cli/src/gather.ts";
@@ -229,6 +229,73 @@ it("goes through the other choices of a form after a long list, and finds what t
     expect(lostFields(old, now), page).toEqual([]);
     expect(lostFields(now, old), page).toEqual([]);
   }
+}, 180_000);
+
+/** What is said of the fields of an interface when another one takes its place. */
+const fieldsLost = (before: Summary, after: Summary) => {
+  const result: Compared = {
+    there: { wiring: 0, flows: 0, facts: 0 },
+    items: [],
+    differences: [],
+  };
+  compareWiring(before, after, result);
+  return result.items.filter((one) => /[Tt]he field/.test(one.what));
+};
+
+describe("a form whose fields depend on what is chosen in it", () => {
+  /** The page as one interface has it, looked at with what the interface before had when there was one. */
+  const cardOf = async (page: string, before?: Summary) => {
+    const forms = before?.forms.map(({ title, fields }) => ({
+      title,
+      shapes: ["/card"],
+      labels: fields.map((one) => one.label),
+    }));
+    const wishes = { source: [], style: [], first: { [page]: "/card" }, ...(forms && { forms }) };
+    const look = (url: string) => gather(root, { ...wishes, url });
+    return summaryOf(await formsServed(root, look, { isAlone: true }));
+  };
+  const labelsOf = ({ forms }: Summary) =>
+    forms.find((one) => one.title === "New card")?.fields.map((one) => one.label);
+  const looks = ["/card", "/card-boxes", "/card-drawn", "/card-chosen", "/card-pressed"];
+
+  it("has the same fields in the record, whatever the choice is made of", async () => {
+    const own = ["Width", "Height", "Harbour", "Load", "Length", "Roof"];
+    // The last one comes with an option of a choice that is there only with a gate.
+    for (const page of looks)
+      expect(labelsOf(await cardOf(page)), page).toEqual(
+        expect.arrayContaining([...own, "Lock", "Digits"]),
+      );
+  }, 180_000);
+
+  it("has lost none of them when another interface lets the same be chosen in another way", async () => {
+    const old = await cardOf("/card-chosen");
+    // Here a kind is a button. It was pressed like every other one, and then the button that has come with it.
+    expect(labelsOf(old)).toContain("Guest");
+    for (const page of looks) expect(fieldsLost(old, await cardOf(page, old)), page).toEqual([]);
+  }, 180_000);
+
+  it("is not compared where its options could not be chosen, and nothing in it is called lost", async () => {
+    const list = await cardOf("/card");
+    for (const [page, why] of [
+      ["/card-covered", /^"Kind" is a choice in it, .* something lies over it/],
+      ["/card-unnamed", /its radio buttons stand in no group with a name$/],
+    ] as const) {
+      const items = fieldsLost(list, await cardOf(page, list));
+      expect(items.map((one) => one.what)).toContain('The field "Roof" of the form "New card"');
+      expect([...new Set(items.map((one) => one.state))], page).toEqual(["unseen"]);
+      expect(items[0]?.why).toMatch(why);
+    }
+  }, 180_000);
+});
+
+it("goes on after a choice of the language, and nothing that an option sends gets to the server", async () => {
+  const wishes = { source: [], style: [], first: { "/voice": "/voice" } };
+  const gathered = await formsServed(root, (url) => gather(root, { ...wishes, url }), {
+    isAlone: true,
+  });
+  const fields = summaryOf(gathered).forms.find((one) => one.title === "Voice")?.fields;
+  expect(fields?.map((one) => one.label)).toEqual(["Language", "Notices", "Address"]);
+  expect(gathered.held.after).toEqual(["PATCH /api/voice"]);
 }, 180_000);
 
 it("does not take an address for a page because the menu beside it is another one", async () => {

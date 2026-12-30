@@ -111,8 +111,11 @@ export interface Again {
   shapes: string[];
   /** In these states, such as a form that lacks a field. */
   states: Pick<Job, "address" | "chain">[];
-  /** On these pages after an option was chosen. Everything is pressed there that has opened something before. */
-  choices: { address: string; control: Control }[];
+  /**
+   * On these pages after options were chosen. Everything is pressed there that has opened something before, or only what
+   * nobody has seen yet.
+   */
+  choices: { address: string; chain: Control[]; isNewOnly?: boolean }[];
 }
 
 export interface Explored {
@@ -153,6 +156,8 @@ interface Job {
   said?: State;
   /** What was pressed last, as it is known on every page of this kind. */
   key?: string;
+  /** Nothing is pressed after it that was pressed elsewhere. */
+  isNewOnly?: boolean;
 }
 
 /** What a page shows when everything was pressed that leads to a state of it. */
@@ -336,12 +341,14 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       passed.splice(passed.indexOf(it), 1);
       add({ ...job, name: nameAfter(job, one), chain: [...job.chain, one], key });
     }
-    for (const { address, control } of choices) {
-      const key = `${address} ${control.key}`;
+    for (const { address, chain, isNewOnly = false } of choices) {
+      const key = `${address} ${keysOf(chain)}`;
       if (chosen.has(key) || chosen.size === mostChoices) continue;
       chosen.add(key);
-      const page: Job = { name: address, address, device: desktop, chain: [] };
-      add({ ...page, name: nameAfter(page, control), chain: [control] });
+      let job: Job = { name: address, address, device: desktop, chain: [] };
+      for (const one of chain)
+        job = { ...job, name: nameAfter(job, one), chain: [...job.chain, one] };
+      add({ ...job, isNewOnly });
     }
     return queue.length > before;
   };
@@ -351,7 +358,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     if (wishes.still || job.chain.length >= 3) return;
     const place = `${addresses.shapeOf(job.address.split("?")[0] ?? "/").key} ${job.device.width}`;
     /** After an option was chosen, what has opened something before can open something else. */
-    const isChosen = job.chain.at(-1)?.option !== undefined;
+    const isChosen = job.chain.at(-1)?.option !== undefined && !job.isNewOnly;
     // Two buttons "Edit" on a page edit two things. In a list they do the same with another record.
     const times = new Map<string, number>();
     const numbered = all.map((one) => {
@@ -401,7 +408,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
 
   /** Opens a page and presses what leads to the state. Many of these run at once, so it changes nothing out here. */
   const reach = async (
-    { address, device, chain, said }: Job,
+    { address, device, chain, said, isNewOnly }: Job,
     keep: (opened: Opened) => void,
   ): Promise<Shown | undefined> => {
     const isPage = chain.length === 0 && !said;
@@ -444,7 +451,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
       after,
       through,
       controls:
-        after.layers.length > base.layers.length || chain.at(-1)?.option
+        after.layers.length > base.layers.length || (chain.at(-1)?.option && !isNewOnly)
           ? controls
           : cameWith(known, controls, chain.at(-1)),
       links: isPage ? (await ask(page, "links")).flatMap((one) => below(one) ?? []) : [],
