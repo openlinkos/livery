@@ -34,6 +34,8 @@ export interface Guard {
   held: string[];
   /** Calls this with every request and message that would change something, held back or not. */
   listen: (hears: (said: string) => void) => void;
+  /** Whether it was this request that was held back, and so has failed for no fault of the application. */
+  isHeld: (request: Request) => boolean;
   /** The page stands. What is sent from now on comes from somebody who uses it. */
   stands: () => void;
 }
@@ -116,6 +118,7 @@ export async function guard(
   const listeners: ((said: string) => void)[] = [];
   let isOpening = true;
   const own: string[] = [];
+  const kept = new WeakSet<Request>();
   const add = (all: string[] | undefined, one: string) => {
     if (all && !all.includes(one)) all.push(one);
   };
@@ -169,6 +172,7 @@ export async function guard(
     hear(`${what}${carried(request.postData())}`);
     if (send || isRead(request, pathname)) return route.continue().catch(() => undefined);
     hold(what);
+    kept.add(request);
     // After an answer without anything in it a page stays where it is. After none it would be gone, with its form.
     const work = request.isNavigationRequest() ? route.fulfill({ status: 204 }) : route.abort();
     return work.catch(() => undefined);
@@ -198,6 +202,7 @@ export async function guard(
   return {
     held: own,
     listen: (hears) => listeners.push(hears),
+    isHeld: (request) => kept.has(request),
     stands: () => {
       isOpening = false;
     },

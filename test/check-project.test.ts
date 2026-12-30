@@ -1,8 +1,17 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkProject } from "../cli/src/check-project.ts";
+import { look, lookText } from "../cli/src/look.ts";
 import type { Lock, ProjectFile } from "../cli/src/project.ts";
 import { textOf } from "../cli/src/report.ts";
 import { documentOf } from "./check/pages.ts";
@@ -152,3 +161,98 @@ describe("an application with one page", () => {
     expect(textOf(report)).toContain("`skip` in .livery/project.json");
   }, 60_000);
 });
+
+describe("an application in Docket", () => {
+  const docket: Lock = { ...lock, style: "docket", path: "styles/docket" };
+  /** The style sheets are those of the style, and its fonts are sent or not. */
+  const answer = (sends: RegExp) => (path: string) => {
+    if (path.startsWith("/styles/"))
+      return sends.test(path) && existsSync(path.slice(1))
+        ? /\.css$/.test(path)
+          ? readFileSync(path.slice(1), "utf8")
+          : readFileSync(path.slice(1))
+        : undefined;
+    if (!["/", "/orders", "/boats"].includes(path)) return undefined;
+    const nav = '<nav><a href="/orders">Orders</a> <a href="/boats">Boats</a></nav>';
+    // Signs such as ≥ stand in a file of their own, and only one page has them.
+    const body = `${nav}<p>${path === "/boats" ? "≥ 12" : "12"} metres of rope</p>`;
+    return `<!doctype html><html lang="en"><title>Yard</title><link rel="stylesheet" href="/styles/docket/style.css"><main><h1>Yard ${path}</h1>${body}</main></html>`;
+  };
+  const all = /./;
+  const noFonts = /\.(js|css)$/;
+  const checkWith = (sends: RegExp) => {
+    writeFileSync(join(root, ".livery/project.json"), "{}");
+    return served(answer(sends), (url) => checkProject(root, docket, { url }));
+  };
+  const lookWith = async (sends: RegExp) => {
+    writeFileSync(join(root, ".livery/project.json"), "{}");
+    const looked = await served(answer(sends), (url) =>
+      look(root, docket, { which: ["/orders", "/boats"], url, reference: "styles/docket" }),
+    );
+    expect(looked.pages).toHaveLength(2);
+    return lookText(looked, "Docket");
+  };
+  const ofFiles = ({ rule }: { rule: string }) => /-missing$/.test(rule);
+
+  it("is told once, and first, that the server sends no fonts", async () => {
+    const report = await checkWith(noFonts);
+    expect(report.code).toBe(1);
+    expect(report.entries.filter(ofFiles)).toHaveLength(1);
+    const [first] = report.entries;
+    expect(first).toMatchObject({
+      rule: "font-missing",
+      level: "error",
+      element: "Archivo, a font of Docket",
+      measured:
+        "/styles/docket/fonts/archivo-latin.woff2 and /styles/docket/fonts/archivo-signs.woff2 got 404",
+    });
+    expect(first?.pages?.sort()).toEqual(["/", "/boats", "/orders"]);
+    expect(first?.fix).toMatch(/hands out `\.js` and `\.css` only/);
+    // No element of the page is at fault, so none is named and pictured.
+    expect(first).not.toHaveProperty("file");
+    expect(first).not.toHaveProperty("picture");
+    expect(textOf(report)).toContain("1. font-missing  /");
+  }, 90_000);
+
+  it("is told nothing when they come", async () => {
+    const report = await checkWith(all);
+    expect(report.entries.filter(ofFiles)).toEqual([]);
+  }, 90_000);
+
+  it("is told before the questions that its pictures show another font", async () => {
+    const without = await lookWith(noFonts);
+    expect(without).toMatch(
+      /^These pictures are taken in a substitute font\. Archivo, a font of Docket, did not load: .*archivo-latin\.woff2 and .*archivo-signs\.woff2 got 404\./,
+    );
+    expect(await lookWith(all)).toMatch(/^2 pages to compare/);
+  }, 90_000);
+});
+
+it("says of a page with nothing on it which script did not come", async () => {
+  writeFileSync(join(root, ".livery/project.json"), "{}");
+  const { code, notLooked } = await served(
+    (path) =>
+      path === "/orders"
+        ? '<!doctype html><title>Yard</title><div id="root"></div><script type="module" src="/assets/index.js"></script>'
+        : undefined,
+    (url) => checkProject(root, lock, { url, only: ["/orders"] }),
+  );
+  expect(code).toBe(2);
+  expect(notLooked).toEqual([
+    expect.objectContaining({
+      what: "/orders",
+      why: "the page is empty. /assets/index.js got 404",
+    }),
+  ]);
+}, 60_000);
+
+it("does not call a request missing that it has kept from the server itself", async () => {
+  writeFileSync(join(root, ".livery/project.json"), JSON.stringify({ writes: ["GET /count.js"] }));
+  const body = '<p>Twelve metres of rope</p><script src="/count.js"></script>';
+  const report = await served(
+    (path) => (path === "/orders" ? documentOf({ name: "yard", body }) : undefined),
+    (url) => checkProject(root, lock, { url, only: ["/orders"] }),
+  );
+  expect(report.held?.opening).toEqual(["GET /count.js"]);
+  expect(report.entries).toEqual([]);
+}, 60_000);
