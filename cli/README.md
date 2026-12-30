@@ -118,9 +118,13 @@ A field is required when the form marks it, when the form asks for it, or when t
 
 A field that was required and has no mark now is lost as well. The report says what the command has seen of it. The form is sent while the field is empty, or it does not go out then, or nobody has tried that. Only the first one shows that the field can be left empty.
 
+Some forms are only sent when something is ticked in a list in them, such as the machines to which a rule applies. The list can be a table with a box in each row, boxes beside each other or below one another, a list of several, or two lists with a button that takes something from one into the other. The command fills in the rest of the form first and presses the button. When nothing goes out, it ticks one entry in one list after the other until the form is sent. The record keeps for each list whether the form went out with nothing ticked in it. A form that needed a tick and goes out without one now is lost. A form that needs one now and did not before is a difference.
+
+In the new interface the command ticks what it ticked in the old one. When that is not there and the form needs a tick, it ticks the first entry. Of the buttons in the form it presses only one between two lists whose name says that it adds or moves something. It cannot tick entries that have no role that says so, such as a row that only takes another colour. When a form is not sent and nothing could be ticked in one of its lists, the command names the list and the reason.
+
 A form that sends more than before has lost nothing. The report lists that as a difference.
 
-A form can have a button that stays switched off without saying what is missing. The command then tries one thing after the other: it ticks a box, writes a simple name, takes another choice than the one that is there, and ticks a box beside the form. When the button still stays off, the form is "not compared", with the reason.
+A form can have a button that stays switched off without saying what is missing. The command then tries one thing after the other: it ticks an entry in each table or list, ticks a box, writes a simple name, takes another choice than the one that is there, and ticks a box beside the form. When the button still stays off, the form is "not compared", with the reason.
 
 What a form sends while it is filled in is kept apart from what its button sends. Some forms look at a file as soon as it is chosen, and have a button that looks at it again.
 

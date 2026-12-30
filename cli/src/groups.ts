@@ -10,6 +10,7 @@ import { shapesIn, widthIn } from "./summary.ts";
 export interface Cause {
   kind:
     | "required"
+    | "ticks"
     | "form"
     | "fields"
     | "takes"
@@ -40,6 +41,8 @@ export interface Cause {
   like?: string;
   /** What the page said when the form was sent now and nothing went out. */
   said?: string;
+  /** The control in which something may have to be ticked and could not be, when nothing went out. */
+  stopped?: string;
   /** Records that the data has now, where the one that `name` says is not there any more. */
   others?: string[];
 }
@@ -96,6 +99,8 @@ function whatOf(items: Item[], causes: [Cause, ...Cause[]]): string {
       return first.of === "sent"
         ? `${many} fields had to be filled in, and their form is sent without them now`
         : `${many} fields that had to be filled in are not marked as required any more`;
+    case "ticks":
+      return `${many} lists needed something ticked in them, and their form is sent with nothing ticked now`;
     case "form":
       return `The form "${first.form}" of ${first.on} was not found. ${many} things of it are missing`;
     case "fields":
@@ -142,7 +147,7 @@ export function groupsOf(items: Item[]): { groups: Group[]; single: Item[] } {
     const causes = own.flatMap((one) => one.cause ?? []);
     const [first, ...more] = causes;
     if (!first || own.length < 2) return [];
-    const isOfForms = first.kind === "required" || first.kind === "takes";
+    const isOfForms = ["required", "ticks", "takes"].includes(first.kind);
     const pages = isOfForms
       ? once(byForm(causes).map(([one]) => one?.on))
       : once([...causes.map((one) => one.on), ...own.flatMap((one) => shapesIn(one.where))]);
@@ -218,6 +223,11 @@ export function groupLines(
         ...(first.of === "sent" ? [] : [emptyText(causes)]),
         `Do: ${required ?? "mark each of them as required again."}`,
       ];
+    case "ticks":
+      return [
+        ...inForms,
+        "Do: let each form go out only when something is ticked in the list, and let it say so when nothing is.",
+      ];
     case "form":
       return [
         `${names(causes)}. The form that is most like it was compared, which is "${first.like}"${source(causes)}`,
@@ -269,6 +279,7 @@ export function groupLines(
       return [
         `On ${someOf(shapesIn(where), 6)}${source(causes)}`,
         ...(first.said ? [`Nothing went out. The page said: ${first.said}`] : []),
+        ...(first.stopped ? [first.stopped] : []),
         `Do: fill the form in by hand and send it.${first.said ? " It can ask for something that was not filled in." : ""} When it does not send this, bring that back. Otherwise answer.`,
       ];
     case "covered":

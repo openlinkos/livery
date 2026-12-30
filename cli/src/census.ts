@@ -38,6 +38,19 @@ export interface FormSeen {
   over: boolean;
 }
 
+/** Something in a form of which any number of entries can be ticked: a table, a list of several, or boxes. */
+export interface ListSeen {
+  /** What is written over it, or its first entries. */
+  name: string;
+  /** The form that it belongs to, by its place in `forms`. */
+  form: number;
+  /** It is a table or a list, and none of its entries is a field of the form. */
+  isApart: boolean;
+  path: string;
+  /** Those that tick everything at once stand last. */
+  entries: { name: string; path: string; isOn: boolean; isOff: boolean }[];
+}
+
 export interface LinkSeen {
   /** The path with its query, or the whole address when it leads to another site. */
   to: string;
@@ -68,6 +81,7 @@ export interface Census {
   links: LinkSeen[];
   fields: FieldSeen[];
   forms: FormSeen[];
+  lists: ListSeen[];
   counts: CountSeen[];
   /** The rows of the longest list. */
   rows: RowSeen[];
@@ -389,6 +403,17 @@ export function takeCensus(known: KnownForm[]): Census {
   );
   // Some applications have fields and a button that sends them, and no form around them.
   const dialog = all("[role=dialog], [role=alertdialog], dialog").at(-1);
+  /** What can be ticked in it, also when a style draws the tick and hides the box of the browser. */
+  const boxesIn = (one: Element) =>
+    [
+      ...one.querySelectorAll<HTMLElement>(
+        "[type=checkbox]:not([role=switch]), [role=checkbox]:not([type=checkbox])",
+      ),
+    ].filter(
+      (it) =>
+        !it.closest("[aria-hidden=true], [inert], thead, [role=columnheader]") &&
+        (isShown(it) || [...((it as HTMLInputElement).labels ?? [])].some(isShown)),
+    );
   // What a press has put into the page is the same as what another interface lays over it. Without a button that
   // sends it, it is only one more part of the form that it stands in.
   const panel = window.__livery?.opened() as HTMLElement | undefined;
@@ -406,7 +431,13 @@ export function takeCensus(known: KnownForm[]): Census {
     asForm(wholePage as HTMLElement, (one) => !isOpened(one));
   // A dialog can ask for a yes, and has no field then.
   if (opened && !opened.querySelector("form") && !opened.closest("form"))
-    if (dialog || fields.some(isOpened)) asForm(opened, isOpened);
+    if (
+      dialog ||
+      fields.some(isOpened) ||
+      // Rows that lead somewhere are a list of the page, and what is ticked there belongs to no form.
+      boxesIn(opened).some((one) => inRow(one) && !opened.querySelector("tr a[href], li a[href]"))
+    )
+      asForm(opened, isOpened);
   /** The heading that stands nearest before a form, such as that of a panel in a page with a title of its own. */
   const headOf = (form: Element, around: ParentNode) => {
     for (let up = form.parentElement; up && around.contains(up); up = up.parentElement) {
@@ -494,6 +525,136 @@ export function takeCensus(known: KnownForm[]): Census {
       const submit = { name: labelOf(button), path: pathOf(button) };
       forms.push({ ...whole, path: part.path, submit });
     }
+  }
+
+  // ---------------------------------------------------------------- what can be ticked in a form
+
+  const isOn = (one: Element) =>
+    one.matches(":checked, [aria-checked=true], [aria-checked=mixed], [aria-selected=true]");
+  const isOff = (one: Element) =>
+    one.matches(":disabled, [aria-disabled=true], [data-disabled]") ||
+    Boolean(one.closest("fieldset:disabled"));
+  const isEverything = (name: string) =>
+    /^((select|tick|take|choose|check|mark) )?(all|everything|every)\b|^全/i.test(name);
+  const aTable = "table, [role=table], [role=grid], [role=treegrid]";
+  /** The boxes of each list, by what is around them. A box alone is a field and no list. */
+  const boxLists = (form: HTMLElement) => {
+    const boxes = boxesIn(form).filter((one) => formOf(one) === form);
+    // A field to search in a list belongs to the list.
+    const others = candidates.filter(
+      (one) => form.contains(one) && !boxes.includes(one) && !isSearch(one),
+    );
+    const found = new Map<Element, HTMLElement[]>();
+    const isBefore = (one: Element, other: Element) =>
+      Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const heads = [...form.querySelectorAll("legend, h1, h2, h3, h4, h5, h6")].filter(
+      (one) => isShown(one) && !one.closest("li, tr, label"),
+    );
+    /** A heading after some of the boxes begins another list. */
+    const hasTwo = (one: Element) =>
+      heads.some(
+        (head) =>
+          one.contains(head) && boxes.some((box) => one.contains(box) && isBefore(box, head)),
+      );
+    /** The last one of those that have nothing around them but the form, and the first of its list. */
+    let loose: { first: Element; last: Element } | undefined;
+    for (const box of boxes) {
+      const table = box.closest(aTable);
+      let around: Element = table && form.contains(table) && table !== form ? table : box;
+      let isNamed = around !== box;
+      for (let up = around.parentElement; up && up !== form; up = up.parentElement) {
+        if (others.some((one) => up?.contains(one)) || hasTwo(up)) break;
+        if (isNamed && around.matches(aTable)) break;
+        const many = boxes.filter((one) => up?.contains(one)).length;
+        // Two groups with a name each are two lists, whatever is around both of them.
+        const isGroup = Boolean(nameOf(up));
+        if (many > 1 && (isGroup || !isNamed)) [around, isNamed] = [up, isGroup];
+      }
+      if (around === box) {
+        // They stand right in the form. One after the other they are a list, until another field comes between them.
+        const { first, last } = loose ?? {};
+        const isNext =
+          last && ![...others, ...heads].some((one) => isBefore(last, one) && isBefore(one, box));
+        while (around.parentElement && around.parentElement !== form)
+          if ([...others, ...heads].some((one) => around.parentElement?.contains(one))) break;
+          else around = around.parentElement;
+        if (isNext && first) around = first;
+        loose = { first: around, last: box };
+      }
+      found.set(around, [...(found.get(around) ?? []), box]);
+    }
+    return { found, others };
+  };
+  /** What is written over a list. The number of what is ticked in it often stands behind that. */
+  const overList = (list: Element, form: Element, others: Element[]) => {
+    const without = (words: string) => words.replace(/[\s:：]*[(（]\s*\d+\s*[)）]$/, "");
+    // A longer text explains the list and is not its name.
+    const said = (one: Element | null | undefined) => {
+      const words = without(wordsOf(one));
+      return words.length > 60 ? "" : words;
+    };
+    for (let up: Element | null = list; up && up !== form; up = up.parentElement) {
+      if (up !== list && others.some((one) => up?.contains(one))) break;
+      const head = [...up.querySelectorAll("caption, legend, h1, h2, h3, h4, h5, h6")].find(
+        (one) => isShown(one) && !one.closest("li, tr, label"),
+      );
+      const before = up.previousElementSibling;
+      const isWords =
+        before &&
+        isShown(before) &&
+        !before.matches("button, a, :has(button, a)") &&
+        !candidates.some((one) => before.contains(one));
+      const name = without(nameOf(up)) || said(head) || (isWords && said(before));
+      if (name) return name;
+    }
+    return "";
+  };
+  const ticked: ListSeen[] = [];
+  const asFields = fields.map(({ path }) => document.querySelector(path));
+  for (const [at, form] of formElements.entries()) {
+    const { found, others } = boxLists(form);
+    // On a page without a form, rows that lead somewhere are a list of the page.
+    const isOfPage = (one: Element) => form === wholePage && one.querySelector("a[href]") !== null;
+    const addList = (one: Element, all: HTMLElement[], own: string, isApart: boolean) => {
+      const entries = all.slice(0, 200).map((it) => ({
+        name: labelOf(it),
+        path: pathOf(it),
+        isOn: isOn(it),
+        isOff: isOff(it),
+      }));
+      const names = entries.map((it) => it.name).filter(Boolean);
+      const name =
+        own ||
+        names.slice(0, 2).join(", ") + (names.length > 2 ? ` and ${names.length - 2} more` : "");
+      entries.sort((it, other) => Number(isEverything(it.name)) - Number(isEverything(other.name)));
+      ticked.push({ name, form: at, isApart, path: pathOf(one), entries });
+    };
+    for (const [one, all] of found) {
+      const isTable = one.matches(aTable);
+      if (isOfPage(one) || (all.length < 2 && !isTable)) continue;
+      const isApart = all.every((it) => !asFields.some((one) => one?.contains(it)));
+      addList(one, all, overList(one, form, others), isApart);
+    }
+    for (const one of all("[role=listbox][aria-multiselectable=true], select[multiple]", form)) {
+      // The list that a field opens belongs to that field.
+      const isOfField =
+        one.id && document.querySelector(`[role=combobox][aria-controls="${one.id}"]`);
+      if (formOf(one) !== form || isOfField) continue;
+      const isSelect = one.matches("select");
+      const name = isSelect ? labelOf(one) : nameOf(one) || overList(one, form, others);
+      addList(
+        one,
+        [...one.querySelectorAll<HTMLElement>("option, [role=option]")],
+        name,
+        !isSelect,
+      );
+    }
+  }
+  for (const [at, whole] of forms.entries()) {
+    if (at < formElements.length) continue;
+    const part = document.querySelector(whole.path);
+    const own = ticked.filter((one) => part?.contains(document.querySelector(one.path)));
+    ticked.push(...own.map((one) => ({ ...one, form: at })));
   }
 
   // ---------------------------------------------------------------- counts
@@ -604,6 +765,7 @@ export function takeCensus(known: KnownForm[]): Census {
     links,
     fields,
     forms,
+    lists: ticked,
     counts,
     rows,
     sorts,
