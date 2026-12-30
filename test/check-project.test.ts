@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkProject } from "../cli/src/check-project.ts";
 import { look, lookText } from "../cli/src/look.ts";
 import type { Exception, Lock, ProjectFile } from "../cli/src/project.ts";
-import { textOf } from "../cli/src/report.ts";
+import { openedByHand, textOf } from "../cli/src/report.ts";
 import { documentOf } from "./check/pages.ts";
 import { served } from "./check/served.ts";
 
@@ -136,6 +136,34 @@ it("takes what somebody has opened by hand, as the line that it prints says it, 
   expect(settled.verdict).toContain("No errors, 1 excepted with a reason.");
   expect(settled.byHand).toMatchObject([{ what: '/sessions, after "Time range"', reason }]);
 }, 90_000);
+
+it("takes the answer for one control on every address of its page, and not for what comes after it", () => {
+  const why = '"Time range" was not there any more';
+  const oneOf = (address: string, part: string) => ({
+    what: `${address}, ${part}`,
+    why,
+    on: address,
+    shape: "/sessions",
+    part,
+  });
+  const time = 'after "Time range"';
+  const page = { what: "/sessions", why: "It did not open" };
+  const all = [
+    oneOf("/sessions?range=24h", time),
+    oneOf("/sessions?range=7d", time),
+    oneOf("/sessions", `${time}, "Custom"`),
+    page,
+  ];
+  const where = `/sessions, ${time}`;
+  const { rest, byHand } = openedByHand(all, {
+    exceptions: [
+      { rule: "not-opened", where, reason: "Two fields and a button" },
+      { rule: "not-opened", where: "/sessions", reason: "A page is not answered for" },
+    ],
+  });
+  expect(byHand.map((one) => one.on)).toEqual(["/sessions?range=24h", "/sessions?range=7d"]);
+  expect(rest).toEqual([all[2], page]);
+});
 
 it("does not count the main actions of a page of samples, and holds it to every other rule", async () => {
   const reason = "It shows every component";

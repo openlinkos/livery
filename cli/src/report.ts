@@ -60,14 +60,17 @@ type ByHand = Explored["notLooked"][number] & { reason: string };
 const placeOf = ({ what, shape, part }: Explored["notLooked"][number]) =>
   part ? `${shape}, ${part}` : what;
 
-/** Parts what nobody has looked at from what somebody has opened by hand, as the project says with a reason. */
+/**
+ * Parts what nobody has looked at from what somebody has opened by hand, as the project says with a reason. The place
+ * has to be the whole one: who has opened a menu has not opened what an entry of it opens.
+ */
 export function openedByHand(notLooked: Explored["notLooked"], project: ProjectFile) {
   const own = reasonsOf(project).exceptions.filter((one) => one.rule === notOpened);
   const rest: Explored["notLooked"] = [];
   const byHand: ByHand[] = [];
   for (const one of notLooked) {
-    const words = `${placeOf(one)}\n${one.what}`;
-    const reason = one.part && own.find(({ where }) => words.includes(where))?.reason;
+    const names = [placeOf(one), one.what];
+    const reason = one.part && own.find(({ where }) => names.includes(where))?.reason;
     if (reason) byHand.push({ ...one, reason });
     else rest.push(one);
   }
