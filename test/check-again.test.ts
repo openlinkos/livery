@@ -14,34 +14,42 @@ let app: Awaited<ReturnType<typeof serveApp>>;
 
 const project = (value: unknown) =>
   writeFileSync(join(root, ".livery/project.json"), JSON.stringify(value));
+interface Ended {
+  code: number;
+  words: string;
+  first: string;
+  last: string;
+  /** The addresses that it has loaded, and how many times it has loaded one. */
+  asked: string[];
+  opened: number;
+}
 /** The command as a project runs it, with the pages that it has loaded. */
 const check = (...words: string[]) => {
   app.asked.length = 0;
-  return new Promise<{ code: number; words: string; first: string; last: string; asked: string[] }>(
-    (done) => {
-      execFile(
-        "node",
-        [resolve("cli/bin/livery.js"), "check", ...words, "--url", app.url],
-        {
-          cwd: root,
-          encoding: "utf8",
-          maxBuffer: 2 ** 26,
-          env: { ...process.env, LIVERY_NO_UPDATE_CHECK: "1" },
-        },
-        (error, stdout, stderr) => {
-          const lines = stdout.trim().split("\n");
-          done({
-            code: error ? Number(error.code) : 0,
-            words: stderr + stdout,
-            first: lines[0] ?? "",
-            last: lines.at(-1) ?? "",
-            // The first one only asks whether somebody answers.
-            asked: [...new Set(app.asked.slice(1))].filter((one) => !/such/.test(one)).sort(),
-          });
-        },
-      );
-    },
-  );
+  return new Promise<Ended>((done) => {
+    execFile(
+      "node",
+      [resolve("cli/bin/livery.js"), "check", ...words, "--url", app.url],
+      {
+        cwd: root,
+        encoding: "utf8",
+        maxBuffer: 2 ** 26,
+        env: { ...process.env, LIVERY_NO_UPDATE_CHECK: "1" },
+      },
+      (error, stdout, stderr) => {
+        const lines = stdout.trim().split("\n");
+        done({
+          code: error ? Number(error.code) : 0,
+          words: stderr + stdout,
+          first: lines[0] ?? "",
+          last: lines.at(-1) ?? "",
+          opened: app.asked.length,
+          // The first one only asks whether somebody answers.
+          asked: [...new Set(app.asked.slice(1))].filter((one) => !/such/.test(one)).sort(),
+        });
+      },
+    );
+  });
 };
 const report = () =>
   JSON.parse(readFileSync(join(root, ".livery/out/check/report.json"), "utf8")) as Report;
@@ -65,6 +73,21 @@ const quay = {
 const put = (changes: Record<string, string> = {}) => writeParts(root, { ...quay, ...changes });
 const tides = wrong("src/pages/tides.js", "<h1>Tides</h1>");
 const boats = wrong("src/pages/boats.js", "<h1>Boats</h1>", "Three crates of nails");
+
+const words = ["Rope", "Sail", "Mast", "Keel", "Buoy"];
+/** Each of the five leads to one more, which nobody knows before it was pressed. */
+const crew = `export function crew() {
+  return "<h1>Crew</h1>${cut("Twelve metres of rope")}${words.map((one, at) => `<p><button class='b${at}' style='min-height: 40px'>${one}</button></p>`).join("")}<section></section>";
+}
+export function sign() {
+  const place = document.querySelector("section");
+  for (const one of document.querySelectorAll("main button"))
+    one.onclick = () => {
+      place.innerHTML = "<button style='min-height: 40px'>More of " + one.textContent + "</button><p></p>";
+      place.firstChild.onclick = () => (place.lastChild.textContent = "All of " + one.textContent);
+    };
+}\n`;
+const crewInOrder = crew.replace(cut("Twelve metres of rope"), "");
 
 beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), "livery-check-again-"));
@@ -207,19 +230,6 @@ describe("a check after a change of some files", () => {
 });
 
 describe("a check that did not open every state", () => {
-  const words = ["Rope", "Sail", "Mast", "Keel", "Buoy"];
-  /** Each of the five leads to one more, which nobody knows before it was pressed. */
-  const crew = `export function crew() {
-  return "<h1>Crew</h1>${cut("Twelve metres of rope")}${words.map((one, at) => `<p><button class='b${at}' style='min-height: 40px'>${one}</button></p>`).join("")}<section></section>";
-}
-export function sign() {
-  const place = document.querySelector("section");
-  for (const one of document.querySelectorAll("main button"))
-    one.onclick = () => {
-      place.innerHTML = "<button style='min-height: 40px'>More of " + one.textContent + "</button><p></p>";
-      place.firstChild.onclick = () => (place.lastChild.textContent = "All of " + one.textContent);
-    };
-}\n`;
   const all = () => `\`node .livery/livery.mjs check --most all --url ${app.url}\``;
 
   it(
@@ -250,7 +260,7 @@ export function sign() {
   it(
     "does not end well without an error either",
     async () => {
-      put({ "src/pages/crew.js": crew.replace(cut("Twelve metres of rope"), "") });
+      put({ "src/pages/crew.js": crewInOrder });
       const { code, words, first } = await check();
       // As many as the last time, and only on the page that has changed.
       expect(words).toContain("Opened now: 1 of 5 kinds of pages: /crew.");
@@ -295,18 +305,23 @@ describe("a check of an application that was built", () => {
     "does not take an old build for one of now",
     async () => {
       const before = app;
-      put();
+      put({ "src/pages/crew.js": crewInOrder });
       await buildParts(root);
       app = await serveApp(root, "/dist/app.js");
       try {
-        expect((await check()).code).toBe(0);
-        put(tides);
+        const whole = await check();
+        expect(whole.code).toBe(0);
+        put({ ...tides, "src/pages/crew.js": crewInOrder });
         const old = await check();
         expect(old.code).toBe(2);
         expect(old.words).toContain(
           "The application was built from another state of the source: src/pages/tides.js",
         );
         expect(old.words).toContain("Build it again, then: node .livery/livery.mjs check");
+        // It does not go through all pages to say that.
+        const all = await check("--again");
+        expect(all.words).toContain("The application was built from another state of the source");
+        expect(all.opened).toBeLessThan(whole.opened / 2);
         await buildParts(root);
         const { words, code } = await check();
         expect(words).toContain("Opened now: 1 of 5 kinds of pages: /tides.");

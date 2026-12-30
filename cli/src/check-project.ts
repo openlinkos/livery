@@ -124,13 +124,15 @@ interface LookWishes extends Pick<CheckOptions, "url" | "only"> {
   most: number;
   earlier?: Earlier | undefined;
   trace?: Trace | undefined;
+  /** Ends the work when the application was built before the source has changed. */
+  isOfNow?: () => void;
 }
 
 /** Opens the pages and measures them, all of them or those that have to be opened again. */
 async function look(
   root: string,
   lock: Lock,
-  { project, places, url, only, most, earlier, trace }: LookWishes,
+  { project, places, url, only, most, earlier, trace, isOfNow }: LookWishes,
 ): Promise<Checked> {
   const { manifest } = styleAt(join(root, lock.path));
   const kept = earlier && keptOf(earlier);
@@ -152,6 +154,7 @@ async function look(
       const opened: Checked["opened"] = [];
       const orderOf = ordersAfter(kept?.before ?? []);
       const unsure: Open[] = [];
+      const tell = telling();
       const explored = await explore({
         browser,
         url,
@@ -184,7 +187,10 @@ async function look(
         },
         look: (stop) => inspector.look({ ...stop, order: orderOf(stop) }),
         note: (why, on) => unsure.push({ what: "a state of project.json", why, on }),
-        tell: telling(),
+        tell: (done, waiting) => {
+          isOfNow?.();
+          tell(done, waiting);
+        },
       });
       const shapes = { ...kept?.shapes };
       for (const { address } of opened) {
@@ -282,7 +288,7 @@ export async function checkProject(
     inOrder({ findings: findings.map(readBack), missing, taken }, manifest.name);
   /** The findings on the pages, with what the project says of itself now. */
   const onPages = (one: Checked) => entriesOf([], foundIn(one), undefined, project);
-  const open = (how: Pick<LookWishes, "most" | "earlier" | "trace">) =>
+  const open = (how: Pick<LookWishes, "most" | "earlier" | "trace" | "isOfNow">) =>
     look(root, lock, { project, places, url, only, ...how });
   const kept = (): Promise<{ gathered: Checked; run: Run }> =>
     openedHere<Checked>(
@@ -313,11 +319,7 @@ export async function checkProject(
                   ? "more states are opened than the last time"
                   : undefined,
         moved: (one, lineOf) => ({ ...one, findings: one.findings.map((it) => moved(it, lineOf)) }),
-        open: async ({ last, earlier, trace, isOfNow }) => {
-          const checked = await open({ most: most ?? last?.most ?? enough, earlier, trace });
-          isOfNow();
-          return checked;
-        },
+        open: ({ last, ...how }) => open({ ...how, most: most ?? last?.most ?? enough }),
       },
     );
   try {

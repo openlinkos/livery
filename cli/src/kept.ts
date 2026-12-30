@@ -312,9 +312,13 @@ export async function openedHere<Found>(
 
   const trace = ways.isFollowed ? new Trace(Object.keys(files)) : undefined;
   /** Nobody wants to wait for a result about pages that are those of before the last change. */
+  let compared = 0;
   const isOfNow = () => {
+    // It is asked after every page, and only a script that was not known yet can say something else.
+    if (!trace || trace.built.size === compared) return;
+    compared = trace.built.size;
     const old = (last?.alike ?? []).filter(
-      (one) => trace?.built.has(one) && trace.built.get(one) !== files[one],
+      (one) => trace.built.has(one) && trace.built.get(one) !== files[one],
     );
     if (old.length > 0)
       throw new UserError(
