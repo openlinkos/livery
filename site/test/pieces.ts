@@ -39,9 +39,17 @@ export async function serveInPieces(origin: string) {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const own = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
-    async open(page: Page, address: string) {
+    /** `cut` says where the page is cut, and `drawn` is called whenever a piece has been drawn. */
+    async open(
+      page: Page,
+      address: string,
+      {
+        cut = piecesOf,
+        drawn,
+      }: { cut?: (html: string) => string[]; drawn?: () => Promise<void> } = {},
+    ) {
       const answer = await fetch(origin + address, { headers: { Accept: "text/html" } });
-      const pieces = piecesOf(await answer.text());
+      const pieces = cut(await answer.text());
       const came = new Promise<ServerResponse>((take) => coming.set(address, take));
       const loaded = page.goto(own + address);
       const response = await came;
@@ -65,11 +73,12 @@ export async function serveInPieces(origin: string) {
           { polling: "raf" },
         );
         await page.evaluate(twoPictures);
+        await drawn?.();
       }
       response.end();
       await loaded;
       await page.evaluate(twoPictures);
-      return pieces.length;
+      await drawn?.();
     },
     close: () => {
       server.closeAllConnections();
