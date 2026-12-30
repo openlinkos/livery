@@ -406,6 +406,7 @@ describe("the two lines of the page of a style in a project that has the style",
     expect(code).toBe(0);
     expect(out).toContain(`Ledger ${version} is in src/ledger already.`);
     expect(out).toContain("are now those of 2 March 2099.");
+    expect(out).toContain("changed in src/ledger, the pages, the record or its answers.");
     expect(files(own)).toEqual(before);
     expect(sha256(read(tool))).toBe(index(site).livery[0]?.sha256);
     for (const name of ["build-ui", "switch-style", "review-ui"])
@@ -458,6 +459,13 @@ describe("the two lines of the page of a style in a project that has the style",
     expect(out).toContain("there is no record of what it does");
     expect(out).toContain("node .livery/livery.mjs record");
     expect(out).not.toContain("livery.mjs compare");
+    // With a page that has changed, nobody can make it any more in this folder.
+    git("checkout", "-q", "src");
+    const begun = (await twoLines()).out;
+    expect(begun).toContain("node .livery/livery.mjs check --files");
+    expect(begun).toContain(skill("switch-style"));
+    for (const one of ["livery.mjs record", "livery.mjs compare", "Keep the record"])
+      expect(begun).not.toContain(one);
   });
 
   it("do not speak of a change of style in a project that was built in the style", async () => {

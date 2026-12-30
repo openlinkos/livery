@@ -190,26 +190,26 @@ function goOn(root: string, lock: Lock, release: StyleRelease): string {
   // The skills name the rules of the style as the project has it. The site may not have that version any more.
   const { notes } = settle(root, { ...lock, livery: content.version }, filesOf(folder));
   const hasRecord = existsSync(join(root, paths.record, "record.json"));
-  const first = unrecorded(root);
-  const skill = whereSkill("livery-switch-style");
-  const steps = hasRecord
+  const untouched = [lock.path, "the pages", ...(hasRecord ? ["the record", "its answers"] : [])];
+  const steps = lock.new
     ? [
-        `See how far the change of style is. The first line says when something is left of the interface before: ${self} check --files`,
-        `While something is left, go on from step 5 of ${skill}. The steps before it are done. Keep the record that is there.`,
-        [
-          "After a change build again, until both of these end with 0:",
-          `${self} compare --url <address>`,
-          `${self} check`,
-        ],
+        `Before you change a page, read ${whereSkill("livery-build-ui")}.`,
+        `Check until it ends with 0: ${self} check`,
       ]
-    : first
-      ? [first, `Then go on from step 5 of ${skill}.`]
-      : [
-          `Before you change a page, read ${whereSkill("livery-build-ui")}.`,
-          `Check until it ends with 0: ${self} check`,
-        ];
+    : [
+        unrecorded(root) ??
+          `See whether the change of style is finished. The first line of this says when it is not: ${self} check --files`,
+        `While something of the interface before is left, go on from step 5 of ${whereSkill("livery-switch-style")}.${hasRecord ? " The steps before it are done. Keep the record that is there." : ""}`,
+        hasRecord
+          ? [
+              "After a change build again, until both of these end with 0:",
+              `${self} compare --url <address>`,
+              `${self} check`,
+            ]
+          : `Check until it ends with 0: ${self} check`,
+      ];
   return [
-    `${release.name} ${lock.version} is in ${lock.path} already. The command, its skills and the section in ${list(notes)} are now those of ${content.changed ? dayOf(content.changed) : content.version}. ${lock.path}, the pages${hasRecord ? ", the record and its answers" : ""} were not changed.`,
+    `${release.name} ${lock.version} is in ${lock.path} already. The command, its skills and the section in ${list(notes)} are now those of ${content.changed ? dayOf(content.changed) : content.version}. Nothing was changed in ${list(untouched, "or")}.`,
     "Go on like this:",
     numbered([
       isNewer(release, lock) &&
