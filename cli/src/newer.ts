@@ -26,16 +26,19 @@ export function newerTool({ livery }: Index): Release | undefined {
     : undefined;
 }
 
+/** Whether this version of the style is newer than the one that the project has. */
+export function isNewer(release: StyleRelease, lock: Lock): boolean {
+  if (release.version !== lock.version) return order(lock.version, release.version) <= 0;
+  return Boolean(lock.sha256 && release.sha256) && release.sha256 !== lock.sha256;
+}
+
 /** The newest version of the style, when it is not the one that the project has. */
 function newerStyle({ styles }: Index, lock: Lock): StyleRelease | undefined {
   const release = newest(styles[lock.style]);
-  if (!release || order(lock.version, release.version) > 0) return undefined;
-  if (release.version !== lock.version) return release;
-  const isSame = !lock.sha256 || !release.sha256 || release.sha256 === lock.sha256;
-  return isSame ? undefined : release;
+  return release && isNewer(release, lock) ? release : undefined;
 }
 
-const dayOf = (at: string) =>
+export const dayOf = (at: string) =>
   new Date(at).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
@@ -43,7 +46,7 @@ const dayOf = (at: string) =>
     timeZone: "UTC",
   });
 
-function styleText({ name, version }: StyleRelease, lock: Lock): string {
+export function newerStyleText({ name, version }: StyleRelease, lock: Lock): string {
   // The ending is only needed to tell the version in the making from the one that was released.
   const both = [version, lock.version];
   const [now, own] = both.every(isDev) ? both.map((one) => one.replace(/-dev$/, "")) : both;
@@ -61,7 +64,7 @@ export async function newerText(root: string, store: Store): Promise<string | un
   if (!style && !tool) return undefined;
   const isRecorded = existsSync(join(root, paths.record, "record.json"));
   const what = [
-    ...(style ? [styleText(style, lock)] : []),
+    ...(style ? [newerStyleText(style, lock)] : []),
     ...(tool?.changed
       ? [
           `There is ${style ? "also " : ""}a livery command of ${dayOf(tool.changed)}, which is newer than this one.`,

@@ -1,12 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Files } from "./archive.ts";
 import {
   type Brought,
   bring,
   browserLine,
   installs,
-  keepTool,
   legacyOf,
   mustBeReact,
   parted,
@@ -18,10 +16,20 @@ import {
 import { content } from "./content.ts";
 import { find, sources } from "./files.ts";
 import { tooOldFor } from "./library.ts";
-import { type Interface, interfaceOf, type Lock, readLock, self, sourceOf } from "./project.ts";
+import { dayOf, isNewer, newerStyleText } from "./newer.ts";
+import {
+  type Interface,
+  interfaceOf,
+  type Lock,
+  paths,
+  readLock,
+  self,
+  sourceOf,
+} from "./project.ts";
 import { count, list, UserError } from "./say.ts";
-import { order, type Store } from "./store.ts";
+import { filesOf, type Store, type StyleRelease } from "./store.ts";
 import { partsOf } from "./styles.ts";
+import { unrecorded } from "./which.ts";
 
 export interface UseOptions {
   to?: string | undefined;
@@ -169,17 +177,46 @@ function forExisting(
     .join("\n\n");
 }
 
-/** What the project has is brought up to date without its style: the command and the skills. */
-function stay(root: string, lock: Lock, release: { version: string }, files?: Files): string {
-  // The newest command takes over, with its skills. The style stays as it is.
-  if (files) settle(root, { ...lock, livery: content.version }, files);
-  else keepTool(root);
-  const isOlder = order(lock.version, release.version) < 0;
-  return `This project has ${lock.style} ${lock.version} already, in ${lock.path}. The style was not touched, and the command and the skills are now those of ${content.version}.${
-    isOlder
-      ? ` There is ${lock.style} ${release.version}. To take it over and keep what the project changed: ${self} update.`
-      : ""
-  } Go on with ${whereSkill("livery-build-ui")}.`;
+/**
+ * In a project that has this style already the command and the skills are replaced, and nothing else. A change of style
+ * can have been left in the middle, so this says how to go on and never how to begin.
+ */
+function goOn(root: string, lock: Lock, release: StyleRelease): string {
+  const folder = join(root, lock.path);
+  if (!existsSync(join(folder, "style.json")))
+    throw new UserError(
+      `${lock.path} has no style.json, and ${paths.lock} says that ${release.name} is there. Get the folder back from Git, or remove ${paths.lock} to begin anew. Nothing was changed.`,
+    );
+  // The skills name the rules of the style as the project has it. The site may not have that version any more.
+  const { notes } = settle(root, { ...lock, livery: content.version }, filesOf(folder));
+  const hasRecord = existsSync(join(root, paths.record, "record.json"));
+  const first = unrecorded(root);
+  const skill = whereSkill("livery-switch-style");
+  const steps = hasRecord
+    ? [
+        `See how far the change of style is. The first line says when something is left of the interface before: ${self} check --files`,
+        `While something is left, go on from step 5 of ${skill}. The steps before it are done. Keep the record that is there.`,
+        [
+          "After a change build again, until both of these end with 0:",
+          `${self} compare --url <address>`,
+          `${self} check`,
+        ],
+      ]
+    : first
+      ? [first, `Then go on from step 5 of ${skill}.`]
+      : [
+          `Before you change a page, read ${whereSkill("livery-build-ui")}.`,
+          `Check until it ends with 0: ${self} check`,
+        ];
+  return [
+    `${release.name} ${lock.version} is in ${lock.path} already. The command, its skills and the section in ${list(notes)} are now those of ${content.changed ? dayOf(content.changed) : content.version}. ${lock.path}, the pages${hasRecord ? ", the record and its answers" : ""} were not changed.`,
+    "Go on like this:",
+    numbered([
+      isNewer(release, lock) &&
+        `${newerStyleText(release, lock)} Commit, then take it over. What the project has changed in ${lock.path} stays: ${self} update`,
+      ...steps,
+    ]),
+  ].join("\n\n");
 }
 
 /** Brings a style into a project, whatever is there, and says what to do next. */
@@ -194,6 +231,7 @@ export async function use(
   toolHere();
   const release = await releaseOf(store, wanted);
   const lock = readLock(root);
+  if (lock?.style === release.id) return goOn(root, lock, release);
   const legacy = lock ? undefined : legacyOf(root);
   const before = lock ?? (legacy && { ...legacy, version: "", sha256: "" });
   const oldFiles =
@@ -201,7 +239,6 @@ export async function use(
     (await store
       .files(before.style, before.version, before.sha256 || undefined)
       .catch(() => undefined));
-  if (lock?.style === release.id) return stay(root, lock, release, oldFiles || undefined);
   if (legacy?.style === release.id)
     throw new UserError(
       `This project has ${legacy.style} in ${legacy.path} already, from an earlier version of the command, and no record of how it was copied. To take it over: commit, remove ${legacy.path} and livery.json, and run this again. git diff then shows what the project had changed in its copy, so that you can bring it back. Nothing was changed.`,
