@@ -29,6 +29,8 @@ describe("whether a list has other records than at first", () => {
   it("is told by the keys of the records, and not by what else they say", () => {
     expect(isOtherList({ items: [pump(1)] }, { items: [pump(1, { seen: "now" })] })).toBe(false);
     expect(isOtherList({ items: [pump(1)] }, { items: [pump(2), pump(1)] })).toBe(true);
+    const host = (seen: string) => ({ name: "web-1", accounts: [{ name: "ops", seen }], seen });
+    expect(isOtherList([host("09:00")], [host("09:01")])).toBe(false);
     // A page can show the first one alone.
     expect(isOtherList([pump(1), pump(2)], [pump(2), pump(1)])).toBe(true);
   });
@@ -143,7 +145,11 @@ describe("a window that is given the first answers", () => {
         return response.writeHead(200, { "Content-Type": "text/html" }).end("<!doctype html>");
       if (request.method === "GET") asked.push(request.url ?? "");
       const items = [{ id: asked.length, of: request.headers["x-customer"] ?? "" }];
-      const link = "https://files.example/1?X-Amz-Signature=abc";
+      const others: Record<string, unknown> = {
+        "/api/files": [{ link: "https://files.example/1?X-Amz-Signature=abc" }],
+        "/api/me": { access_token: "abc", rights: [] },
+        "/api/parts": { items, nextPageToken: "abc" },
+      };
       return response
         .writeHead(200, {
           "Content-Type": "application/json",
@@ -152,7 +158,7 @@ describe("a window that is given the first answers", () => {
           "X-Total-Count": "7",
           "X-Session-Token": "secret",
         })
-        .end(JSON.stringify(pathname === "/api/files" ? [{ link }] : items));
+        .end(JSON.stringify(others[pathname] ?? items));
     });
     await new Promise<void>((done) => server.listen(0, done));
     const { port } = server.address() as AddressInfo;
@@ -212,9 +218,13 @@ describe("a window that is given the first answers", () => {
     expect(await ask(`${other}/api/crates`)).toEqual({ came, asked: [] });
   });
 
-  it("asks the server for an address that works only for a while", async () => {
-    await ask("/api/files");
-    expect((await ask("/api/files")).asked).toEqual(["/api/files"]);
+  it("asks the server for what works only for a while, and for what nobody may keep", async () => {
+    for (const path of ["/api/files", "/api/me"]) {
+      await ask(path);
+      expect((await ask(path)).asked).toEqual([path]);
+    }
+    await ask("/api/parts");
+    expect((await ask("/api/parts")).asked).toEqual([]);
   });
 
   it("asks the server when everything is let through, and when it waits there for news", async () => {

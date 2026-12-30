@@ -45,8 +45,14 @@ export interface Given {
 
 /** An answer that is larger than this is not kept. */
 const large = 5_000_000;
-/** An address in an answer that works for a while only, or that nobody may keep. */
-const isSigned = /[?&][^=&"\s]*(token|secret|password|signature|\bsig|api_?key)[^=&"\s]*=/i;
+/**
+ * What works for a while only, or what nobody may keep: an address with a signature in it, and a field with a token or
+ * a password. The token for the next part of a list is neither.
+ */
+const isPassing = [
+  /[?&][^=&"\s]*(token|secret|password|signature|\bsig|api_?key)[^=&"\s]*=/i,
+  /"(?![^"]*(page|next|cursor|continu))[^"]*(token|secret|password|csrf|xsrf|jwt)"\s*:\s*"[^"]/i,
+];
 /** What a list says beside its records, such as how many there are. */
 const isOfList =
   /^(content-type|content-range|link|access-control-expose-headers|x-.*(total|count|page|next|prev|more|limit|offset).*)$/i;
@@ -58,16 +64,22 @@ const isPlain = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const pathOf = (ask: string) => ask.split("?")[0] ?? "";
 
+/** What tells one record from another, when no two in a list have the same. */
+const keys = ["id", "_id", "uuid", "key", "slug", "name", "title", "label"];
+
 /** The records of all lists in an answer, in their order, by where the lists stand. Lists inside of records count too. */
 function recordsIn(answer: unknown): Map<string, string[]> {
   const found = new Map<string, string[]>();
   const walk = (value: unknown, way: string) => {
     if (Array.isArray(value)) {
       if (!value.every(isPlain)) return;
-      const keys = value.map(({ id, _id, uuid, key, slug }) => id ?? _id ?? uuid ?? key ?? slug);
-      const hasKeys = !keys.includes(undefined) && new Set(keys).size === keys.length;
+      const key = keys.find((name) => {
+        const all = value.map((one) => one[name]);
+        const isKey = (one: unknown) => typeof one === "string" || typeof one === "number";
+        return all.every(isKey) && new Set(all).size === all.length;
+      });
       // A record without a key is another one as soon as anything in it is.
-      const records = hasKeys ? keys.map(String) : value.map((one) => JSON.stringify(one));
+      const records = value.map((one) => (key ? String(one[key]) : JSON.stringify(one)));
       found.set(way, [...(found.get(way) ?? []), ...records]);
       for (const one of value) walk(one, way);
     } else if (isPlain(value))
@@ -235,7 +247,7 @@ export class FirstAnswers {
     const headers = (await answer?.allHeaders()) ?? {};
     if (answer?.status() !== 200 || !/json/.test(headers["content-type"] ?? "")) return;
     const text = await answer.text();
-    if (text.length > large || isSigned.test(text)) return;
+    if (text.length > large || isPassing.some((one) => one.test(text))) return;
     if (recordsIn(JSON.parse(text)).size === 0 || this.find(own)) return;
     this.all.push({
       ...own,

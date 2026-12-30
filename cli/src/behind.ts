@@ -296,7 +296,7 @@ export function keepText({ from, lists, modules, moving }: DataKept): string {
 }
 
 /** Which lists have moved while the application was opened again and again. */
-export function movingText(paths: string[], most = 4): string {
+export function movingText(paths: string[], most = 6): string {
   const names = paths.map((ask) => nameOfList({ ask, at: "" }));
   const some =
     names.length > most

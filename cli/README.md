@@ -169,7 +169,7 @@ Everything else counts as lost, also when it may have come from the data. When s
 Some applications write down who signs in and which pages they open. Both commands sign in and open every page many times, so the lists of sessions, visits and events get other records with every run. What was in them first is not on their first page any more after a while. This is not a loss, and nobody has to answer for it:
 
 - `livery record` keeps what the server answered first, and gives it to every page that asks for the same later. Before it goes through the flows, it asks the server for all of it again. A list that has other records then is one that moves. When flows are let through to the server, it asks once more after them.
-- What these lists had at first is in `.livery/cache/lists.json`. The record keeps their addresses and a checksum of that file. The file holds data of the application, and `.livery/.gitignore` keeps it out of Git.
+- What these lists had at first is in `.livery/cache/lists.json`. The record keeps their addresses and a checksum of that file. The file holds data of the application, and `.livery/.gitignore` keeps it out of Git. An answer with a token or a password in it is not kept.
 - `livery compare` gives the pages the first records of these lists in place of those that the server has now. All other requests go to the server. So a column, a link or a field that the new interface does not show for the same records counts as lost, as on any other page.
 - An address that is asked for with a time in it, such as the last seven days, counts as the same when the time is as long ago as it was then.
 
