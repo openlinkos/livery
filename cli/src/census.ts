@@ -537,7 +537,7 @@ export function takeCensus(known: KnownForm[]): Census {
   const isEverything = (name: string) =>
     /^((select|tick|take|choose|check|mark) )?(all|everything|every)\b|^全/i.test(name);
   const aTable = "table, [role=table], [role=grid], [role=treegrid]";
-  /** The boxes of each list, by what is around them. A box alone is a list with one entry. */
+  /** The boxes of each list, by what is around them. A box alone is a field and no list. */
   const boxLists = (form: HTMLElement) => {
     const boxes = boxesIn(form).filter((one) => formOf(one) === form);
     // A field to search in a list belongs to the list.
@@ -605,13 +605,10 @@ export function takeCensus(known: KnownForm[]): Census {
       ticked.push({ name, form: at, isApart, path: pathOf(one), entries });
     };
     for (const [one, all] of found) {
-      if (isOfPage(one)) continue;
-      addList(
-        one,
-        all,
-        all.length > 1 || one.matches(aTable) ? overList(one, form, others) : "",
-        all.every((it) => !asFields.some((one) => one?.contains(it))),
-      );
+      const isTable = one.matches(aTable);
+      if (isOfPage(one) || (all.length < 2 && !isTable)) continue;
+      const isApart = all.every((it) => !asFields.some((one) => one?.contains(it)));
+      addList(one, all, overList(one, form, others), isApart);
     }
     for (const one of all("[role=listbox][aria-multiselectable=true], select[multiple]", form)) {
       // The list that a field opens belongs to that field.

@@ -43,12 +43,8 @@ export const isBare = ({ entries }: ListSeen) => !entries.some((one) => one.isOn
 export const hasOneOf = ({ entries }: ListSeen, names: string[]) =>
   entries.some((one) => names.some((it) => isSameLabel(one.name, it)));
 
-const whyClosed = ({ name, entries }: ListSeen) =>
-  entries.length === 0
-    ? "it is empty"
-    : entries.length > 1 || entries[0]?.name !== name
-      ? "everything in it is switched off"
-      : "it is switched off";
+const whyClosed = ({ entries }: ListSeen) =>
+  entries.length === 0 ? "it is empty" : "everything in it is switched off";
 
 /** What was done to tick something, with the buttons of the page that were switched off before, or why nothing is. */
 export type Ticked = { steps: Step[]; wasOff: number[] } | { why: string };
@@ -252,9 +248,7 @@ export async function stoppedBy(
   lists: ListSeen[],
   failed: Tried["failed"],
 ): Promise<string | undefined> {
-  // A box alone is seldom what a form waits for.
-  const several = lists.filter((one) => isBare(one) && (one.isApart || one.entries.length > 1));
-  const all = several.flatMap((one) => {
+  const all = lists.filter(isBare).flatMap((one) => {
     const isClosed = one.entries.every((it) => it.isOff);
     const why = failed[one.name] ?? (isClosed ? whyClosed(one) : undefined);
     const name = one.name ? `"${one.name}"` : "a list without a name";
