@@ -710,10 +710,11 @@ export function compareWiring(
       continue;
     }
     const isNothing = sends.length === 0 && typing.sends.length === 0;
-    const said =
+    const words =
       isNothing && now.effect.says.length > 0
         ? list(now.effect.says.map((one) => `"${short(one, 80)}"`))
         : undefined;
+    const said = words && now.stopped ? `${words}. ${sentence(now.stopped)}` : words;
     if (lost.length > 0)
       add(key, {
         state: "gone",
@@ -733,12 +734,74 @@ export function compareWiring(
               },
       });
     else there.wiring++;
+    // One that did not go out is told already.
+    if (sends.length > 0 || keeps.length > 0 || now.effect.moves) {
+      const wanted = neededIn(submit).filter((of) => !isMarked(form, of));
+      for (const of of wanted) {
+        const isNeeded = isNeededNow(of, wanted.length, now, same);
+        const what = `${name} went out only with something ticked in "${of}"`;
+        if (isNeeded) there.wiring++;
+        else if (isNeeded === false)
+          add(`${key} ticks ${of}`, {
+            state: "gone",
+            what: `${what}, and goes out with nothing ticked now`,
+            where,
+            now: [],
+            cause: {
+              kind: "ticks",
+              of: "sent",
+              name: quoted(of),
+              form: submit.title,
+              on: now.shape,
+            },
+          });
+        else
+          add(`${key} ticks ${of}`, {
+            state: "unseen",
+            what: `Whether ${name} still needs something ticked in "${of}"`,
+            where,
+            now: [],
+            why: now.ticks
+              ? "the form went out, and nobody could tell whether it does with nothing ticked. Try it by hand"
+              : "the form has no list now in which something can be ticked. Try it by hand",
+          });
+      }
+      // A record of an earlier version does not say what it needed.
+      if (submit.ticks && wanted.length === 0)
+        for (const of of neededIn(now).filter((one) => !isMarked(form, one)))
+          differences.push(`${name} goes out only with something ticked in "${of}" now`);
+    }
     if (submit.effect.goes !== now.effect.goes)
       differences.push(
         `After "${submit.title}" one is at ${now.effect.goes} and was at ${submit.effect.goes}`,
       );
   }
 }
+
+/** The lists without which a form does not go out as long as nothing is ticked in them. */
+const neededIn = ({ ticks = [] }: Pick<Submit, "ticks">) =>
+  ticks.flatMap((one) => (one.isNeeded ? one.of : []));
+
+/** Whether a list is a field that has to be filled in. Then it is compared as one. */
+const isMarked = (form: FormKept | undefined, of: string) =>
+  form?.fields.some((one) => one.required && isSameLabel(one.label, of)) === true;
+
+/** Whether a form still needs something ticked. A list can have another name now, or have become two. */
+function isNeededNow(
+  of: string,
+  many: number,
+  now: Omit<Submit, "chain">,
+  form: FormKept | undefined,
+): boolean | undefined {
+  const { ticks = [] } = now;
+  const own = ticks.filter((one) => isSameLabel(one.of, of));
+  if (neededIn(now).length >= many || neededIn({ ticks: own }).length > 0 || isMarked(form, of))
+    return true;
+  const asked = own.length > 0 ? own : ticks;
+  return asked.length > 0 && asked.every((one) => one.isNeeded === false) ? false : undefined;
+}
+
+const sentence = (words: string) => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
 
 /** Things that could not be compared for one reason are looked at in one way. */
 const causeOfUnseen = ({ why, what }: Pick<Item, "why" | "what">): { cause?: Cause } =>
@@ -750,7 +813,9 @@ export const doubtOf = (submit: Omit<Submit, "chain">): string | undefined =>
     ? `the form could not be sent when the record was made (${submit.why})`
     : !isAnything(submit)
       ? "nothing could be seen to happen when the record was made"
-      : submit.unproven;
+      : submit.stopped
+        ? `nothing went out when the record was made, and ${submit.stopped}`
+        : submit.unproven;
 
 /** Whether something came of a form that was sent. */
 export const isAnything = ({ effect }: Pick<Submit, "effect">) =>

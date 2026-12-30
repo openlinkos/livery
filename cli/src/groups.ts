@@ -10,6 +10,7 @@ import { shapesIn, widthIn } from "./summary.ts";
 export interface Cause {
   kind:
     | "required"
+    | "ticks"
     | "form"
     | "fields"
     | "takes"
@@ -96,6 +97,8 @@ function whatOf(items: Item[], causes: [Cause, ...Cause[]]): string {
       return first.of === "sent"
         ? `${many} fields had to be filled in, and their form is sent without them now`
         : `${many} fields that had to be filled in are not marked as required any more`;
+    case "ticks":
+      return `${many} lists needed something ticked in them, and their form is sent with nothing ticked now`;
     case "form":
       return `The form "${first.form}" of ${first.on} was not found. ${many} things of it are missing`;
     case "fields":
@@ -142,7 +145,7 @@ export function groupsOf(items: Item[]): { groups: Group[]; single: Item[] } {
     const causes = own.flatMap((one) => one.cause ?? []);
     const [first, ...more] = causes;
     if (!first || own.length < 2) return [];
-    const isOfForms = first.kind === "required" || first.kind === "takes";
+    const isOfForms = ["required", "ticks", "takes"].includes(first.kind);
     const pages = isOfForms
       ? once(byForm(causes).map(([one]) => one?.on))
       : once([...causes.map((one) => one.on), ...own.flatMap((one) => shapesIn(one.where))]);
@@ -217,6 +220,11 @@ export function groupLines(
         ...inForms,
         ...(first.of === "sent" ? [] : [emptyText(causes)]),
         `Do: ${required ?? "mark each of them as required again."}`,
+      ];
+    case "ticks":
+      return [
+        ...inForms,
+        "Do: let each form go out only when something is ticked in the list, and let it say so when nothing is.",
       ];
     case "form":
       return [

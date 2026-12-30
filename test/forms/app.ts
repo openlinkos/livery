@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import { rounds } from "./rounds.ts";
 
 /** Forms whose button stays switched off until they have what they need, and that do not say what it is. */
 const forms: Record<string, { html: string; isReady: string; beside?: string }> = {
@@ -231,6 +232,7 @@ form.addEventListener("submit", async (event) => {
 
 /** Pages that nothing leads to. A test names them. */
 const others: Record<string, string> = {
+  ...rounds,
   // What is asked for depends on the kind, and the kinds stand in a list that opens. It takes a moment to go away.
   "/item": `<form aria-label="New item"><label>Name <input name="name"></label>
 <span id="kind">Kind</span> <button type="button" role="combobox" aria-labelledby="kind" aria-expanded="false" aria-controls="kinds">Password</button>

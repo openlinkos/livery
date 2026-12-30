@@ -170,7 +170,7 @@ export async function gatheredHere(
   const base = keyOf([
     content.version,
     // What is gathered has another form since then, so what was kept before that is of no use.
-    "what was asked of the server is known",
+    "what can be ticked in a form is known",
     project,
     url ?? "",
     most,

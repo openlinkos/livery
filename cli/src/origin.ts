@@ -15,7 +15,7 @@ const isCode = /\.([cm]?[jt]sx?|vue|svelte|astro|html)$/;
 const isDrawn = /\.([jt]sx|vue|svelte|astro|html)$/;
 const isTest = /(^|\/)(tests?|__tests__|e2e|stories|cypress)\/|\.(test|spec|stories|d)\.\w+$/;
 
-const isOfForm = new Set<Cause["kind"]>(["required", "form", "fields", "takes", "sends"]);
+const isOfForm = new Set<Cause["kind"]>(["required", "ticks", "form", "fields", "takes", "sends"]);
 
 /** The lines on which these words stand as a whole text, and not as a part of one or in a comment. */
 function linesOf(text: string, words: string): number[] {

@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright";
 import { type Census, type FieldSeen, type KnownForm, takeCensus } from "./census.ts";
 import type { Step } from "./project.ts";
+import { isBare, listsOf, move, nameOf, tickIn } from "./ticks.ts";
 import { numberOf, settled } from "./visit.ts";
 
 /** What was put into a field. */
@@ -31,21 +32,6 @@ const simple = "trial";
 /** An entry that stands for no choice. */
 const nothing = /^(all|any|every|none|no |choose|select|please|–|-|—|全部|所有|不限|请选择|无)/i;
 
-/** The name of a box or a button. The first piece of its label is its name. What stands beside it explains it. */
-const nameOf = async (box: Locator) =>
-  plain(
-    await box.evaluate((one) => {
-      const own = one.getAttribute("aria-label");
-      if (own) return own;
-      const by = document.getElementById(one.getAttribute("aria-labelledby")?.split(" ")[0] ?? "");
-      const label = by ?? (one as HTMLInputElement).labels?.[0] ?? one.closest("label") ?? one;
-      const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-      while (texts.nextNode())
-        if (texts.currentNode.nodeValue?.trim()) return texts.currentNode.nodeValue;
-      return "";
-    }),
-  );
-
 /** The words of the first entry of an open list that can be chosen, or of the one that is wanted, after it was pressed. */
 async function choose(page: Page, wanted?: string): Promise<string | undefined> {
   const options = page.locator(
@@ -71,6 +57,8 @@ export interface Hints {
   known?: KnownForm[];
   /** What was put into the same form of the interface before, by the label. A choice without a value was left alone. */
   like?: Map<string, string>;
+  /** Nothing is ticked in a list of several, to see what the form says then. */
+  isBare?: boolean;
 }
 
 /** What somebody put into each field, from the steps that were written down. */
@@ -266,6 +254,7 @@ function numbered(fields: FieldSeen[], form: number): { field: FieldSeen; key: s
 const mostAlike = 8;
 const isClosed = (place: Locator) =>
   place.evaluate((one) => one.matches(":disabled, [aria-disabled=true], [readonly]"));
+const isSeveral = (place: Locator) => place.evaluate((one) => one.matches("select[multiple]"));
 const reasonOf = (error: unknown) => (error as Error).message.split("\n")[0];
 
 /**
@@ -288,6 +277,7 @@ export async function fillIn(page: Page, at: number, hints: Hints = {}): Promise
     const place = page.locator(field.path);
     try {
       if (await isClosed(place)) continue;
+      if (hints.isBare && (field.kind === "choices" || (await isSeveral(place)))) continue;
       if (field.kind === "day") days += 3;
       if (field.kind === "text") {
         const stood = await place.evaluate((one) => (one as HTMLInputElement).value ?? "");
@@ -361,14 +351,19 @@ const write: Attempt = async ({ kind, label }, place, stood = simple) => {
 
 /**
  * Goes on with a form whose button stays switched off although every field has something in it. Such a form does not
- * say what it still needs, so one thing after the other is tried until the button can be pressed: a box, a simpler
- * name, another choice than the one that is there, a box beside the form, and then the other boxes.
+ * say what it still needs, so one thing after the other is tried until the button can be pressed: an entry of a table
+ * or a list, a box, a simpler name, another choice than the one that is there, a box beside the form, and then the
+ * other boxes.
  */
 export async function goOn(
   page: Page,
   at: number,
   isReady: () => Promise<boolean>,
-  { known = [], stood }: { known?: KnownForm[]; stood: Filled["stood"] },
+  {
+    known = [],
+    stood,
+    wanted = [],
+  }: { known?: KnownForm[]; stood: Filled["stood"]; wanted?: string[] },
 ): Promise<Filled> {
   const done: Filled = { typed: [], steps: [], failed: [], stood };
   const fieldsAt = async (form: number) =>
@@ -401,7 +396,31 @@ export async function goOn(
   };
   const { forms } = await page.evaluate(takeCensus, known);
   const isOver = forms[at]?.over;
-  (await attempt(tick, at, 1)) ||
+  /** One entry in each list whose entries are no fields. */
+  const inLists = async () => {
+    const listed = async () => (await listsOf(page, at, known)).filter((one) => one.isApart);
+    for (const { name } of (await listed()).filter(isBare).slice(0, 4)) {
+      const list = (await listed()).find((one) => one.name === name);
+      if (!list) continue;
+      try {
+        const did = await tickIn(page, list, wanted);
+        if ("why" in did) continue;
+        done.steps.push(...did.steps);
+        if (await isReady()) return true;
+        const form = (await page.evaluate(takeCensus, known)).forms[at];
+        if (!form) return false;
+        const between = { form: form.path, list: list.path, wasOff: did.wasOff };
+        const moved = await move(page, between, form.submit?.path ?? form.path);
+        done.steps.push(...moved);
+        if (moved.length > 0 && (await isReady())) return true;
+      } catch (error) {
+        done.failed.push(`${name}: ${reasonOf(error)}`);
+      }
+    }
+    return false;
+  };
+  (await inLists()) ||
+    (await attempt(tick, at, 1)) ||
     (await attempt(write, at, 12)) ||
     (await attempt(chooseAnother, at, 6)) ||
     (!isOver && (await attempt(tick, -1, 2))) ||
