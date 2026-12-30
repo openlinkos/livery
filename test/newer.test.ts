@@ -4,8 +4,10 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -76,12 +78,12 @@ interface Said {
   beside: string;
   ms: number;
 }
-const run = (words: string[], env: Record<string, string> = {}) =>
+const run = (words: string[], env: Record<string, string> = {}, command = tool) =>
   new Promise<Said>((done) => {
     const from = Date.now();
     execFile(
       "node",
-      [tool, ...words],
+      [command, ...words],
       { cwd: project, encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 2 ** 26 },
       (error, out, beside) =>
         done({ code: error ? Number(error.code) : 0, out, beside, ms: Date.now() - from }),
@@ -352,6 +354,140 @@ describe("livery update with an older command", () => {
     expect(JSON.parse(out)).toMatchObject({ to: "9.0.0", command: false });
     expect(read(tool)).not.toContain(later);
     expect(existsSync(next)).toBe(true);
+  });
+});
+
+describe("the two lines of the page of a style in a project that has the style", () => {
+  const skill = (name: string) => `.claude/skills/livery-${name}/SKILL.md`;
+  const changed = "src/ledger/components/kbd.tsx";
+  const files = (without: RegExp) =>
+    Object.fromEntries(
+      readdirSync(project, { recursive: true, encoding: "utf8" })
+        .filter((one) => !/^(node_modules|\.git)(\/|$)/.test(one) && !without.test(one))
+        .filter((one) => statSync(join(project, one)).isFile())
+        .map((one) => [one, read(one)]),
+    );
+  /** What `livery use` writes in such a project. Everything else is of the project. */
+  const own =
+    /^(\.livery\/(livery\.mjs|lock\.json|\.gitignore)|\.(claude|agents)\/skills\/|AGENTS\.md)/;
+  /** The first line downloads the newest command, and the second one runs it. */
+  const twoLines = () => {
+    const { address = "" } = index(site).livery[0] ?? {};
+    writeFileSync(join(project, "livery.mjs"), site.get(address.slice(1)) ?? "");
+    return run(["use", "ledger"], {}, "livery.mjs");
+  };
+
+  /** A change of style as somebody has left it: the record is made, one page and one file of the style are changed. */
+  beforeEach(() => {
+    project = join(work, "begun");
+    cpSync(first, project, { recursive: true });
+    const { new: _, ...rest } = lock();
+    writeFileSync(join(project, ".livery/lock.json"), JSON.stringify(rest, null, 2));
+    git("add", "-A");
+    git("commit", "-qm", "Bring in Ledger beside the interface");
+    // The command and its skills are old, and nothing was fetched on this machine.
+    writeFileSync(join(project, tool), "throw new Error('old');\n");
+    for (const name of ["build-ui", "switch-style", "review-ui"])
+      writeFileSync(join(project, skill(name)), "old\n");
+    rmSync(join(project, ".livery/cache"), { recursive: true });
+    mkdirSync(join(project, ".livery/record"));
+    for (const name of ["record", "flows", "answers"])
+      writeFileSync(join(project, `.livery/record/${name}.json`), `{"${name}":1}`);
+    writeFileSync(join(project, ".livery/project.json"), '{"url":"http://127.0.0.1:9"}');
+    writeFileSync(join(project, "src/orders.tsx"), `${read("src/orders.tsx")}// Changed.\n`);
+    writeFileSync(join(project, changed), `// Of the project.\n${read(changed)}`);
+    site = after("tool", "style");
+  });
+  afterEach(() => rmSync(project, { recursive: true, force: true }));
+
+  it("replace the command and its skills, and leave everything else as it is", async () => {
+    const before = files(own);
+    const { code, out } = await twoLines();
+    expect(code).toBe(0);
+    expect(out).toContain(`Ledger ${version} is in src/ledger already.`);
+    expect(out).toContain("are now those of 2 March 2099.");
+    expect(out).toContain("changed in src/ledger, the pages, the record or its answers.");
+    expect(files(own)).toEqual(before);
+    expect(sha256(read(tool))).toBe(index(site).livery[0]?.sha256);
+    for (const name of ["build-ui", "switch-style", "review-ui"])
+      expect(read(skill(name))).toMatch(new RegExp(`^---\nname: livery-${name}\n`));
+    // The rules of the style are those of the copy in the project, also when the site has that version no more.
+    expect(read(skill("build-ui"))).toContain(`Ledger ${version} is in \`src/ledger\`.`);
+  });
+
+  it("say how to go on, and not how to begin", async () => {
+    const { out } = await twoLines();
+    const order = [
+      "node .livery/livery.mjs update",
+      "node .livery/livery.mjs check",
+      skill("switch-style"),
+      "node .livery/livery.mjs compare --url <address>",
+    ];
+    const places = order.map((one) => out.indexOf(one));
+    expect(Math.min(...places)).toBeGreaterThan(0);
+    expect(places).toEqual([...places].sort((one, other) => one - other));
+    expect(out).toContain(`There is Ledger 9.0.0, and this project has ${said}.`);
+    for (const one of ["guide start", "livery.mjs record", "--plan", "npm install"])
+      expect(out).not.toContain(one);
+    expect(Buffer.byteLength(out)).toBeLessThan(2560);
+    // The step that it names is the one in which the pages are changed.
+    const step = /from step (\d+) of/.exec(out)?.[1];
+    expect(read(skill("switch-style"))).toContain(`\n${step}. **Change the pages.**`);
+  });
+
+  it("lead to an update that keeps the pages, the record and what the project has changed", async () => {
+    await twoLines();
+    git("add", "-A");
+    git("commit", "-qm", "Take the newest command");
+    const style = /^src\/ledger\//;
+    const before = files(new RegExp(`${own.source}|${style.source}|\\.livery/cache`));
+    const { code, out } = await run(["update"]);
+    expect(code, out).toBe(0);
+    expect(out).toContain("1 brought together from both: components/kbd.tsx");
+    expect(files(new RegExp(`${own.source}|${style.source}|\\.livery/cache`))).toEqual(before);
+    expect(read(changed)).toMatch(/^\/\/ Of the project\.\n[\s\S]*later = 1/);
+    const again = await twoLines();
+    expect(again.out).not.toContain("livery.mjs update");
+    expect(again.out).toContain("livery.mjs compare --url <address>");
+  });
+
+  it("ask for the record when no page has changed and there is none", async () => {
+    rmSync(join(project, ".livery/record"), { recursive: true });
+    git("checkout", "-q", "src");
+    writeFileSync(join(project, "src/orders.tsx"), "export const Orders = () => <p>A</p>;\n");
+    const { out } = await twoLines();
+    expect(out).toContain("there is no record of what it does");
+    expect(out).toContain("node .livery/livery.mjs record");
+    expect(out).not.toContain("livery.mjs compare");
+    // With a page that has changed, nobody can make it any more in this folder.
+    git("checkout", "-q", "src");
+    const begun = (await twoLines()).out;
+    expect(begun).toContain("node .livery/livery.mjs check --files");
+    expect(begun).toContain(skill("switch-style"));
+    for (const one of ["livery.mjs record", "livery.mjs compare", "Keep the record"])
+      expect(begun).not.toContain(one);
+  });
+
+  it("do not speak of a change of style in a project that was built in the style", async () => {
+    writeFileSync(
+      join(project, ".livery/lock.json"),
+      JSON.stringify({ ...lock(), new: true }, null, 2),
+    );
+    rmSync(join(project, ".livery/record"), { recursive: true });
+    const { out } = await twoLines();
+    expect(out).toContain(skill("build-ui"));
+    expect(out).toContain("node .livery/livery.mjs check");
+    for (const one of ["record", "compare", "switch-style"]) expect(out).not.toContain(one);
+  });
+
+  it("change nothing when the folder of the style is gone", async () => {
+    rmSync(join(project, "src/ledger"), { recursive: true });
+    const before = files(/^livery\.mjs$/);
+    const { code, beside } = await twoLines();
+    expect(code).toBe(2);
+    expect(beside).toContain("src/ledger has no style.json");
+    expect(beside).toContain("Nothing was changed.");
+    expect(files(/^livery\.mjs$/)).toEqual(before);
   });
 });
 

@@ -5,7 +5,7 @@ It brings a style into a project, says how the parts of it are used, and checks 
 | Command | What it does |
 | --- | --- |
 | `livery list` | Lists the styles, with one line about each |
-| `livery use <style> [--to <folder>]` | Copies the style into the project and prints what to do next. Run it in the folder with the `package.json` of the interface. It finds out by itself whether the project is new, has an interface, or has another style. When the settings of TypeScript are too old for the style, it prints the line that has to change. In a project that has this style already it writes the command and the skills anew and leaves the style as it is |
+| `livery use <style> [--to <folder>]` | Copies the style into the project and prints what to do next. Run it in the folder with the `package.json` of the interface. It finds out by itself whether the project is new, has an interface, or has another style. When the settings of TypeScript are too old for the style, it prints the line that has to change. In a project that has this style already it writes the command and the skills anew and leaves the style, the pages and the record as they are. It then prints how to go on: `livery update` when the site has a newer version of the style, and `livery check` and `livery compare` when a change of style was begun |
 | `livery guide [<topic>]` | Prints how a recipe, a component or a value is used, from the copy in the project. `start`, `rules`, `values`, `checks` and `states` are topics too |
 | `livery find "<what you need>"` | Finds the part of the style for it, in English or Chinese words |
 | `livery check` | Reads the source, opens the pages of the running application and measures them |

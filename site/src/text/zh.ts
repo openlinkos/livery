@@ -145,7 +145,8 @@ export const zh: Words = {
     description: (name, summary) => `${name}：${summary}`,
     screens: "示例应用",
     start: "交给 Agent",
-    startText: "按项目的情况复制一段，在项目里发给你的 Agent。",
+    startText:
+      "按项目的情况复制一段，在项目里发给你的 Agent。如果项目里已经有 `.livery/` 文件夹，先让 Agent 打开文字里的地址，重新运行那里的两行命令，提交，再运行 `node .livery/livery.mjs update`。命令和风格会换成最新版本，各个页面的代码和旧界面的记录保持原样。",
     suits: "适用场景",
     notFor: "这些场景请选其他风格",
     can: "支持的操作",

@@ -5,7 +5,8 @@ import { published } from "@openlinkos/livery-cli/releases";
 /**
  * What the site hands to an agent: the command and the styles as files below /v/, a short page for each style at
  * /<style>, and the first part of llms.txt. The short page has the two lines to run and nothing that is not
- * needed before them, because an agent reads it before it knows anything else.
+ * needed before them, because an agent reads it before it knows anything else. It begins with what to do in a project
+ * in which somebody has begun: an old command there says nothing of a newer one, and an agent goes on with it.
  */
 export const origin = "https://livery.openlinkos.com";
 
@@ -37,6 +38,8 @@ export function shortPage(style: Style, index: Index): string {
   return `# ${style.name}, a Livery style for React
 
 ${release.summary}
+
+**When the project has a \`.livery/\` folder already, do this first:** run the two lines below again, commit, and run \`node .livery/livery.mjs update\`. This brings the newest command and the newest version of ${style.name}. The code of the pages and the record of the old interface stay as they are, and so does what the project has changed in its copy of the style.
 
 Suits:
 ${sentences(style.for)}

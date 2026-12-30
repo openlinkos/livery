@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openSite, type Site } from "../scripts/browser.ts";
+import { ids } from "../src/sources/styles.ts";
 
 let site: Site;
 beforeAll(async () => {
@@ -45,6 +46,29 @@ describe("the server", () => {
       expect(answer.status, old).toBe(301);
       expect(answer.headers.get("location"), old).toMatch(new RegExp(`(?<!spec)${now}$`));
       expect((await get(now)).status, now).toBe(200);
+    }
+  });
+
+  it("tells an agent first what to do in a project in which somebody has begun", async () => {
+    for (const id of ids) {
+      const short = await (await get(`/${id}`)).text();
+      expect(short).toBe(await (await get(`/${id}.md`)).text());
+      // The title, one sentence about the style, and then this.
+      const first = short.split("\n\n")[2];
+      expect(first).toContain("When the project has a `.livery/` folder already");
+      expect(first).toContain("run the two lines below again");
+      expect(first).toContain("`node .livery/livery.mjs update`");
+      expect(short).toContain(`\nnode livery.mjs use ${id}\n`);
+      // Who asks for a page is led to the one with the pictures, and its first section says the same.
+      for (const [path, folder] of [
+        [`/styles/${id}.md`, "folder already"],
+        [`/zh/styles/${id}.md`, "已经有"],
+      ] as const) {
+        const start = (await (await get(path)).text()).split("\n## ")[1];
+        expect(start, path).toContain(folder);
+        expect(start, path).toContain("`node .livery/livery.mjs update`");
+        expect(start, path).toContain(`/${id}.md`);
+      }
     }
   });
 
