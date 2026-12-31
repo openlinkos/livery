@@ -40,6 +40,8 @@ export interface Stop {
   address: string;
   device: Device;
   opened: Opened;
+  /** The same page once more, on a first visit: what it asked for came in the other order. */
+  other?: Opened;
   /** A page as it opens, what lies over it, or something in it that has changed. */
   kind: "page" | "layer" | "words";
   /** What was pressed to get here, by its names. */
@@ -152,7 +154,7 @@ export interface Explored {
   enter: (
     address: string,
     device: Device,
-    options?: Pick<OpenOptions, "first" | "send" | "given">,
+    options?: Pick<OpenOptions, "first" | "send" | "given" | "isHeld">,
   ) => Promise<Opened>;
   /** Keeps what a window of its own would change from the server, as `enter` does. */
   guard: (context: BrowserContext) => Promise<Guard>;
@@ -188,6 +190,7 @@ interface Absent {
 /** What a page shows when everything was pressed that leads to a state of it. */
 interface Shown {
   opened: Opened;
+  other?: Opened | undefined;
   /** Before anything was pressed. */
   base: Seen;
   /** Before the last thing was pressed. */
@@ -499,9 +502,17 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     keep: (opened: Opened) => void,
   ): Promise<Shown | undefined> => {
     const isPage = chain.length === 0 && !said;
-    const first = wishes.firstVisit === true && chain.length === 0;
-    const opened = await enter(address, device, { first });
+    // The steps of a project can wait for something that comes later.
+    const isHeld = !said;
+    const isFirst = wishes.firstVisit === true && chain.length === 0;
+    const opened = await enter(address, device, { isHeld, ...(isFirst && { first: "first" }) });
     keep(opened);
+    // Of two parts that come one after the other, only one can push the other away. Each has to come first once.
+    const other =
+      isPage && opened.hasTurns
+        ? await enter(address, device, { isHeld, first: "last" }).catch(() => undefined)
+        : undefined;
+    if (other) keep(other);
     const { page } = opened;
     const base = await ask(page, "seen");
     let before = base;
@@ -533,6 +544,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     const controls = await ask(page, "controls");
     return {
       opened,
+      other,
       base,
       before,
       after,
@@ -550,15 +562,24 @@ export async function explore(wishes: Wishes): Promise<Explored> {
   /** Decides whether this was seen before, and what comes after it. It waits for nothing, so it is done in order. */
   const settle = (job: Job, reached: Shown): Omit<Stop, "order"> | undefined => {
     const { device, address, chain, said } = job;
-    const { opened, base, before, after, through, controls, links, missing: lacks } = reached;
+    const { opened, other, base, before, after, through, controls, links } = reached;
     const isObject = addresses.isObject(address);
-    const stop = { name: placeOf(job), address, isObject, device, opened, chain, seen: after };
+    const stop = {
+      name: placeOf(job),
+      address,
+      isObject,
+      device,
+      opened,
+      ...(other && { other }),
+      chain,
+      seen: after,
+    };
     if (chain.length === 0 && !said) {
       const at = below(base.url) ?? address;
       if (!base.words.trim()) {
         const [error] = opened.errors();
         const reports = error ? `, and reports: ${error}` : "";
-        throw new Error([`the page is empty${reports}`, ...lacks].join(". "));
+        throw new Error([`the page is empty${reports}`, ...reached.missing].join(". "));
       }
       // An address that only the source names, and that no page belongs to. The start is a page in any case: an
       // application with one page shows it at every address.
@@ -640,13 +661,13 @@ export async function explore(wishes: Wishes): Promise<Explored> {
     earlier = new Promise((done) => {
       settled = done;
     });
-    let opened: Opened | undefined;
+    const opened: Opened[] = [];
     let reached: Shown | undefined;
     let failed: unknown;
     let isOver = false;
     try {
       const all = reach(job, (one) => {
-        opened = one;
+        opened.push(one);
         // It came when nobody waited for it any more.
         if (isOver) void one.close().catch(() => undefined);
       });
@@ -676,7 +697,7 @@ export async function explore(wishes: Wishes): Promise<Explored> {
         );
     } finally {
       isOver = true;
-      await opened?.close().catch(() => undefined);
+      for (const one of opened) await one.close().catch(() => undefined);
     }
   };
 

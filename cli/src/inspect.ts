@@ -492,7 +492,9 @@ export class Inspector {
   async look(stop: Stop) {
     const { page } = stop.opened;
     const { device, kind } = stop;
-    await this.add(stop, await ask(page, "shifts"), device.width, "light");
+    for (const opened of [stop.opened, ...(stop.other ? [stop.other] : [])])
+      await this.add({ ...stop, opened }, await ask(opened.page, "shifts"), device.width, "light");
+    await stop.other?.close();
     await this.arrived(stop);
     for (const mode of modes) {
       if (mode === "dark") {

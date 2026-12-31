@@ -1,10 +1,12 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { checkProject } from "../cli/src/check-project.ts";
 import { type Compared, compareAll, compareWiring } from "../cli/src/compare.ts";
 import type { Facts } from "../cli/src/facts.ts";
 import { type Gathered, gather } from "../cli/src/gather.ts";
+import type { Lock } from "../cli/src/project.ts";
 import { type Recorded, type Summary, summaryOf } from "../cli/src/summary.ts";
 import { documentOf } from "./check/pages.ts";
 import { served } from "./check/served.ts";
@@ -206,6 +208,118 @@ describe("a number that a page says at some amounts only", () => {
       const before = facts.facts.find((one) => one.name === "boats: before");
       expect(before?.words).toEqual(["/ 1440", "/ 390"]);
       expect(before?.own).toEqual([]);
+    },
+    4 * minutes,
+  );
+});
+
+describe("a check of a page whose parts come at other times in each run", () => {
+  const lock: Lock = {
+    livery: "",
+    origin: "",
+    style: "ledger",
+    version: "",
+    spec: 1,
+    sha256: "",
+    path: "styles/ledger",
+    source: [],
+    replaces: [],
+    files: {},
+  };
+  beforeAll(() => {
+    mkdirSync(join(root, ".livery"), { recursive: true });
+    writeFileSync(join(root, ".livery/project.json"), "{}");
+    symlinkSync(join(process.cwd(), "styles"), join(root, "styles"));
+  });
+  const after = (ms: number) => new Promise((next) => setTimeout(next, ms));
+  /** What a check finds on this page when the server takes this long for each of these files. */
+  const found = (body: string, files: Record<string, [text: string, late: number]>, css = "") =>
+    served(
+      async (path) => {
+        const [text, late] = files[path] ?? [];
+        if (late) await after(late);
+        return text ?? (path === "/" ? documentOf({ name: "yard", css, body }) : "");
+      },
+      async (url) => {
+        const { entries } = await checkProject(root, lock, { url, only: ["/"] });
+        return [
+          ...new Set(entries.map((one) => `${one.rule}: ${one.element} ${one.measured}`)),
+        ].sort();
+      },
+    );
+
+  it(
+    "finds what moves when the answers come in either order",
+    async () => {
+      const body = `<div id="notice"></div><div id="boats"></div><script>
+      const say = async (what) => {
+        const { text } = await (await fetch("/api/" + what + ".json")).json();
+        document.getElementById(what).innerHTML = "<p>" + text + "</p>";
+      };
+      say("notice");
+      say("boats");
+    </script>`;
+      const look = (notice: number, boats: number) =>
+        found(
+          body,
+          {
+            "/api/notice.json": ['{ "text": "The east quay is closed today" }', notice],
+            "/api/boats.json": ['{ "text": "Tern and Petrel are in" }', boats],
+          },
+          "#notice p { margin: 0; height: 120px; }",
+        );
+      const [one, other] = [await look(0, 600), await look(600, 0)];
+      expect(one.join()).toContain("while the page was loading");
+      expect(other).toEqual(one);
+    },
+    4 * minutes,
+  );
+
+  it(
+    "finds what a script has drawn before its sheet was there",
+    async () => {
+      const body = `<div id="player"></div><script>
+      addEventListener("load", () => {
+        document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/player.css" }));
+        document.head.append(Object.assign(document.createElement("script"), { src: "/player.js" }));
+      });
+    </script>`;
+      // It asks once for the colour of its ground, and keeps it.
+      const script = `const it = document.getElementById("player");
+      it.innerHTML = "<p>Three boats came in</p>";
+      it.firstChild.style.color = getComputedStyle(it).getPropertyValue("--on-player") || "#1a1a1a";`;
+      const look = (sheet: number, code: number) =>
+        found(body, {
+          "/player.css": ["#player { background: #111; --on-player: #fff; }", sheet],
+          "/player.js": [script, code],
+        });
+      const [one, other] = [await look(0, 600), await look(600, 0)];
+      expect(one.join()).toContain("Three boats came in");
+      expect(other).toEqual(one);
+    },
+    4 * minutes,
+  );
+
+  it(
+    "waits for a part that the page shows by itself a moment later",
+    async () => {
+      const body = `<p id="boats"></p><div id="late"></div><script>
+      fetch("/api/boats.json").then((answer) => answer.json()).then(({ text }) => {
+        document.getElementById("boats").textContent = text;
+      });
+      setTimeout(() => {
+        document.getElementById("late").innerHTML = "<p class='cut'>Twelve metres of rope</p>";
+      }, 700);
+    </script>`;
+      const look = (boats: number) =>
+        found(
+          body,
+          { "/api/boats.json": ['{ "text": "Tern and Petrel are in" }', boats] },
+          ".cut { width: 60px; overflow: hidden; white-space: nowrap; }",
+        );
+      const [one, other] = [await look(0), await look(1500)];
+      expect(one.join()).toContain("Twelve metres of rope");
+      expect(other).toEqual(one);
     },
     4 * minutes,
   );
