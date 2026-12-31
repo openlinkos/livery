@@ -234,16 +234,17 @@ export function takeAnswers(
       delete answers[id];
       changes.push(() => undrop(root, id, before[id]?.why));
     }
-    const isAsked = all.flat().every((id) => {
+    const isAsked = (id: string) => {
       const item = itemOf(id);
-      return item && isOpen(item, {});
-    });
-    const [has, is, it] = undo.length === 1 ? ["has", "is", "it"] : ["have", "are", "all of them"];
+      return item !== undefined && isOpen(item, {});
+    };
+    const others = all.flat().filter((id) => !isAsked(id));
+    const [has, is] = undo.length === 1 ? ["has", "is"] : ["have", "are"];
     said.push(
       `Taken back: ${list(undo.map((id, at) => nameOf(id, all[at] ?? [])))} ${has} no answer any more${
-        isAsked
+        others.length === 0
           ? `, and ${is} open again.`
-          : `. The last comparison did not ask about ${it}. The next one asks about what it misses.`
+          : `. The last comparison did not ask about ${list(others)}. The next one asks about what it misses.${others.length < all.flat().length ? ` Open again: ${list(all.flat().filter(isAsked))}.` : ""}`
       }`,
     );
   }
@@ -264,7 +265,7 @@ export function takeAnswers(
       );
     if (!isSentence(reason))
       throw notTaken(
-        `Say it in a sentence that somebody understands who was not here: --why "${how === "found" ? "/orders: the new list says it in the head of each group" : "The new list has no groups, and the person agreed"}".`,
+        `Say it in a sentence that somebody understands who was not here: --why "${how === "found" ? "/orders: the new list says it in the head of each group" : "The new list has no groups, so there is nothing to count"}".`,
       );
     const pages = pagesNamedIn(reason, asked);
     const wrong = how === "found" && notWhere(first, reason, pages, items, asked);

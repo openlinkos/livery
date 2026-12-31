@@ -166,10 +166,19 @@ describe("an answer that was taken", () => {
     asked([]);
     const { said, code } = compare("--undo", "f1");
     expect(said.split("\n")[0]).toBe(
-      "Taken back: f1 has no answer any more. The last comparison did not ask about it. The next one asks about what it misses.",
+      "Taken back: f1 has no answer any more. The last comparison did not ask about f1. The next one asks about what it misses.",
     );
     expect(answers()).toEqual({});
     expect(code).toBe(0);
+
+    asked([wind, crane]);
+    for (const id of ["f1", "f2"]) compare("--found", id, "--why", "/boats: in the title");
+    asked([crane]);
+    const some = compare("--undo", "f1", "--undo", "f2");
+    expect(some.said.split("\n")[0]).toBe(
+      "Taken back: f1 and f2 have no answer any more. The last comparison did not ask about f1. The next one asks about what it misses. Open again: f2.",
+    );
+    expect(some.code).toBe(1);
   });
 
   it("goes for a group, and is corrected and taken back with the id of the group", () => {

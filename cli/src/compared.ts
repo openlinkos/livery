@@ -855,7 +855,7 @@ function nextOf({
       : []),
     ...(open.length === 0 && isUnpictured
       ? [
-          "Nothing is open any more. The comparison is not finished, because the source has changed since the pages were last put beside the style.",
+          `${notLooked.length === 0 ? "Nothing is open any more. " : ""}The comparison is not finished, because the source has changed since the pages were last put beside the style.`,
           `Next: ${self} look. Then once more: ${self} compare`,
         ]
       : []),
