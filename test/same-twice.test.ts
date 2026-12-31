@@ -89,7 +89,7 @@ describe("the filters of a list", () => {
     async () => {
       const now = summaryOf(await look(""));
       const [form] = now.submits.filter((one) => one.title === "Own time");
-      expect(form?.effect?.to).toMatch(/^\/logs\?from=[^&]+&to=[^&]+$/);
+      expect(form?.effect?.to).toBe("/logs?from&to");
       const before = (links: Summary["links"]): Summary => ({
         ...now,
         links,

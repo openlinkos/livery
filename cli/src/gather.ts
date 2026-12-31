@@ -122,7 +122,7 @@ export interface Effect {
   goes: string;
   /** The address is another one than before. For a filter only what stands after its question mark is. */
   moves: boolean;
-  /** That address, below the start of the application. A record of an earlier version does not say it. */
+  /** That address, below the start of the application, with the names of what stands after its question mark. */
   to?: string;
   /** Fields whose words can be read afterwards. */
   reads: string[];
@@ -848,7 +848,9 @@ export async function trySubmit(
         : [...new Set(fresh)]
             .filter((one) => /\p{L}{3}/u.test(one) && one.length < 120)
             .slice(0, 3);
-    const { pathname, search } = new URL(page.url());
+    const { pathname, searchParams } = new URL(page.url());
+    // What stands there can be a key that was just made, and a record is for everybody who has the project.
+    const names = [...new Set(searchParams.keys())].map(encodeURIComponent).sort().join("&");
     const moves = page.url().split("#")[0] !== before.url.split("#")[0];
     submit.effect = {
       sends: [...heard.sends],
@@ -856,7 +858,7 @@ export async function trySubmit(
       keeps: await heard.keeps(),
       goes: shapeOf(pathname),
       moves,
-      ...(moves && { to: pathname + search }),
+      ...(moves && { to: names ? `${pathname}?${names}` : pathname }),
       reads: read.map(([label]) => label),
       says,
     };
