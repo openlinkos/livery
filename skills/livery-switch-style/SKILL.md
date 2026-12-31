@@ -16,7 +16,7 @@ description: Give a project that has an interface another Livery style, bring a 
    - a style sheet or a component of the old interface, also in a layer below the new style or with its values inside
    - old markup with the classes of the new style written into it
    - a file of the new style that was changed so that an old page fits
-4. **Never change `record.json`, or the goal, start or end of a flow, to make a comparison pass.** The steps of a flow may become others.
+4. **Never change `record.json`, or the goal, start or end of a flow, to make a comparison pass.** The steps of a flow may change.
 5. **Nothing disappears without a reason that is written down.** `livery compare` asks for each. "Not compared" is not "still there".
 6. **A test may take another way to the same thing. It never asks for less.** When it has to, name it to the person.
 7. **Ask the person once, at the plan,** and only when it says that something will be gone.
@@ -38,11 +38,11 @@ description: Give a project that has an interface another Livery style, bring a 
 
    Remove an old style sheet or component with the last page that uses it, and at the end the folder and the packages of the old style.
 6. **Compare:** build again, then `livery compare --url <address>`. Bring back what it lists, or answer it.
-   - `livery compare --found <id> --why "…"` when you saw it in another place or form.
+   - `livery compare --found <id> --why "/address: what you saw there"` when you saw it in another place or form. What you did not see stays open.
    - `--drop <id> --why "…"` when it is gone on purpose. Drop a link, a field or what a form does only when the person said so.
    - Open by hand what it or `livery check` cannot, and answer as it says.
    - After a change, build and compare again. That opens only the pages it affects.
-7. **Check:** `livery check --most all --url <address>` opens every state. Correct what it lists, build and run it again: then it opens only the pages that a change affects. When its first line says that the change is not finished, go back to step 5. Then the tests of the project.
+7. **Check:** `livery check --most all --url <address>` opens every state. Correct what it lists, build and run it again. When its first line says that the change is not finished, go back to step 5. Then the tests of the project.
 8. **Look:** `livery look`, with the skill `livery-review-ui`. Change what was answered with no.
 9. At the end: `livery compare` and `livery check`, both with `--again --url <address>`. They open every page, and have to end with 0.
 
@@ -62,4 +62,4 @@ Commit, then `livery update`. It keeps what the project has changed, and puts a 
 
 ## In your answer
 
-Repeat the first lines of `livery compare` and `livery check`. When it says that the change is not finished, say so first. Say what is gone and why, what was not compared, and which tests ask for something else now.
+Repeat the first lines of `livery compare` and `livery check`. When it says that the change is not finished, say so first. Say what is gone and why, what was not compared, and which tests ask for something else.

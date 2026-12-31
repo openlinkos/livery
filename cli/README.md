@@ -15,7 +15,9 @@ It brings a style into a project, says how the parts of it are used, and checks 
 | `livery switch <style> [--plan] [--agreed]` | Says what the project does with its interface that the other style cannot do, or does in another way. When nothing would be gone, or with `--agreed`, it copies the style in |
 | `livery record` | Writes down what the interface does, before it is changed |
 | `livery compare [<address>…] [--again]` | Compares the interface as it is now with the record, and asks about what is not there. After a change it opens only the pages again on which a changed file has an effect. `--again` opens all of them |
-| `livery compare --found <id> --why "…"`, `--drop <id> --why "…"` | Answers one of these questions, or all questions of a group with the id of the group: it is there in another place, or it is left out on purpose |
+| `livery compare --found <id> --why "/address: what you saw there"` | Answers one of these questions, or all questions of a group with the id of the group: it is there in another place |
+| `livery compare --drop <id> --why "…"` | The same for what is left out on purpose |
+| `livery compare --undo <id>` | Takes an answer back |
 
 `--json` prints what a program can read. A command ends with 0 when all is well, with 1 when it found something and with 2 when it could not do or see something. `livery check <folder>` with the folder of a style in it says what the specification asks for and the style does not have.
 
@@ -159,6 +161,12 @@ Before it locks the record it takes a link, a field and the work of every button
 
 A thing that fits no rule stands by itself. Each of the five largest groups has its number of things, some examples, what to do and the command to run after that. For a form the report names the file and the line in which it is most likely written. It looks for the title and the labels in the files that run on the page, and names none when two files fit as well. The other groups follow with one line each. `.livery/out/open.txt` has everything that is open with its id, and all differences. The last lines say how many groups and single things are open, and which command comes next. The change of style is not finished before each of them is back or has an answer.
 
+An answer with `--found` names the page on which the thing is now, by its address, and says what was seen there. Without the address of a page it is not taken. The command looks the address up among the pages that the last comparison has opened, and then in the source. Any name can stand for that of an object: `/orders/:one`, `/orders/<id>` and `/orders/A-100` are one page. When neither knows the address, the answer is not taken, and the command names pages that begin in the same way. It is taken when the reason also names a page that is there. The answer says what was looked up and what was not. What somebody saw on the page is never looked up.
+
+The first line says that the answer was taken. A thing that has an answer can be answered again, and the new reason takes the place of the old one. This works as well when the last comparison did not ask about it any more. `--undo` takes an answer back, and the thing is open again. What was left out and is not left out after all also goes out of `.livery/dropped.json`. The id of a group corrects and takes back what was answered with it, and leaves the answers that things of the group have of their own.
+
+An answer ends with 2 only when it was not taken, and then nothing was written down. It ends with 1 as long as something is left: things that are open, pages that were not opened since the source has changed, or pictures that are older than the source. It ends with 0 when nothing is left.
+
 A control that could not be opened has an id as well, because nobody knows whether everything behind it is still there. Somebody opens it by hand and answers with `--found`, or with `--drop` when something was left out on purpose. The answer holds for every address of that kind of page. The last lines of the report have the whole command.
 
 "Not compared" stands apart from "still there". At its beginning it says which interface was recorded, which flows have other steps than in the record, which were added, and whether the record was made more than once. At most 3,000 states are opened, and `--most` sets another number. Something is pressed on every page before anything inside of a dialog or a panel is. What is missing on a page where not everything was pressed is "not compared" and not "lost", because it may stand behind what was not pressed. When the steps of a flow do not lead to its end any more, the command goes through the form that sends the same now. When that leads to the end, the flow is done, and the report says by which way. The record also says what each step meant. When several fields have the name of a step now, such as an amount and its unit, the one of the same kind at the same place is taken. When nothing tells which one is meant and the flow does not reach its end, it is "not compared". The report says with which number everything is opened. It also lists what the tests of the project expect now and did not expect before, and says when no pictures were taken with `livery look` since the source changed.
@@ -233,7 +241,7 @@ To take both over, commit and run: node .livery/livery.mjs update. It brings wha
 
 These lines go to the error output, beside the report. The report, the output with `--json` and the number with which a command ends are the same with and without them.
 
-To know this, the command fetches `/v/index.json` from the site, a file of about one kilobyte. It sends nothing about the project. When there is no answer within three seconds, it says nothing and goes on. `--no-update-check`, or `LIVERY_NO_UPDATE_CHECK=1` in the environment, turns the question off. An answer to `livery compare` with `--found` or `--drop` does not ask.
+To know this, the command fetches `/v/index.json` from the site, a file of about one kilobyte. It sends nothing about the project. When there is no answer within three seconds, it says nothing and goes on. `--no-update-check`, or `LIVERY_NO_UPDATE_CHECK=1` in the environment, turns the question off. An answer to `livery compare` with `--found`, `--drop` or `--undo` does not ask.
 
 | What | How it is compared |
 | --- | --- |
@@ -276,3 +284,5 @@ A released version has a tag in Git: `style-<name>-v<version>` for a style, such
 | `.livery/cache`, `.livery/out` | The style with its example, for reading, what some lists had when the record was made, and pictures and reports. `.livery/.gitignore` keeps both out of Git, and everything else that is not in this table |
 | `.claude/skills`, `.agents/skills` | Three skills for agents: to build, to change the style, to judge pages |
 | `AGENTS.md` | One section between two marks. `CLAUDE.md` gets the same one when it does not name `AGENTS.md` |
+
+The files in `.livery` hold texts and data of the interface as they are, in whatever language that is. A test of the project that reads every file has to leave the folder out, such as one for the language of texts, for format or for lint. The section in `AGENTS.md` says so.

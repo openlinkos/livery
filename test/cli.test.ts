@@ -166,6 +166,8 @@ describe("livery use", () => {
     expect(once.startsWith("# Station\n\nRun the tests.\n\n<!-- livery:begin -->\n")).toBe(true);
     const section = /<!-- livery:begin -->[\s\S]*<!-- livery:end -->/;
     expect(section.exec(once)?.[0].split("\n").length).toBeLessThanOrEqual(10);
+    // A test of the project that reads every file has to leave out what the command writes.
+    expect(section.exec(once)?.[0]).toContain("Leave the folder out of checks");
     expect(section.exec(read("CLAUDE.md"))?.[0]).toBe(section.exec(once)?.[0]);
     write("AGENTS.md", `${once}\nWritten afterwards.\n`);
     livery("use", "ledger");
@@ -477,6 +479,28 @@ describe("what an agent reads", () => {
         const [, topic] = /^guide ([a-z]+)$/.exec(words) ?? [];
         if (topic) expect(["start", "rules", "values", "checks", "states"], name).toContain(topic);
       }
+  });
+
+  it("says of a command what its options are, and nothing of the other commands", () => {
+    const { status, said } = livery("check", "--help");
+    expect(status).toBe(0);
+    expect(said).toMatch(/^ {2}livery check /);
+    for (const option of ["--url", "--again", "--files", "--most"]) expect(said).toContain(option);
+    expect(said).toContain("with 2 when it could not");
+    for (const other of ["livery look", "livery compare", "--found"])
+      expect(said).not.toContain(other);
+    expect(livery("compare", "--help").said).toMatch(/^ {2}livery compare [\s\S]*--undo/);
+    // A command that nobody knows has no help of its own.
+    for (const words of [["--help"], ["chek", "--help"]])
+      expect(livery(...words).said).toMatch(/^livery \d[\s\S]* {2}livery check /);
+  });
+
+  it("asks for an answer in one shape wherever it is spoken of", () => {
+    const texts = [...skills, ...guides].filter(({ text }) => text.includes("--found"));
+    expect(texts.map((one) => one.name).sort()).toEqual(["livery-switch-style", "states.md"]);
+    for (const { name, text } of texts)
+      for (const [said] of text.matchAll(/--found[^`]*/g))
+        expect(said, name).toBe('--found <id> --why "/address: what you saw there"');
   });
 
   it("is short", () => {

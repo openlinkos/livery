@@ -145,7 +145,7 @@ describe("a comparison with other data behind the application than the record ha
         "--found",
         pumps?.id ?? "",
         "--why",
-        "The pumps are Harbour, Lock and Mole now, and the form offers all of them",
+        "/rounds: the pumps are Harbour, Lock and Mole now, and the form offers all of them",
       );
       expect(words).toContain("5 found by hand");
       expect(words).toContain("6 things have the names of such records");
