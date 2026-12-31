@@ -781,7 +781,7 @@ export async function factsOf(
       if (how === "flip") return false;
       if (how === "words") return came.includes(mark) && !isTranslated(field);
       // A number that only comes with another amount has not stood there: "1 to 100 of 124" of a list with 90.
-      if (how !== "next" && how !== "same") return /\d/.test(went);
+      if (how !== "next" && how !== "same") return [came, went].every((text) => /\d/.test(text));
       const values = known.map((one) => String(JSON.parse(one)).toLowerCase());
       return [came, went].every((text) => values.some((one) => one && timesIn(text, one) > 0));
     };
@@ -924,7 +924,16 @@ export async function factsOf(
             .map(([piece]) => piece);
         const pieces = ownOf(words);
         const said = ownOf(numbers);
-        if (pieces.length + said.length > 0) read.add(field);
+        const told = [...pieces, ...said];
+        // A "1" stands in many places, and one less can fall together with this field by chance. A number that has
+        // changed is gone, and another one is there.
+        const isNumber = (sign: string) => told.some((one) => one.startsWith(sign));
+        if (told.length > 0 && told.every((one) => /^[-+]\d+$/.test(one)))
+          if (!isNumber("-") || !isNumber("+")) {
+            single.add(field);
+            continue;
+          }
+        if (told.length > 0) read.add(field);
         else if (ownOf(signs).length > 0) looks.add(field);
         const isValue = (pieces: string[]) =>
           isSaid(field, howOf(field, turn), seen[[...half][0] ?? 0] as Look, {
