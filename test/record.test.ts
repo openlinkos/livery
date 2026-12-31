@@ -253,15 +253,25 @@ describe("livery record and livery compare", () => {
       const all = read(".livery/out/open.txt");
       for (const { id } of items) expect(all).toContain(`  ${id}  `);
 
-      const why = "The order is sent without them, and the office asks";
+      const why = "/orders/new: the order is sent without them, and the office asks";
       const { words: left } = await livery("compare", "--found", group, "--why", why);
+      expect(left).toMatch(
+        new RegExp(`^Taken: ${group} \\(3 things\\) is found on /orders/new\\.$`, "m"),
+      );
       expect(left).toContain("3 found by hand");
-      expect(left).not.toContain(group);
+      // Only the lines about the answer name the group. The report does not ask for it any more.
+      expect(left.slice(left.indexOf("beside the record"))).not.toContain(group);
       const answers = JSON.parse(read(".livery/record/answers.json"));
       expect(Object.keys(answers)).toEqual(expect.arrayContaining(items.map((one) => one.id)));
-      expect((await livery("compare", "--found", group, "--why", why)).words).toContain(
-        "asked about any more",
-      );
+      // The reason was not right. The same id puts another one in its place, and takes it back.
+      const right = "/orders/new: the mark is gone, and the office asks";
+      const { words: corrected } = await livery("compare", "--found", group, "--why", right);
+      expect(corrected).toContain(`In place of: "${why}"`);
+      expect(corrected).toContain("3 found by hand");
+      const { words: back, code: open } = await livery("compare", "--undo", group);
+      expect(back).toContain(`Taken back: ${group} (3 things)`);
+      expect(back).toContain("Not finished: 1 group is open.");
+      expect(open).toBe(1);
     },
     8 * minutes,
   );

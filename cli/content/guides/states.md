@@ -53,3 +53,12 @@ No command lets a request to the server that changes something there, neither wh
 - A first `livery check` opens about 200 states at most. When its first line says "Not complete", run `livery check --most all` in the background before you correct anything. The checks after it open as many.
 - Run `livery compare --again` and `livery check --again` before you say that the change is done. They open every page once more.
 - When the data stands in files of the source and no server sends it, use the server for development. The commands find such data only there.
+
+## An answer to livery compare
+
+`livery compare` asks about what it does not find any more. Look at it in the new interface first. When it is there in another place or form, say where: `livery compare --found <id> --why "/address: what you saw there"`.
+
+- The address is that of the page where it is now, such as `/orders/:one`. The command looks up whether the application has that page.
+- What you saw there it cannot look up. When you did not see the thing, leave it open and say so.
+- To correct an answer, give another one with the same id. `livery compare --undo <id>` takes it back, and the thing is open again.
+- An answer that was taken says so in its first line. It ends with 1 while something is left, and with 2 only when it was not taken.
