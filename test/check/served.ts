@@ -3,7 +3,11 @@ import type { AddressInfo } from "node:net";
 import { extname } from "node:path";
 
 /** Everything else that is text is a page, whatever its address says. */
-const types: Record<string, string> = { ".css": "text/css", ".js": "text/javascript" };
+const types: Record<string, string> = {
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".json": "application/json",
+};
 
 /** Answers with these pages as long as the work goes on. */
 export async function served<Result>(

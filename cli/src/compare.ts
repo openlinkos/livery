@@ -256,8 +256,13 @@ export function compareWiring(
 
   // Links: something has to lead there still, whatever it is.
   const known = [...new Set(Object.values(after.shapes))];
+  /** Where somebody comes who sends a form, such as one with two days that a list is narrowed to. */
+  const sentTo = after.submits.flatMap(({ effect }) =>
+    effect?.to ? targetOf(effect.to, after.shapes, known) : [],
+  );
   const leads = new Set([
     ...Object.keys(after.links),
+    ...sentTo,
     ...Object.keys(before.links).filter((one) =>
       Object.keys(after.links).includes(targetOf(one, after.shapes, known)),
     ),
@@ -1025,7 +1030,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
       /** Where the value itself could be read, something that follows from it does not stand in for it. */
       const isOwn = (spot: Spot) => level === "words" && fact.own.includes(spot);
       const gone = spots.filter((spot) => {
-        if (isOwn(spot)) return !same?.own.includes(spot);
+        if (isOwn(spot)) return !same?.own.includes(spot) && !same?.comes?.includes(spot);
         return !same?.words.includes(spot) && !(level === "looks" && same?.looks.includes(spot));
       });
       there.facts += spots.length - gone.length;

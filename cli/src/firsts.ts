@@ -160,6 +160,9 @@ const isData = (request: Request) =>
 export class FirstAnswers {
   readonly all: FirstAnswer[];
   private paths: Set<string> | undefined;
+  /** What came first in this run, of the lists that are not given from before. */
+  private readonly now: FirstAnswer[] = [];
+  private isRepeating = false;
 
   constructor(all: FirstAnswer[] = [], moving?: string[]) {
     this.all = [...all];
@@ -169,6 +172,18 @@ export class FirstAnswers {
   /** Gives only the lists at these addresses from now on. */
   only(moving: string[]) {
     this.paths = new Set(moving);
+  }
+
+  /**
+   * For a comparison: every other list is asked for once, and all pages of this run get that answer. A row can leave its
+   * list while the command goes on, such as a session that ends after five minutes, and what is behind it could not be
+   * opened then. What a record knows of its lists stays apart.
+   */
+  repeating(): FirstAnswers {
+    const { paths } = this;
+    const all = new FirstAnswers(this.all, paths && [...paths]);
+    all.isRepeating = true;
+    return all;
   }
 
   /** Nobody knows yet which lists move. */
@@ -222,7 +237,7 @@ export class FirstAnswers {
         return ask ? this.find({ ask, by: byOf(request), on: Date.now() }) : undefined;
       },
       listen: (context) => {
-        if (!this.isKeeping) return;
+        if (!this.isKeeping && !this.isRepeating) return;
         context.on("requestfinished", (request) => {
           this.keep(request, start).catch(() => undefined);
         });
@@ -231,11 +246,16 @@ export class FirstAnswers {
   }
 
   private find(wanted: Pick<FirstAnswer, "ask" | "by" | "on">): FirstAnswer | undefined {
-    if (this.paths && !this.isMoving(wanted.ask)) return undefined;
-    const all = this.all.filter(
-      (one) => one.by === wanted.by && pathOf(one.ask) === pathOf(wanted.ask),
-    );
-    return all.find((one) => one.ask === wanted.ask) ?? all.find((one) => isSameAsk(one, wanted));
+    const isGiven = this.isKeeping || this.isMoving(wanted.ask);
+    for (const kept of [isGiven ? this.all : [], this.now]) {
+      const all = kept.filter(
+        (one) => one.by === wanted.by && pathOf(one.ask) === pathOf(wanted.ask),
+      );
+      const found =
+        all.find((one) => one.ask === wanted.ask) ?? all.find((one) => isSameAsk(one, wanted));
+      if (found) return found;
+    }
+    return undefined;
   }
 
   private async keep(request: Request, start: string) {
@@ -249,7 +269,7 @@ export class FirstAnswers {
     const text = await answer.text();
     if (text.length > large || isPassing.some((one) => one.test(text))) return;
     if (recordsIn(JSON.parse(text)).size === 0 || this.find(own)) return;
-    this.all.push({
+    (this.isKeeping ? this.all : this.now).push({
       ...own,
       headers: Object.fromEntries(Object.entries(headers).filter(([name]) => isOfList.test(name))),
       text,

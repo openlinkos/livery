@@ -1,7 +1,7 @@
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { Arrivals, type Missing } from "./arrivals.ts";
 import { type Guard, type GuardWishes, guard } from "./held.ts";
-import { Loading, watch } from "./idle.ts";
+import { Loading, type Watching, watch } from "./idle.ts";
 import {
   type Control,
   install,
@@ -57,11 +57,67 @@ async function fontsLate(page: Page) {
   });
 }
 
+/**
+ * A style sheet that a script asks for while the page runs. A script that comes beside it can be there first, and
+ * draw with what stood there before. Which of the two is first is chance, so here the sheet always comes after what
+ * the scripts do. An application that waits for its sheet looks the same then.
+ */
+async function sheetsLate(page: Page, loading: Loading) {
+  let isLoaded = false;
+  page.on("load", () => {
+    isLoaded = true;
+  });
+  page.on("request", (one) => {
+    if (one.isNavigationRequest() && one.frame() === page.mainFrame()) isLoaded = false;
+  });
+  await page.route(/\.css(\?.*)?$/i, async (route) => {
+    for (let tries = 0; isLoaded && tries < 40; tries++) {
+      await new Promise((next) => setTimeout(next, 50));
+      if (loading.hasScripts) continue;
+      const wishes = { quiet: 80, frames: 2, most: 500 };
+      await page.evaluate((one) => window.__liveryWatch?.idle(one), wishes).catch(() => undefined);
+      if (!loading.hasScripts) break;
+    }
+    await route.fallback().catch(() => undefined);
+  });
+}
+
+/** Of several requests that a page has made, the one that is answered next. */
+export type Turn = "first" | "last";
+/** However often a page asks for something, it does not take longer than this. */
+const longestInTurn = 15_000;
+
+/**
+ * Answers what a page asks for one after the other, each when the page has come to rest without it. A server answers
+ * in another order each time, and what moves when a part comes depends on what stands there already. It says whether
+ * the order could be another one.
+ */
+async function inTurn(page: Page, turn: Turn): Promise<boolean> {
+  const end = Date.now() + longestInTurn;
+  let most = 0;
+  while (Date.now() < end) {
+    await settled(page);
+    const many = await whileMoving(page, () =>
+      page.evaluate((turn) => window.__liveryWatch?.next(turn) ?? 0, turn),
+    );
+    most = Math.max(most, many);
+    if (many === 0) break;
+  }
+  await whileMoving(page, () => page.evaluate(() => window.__liveryWatch?.open()));
+  await settled(page);
+  return most > 1;
+}
+
 export interface OpenOptions extends GuardWishes {
   device?: Device;
   mode?: Mode;
-  /** As somebody sees it who comes for the first time from far away: the fonts come after the words. */
-  first?: boolean;
+  /**
+   * As somebody sees it who comes for the first time from far away: the fonts come after the words, and what the page
+   * asks for comes one after the other, that first which was asked for first, or that which was asked for last.
+   */
+  first?: Turn | undefined;
+  /** What the page wants to do by itself in a second or later does not happen. */
+  isHeld?: boolean;
   /** Kept from a first visit, so that whoever signed in stays signed in. */
   storage?: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
   /** Follows the page from before it opens. What it gives back is called before the window closes. */
@@ -70,6 +126,8 @@ export interface OpenOptions extends GuardWishes {
 
 export interface Opened {
   page: Page;
+  /** Of a first visit: something was asked for while something else had no answer yet. */
+  hasTurns: boolean;
   /** Errors that the page reported since the last time this was asked. */
   errors: () => string[];
   /** Requests that would have changed something on a server and were not sent. */
@@ -90,7 +148,7 @@ export interface Opened {
 export async function open(
   browser: Browser,
   address: string,
-  { device = desktop, mode = "light", first = false, storage, follow, ...wishes }: OpenOptions = {},
+  { device = desktop, mode = "light", first, isHeld, storage, follow, ...wishes }: OpenOptions = {},
 ): Promise<Opened> {
   const context = await browser.newContext({
     viewport: { width: device.width, height: device.height },
@@ -106,7 +164,12 @@ export async function open(
   page.setDefaultTimeout(5000);
   await page.addInitScript(listen);
   await page.addInitScript(windows);
-  await watched(page, 250);
+  const loading = await watched(page, {
+    wait: 250,
+    ...(isHeld && { isHeld }),
+    ...(first && { isInTurn: true }),
+  });
+  await sheetsLate(page, loading);
   const arrivals = new Arrivals(page, own.isHeld);
   await page.addInitScript(install);
   if (first) await fontsLate(page);
@@ -118,11 +181,18 @@ export async function open(
   let errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message.split("\n")[0] ?? "An error"));
   page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
+  let hasTurns = false;
   try {
     const answer = await page.goto(address, { waitUntil: "load", timeout: 30_000 });
     if (answer && answer.status() >= 500)
       throw new Error(`the server answers with ${answer.status()}`);
-    await settled(page);
+    if (first) hasTurns = await inTurn(page, first);
+    else await settled(page);
+    await whileMoving(page, () =>
+      page.evaluate(() => {
+        if (window.__liveryWatch) window.__liveryWatch.patience = 500;
+      }),
+    );
   } catch (error) {
     await close();
     throw error;
@@ -130,6 +200,7 @@ export async function open(
   own.stands();
   return {
     page,
+    hasTurns,
     errors: () => {
       const all = errors;
       errors = [];
@@ -166,10 +237,12 @@ export async function whileMoving<Result>(
 }
 
 const loadings = new WeakMap<Page, Loading>();
-/** Lets `settled` know what this page is still doing. Answers of a server come later by `wait`. */
-export async function watched(page: Page, wait = 0) {
-  await page.addInitScript(watch, wait);
-  loadings.set(page, new Loading(page));
+/** Lets `settled` know what this page is still doing. */
+export async function watched(page: Page, watching: Watching = { wait: 0 }): Promise<Loading> {
+  await page.addInitScript(watch, watching);
+  const loading = new Loading(page);
+  loadings.set(page, loading);
+  return loading;
 }
 
 /** Nobody waits longer than this for a page that never stands still. */
@@ -180,7 +253,7 @@ async function settledOnce(page: Page) {
   // A page that was not opened here has nothing that watches it.
   if (!loading)
     await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
-  await page.evaluate(watch, 0);
+  await page.evaluate(watch, { wait: 0 });
   await page.evaluate(install);
   const end = Date.now() + longest;
   while (Date.now() < end) {

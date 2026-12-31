@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page, Route } from "playwright";
+import { sha256 } from "./archive.ts";
 import { type Asked, askOf, hasList } from "./behind.ts";
 import { type Census, type Read, readPage, takeCensus } from "./census.ts";
 import {
@@ -56,6 +57,13 @@ export interface Fact {
   looks: string[];
   /** Those of `words` where it stands in a menu or a list that has to be opened first. Only a comparison looks there. */
   pressed?: string[];
+  /**
+   * Of a number that could be read before: where nothing says it now and every other amount is said, such as that of
+   * the day before, which is only there while it is another one than that of today.
+   */
+  comes?: string[];
+  /** Of a number that can be read: a checksum of it and of the numbers beside it in the data, for each page there. */
+  beside?: Record<string, string[]>;
   /** Nobody can tell there, because the page is another one each time, or breaks when the field is changed. */
   unsure: string[];
 }
@@ -283,15 +291,21 @@ class Fields {
   get(name: string): Field {
     const known = this.fields.get(name);
     if (known) return known;
-    const values = this.values.get(name) ?? new Set();
+    // Which page was ready first must not decide how a field is changed.
+    const values = new Set([...(this.values.get(name) ?? [])].sort());
     const field: Field = {
       name,
       mark: `qz${this.fields.size.toString(36).padStart(3, "0")}`,
       hows: waysToChange(values, this.ids),
-      known: [...values].sort(),
+      known: [...values],
     };
     this.fields.set(name, field);
     return field;
+  }
+
+  /** Gives each field that is known by now its mark, which decides by how much a number is changed. */
+  number() {
+    for (const name of [...this.values.keys()].sort()) this.get(name);
   }
 
   get learned(): Learned {
@@ -469,10 +483,11 @@ export async function factsOf(
   });
   fields.learn(scouted);
   fields.in(scouted);
+  fields.number();
 
   const found = new Map<
     string,
-    Record<"words" | "own" | "looks" | "pressed" | "unsure", Set<string>>
+    Record<"words" | "own" | "looks" | "pressed" | "unsure" | "comes", Set<string>>
   >();
   const of = (name: string) => {
     const known = found.get(name) ?? {
@@ -481,11 +496,14 @@ export async function factsOf(
       looks: new Set(),
       pressed: new Set(),
       unsure: new Set(),
+      comes: new Set(),
     };
     found.set(name, known);
     return known;
   };
   const givenAt = new Map<string, Set<string>>();
+  /** The checksums of numbers and those beside them, by the field and the place. */
+  const besides = new Map<string, Record<string, string[]>>();
   /** Fields without whose value a page is another one, such as the role of a person. They are changed by themselves. */
   const shutting = new Set<string>();
   /** Fields that do the same as another one, such as two of which each takes an area from the menu. Together with others nobody can tell whose work it is. */
@@ -501,7 +519,7 @@ export async function factsOf(
       .filter(({ name, own }) => {
         const now = of(name);
         return own.includes(spot)
-          ? !now.own.has(spot)
+          ? !now.own.has(spot) && !now.comes.has(spot)
           : ![now.words, now.looks].some((all) => all.has(spot));
       })
       .map((one) => one.name);
@@ -511,7 +529,7 @@ export async function factsOf(
   let isAsked = new Set<string>();
   if (earlier) {
     const { facts: known, given = {}, restless = {}, measured, notLooked } = earlier.facts;
-    const kinds = ["words", "own", "looks", "pressed", "unsure"] as const;
+    const kinds = ["words", "own", "looks", "pressed", "unsure", "comes"] as const;
     const each = (work: (one: Fact, kind: (typeof kinds)[number], spot: string) => void) => {
       for (const one of known)
         for (const kind of kinds) for (const spot of one[kind] ?? []) work(one, kind, spot);
@@ -584,6 +602,33 @@ export async function factsOf(
       .sort()
       .map((name) => fields.get(name));
     if (here.length === 0) return { shown: new Set(), own: new Set() };
+
+    /** The numbers that stand in one record with this field, and those of the field alone. */
+    const numbersOf = ({ name }: Field) => {
+      const numbers = (all: Set<string>) =>
+        [...all].map((one) => JSON.parse(one)).filter((one) => typeof one === "number");
+      const all = (sources.get(name) ?? []).map(({ path, way }) => {
+        const { leaves = [] } = seen.given.find((one) => one.path === path) ?? {};
+        const record = way.slice(0, -1).join("\n");
+        const near = leaves.filter((one) => one.way.slice(0, -1).join("\n") === record);
+        return {
+          own: near
+            .filter((one) => one.way.at(-1) === way.at(-1))
+            .flatMap((it) => numbers(it.values)),
+          beside: near
+            .map((one) => [one.way.at(-1), ...numbers(one.values).sort((a, b) => a - b)])
+            .filter((one) => one.length > 1),
+        };
+      });
+      const text = JSON.stringify(all.map((one) => one.beside).sort());
+      return { own: all.flatMap((one) => one.own), sum: sha256(Buffer.from(text)).slice(0, 8) };
+    };
+    for (const one of here) {
+      if (one.hows[0] !== "more") continue;
+      const all = besides.get(one.name) ?? {};
+      besides.set(one.name, all);
+      all[spot] = [...new Set([...(all[spot] ?? []), numbersOf(one).sum])].sort();
+    }
 
     /** The page once more, with some fields changed. */
     const again = async (
@@ -768,12 +813,13 @@ export async function factsOf(
           ["looks", looks],
         ] as const) {
           const [first, second] = [changeOf(one, kind), changeOf(twice, kind)];
-          const isBoth = (["pieces", "around"] as const).some((it) =>
-            first[it].some((piece) => second[it].includes(piece)),
-          );
-          if (isBoth) {
+          // What was there only once has come by itself, and says nothing of the field.
+          const both = (it: "pieces" | "around") =>
+            first[it].filter((piece) => second[it].includes(piece));
+          const twiceSaid = { pieces: both("pieces"), around: both("around"), isMaybe: false };
+          if (isDifferent(twiceSaid)) {
             into.add(field);
-            if (kind === "words" && isSaid(field, how, one, first)) own.add(field);
+            if (kind === "words" && isSaid(field, how, one, twiceSaid)) own.add(field);
           } else if (isDifferent(first) && isDifferent(second)) unsure.add(field);
         }
       }
@@ -878,7 +924,18 @@ export async function factsOf(
             .map(([piece]) => piece);
         const pieces = ownOf(words);
         const said = ownOf(numbers);
-        if (pieces.length + said.length > 0) read.add(field);
+        const told = [...pieces, ...said];
+        const isNumber = (sign: string) =>
+          told.some((one) => one.startsWith(sign) && /\d/.test(one));
+        // A "1" stands in many places, and one less can fall together with this field by chance. A number that has
+        // changed is gone, and another one is there. When only one of the two is seen, the field is changed by itself.
+        const isAmount = ["more", "less", "later", "sooner"].includes(howOf(field, turn));
+        if (isAmount && isNumber("-") !== isNumber("+")) {
+          if (told.some((one) => !/^[-+]\d+$/.test(one))) read.add(field);
+          single.add(field);
+          continue;
+        }
+        if (told.length > 0) read.add(field);
         else if (ownOf(signs).length > 0) looks.add(field);
         const isValue = (pieces: string[]) =>
           isSaid(field, howOf(field, turn), seen[[...half][0] ?? 0] as Look, {
@@ -1003,13 +1060,48 @@ export async function factsOf(
           }
         },
       );
+    // An interface can say a number at some amounts only, such as that of the day before while it is another one than
+    // that of today. The data goes on, so a page says it in one run and not in the next.
+    const comes = new Set<Field>();
+    const wasOwn = (one: Field) =>
+      wasShown.get(spot)?.find((it) => it.name === one.name && it.own.includes(spot));
+    await inTurn(
+      here.filter((one) => one.hows[0] === "more" && !own.has(one) && wasOwn(one)),
+      workers,
+      async (field) => {
+        const before = wasOwn(field)?.beside?.[spot];
+        const now = numbersOf(field);
+        // The interface before has said it with the same numbers, so this one has lost it.
+        if (before?.includes(now.sum)) return;
+        const isNought = now.own.every((one) => one === 0);
+        // Nobody knows whether the one before has said it of nought.
+        if (isNought && !before) return;
+        const next = `qz${(Number.parseInt(field.mark.slice(2), 36) + 1).toString(36)}`;
+        // There is nothing less than nought.
+        const other = isNought
+          ? ({ field: { ...field, mark: next }, how: "more" } as const)
+          : ({ field, how: "less" } as const);
+        const pair = async () => {
+          const [one, two] = await Promise.all([again([{ field, how: "more" }]), again([other])]);
+          return isBroken(one, base) || isBroken(two, base)
+            ? []
+            : differing(one.read, two.read, "words", [restless.words, chance.words]);
+        };
+        // Twice the same is no chance.
+        const [first, second] = [await pair(), await pair()];
+        const isNumber = (sign: string) =>
+          first.some((it) => it.startsWith(sign) && /\d/.test(it) && second.includes(it));
+        if (isNumber("-") && isNumber("+")) comes.add(field);
+      },
+    );
     // Another interface can have it in a menu, or in a list of options, where this one has it on the page.
     const lost = (wasShown.get(spot) ?? []).filter(
       (one) => !isAround(one, wishes.shown?.measured ?? []),
     );
     const isLost = (field: Field) => {
       const was = lost.find((one) => one.name === field.name);
-      return was && !unsure.has(field) && !(was.own.includes(spot) ? own : isShown).has(field);
+      if (!was || unsure.has(field) || comes.has(field)) return false;
+      return !(was.own.includes(spot) ? own : isShown).has(field);
     };
     const isShown = new Set([...read, ...looks]);
     const left = here.filter(isLost);
@@ -1049,6 +1141,7 @@ export async function factsOf(
     for (const one of own) of(one.name).own.add(spot);
     for (const one of looks) of(one.name).looks.add(spot);
     for (const one of unsure) of(one.name).unsure.add(spot);
+    for (const one of comes) of(one.name).comes.add(spot);
     return triedOf([...read, ...looks]);
   };
 
@@ -1183,8 +1276,9 @@ export async function factsOf(
     .filter(Boolean)
     .sort();
   facts.facts = names.map((name) => {
-    const { words, own, looks, pressed, unsure } = of(name);
+    const { words, own, looks, pressed, unsure, comes } = of(name);
     const [how] = fields.get(name).hows;
+    const beside = Object.entries(besides.get(name) ?? {}).filter(([spot]) => own.has(spot));
     return {
       name,
       kind: how === "words" ? "text" : how === "more" ? "number" : "other",
@@ -1192,6 +1286,8 @@ export async function factsOf(
       own: [...own].sort(),
       looks: [...looks].filter((at) => !words.has(at)).sort(),
       ...(pressed.size > 0 && { pressed: [...pressed].sort() }),
+      ...(comes.size > 0 && { comes: [...comes].sort() }),
+      ...(beside.length > 0 && { beside: Object.fromEntries(beside.sort()) }),
       unsure: [...unsure].filter((at) => !words.has(at)).sort(),
     };
   });

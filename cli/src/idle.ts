@@ -1,14 +1,31 @@
 import type { Page } from "playwright";
 
-/** What a page has still to do, kept by the page itself, so that nobody waits longer than needed or too short. */
-export interface Watch {
+/** How a page is watched from its beginning. */
+export interface Watching {
   /** How long an answer of the server is held back, so that what stands there before it is seen. */
   wait: number;
   /**
-   * The page is being measured. What it wants to do by itself in more than half a second does not happen, such as
-   * a message that goes away. A slow machine would see something else than a fast one.
+   * The page is being measured. What it wants to do by itself a while later does not happen, such as a message that
+   * goes away. A slow machine would see something else than a fast one.
    */
+  isHeld?: boolean;
+  /** What the page asks the server for waits until it is let go, one request after the other. */
+  isInTurn?: boolean;
+}
+
+/** What a page has still to do, kept by the page itself, so that nobody waits longer than needed or too short. */
+export interface Watch {
+  wait: number;
   isHeld: boolean;
+  /**
+   * What a page does by itself within this time belongs to what somebody sees. While it loads, a part can come almost
+   * a second late. After a press half a second is enough, because a message can go away after that.
+   */
+  patience: number;
+  /** Lets the first request go that waits, or the last one, and says how many have waited. */
+  next: (which: "first" | "last") => number;
+  /** From now on requests go when they come. */
+  open: () => void;
   /** Comes back when nothing is on its way, and nothing has changed for this time and for some frames. */
   idle: (wishes: { quiet: number; frames: number; most: number }) => Promise<void>;
 }
@@ -20,7 +37,7 @@ declare global {
 }
 
 /** Sent into every document before its own scripts, so it knows nothing of this file. */
-export function watch(wait: number) {
+export function watch({ wait, isHeld = false, isInTurn = false }: Watching) {
   if (window.__liveryWatch) return;
   const { setTimeout: later, clearTimeout: never, fetch: real, performance } = window;
   let changed = performance.now();
@@ -32,9 +49,22 @@ export function watch(wait: number) {
   const change = () => {
     changed = performance.now();
   };
+  /** Requests that wait until they are let go. */
+  let waiting: (() => void)[] | undefined = isInTurn ? [] : undefined;
   const self: Watch = {
     wait,
-    isHeld: false,
+    isHeld,
+    patience: 999,
+    next: (which) => {
+      const many = waiting?.length ?? 0;
+      (which === "first" ? waiting?.shift() : waiting?.pop())?.();
+      return many;
+    },
+    open: () => {
+      const all = waiting ?? [];
+      waiting = undefined;
+      for (const go of all) go();
+    },
     idle: ({ quiet, frames, most }) =>
       new Promise((done) => {
         const start = performance.now();
@@ -82,10 +112,22 @@ export function watch(wait: number) {
     });
   observe();
 
+  /** Until it is its turn a request is not on its way, and the page can come to rest. */
+  const turn = () =>
+    new Promise<void>((next) => {
+      const go = () => {
+        requests++;
+        next();
+      };
+      if (waiting) waiting.push(go);
+      else {
+        requests++;
+        later(next, self.wait);
+      }
+    });
   window.fetch = async (...words) => {
-    requests++;
+    await turn();
     try {
-      await new Promise((next) => later(next, self.wait));
       return await real(...words);
     } finally {
       requests--;
@@ -94,23 +136,22 @@ export function watch(wait: number) {
   };
   const { send } = XMLHttpRequest.prototype;
   XMLHttpRequest.prototype.send = function (body) {
-    requests++;
     this.addEventListener("loadend", () => {
       requests--;
       change();
     });
-    later(() => send.call(this, body), self.wait);
+    void turn().then(() => send.call(this, body));
   };
 
   // A search that waits until the last key was pressed, or a size that is measured a moment after the window changed.
-  // What is set for later than half a second is for people, and a chain of timers is a clock.
+  // What is set for later than that is for people, and a chain of timers is a clock.
   const wrapped = (work: TimerHandler, time?: number, ...words: unknown[]): number => {
     const isOwn =
       typeof work === "function" &&
-      (time ?? 0) <= 500 &&
+      (time ?? 0) <= self.patience &&
       depth < 4 &&
       performance.now() - asked < 1500;
-    if (typeof work === "function" && (time ?? 0) > 500)
+    if (typeof work === "function" && (time ?? 0) > self.patience)
       return later(() => {
         if (!self.isHeld) (work as (...words: unknown[]) => void)(...words);
       }, time);
@@ -148,6 +189,7 @@ export const held = (page: Page) =>
 /** Counts what a page is loading. Scripts and pictures are asked for by the browser, and the page does not know. */
 export class Loading {
   private readonly open = new Set<unknown>();
+  private readonly scripts = new Set<unknown>();
   private wakes: (() => void)[] = [];
   /** Data that comes through a socket or from a worker cannot be counted, so there it waits longer. */
   quiet = 80;
@@ -155,9 +197,11 @@ export class Loading {
   constructor(page: Page) {
     page.on("request", (one) => {
       if (one.resourceType() !== "eventsource") this.open.add(one);
+      if (one.resourceType() === "script") this.scripts.add(one);
     });
     const end = (one: unknown) => {
       this.open.delete(one);
+      this.scripts.delete(one);
       if (this.open.size > 0) return;
       for (const wake of this.wakes) wake();
       this.wakes = [];
@@ -174,6 +218,10 @@ export class Loading {
 
   get isDone() {
     return this.open.size === 0;
+  }
+
+  get hasScripts() {
+    return this.scripts.size > 0;
   }
 
   /** Forgets what never ends, such as a request that is held open for news. */

@@ -172,10 +172,10 @@ describe("a window that is given the first answers", () => {
   });
 
   /** Asks for something in a new window, one time after the other, and gives back what came. */
-  const ask = async (path: string, { times = 1, headers = {}, send = false } = {}) => {
+  const ask = async (path: string, { times = 1, headers = {}, send = false, from = all } = {}) => {
     asked = [];
     const context = await browser.newContext();
-    await guard(context, { given: all.at(start), send });
+    await guard(context, { given: from.at(start), send });
     const page = await context.newPage();
     await page.goto(start);
     const came = await page.evaluate(
@@ -236,5 +236,16 @@ describe("a window that is given the first answers", () => {
     all.only(["/api/visits"]);
     expect((await ask("/api/visits?of=today")).asked).toEqual([]);
     expect((await ask(`${other}/api/crates`)).asked).toEqual(["/api/crates"]);
+  });
+
+  it("gets every other list as it was first in this run, when a comparison asks", async () => {
+    const from = all.repeating();
+    const first = await ask("/api/boats", { from });
+    expect(first.asked).toEqual(["/api/boats"]);
+    expect(await ask("/api/boats", { from })).toEqual({ came: first.came, asked: [] });
+    // Those that move are still given as the record has them, and the record does not get the others.
+    expect((await ask("/api/visits?of=today", { from })).asked).toEqual([]);
+    expect(from.asks).not.toContain("/api/boats");
+    expect((await ask("/api/boats")).asked).toEqual(["/api/boats"]);
   });
 });
