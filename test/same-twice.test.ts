@@ -25,9 +25,9 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const wishes = { source: [], style: [] };
 
-/** A page that has much to do all the time, so that everything on it takes longer. */
-const busy =
-  "<script>setInterval(() => { const end = performance.now() + 120; while (performance.now() < end); }, 130)</script>";
+/** A page on which it takes long to read how anything is drawn. */
+const slowly =
+  "<script>{ const real = getComputedStyle; window.getComputedStyle = (...all) => { const end = performance.now() + 4; while (performance.now() < end); return real(...all); }; }</script>";
 
 describe("the filters of a list", () => {
   /** Each filter is written into the address beside those that are there already, and two days are set with a form. */
@@ -66,7 +66,7 @@ describe("the filters of a list", () => {
             body: addresses.map((one) => `<a href="${one}">${one}</a>`).join(" "),
           });
         if (!addresses.includes(path)) return undefined;
-        return documentOf({ name: "logs", body: path === slow ? list + busy : list });
+        return documentOf({ name: "logs", body: path === slow ? list + slowly : list });
       },
       (url) => gather(root, { ...wishes, url }),
     );
@@ -163,7 +163,7 @@ describe("a number that a page says at some amounts only", () => {
     now: number;
     before: number;
   }
-  const look = (says: Says, boats: Boats, shown?: Facts) => {
+  const look = (says: Says, boats: Boats, shown?: Facts, hasTide = false) => {
     const asked = new Set<string>();
     return served(
       (path) => {
@@ -181,7 +181,7 @@ describe("a number that a page says at some amounts only", () => {
             const { boats: { now, before } } = await (await fetch("/api/boats.json")).json();
             document.querySelector("#now").textContent = now + " boats";
             if (${isSaid[says]}) document.querySelector("#before").textContent = "Before: " + before;
-            if (now === ${boats.now} && before !== ${boats.before}) {
+            if (${hasTide} && now === ${boats.now} && before !== ${boats.before}) {
               const { tide } = await import("/tide/" + before + ".js");
               document.querySelector("#tide").textContent = "Tide " + tide;
             }
@@ -237,7 +237,7 @@ describe("a number that a page says at some amounts only", () => {
   it(
     "is not taken for one that stood there because something else has changed once",
     async () => {
-      const { facts } = await look("when it is another number", same);
+      const { facts } = await look("when it is another number", same, undefined, true);
       const before = facts.facts.find((one) => one.name === "boats: before");
       expect(before?.words).toEqual(["/ 1440", "/ 390"]);
       expect(before?.own).toEqual([]);
