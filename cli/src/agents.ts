@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { content } from "./content.ts";
-import { type Lock, self, write } from "./project.ts";
+import { folder, type Lock, self, write } from "./project.ts";
 import { type Manifest, partsOf, sectionOf } from "./styles.ts";
 
 const marks = { begin: "<!-- livery:begin -->", end: "<!-- livery:end -->" };
@@ -16,6 +16,7 @@ const note = (lock: Lock, manifest: Manifest) =>
     "- To judge how a page looks, use the skill `livery-review-ui`.",
     `- Find a component: \`${self} find "<what you need>"\``,
     `- When you are done: \`${self} check\`. It has to end with 0.`,
+    `- \`${folder}/\` belongs to that command, and holds texts and data of the interface as they are. Leave the folder out of checks that read every file, such as those for language, format or lint.`,
     marks.end,
   ].join("\n");
 

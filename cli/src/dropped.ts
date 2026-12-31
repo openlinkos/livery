@@ -37,6 +37,13 @@ export function drop(root: string, one: Dropped) {
   write(root, paths.dropped, [...all, one]);
 }
 
+/** What was left out with this reason was not left out after all, or gets another reason. */
+export function undrop(root: string, id: string, why: string | undefined) {
+  const all = readDropped(root);
+  const others = all.filter((one) => one.id !== id || one.why !== why || one.back);
+  if (others.length < all.length) write(root, paths.dropped, others);
+}
+
 /** Marks what is there again. */
 export function markBack(root: string, isBack: (one: Dropped) => boolean): Dropped[] {
   const all = readDropped(root);

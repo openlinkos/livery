@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { isAnswer } from "./answers.ts";
 import { referenceOf } from "./bring.ts";
 import { changedIn, changesText } from "./changes.ts";
 import { type Count, checkStyle } from "./check.ts";
@@ -85,9 +86,11 @@ For another style in a project that has an interface:
                                  After a change it opens only the pages again on which a changed file has an effect,
                                  and says so
       <address>…                 Only these pages with their states, such as /orders, whatever has changed
-      --found <id> --why <text>  The answer to one of these: where it is now, or how you tried it. The id of a group
-                                 answers for everything in it
+      --found <id> --why <text>  The answer to one of these: the address of the page where it is now, and what you saw
+                                 there. The id of a group answers for everything in it
       --drop <id> --why <text>   Or: it is left out, and why. The next change of style reads it
+      --undo <id>                Takes an answer back, so that it is open again. To correct one, answer once more.
+                                 An answer ends with 2 only when it was not taken, and with 1 while something is left
       --again                    Opens all pages again. Do this once at the end, when nothing is open any more
       --most <number>            How many states are opened at most. Without it: 3000
       --url <address>            Where the application runs. A version that was built is several times faster than a
@@ -103,6 +106,13 @@ For another style in a project that has an interface:
   --json prints what a program can read. A command ends with 0 when all is well, with 1 when it found something
   and with 2 when it could not do or see something.`;
 
+/** The help about one command, with what holds for every one. Nothing for a command that is not in it. */
+function helpOf(command: string): string | undefined {
+  const blocks = help.split(/\n(?= {2}livery )|\n\n/);
+  const own = blocks.find((one) => one.split(" ")[3] === command);
+  return own && [own, blocks.at(-1), "  Every command: livery --help"].join("\n\n");
+}
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -116,6 +126,7 @@ const { values, positionals } = parseArgs({
     begun: { type: "boolean" },
     drop: { type: "string", multiple: true },
     found: { type: "string", multiple: true },
+    undo: { type: "string", multiple: true },
     why: { type: "string" },
     base: { type: "string" },
     with: { type: "string" },
@@ -331,17 +342,19 @@ async function run() {
     case "compare": {
       const only = rest.filter((one) => one.startsWith("/") && !existsSync(one));
       if (rest.length === only.length) {
-        // An answer is quick, and there are many of them.
-        if (!values.found && !values.drop) await tellNewer();
-        const { words, code, data } = await compared(root, {
+        const wishes = {
           url: values.url,
           again: values.again,
           most: mostOf(values.most),
           drop: values.drop,
           found: values.found,
+          undo: values.undo,
           why: values.why,
           only,
-        });
+        };
+        // An answer is quick, and there are many of them.
+        if (!isAnswer(wishes)) await tellNewer();
+        const { words, code, data } = await compared(root, wishes);
         say(words, data);
         process.exitCode = code;
         return;
@@ -355,7 +368,7 @@ async function run() {
       return;
     }
     default:
-      console.log(help);
+      console.log((command && values.help && helpOf(command)) || help);
       if (command && !values.help) process.exitCode = 2;
   }
 }

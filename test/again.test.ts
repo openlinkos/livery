@@ -232,10 +232,18 @@ describe("something that the command cannot press", () => {
       expect(first.code, first.words).toBe(2);
       expect(first.words).toContain('/tides, after "Chart" (');
       const last = first.words.trim().split("\n").at(-1) ?? "";
-      expect(last).toMatch(/^ {2}node \.livery\/livery\.mjs compare --found o\w+ --why ".+"$/);
+      expect(last).toMatch(
+        /^ {2}node \.livery\/livery\.mjs compare --found o\w+ --why "\/tides: .+"$/,
+      );
       const id = last.split(" ").find((one) => /^o\w+$/.test(one)) ?? "";
 
-      const answered = await livery("compare", "--found", id, "--why", "It opens the same chart");
+      const answered = await livery(
+        "compare",
+        "--found",
+        id,
+        "--why",
+        "/tides: it opens the same chart",
+      );
       expect(answered.code, answered.words).toBe(0);
       expect(answered.words).toContain("because this command could not open it: 1.");
       expect(answered.words).toContain("Everything has an answer.");
