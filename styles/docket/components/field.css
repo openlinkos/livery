@@ -93,6 +93,10 @@
   --press: var(--state-press);
   background: var(--stop);
 }
+/* The ring of a button in it lies on that plane. The ring of the field itself lies around it. */
+.docket-field:is([data-invalid], :has([data-invalid])) .docket-group-button {
+  --focus: var(--on-state);
+}
 .docket-group-button {
   display: grid;
   flex: none;
