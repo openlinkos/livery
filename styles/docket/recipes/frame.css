@@ -273,8 +273,9 @@
   .docket-frame:has(.docket-page[data-open]) .docket-rail nav {
     display: none;
   }
+  /* Each is as wide as its longest word, and they share the rest. In columns of one width a long word went under the next. */
   .docket-rail-area {
-    flex: 1 1 0;
+    flex: 1 1 min-content;
     gap: 3px;
     min-width: 0;
     height: 60px;

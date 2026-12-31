@@ -11,15 +11,23 @@ import {
   personOf,
   seriesOf,
   text,
+  useAddress,
 } from "@openlinkos/livery-example";
 import {
+  AirplaneTiltIcon,
   ArchiveIcon,
+  CloudSunIcon,
   CopyIcon,
   DotsThreeOutlineIcon,
+  GearSixIcon,
   MapPinLineIcon,
+  PackageIcon,
   PencilSimpleIcon,
+  PulseIcon,
+  SquaresFourIcon,
   TestTubeIcon,
   TrashIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { BackLink } from "../components/back-link";
@@ -68,7 +76,11 @@ import { Tag } from "../components/tag";
 import { Timeline } from "../components/timeline";
 import { toast } from "../components/toast";
 import { Tooltip } from "../components/tooltip";
+import { navigate } from "../lib/route";
 import type { Tone } from "../lib/tone";
+import { Frame, type FrameArea } from "../recipes/frame";
+import { SinglePage } from "../recipes/single-page";
+import { StationMark } from "./brand";
 import { calendar } from "./calendar";
 import { experimentGroups, fieldSigns, groupOf, readingColumns } from "./kinds";
 
@@ -1161,12 +1173,89 @@ function ToastPart({ alone }: { alone: boolean }) {
   );
 }
 
+const frameAt = "/parts/frame";
+const passwordAt = "/parts/frame/password";
+const wrongPassword = "ice shelf";
+const functions: FrameArea[] = (
+  [
+    ["overview", text.overview.title, SquaresFourIcon],
+    ["monitoring", "Monitoring", PulseIcon],
+    ["flights", text.flights.title, AirplaneTiltIcon],
+    ["stock", text.stock.title, PackageIcon],
+    ["users", "User management", UsersThreeIcon],
+    ["weather", text.weather.title, CloudSunIcon],
+    ["system", "System settings", GearSixIcon],
+  ] as const
+).map(([key, label, icon]) => ({
+  key,
+  label,
+  icon,
+  pages: [{ key, label, to: key === "flights" ? frameAt : `${frameAt}?on=${key}` }],
+}));
+
+/**
+ * What an application can have and the station has not: seven functions with a name of ten letters beside the present
+ * one, and a dialog with a password that is wrong. The dialog has an address, so that a check comes to it before it
+ * comes to the same field on the page for signing in.
+ */
+function FrameAlone() {
+  const { path, query } = useAddress();
+  const here = functions.find((one) => one.key === query.get("on")) ?? functions[2];
+  const [password, setPassword] = useState(wrongPassword);
+  const close = () => navigate(frameAt);
+  return (
+    <Frame
+      brand={{ name: text.station, mark: <StationMark />, to: frameAt }}
+      areas={functions}
+      page={here?.key}
+      words={text.frame}
+    >
+      <SinglePage
+        title={here?.label ?? ""}
+        answers={
+          <Button kind="main" to={passwordAt}>
+            {text.signIn.title}
+          </Button>
+        }
+      >
+        {parts.panel?.(true)}
+      </SinglePage>
+      <Dialog
+        open={path === passwordAt}
+        onClose={close}
+        title={text.signIn.title}
+        closeLabel={text.close}
+        onSubmit={close}
+        answers={
+          <Button kind="main" type="submit">
+            {text.signIn.submit}
+          </Button>
+        }
+      >
+        <Field
+          label={text.signIn.password}
+          required={text.signIn.needPassword}
+          error={password === wrongPassword && text.signIn.wrong}
+        >
+          <PasswordField
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
+            showLabel={text.signIn.show}
+          />
+        </Field>
+      </Dialog>
+    </Frame>
+  );
+}
+
 export interface PartsProps {
   /** The name of the one that is shown alone, as in style.json. */
   only?: string;
 }
 
 export function Parts({ only }: PartsProps) {
+  if (only === "frame" || only === "frame/password") return <FrameAlone />;
   if (only) {
     const part = parts[only];
     return (
