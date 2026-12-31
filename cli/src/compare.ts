@@ -256,8 +256,13 @@ export function compareWiring(
 
   // Links: something has to lead there still, whatever it is.
   const known = [...new Set(Object.values(after.shapes))];
+  /** Where somebody comes who sends a form, such as one with two days that a list is narrowed to. */
+  const sentTo = after.submits.flatMap(({ effect }) =>
+    effect?.to ? targetOf(effect.to, after.shapes, known) : [],
+  );
   const leads = new Set([
     ...Object.keys(after.links),
+    ...sentTo,
     ...Object.keys(before.links).filter((one) =>
       Object.keys(after.links).includes(targetOf(one, after.shapes, known)),
     ),

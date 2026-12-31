@@ -188,8 +188,10 @@ export interface Choice {
 
 /** What a caller knows of the choices of a page, and what it is told of them. */
 interface Choosing {
-  /** Whether a choice was not gone through elsewhere already. */
-  isFirst: (choice: Choice) => boolean;
+  /** The page as it is now, when the caller has read it already. */
+  first?: Census | undefined;
+  /** Whether a choice was not gone through elsewhere already. `hasCome`: it is there only since an option was chosen. */
+  isFirst: (choice: Choice, hasCome: boolean) => boolean;
   /** This one could not be gone through, or not to its end. */
   notDone?: (choice: Choice, why: string) => void;
   /** This option was chosen on the page as it was, whatever it brought. */
@@ -231,7 +233,12 @@ const deepest = 3;
 
 const covered = "something lies over it, or it did not answer in time";
 const left = "it was not there any more after another option had been chosen";
-const unnamed = "its radio buttons stand in no group with a name";
+/** No other page and no other time changes this. */
+export const unnamed = "its radio buttons stand in no group with a name";
+/** The way to the other choices of its page ends with it. */
+const leadsAway = "an option of a choice on its page leads to another page";
+const speaksOther = "an option of a choice on its page changes the language";
+export const isAway = (why: string) => why === leadsAway || why === speaksOther;
 
 function choicesIn({ fields, forms }: Census): (Choice & { path: string })[] {
   return fields.flatMap((field, at) => {
@@ -261,6 +268,12 @@ async function unnamedIn(page: Page, { forms }: Census): Promise<Choice[]> {
   return found;
 }
 
+/** Every choice that stands on a page as it is, and those that nobody can go through. */
+export const choicesOn = async (page: Page, census: Census): Promise<Choice[]> => [
+  ...(await unnamedIn(page, census)),
+  ...choicesIn(census).map(({ path: _, ...one }) => one),
+];
+
 /**
  * Chooses each option of each choice, one after the other, and says which of them bring a field, a link or an address
  * that was not there before. A form for a card has other fields than one for a password, and a page that lays its kinds
@@ -271,10 +284,10 @@ export async function choicesOf(
   page: Page,
   known: KnownForm[],
   settled: (page: Page) => Promise<void>,
-  { isFirst, notDone, took }: Choosing,
+  { first: read, isFirst, notDone, took }: Choosing,
 ): Promise<Chosen[]> {
   const take = (): Promise<Census> => page.evaluate(takeCensus, known);
-  const first = await take();
+  const first = read ?? (await take());
   const partsOf = ({ forms, fields, links }: Census) => [
     ...links.map((one) => `to ${one.to}`),
     ...fields.map((one) => {
@@ -344,14 +357,14 @@ export async function choicesOf(
       // It has led to another page, and nothing else of this one can be chosen there.
       if (new URL(url).pathname !== new URL(start).pathname) {
         found.push({ options, census: first, url });
-        away = "an option of a choice on its page leads to another page";
+        away = leadsAway;
         return away;
       }
       // Every label is another one now, and none of them is new.
       if ((await languageOf()) !== language) {
         if (now && (await choose(now))) await settled(page);
         if ((await languageOf()) === language) return undefined;
-        away = "an option of a choice on its page changes the language";
+        away = speaksOther;
         return away;
       }
       if (chosen.length === 0) took?.(option);
@@ -395,7 +408,7 @@ export async function choicesOf(
     ];
     for (const one of inOrder) {
       const { path: _, ...choice } = one;
-      if (!isFirst(choice)) continue;
+      if (!isFirst(choice, chosen.length > 0)) continue;
       const why = await goThrough(one, census, chosen).catch(async () => {
         await page.keyboard.press("Escape").catch(() => undefined);
         return covered;
@@ -403,7 +416,7 @@ export async function choicesOf(
       if (why) notDone?.(choice, why);
     }
   };
-  for (const one of await unnamedIn(page, first)) if (isFirst(one)) notDone?.(one, unnamed);
+  for (const one of await unnamedIn(page, first)) if (isFirst(one, false)) notDone?.(one, unnamed);
   await through(first, []);
   return found;
 }

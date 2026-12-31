@@ -21,6 +21,7 @@ import {
   notPressed,
   type NotLooked as Open,
   type Reached,
+  type Stop,
   workers,
 } from "./explore.ts";
 import { type Facts, factsOf, inTurn, type Learned, nothingLearned } from "./facts.ts";
@@ -28,7 +29,15 @@ import { complaintsOf, fillIn, goOn, valuesIn } from "./fill.ts";
 import type { FirstAnswers } from "./firsts.ts";
 import { type Held, together } from "./held.ts";
 import type { Control } from "./measure.ts";
-import { type Choice, choicesOf, type Option } from "./options.ts";
+import {
+  type Choice,
+  type Chosen,
+  choicesOf,
+  choicesOn,
+  isAway,
+  type Option,
+  unnamed,
+} from "./options.ts";
 import { countPage, type PageCount } from "./page.ts";
 import { Work } from "./progress.ts";
 import { type ProjectFile, readProject, type Step } from "./project.ts";
@@ -113,6 +122,8 @@ export interface Effect {
   goes: string;
   /** The address is another one than before. For a filter only what stands after its question mark is. */
   moves: boolean;
+  /** That address, below the start of the application. A record of an earlier version does not say it. */
+  to?: string;
   /** Fields whose words can be read afterwards. */
   reads: string[];
   /** What the page says that it has done, such as "Settings saved". */
@@ -837,12 +848,15 @@ export async function trySubmit(
         : [...new Set(fresh)]
             .filter((one) => /\p{L}{3}/u.test(one) && one.length < 120)
             .slice(0, 3);
+    const { pathname, search } = new URL(page.url());
+    const moves = page.url().split("#")[0] !== before.url.split("#")[0];
     submit.effect = {
       sends: [...heard.sends],
       typing,
       keeps: await heard.keeps(),
-      goes: shapeOf(new URL(page.url()).pathname),
-      moves: page.url().split("#")[0] !== before.url.split("#")[0],
+      goes: shapeOf(pathname),
+      moves,
+      ...(moves && { to: pathname + search }),
       reads: read.map(([label]) => label),
       says,
     };
@@ -950,6 +964,174 @@ function keptOf({ gathered, shapes }: Earlier): Gathered {
   };
 }
 
+const byName = (one: Place, other: Place) =>
+  one.name.localeCompare(other.name) || other.width - one.width;
+
+/** A page or a state with choices on it, as far as it is needed to come back to it. */
+type Choosable = Pick<
+  Stop,
+  "order" | "name" | "address" | "isObject" | "device" | "steps" | "chain"
+>;
+
+/**
+ * Decides which page goes through which choice. Many pages have the same one, and once is enough. Pages are looked at
+ * side by side, so whichever is ready first is another one in every run, and the options of a filter lead to other
+ * addresses on a page on which another filter is set already. So the pages take the choices in their own order. One
+ * that a page could not go through is tried again by itself at the end, there and on the other pages that have it.
+ */
+class Choosing {
+  private readonly words: KnownForm[];
+  /** By which page each choice is gone through. */
+  private readonly takenBy = new Map<string, number>();
+  /** What a page has to go through, and how it was when it was read. */
+  private readonly own = new Map<number, { census: Census; keys: Set<string> }>();
+  /** The pages that have left a choice to an earlier one. */
+  private readonly others = new Map<string, Choosable[]>();
+  private failed: { place: Choosable; key: string; choice: Choice; why: string }[] = [];
+
+  constructor(words: KnownForm[]) {
+    this.words = words;
+  }
+
+  /** The names of a choice: that of all pages on which it is the same one, and that under which this page takes it. */
+  private namesOf({ address, isObject }: Choosable, { key, button }: Choice) {
+    // The filters of a list can stand in a form without a button, and "Person" on another page is another filter.
+    const at = isObject ? address.replace(/[^/]*$/, ":one") : (address.split("?")[0] ?? "");
+    const name = button ? key : `${at} ${key}`;
+    // Where a filter is set already, the addresses of the other ones have it in them too. So each filter is set on
+    // the page without any as well, whichever of the two comes first.
+    const isSet = address.includes("?") && !button;
+    return { name, own: isSet ? `${name}?` : name };
+  }
+
+  /** Whether this page or one before it goes through the choice. A later page has no say, so that every run is alike. */
+  private isTaken(place: Choosable, choice: Choice): boolean {
+    const { name, own } = this.namesOf(place, choice);
+    return [name, own].some((one) => (this.takenBy.get(one) ?? place.order + 1) <= place.order);
+  }
+
+  /** Reads the choices of a page while others are read too. When the page has its turn, it takes those that are left. */
+  async read(page: Page): Promise<(place: Choosable) => void> {
+    const census = await page.evaluate(takeCensus, this.words);
+    const all = await choicesOn(page, census);
+    return (place) => {
+      if (place.address === missing) return;
+      const keys = new Set<string>();
+      for (const one of all) {
+        const { name, own } = this.namesOf(place, one);
+        if (this.isTaken(place, one)) {
+          if (!keys.has(one.key)) this.others.set(name, [...(this.others.get(name) ?? []), place]);
+          continue;
+        }
+        this.takenBy.set(own, place.order);
+        keys.add(one.key);
+      }
+      this.own.set(place.order, { census, keys });
+    };
+  }
+
+  /** Goes through the choices that this page has taken, and through what comes with their options. */
+  async goThrough(page: Page, place: Choosable, took: (option: Option) => void): Promise<Chosen[]> {
+    const own = this.own.get(place.order);
+    this.own.delete(place.order);
+    if (!own) return [];
+    const { failed, ...rest } = this.through(place, (one) => own.keys.has(one.key));
+    const found = await choicesOf(page, this.words, settled, { first: own.census, took, ...rest });
+    this.failed.push(...failed);
+    return found;
+  }
+
+  private through(place: Choosable, isOwn: (choice: Choice) => boolean) {
+    const come = new Set<string>();
+    const failed: typeof this.failed = [];
+    return {
+      failed,
+      isFirst: (one: Choice, hasCome: boolean) => {
+        if (!hasCome) return isOwn(one);
+        if (come.has(one.key) || this.isTaken(place, one)) return false;
+        come.add(one.key);
+        return true;
+      },
+      notDone: (choice: Choice, why: string) =>
+        void failed.push({ place, key: this.namesOf(place, choice).name, choice, why }),
+    };
+  }
+
+  /**
+   * Goes once more through what was not gone through, each choice on a page of its own: an option of another one can
+   * lead away from the page, and a machine with much to do can be too slow.
+   */
+  async again(enter: Explored["enter"]): Promise<{ place: Choosable; found: Chosen[] }[]> {
+    const open = this.failed.sort(
+      (one, other) =>
+        one.place.order - other.place.order || (one.choice.key < other.choice.key ? -1 : 1),
+    );
+    this.failed = open.filter((one) => one.why === unnamed);
+    const all: { place: Choosable; found: Chosen[] }[] = [];
+    for (const { place: first, key, choice, why: before } of open) {
+      if (before === unnamed) continue;
+      let why = before;
+      for (const place of [first, ...(this.others.get(key) ?? [])].slice(0, mostAlike)) {
+        const { failed, ...rest } = this.through(place, (one) => one.key === choice.key);
+        const found = await this.alone(enter, place, rest).catch(() => undefined);
+        // It is not on this page now, or the page has not opened.
+        if (!found) continue;
+        all.push({ place, found });
+        const own = failed.find((one) => one.choice.key === choice.key);
+        this.failed.push(...failed.filter((one) => one !== own));
+        why = own?.why ?? "";
+        // Its own option leads away, and it would do so everywhere.
+        if (!own || isAway(why)) break;
+      }
+      if (why) this.failed.push({ place: first, key, choice, why });
+    }
+    return all;
+  }
+
+  private async alone(
+    enter: Explored["enter"],
+    place: Choosable,
+    { isFirst, notDone }: Pick<Parameters<typeof choicesOf>[3], "isFirst" | "notDone">,
+  ): Promise<Chosen[] | undefined> {
+    const { page, close } = await reopen(enter, place, place.device);
+    try {
+      let isThere = false;
+      const found = await choicesOf(page, this.words, settled, {
+        isFirst: (one, hasCome) => {
+          const is = isFirst(one, hasCome);
+          isThere ||= is && !hasCome;
+          return is;
+        },
+        ...(notDone && { notDone }),
+      });
+      return isThere ? found : undefined;
+    } finally {
+      await close();
+    }
+  }
+
+  /** The choices whose options were not all chosen in the end, on any page. */
+  get untried(): (Omit<Untried, "shape"> & { address: string })[] {
+    const isDone = (name: string) =>
+      [name, `${name}?`].some((one) => {
+        const by = this.takenBy.get(one);
+        return (
+          by !== undefined &&
+          !this.failed.some(({ key, place }) => key === name && place.order === by)
+        );
+      });
+    const all = new Map(
+      this.failed
+        .filter(({ key }) => !isDone(key))
+        .map(({ place: { address }, key, choice: { key: _, ...one }, why }) => [
+          key,
+          { ...one, address, why },
+        ]),
+    );
+    return [...all.values()];
+  }
+}
+
 /** Opens everything of an application and writes down what is there. */
 export async function gather(root: string, wishes: GatherWishes): Promise<Gathered> {
   const project = readProject(root);
@@ -985,14 +1167,16 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           ? "/"
           : address;
     wishes.work?.begin("pages");
-    /** The choices that were gone through, and the addresses to which an option of one leads. */
-    const chosen = new Set<string>();
-    const untried = new Map<string, Omit<Untried, "shape"> & { address: string }>();
+    /** The addresses to which an option of a choice leads. */
     const chosenTo: Reached[] = [];
     /** Every option that was chosen on a page itself. */
-    const taken: { address: string; chain: [Control] }[] = [];
+    const taken: { order: number; address: string; chain: [Control] }[] = [];
+    const choosing = new Choosing(words);
     /** What to press again because something of the interface before is not there, as far as it was looked at. */
     const lacking = (before: NonNullable<GatherWishes["forms"]>, shapeOf: Explored["shapeOf"]) => {
+      // Which page was looked at first is not the same in every run, and only some of these are pressed.
+      places.sort(byName);
+      taken.sort((one, other) => one.order - other.order);
       const placesOf = (title: string) =>
         places.filter((one) => one.census.forms.some((it) => plain(it.title) === plain(title)));
       const missing = before.filter((one) => placesOf(one.title).length === 0);
@@ -1037,6 +1221,37 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       kind: "button",
       option,
     });
+    /** Writes down what the options of a page have brought. */
+    const keepChosen = (
+      { name, address, device, steps, chain }: Omit<Choosable, "order">,
+      found: Chosen[],
+    ) => {
+      for (const { options, census, url } of found) {
+        const { pathname, search } = new URL(url);
+        const to = below(pathname + search);
+        if (to !== below(address)) chosenTo.push({ to, on: address });
+        places.push({
+          name: [name, ...options.map((one) => `"${one.of}" is "${one.name}"`)].join(", "),
+          address,
+          shape: "",
+          width: device.width,
+          kind: "words",
+          steps: [...steps, ...options.map((one) => `${one.of}: ${one.name}`)],
+          chain: [...chain, ...options.map(controlOf)],
+          census: {
+            ...census,
+            links: census.links.map((one) => ({ ...one, to: below(one.to) })),
+            rows: [],
+            can: [],
+            counts: [],
+            values: [],
+          },
+          names: { headings: [], links: [], fields: [], buttons: [], texts: [] },
+          words: [],
+          drawn: [],
+        });
+      }
+    };
     let files = 0;
     const explored = await explore({
       browser,
@@ -1055,7 +1270,13 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       tell: work.telling("Pages and states"),
       ...(wishes.forms && { again: (shapeOf) => lacking(wishes.forms ?? [], shapeOf) }),
       note: (words, on) => notLooked.push({ what: "a state of project.json", why: words, on }),
-      look: async ({ name, address, isObject, device, opened, kind, steps, chain }) => {
+      // A phone has the same choices as the large window.
+      ...(!wishes.few && {
+        read: async ({ page }: Opened, device: Device) =>
+          device.phone ? () => undefined : choosing.read(page),
+      }),
+      look: async (stop) => {
+        const { name, address, isObject, device, opened, kind, steps, chain } = stop;
         if (address === missing) return;
         const { page } = opened;
         if (kind === "page") {
@@ -1092,57 +1313,15 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
             type: "jpeg",
             quality: 70,
           });
-        // A phone has the same choices as the large window.
         if (wishes.few || device.phone) return;
-        const at = isObject ? address.replace(/[^/]*$/, ":one") : (address.split("?")[0] ?? "");
-        // Where a filter is set already, the addresses of the other ones have it in them too. So each filter is set on
-        // the page without any as well, whichever of the two comes first.
-        const isSet = address.includes("?");
-        // The filters of a list can stand in a form without a button, and "Person" on another page is another filter.
-        const keyOf = ({ key, button }: Choice) => (button ? key : `${at} ${key}`);
-        const markOf = (one: Choice) => (isSet && !one.button ? `${keyOf(one)}?` : keyOf(one));
-        const found = await choicesOf(page, words, settled, {
-          isFirst: (one) => {
-            if (chosen.has(keyOf(one)) || (isSet && chosen.has(`${keyOf(one)}?`))) return false;
-            chosen.add(markOf(one));
-            untried.delete(keyOf(one));
-            return true;
-          },
-          notDone: ({ key, ...one }, why) => {
-            chosen.delete(markOf({ key, ...one }));
-            untried.set(keyOf({ key, ...one }), { ...one, address, why });
-          },
-          took: (option) => {
-            if (kind === "page") taken.push({ address, chain: [controlOf(option)] });
-          },
+        const found = await choosing.goThrough(page, stop, (option) => {
+          if (kind === "page")
+            taken.push({ order: stop.order, address, chain: [controlOf(option)] });
         });
-        for (const { options, census, url } of found) {
-          const { pathname, search } = new URL(url);
-          const to = below(pathname + search);
-          if (to !== below(address)) chosenTo.push({ to, on: address });
-          places.push({
-            name: [name, ...options.map((one) => `"${one.of}" is "${one.name}"`)].join(", "),
-            address,
-            shape: "",
-            width: device.width,
-            kind: "words",
-            steps: [...steps, ...options.map((one) => `${one.of}: ${one.name}`)],
-            chain: [...chain, ...options.map(controlOf)],
-            census: {
-              ...census,
-              links: census.links.map((one) => ({ ...one, to: below(one.to) })),
-              rows: [],
-              can: [],
-              counts: [],
-              values: [],
-            },
-            names: { headings: [], links: [], fields: [], buttons: [], texts: [] },
-            words: [],
-            drawn: [],
-          });
-        }
+        keepChosen(stop, found);
       },
     });
+    for (const { place, found } of await choosing.again(explored.enter)) keepChosen(place, found);
     // Which addresses belong to one page is known when all of them were seen.
     const shapeOf = (address: string) => {
       const path = below(address.split("?")[0] || "/");
@@ -1150,7 +1329,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
     };
     for (const one of places) one.shape = shapeOf(one.address);
     for (const one of explored.pages) shapes[one] = shapeOf(one);
-    places.sort((one, other) => one.name.localeCompare(other.name) || other.width - one.width);
+    places.sort(byName);
     wishes.opened?.(places.filter((one) => one.kind === "page" && one.width === desktop.width));
     const known: Gathered["known"] = {
       tried: [...new Set([...(kept?.known.tried ?? []), ...explored.tried])],
@@ -1168,7 +1347,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       submits: [...(kept?.submits ?? [])],
       untried: [
         ...(kept?.untried ?? []),
-        ...[...untried.values()].map(({ address, ...one }) => ({
+        ...choosing.untried.map(({ address, ...one }) => ({
           ...one,
           shape: shapeOf(address),
         })),
@@ -1246,13 +1425,17 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
       });
     /** On a machine with much to do something can come too late. Alone it has all the time that it needs. */
     const again: typeof forms = [];
+    const keep = (submit: Submit) => {
+      if (submit.effect?.to) submit.effect.to = below(submit.effect.to);
+      gathered.submits.push(submit);
+    };
     const isDone = work.countdown("Forms", forms.length);
     await inTurn(forms, workers, async (it) => {
       const submit = await trySubmit(explored.enter, it.one, it.at, { sent, shapeOf }).catch(
         () => "late" as const,
       );
       if (submit === "late" || isLate(submit?.why)) again.push(it);
-      else if (submit) gathered.submits.push(submit);
+      else if (submit) keep(submit);
       isDone();
     });
     for (const { one, form, at } of again) {
@@ -1280,7 +1463,7 @@ export async function gather(root: string, wishes: GatherWishes): Promise<Gather
           if (other) return other;
           throw error;
         });
-        if (submit) gathered.submits.push(submit);
+        if (submit) keep(submit);
       } catch (error) {
         const part = `what "${form.title}" sends`;
         fail(part, error, one, part);
