@@ -1,5 +1,14 @@
 # Changes of Docket
 
+## 2.0.4, 30 December 2026
+
+A project that uses 2.0.3 changes nothing in its pages. On a phone the functions in the row under the foot stand a few pixels further left or right than before.
+
+Corrected:
+
+- On a phone the name of a function is not covered by the function beside it. Each one is as wide as its longest word, and they share the room that is left. Before, all had the same width. With seven functions in a window of 360 pixels that was 51 pixels, and "Monitoring" needs 56.
+- The ring of the focus on a button in a field that is wrong, such as the one that shows a password, has the ink of a state. In a dialog in light it was yellow on orange, with 2.2:1. Now it has 6.8:1.
+
 ## 2.0.3, 30 December 2026
 
 A project that uses 2.0.2 changes nothing in its pages. Docket looks as before.

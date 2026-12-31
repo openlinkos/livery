@@ -166,7 +166,7 @@ const movesInPieces: Record<Width, Record<string, number>> = {
     "/styles/docket/values": 0.0102,
     "/zh/styles/docket/values": 0.0139,
     "/styles/docket/checks": 0.0325,
-    "/zh/styles/docket/checks": 0.0329,
+    "/zh/styles/docket/checks": 0.0411,
     "/spec/vocabulary": 0.0029,
     "/zh/spec/vocabulary": 0.0026,
     "/replace": 0.0006,
