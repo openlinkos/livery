@@ -23,7 +23,7 @@ import { markBack, readDropped } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import type { Explored } from "./explore.ts";
 import { readJson } from "./files.ts";
-import { dataNow, readFirsts } from "./firsts.ts";
+import { dataNow, FirstAnswers, readFirsts } from "./firsts.ts";
 import {
   type Flow,
   flowsPath,
@@ -180,7 +180,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
   const work = new Work(["pages", "forms", "data", "flows"], { root, as: "after" });
   const { gathered, run, source } = await gatheredHere(root, wishes, "after", {
     work,
-    ...(firsts && { answers: firsts }),
+    answers: (firsts ?? new FirstAnswers([], [])).repeating(),
     ...(behind &&
       behind.lists.length > 0 && { data: { missing: behind.missing, isOther: behind.isOther } }),
     first: Object.fromEntries(record.pages.map((one) => [one, record.shapes[one] ?? one])),

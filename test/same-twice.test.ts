@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkProject } from "../cli/src/check-project.ts";
 import { type Compared, compareAll, compareWiring } from "../cli/src/compare.ts";
 import type { Facts } from "../cli/src/facts.ts";
+import { FirstAnswers } from "../cli/src/firsts.ts";
 import { type Gathered, gather } from "../cli/src/gather.ts";
 import type { Lock } from "../cli/src/project.ts";
 import { type Recorded, type Summary, summaryOf } from "../cli/src/summary.ts";
@@ -114,6 +115,38 @@ describe("the filters of a list", () => {
       expect(isThere("/logs?from&until")).toBe(false);
     },
     4 * minutes,
+  );
+});
+
+describe("a row that leaves its list while a comparison goes on", () => {
+  it(
+    "can still be opened, because every page gets the list as it was at first",
+    async () => {
+      let asked = 0;
+      const { places, notLooked } = await served(
+        (path) => {
+          // The session ends as soon as the list was read once.
+          if (path === "/api/sessions.json")
+            return JSON.stringify({ sessions: asked++ === 0 ? [{ id: 7, on: "North" }] : [] });
+          if (path !== "/") return undefined;
+          return documentOf({
+            name: "sessions",
+            body: `<ul></ul><div id="menu"></div><script>
+              fetch("/api/sessions.json").then((answer) => answer.json()).then(({ sessions }) => {
+                document.querySelector("ul").innerHTML = sessions.map(({ on }) => "<li>" + on + ' <button aria-haspopup="menu">Actions for ' + on + "</button></li>").join("");
+              });
+              document.querySelector("ul").onclick = () => {
+                document.getElementById("menu").innerHTML = '<div role="menu"><button role="menuitem">End the session</button></div>';
+              };
+            </script>`,
+          });
+        },
+        (url) => gather(root, { ...wishes, url, answers: new FirstAnswers([], []).repeating() }),
+      );
+      expect(places.map((one) => one.name)).toContain('/, after "Actions for North"');
+      expect(notLooked).toEqual([]);
+    },
+    2 * minutes,
   );
 });
 

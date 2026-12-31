@@ -781,7 +781,7 @@ export async function factsOf(
       if (how === "flip") return false;
       if (how === "words") return came.includes(mark) && !isTranslated(field);
       // A number that only comes with another amount has not stood there: "1 to 100 of 124" of a list with 90.
-      if (how !== "next" && how !== "same") return [came, went].every((text) => /\d/.test(text));
+      if (how !== "next" && how !== "same") return /\d/.test(went);
       const values = known.map((one) => String(JSON.parse(one)).toLowerCase());
       return [came, went].every((text) => values.some((one) => one && timesIn(text, one) > 0));
     };
@@ -925,14 +925,16 @@ export async function factsOf(
         const pieces = ownOf(words);
         const said = ownOf(numbers);
         const told = [...pieces, ...said];
+        const isNumber = (sign: string) =>
+          told.some((one) => one.startsWith(sign) && /\d/.test(one));
         // A "1" stands in many places, and one less can fall together with this field by chance. A number that has
-        // changed is gone, and another one is there.
-        const isNumber = (sign: string) => told.some((one) => one.startsWith(sign));
-        if (told.length > 0 && told.every((one) => /^[-+]\d+$/.test(one)))
-          if (!isNumber("-") || !isNumber("+")) {
-            single.add(field);
-            continue;
-          }
+        // changed is gone, and another one is there. When only one of the two is seen, the field is changed by itself.
+        const isAmount = ["more", "less", "later", "sooner"].includes(howOf(field, turn));
+        if (isAmount && isNumber("-") !== isNumber("+")) {
+          if (told.some((one) => !/^[-+]\d+$/.test(one))) read.add(field);
+          single.add(field);
+          continue;
+        }
         if (told.length > 0) read.add(field);
         else if (ownOf(signs).length > 0) looks.add(field);
         const isValue = (pieces: string[]) =>
