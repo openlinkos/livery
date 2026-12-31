@@ -276,26 +276,30 @@ describe("a check of a page whose parts come at other times in each run", () => 
   );
 
   it(
-    "finds what a script has drawn before its sheet was there",
+    "finds what a script has drawn before its sheet was there, and nothing when it waits for it",
     async () => {
-      const body = `<div id="player"></div><script>
+      const bodyThat = (doesWait: boolean) => `<div id="player"></div><script>
       addEventListener("load", () => {
-        document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/player.css" }));
-        document.head.append(Object.assign(document.createElement("script"), { src: "/player.js" }));
+        const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/player.css" });
+        const draw = () => document.head.append(Object.assign(document.createElement("script"), { src: "/player.js" }));
+        if (${doesWait}) sheet.onload = draw;
+        document.head.append(sheet);
+        if (${!doesWait}) draw();
       });
     </script>`;
       // It asks once for the colour of its ground, and keeps it.
       const script = `const it = document.getElementById("player");
       it.innerHTML = "<p>Three boats came in</p>";
       it.firstChild.style.color = getComputedStyle(it).getPropertyValue("--on-player") || "#1a1a1a";`;
-      const look = (sheet: number, code: number) =>
-        found(body, {
+      const look = (sheet: number, code: number, doesWait = false) =>
+        found(bodyThat(doesWait), {
           "/player.css": ["#player { background: #111; --on-player: #fff; }", sheet],
           "/player.js": [script, code],
         });
       const [one, other] = [await look(0, 600), await look(600, 0)];
       expect(one.join()).toContain("Three boats came in");
       expect(other).toEqual(one);
+      expect((await look(600, 0, true)).join()).not.toContain("Three boats came in");
     },
     4 * minutes,
   );
