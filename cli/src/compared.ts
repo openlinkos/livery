@@ -1,5 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  type Answers,
+  type AnswerWishes,
+  isAnswer,
+  isOpen,
+  notTaken,
+  readAnswers,
+  takeAnswers,
+} from "./answers.ts";
 import { askFor, type Behind, firstsPath, movingText, nameOfList } from "./behind.ts";
 import {
   type Compared,
@@ -10,7 +19,7 @@ import {
   type Layer,
   spotsText,
 } from "./compare.ts";
-import { type Dropped, drop, markBack, readDropped, today } from "./dropped.ts";
+import { markBack, readDropped } from "./dropped.ts";
 import { expectedOf, type Relaxed, relaxed } from "./expected.ts";
 import type { Explored } from "./explore.ts";
 import { readJson } from "./files.ts";
@@ -43,26 +52,19 @@ import {
   type Said,
   walkAll,
 } from "./record.ts";
+import { routesOf } from "./routes.ts";
 import { count, list, short, UserError } from "./say.ts";
 import { namesOf, type Recorded, shapeIn, summaryOf } from "./summary.ts";
 import { desktop, phone, wordsOf } from "./visit.ts";
 import { whichText } from "./which.ts";
 
 const resultPath = `${paths.out}/compare.json`;
-const answersPath = `${paths.record}/answers.json`;
 const namesPath = `${paths.out}/names.txt`;
 const testsPath = `${paths.out}/tests.txt`;
 /** Everything that is open, and all of what the report only begins to list. */
 const openPath = `${paths.out}/open.txt`;
 /** How much is printed at once: groups with all that is known of them, groups by their name alone, and single things. */
 const most = { whole: 5, named: 15, single: 10 };
-
-interface Answer {
-  how: "found" | "dropped";
-  why: string;
-  on: string;
-}
-type Answers = Record<string, Answer>;
 
 /**
  * With an id it is something on a page that somebody can press by hand and answer for. A page has none, and nor has
@@ -83,6 +85,8 @@ interface Result extends Compared {
   pages: number;
   /** The address that was named to the command. The next command needs it too. */
   url?: string;
+  /** The kinds of pages that the application has, for the answers that name one. */
+  shapes?: string[];
   notLooked: Unopened[];
   /** What the record says of itself that it does not hold. */
   unseen: Recorded["notLooked"];
@@ -146,15 +150,7 @@ async function askedNow(root: string, url: string | undefined, { data }: Recorde
   return dataNow(data, done, firsts);
 }
 
-const readAnswers = (root: string): Answers =>
-  existsSync(join(root, answersPath)) ? readJson<Answers>(join(root, answersPath)) : {};
-
-export interface CompareWishes extends RecordWishes {
-  /** Items that are left out on purpose. */
-  drop?: string[] | undefined;
-  /** Items that are there, in another place or in another form. */
-  found?: string[] | undefined;
-  why?: string | undefined;
+export interface CompareWishes extends RecordWishes, AnswerWishes {
   /** Pages that are opened again, whatever has changed. The others are not. */
   only?: string[] | undefined;
 }
@@ -162,7 +158,7 @@ export interface CompareWishes extends RecordWishes {
 /** Compares the interface as it is now with the record, or takes an answer to what it asked. */
 export async function compared(root: string, wishes: CompareWishes): Promise<Said> {
   const record = readRecord(root);
-  if (wishes.drop?.length || wishes.found?.length) return answer(root, record, wishes);
+  if (isAnswer(wishes)) return answer(root, record, wishes);
   const flows = readFlows(root);
   if (!flows) throw new UserError(`${flowsPath} is gone. Take it back from Git.`);
   mustBeWhole(flows);
@@ -272,6 +268,7 @@ export async function compared(root: string, wishes: CompareWishes): Promise<Sai
     recorded: record.on,
     pages: gathered.pages.length,
     ...(wishes.url && { url: wishes.url }),
+    shapes: [...new Set(summary.pages.map((one) => summary.shapes[one] ?? one))].sort(),
     run: { ...run, kinds: kindsOf(gathered).length },
     notLooked: gathered.notLooked.map((one) =>
       one.part ? { ...one, id: idOf("opened", `${one.shape} ${one.part}`) } : one,
@@ -357,10 +354,10 @@ function sinceText({ flows: before, earlier, on }: Recorded, now: Flow[]): strin
   ];
 }
 
-/** Writes an answer down. The browser is not opened for it. */
-function answer(root: string, record: Recorded, { drop: gone, found, why }: CompareWishes): Said {
+/** Takes answers, corrects them or takes them back. The browser is not opened for it. */
+function answer(root: string, record: Recorded, wishes: CompareWishes): Said {
   if (!existsSync(join(root, resultPath)))
-    throw new UserError(`Nothing was compared yet, so there is nothing to answer: ${self} compare`);
+    throw notTaken(`Nothing was compared yet, so there is nothing to answer: ${self} compare`);
   const kept = readJson<Result>(join(root, resultPath));
   // Pictures and tests can have come since the pages were compared.
   const result: Result = {
@@ -373,55 +370,21 @@ function answer(root: string, record: Recorded, { drop: gone, found, why }: Comp
       pictured: picturedOf(root, stylesOf(root).source) !== undefined,
     }),
   };
-  const said = why?.trim() ?? "";
-  if (said.length < 8)
-    throw new UserError(
-      'Say it in a sentence that somebody understands who was not here: --why "The new list says it in the head of each group".',
-    );
-  const answers = readAnswers(root);
-  const { groups } = groupsOf(result.items);
-  /** A thing by its own id, or everything in a group that is still open. */
-  const named = (id: string): Item[] => {
-    const unopened = result.notLooked.find((one) => one.id === id);
-    if (unopened) return [itemOf(unopened)];
-    const group = groups.find((one) => one.id === id);
-    const own = result.items.filter((one) =>
-      group ? group.items.includes(one.id) && isOpen(one, answers) : one.id === id,
-    );
-    if (own.length === 0)
-      throw new UserError(
-        `${id} is nothing that the last comparison asked about${group ? " any more" : ""}. Compare again: ${self} compare`,
-      );
-    return own;
-  };
-  for (const [how, ids] of [
-    ["dropped", gone ?? []],
-    ["found", found ?? []],
-  ] as const)
-    for (const item of ids.flatMap(named)) {
-      const { id } = item;
-      if (item.layer === "flows")
-        throw new UserError(
-          `"${item.what}" is a flow, and no answer stands in for it. Correct the interface, or its steps in ${flowsPath}.`,
-        );
-      answers[id] = { how, why: said, on: today() };
-      if (how === "dropped") {
-        const entry: Dropped = {
-          id,
-          what: item.what,
-          ...(item.needs && { needs: item.needs }),
-          where: [spotsText(item.where)],
-          why: said,
-          ...(item.signs && { signs: item.signs }),
-          from: record.from,
-          to: result.to,
-          on: today(),
-        };
-        drop(root, entry);
-      }
-    }
-  write(root, answersPath, answers);
-  return report(root, result, answers, record);
+  const { answers, said } = takeAnswers(root, wishes, {
+    items: result.items,
+    unopened: byHandIn(result.notLooked).map(itemOf),
+    from: record.from,
+    to: result.to,
+    shapes: result.shapes,
+    url: result.url,
+    routes: () => {
+      const { source, folders } = stylesOf(root);
+      return routesOf(root, source, folders, { pages: true });
+    },
+  });
+  const { words, code, data } = report(root, result, answers, record);
+  // The answer was taken, so 2 would say something else than what has happened. What is left is said by 1.
+  return { words: [...said, "", words].join("\n"), code: code === 0 ? 0 : 1, data };
 }
 
 const headOf: Record<Layer, string> = {
@@ -429,9 +392,6 @@ const headOf: Record<Layer, string> = {
   flows: "Flows",
   facts: "Facts and capabilities",
 };
-
-/** Nobody has answered it, and no other page of before shows it now. */
-const isOpen = (one: Item, answers: Answers) => !answers[one.id] && one.state !== "moved";
 
 const spotOf = ({ shape = "", part = "" }: Unopened) =>
   `${shape} ${part.endsWith("on a phone") ? phone.width : desktop.width}`;
@@ -449,8 +409,8 @@ const itemOf = (one: Unopened): Item => ({
 /** Each thing once that somebody can open by hand, although several addresses of its page have it. */
 const byHandIn = (all: Unopened[]) =>
   all.filter(({ id }, at) => id && all.findIndex((one) => one.id === id) === at);
-const answerText = (id = "<id>") =>
-  `  ${self} compare --found ${id} --why "how you opened it, and what is there"`;
+const answerText = ({ id = "<id>", shape = "<address>" }: Partial<Unopened> = {}) =>
+  `  ${self} compare --found ${id} --why "${shape}: how you opened it, and what is there"`;
 
 /** What could not be opened and has no answer, and how it gets one. */
 function unopenedLines(all: Unopened[]): string[] {
@@ -470,7 +430,7 @@ function unopenedLines(all: Unopened[]): string[] {
           ...byHand.slice(0, most.single).map(lineOf),
           ...(byHand.length > most.single ? [`  ${more(byHand, most.single)}`] : []),
           `Open ${byHand.length > 1 ? "each" : "it"} by hand and see what is there. Bring back in the source what is missing. Then answer:`,
-          answerText(byHand.length > 1 ? undefined : byHand[0]?.id),
+          answerText(byHand.length > 1 ? undefined : byHand[0]),
         ]
       : []),
     ...(others.length > 0
@@ -577,7 +537,7 @@ function dataLines(
     ...sameLines(behind, url),
     ...(others.length > 0
       ? [
-          `  Or keep this data, and say for each group what is there in its place: ${self} compare --found <id> --why "${name} is there in its place, and I tried it"`,
+          `  Or keep this data, and say for each group what is there in its place: ${self} compare --found <id> --why "<address>: ${name} is there in its place, and I tried it"`,
         ]
       : []),
     ...(others.length > 0 && aside.some((one) => one.cause?.kind === "locked")
@@ -802,7 +762,7 @@ function openLines(
         head(one, at),
         ...groupLines(one, open, around).map((line) => `   ${line}`),
         isUnseen(one.kind) && !isOfFlows(one.kind)
-          ? `   Then: ${self} compare --found ${one.id} --why "${one.kind === "data" ? "what stands there instead" : "how you tried it"}"`
+          ? `   Then: ${self} compare --found ${one.id} --why "<address>: ${one.kind === "data" ? "what stands there instead" : "how you tried it, and what you saw"}"`
           : isOfFlows(one.kind)
             ? `   Then: ${compareText(url)}`
             : `   Then: build, and ${compareText(url, one.pages)}`,
@@ -877,8 +837,8 @@ function nextOf({
       : []),
     ...(others
       ? [
-          "What is there in another form gets an answer once you have seen it, and is not asked again. The id of a group answers for everything in it, so look at all of it first:",
-          `  ${self} compare --found <id> --why "where it is now, and how you tried it"`,
+          "What is there in another form gets an answer once you have seen it, and is not asked again. The id of a group answers for everything in it, so look at all of it first. The address is that of the page where it is now:",
+          `  ${self} compare --found <id> --why "<address>: what you saw there"`,
           `  ${self} compare --drop <id> --why "the reason, which the next change of style will read"`,
         ]
       : []),
@@ -894,7 +854,10 @@ function nextOf({
         ]
       : []),
     ...(open.length === 0 && isUnpictured
-      ? [`Next: ${self} look. Then once more: ${self} compare`]
+      ? [
+          "Nothing is open any more. The comparison is not finished, because the source has changed since the pages were last put beside the style.",
+          `Next: ${self} look. Then once more: ${self} compare`,
+        ]
       : []),
     ...(open.length === 0 && !isUnpictured && over > 0
       ? [
@@ -907,7 +870,7 @@ function nextOf({
             ? [
                 `Not finished. Nothing is lost as far as it was seen, but ${count(byHand.length, "thing")} could not be opened. This command ends with 0 when ${byHand.length > 1 ? "each" : "it"} has an answer.`,
                 `Next: ${byHand[0]?.id}. Open it by hand, and see whether everything is there that was there before. Then:`,
-                answerText(byHand[0]?.id),
+                answerText(byHand[0]),
               ]
             : []),
           ...(notLooked.some((one) => !one.id)
