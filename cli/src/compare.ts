@@ -1030,7 +1030,7 @@ function missingFacts(before: Summary, after: Summary, there: Compared["there"])
       /** Where the value itself could be read, something that follows from it does not stand in for it. */
       const isOwn = (spot: Spot) => level === "words" && fact.own.includes(spot);
       const gone = spots.filter((spot) => {
-        if (isOwn(spot)) return !same?.own.includes(spot);
+        if (isOwn(spot)) return !same?.own.includes(spot) && !same?.comes?.includes(spot);
         return !same?.words.includes(spot) && !(level === "looks" && same?.looks.includes(spot));
       });
       there.facts += spots.length - gone.length;
